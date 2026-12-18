@@ -70,7 +70,7 @@ DocMarkup::options(
 		__( 'Finish', 'waitcast' )      => __( 'Closes it as served.', 'waitcast' ),
 		__( 'Absent', 'waitcast' )      => __( 'Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location\'s call order has a **Returned** block (below). When the ticket has no return left, the console asks before marking it.', 'waitcast' ),
 		__( 'Reclassify…', 'waitcast' ) => __( 'Puts it back in the queue as general service or another priority level, held until its bar fills.', 'waitcast' ),
-		__( 'Forward…', 'waitcast' )    => __( 'Makes it the next ticket of another service.', 'waitcast' ),
+		__( 'Forward…', 'waitcast' )    => __( 'Makes it the next ticket of another service. Where several queues serve, the services are grouped by sector, each with where it is, and the desk then says where the ticket went and where that is, so the operator can tell the person.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Reclassify** and **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );

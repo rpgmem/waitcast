@@ -208,7 +208,7 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertTrue( $state['serving']['priority'] ?? false );
 		self::assertSame( 'João da Silva', $state['serving']['name'] ?? null, 'The ticket being served shows its full name (#204).' );
 		self::assertSame( 'Enrolment', $state['serving']['service'] ?? null );
-		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $state['services'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment', 'queue' => $this->queue ) ), $state['services'] );
 		$others = $state;
 		unset( $others['serving'] );
 		self::assertStringNotContainsString( 'Silva', (string) wp_json_encode( $others ), 'Every other ticket carries its name abbreviated.' );

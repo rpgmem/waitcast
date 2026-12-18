@@ -294,7 +294,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );
 		self::assertSame( array( 'order' => CallOrder::PRIORITY_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
-		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment', 'queue' => (int) Services::find( $this->service )['queue_id'] ) ), $chosen['services'] );
 		foreach ( $chosen['queue'] as $ticket ) {
 			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );
 		}

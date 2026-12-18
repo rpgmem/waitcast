@@ -652,6 +652,83 @@
 			}
 		}
 
+		/**
+		 * The pin and where a sector is (#591), from the page's template.
+		 *
+		 * @param {string} place Where it is.
+		 * @return {Object|null} The node, or null without a place.
+		 */
+		function placeNode( place ) {
+			var model = part( 'forward-place' );
+			if ( ! place || ! model || ! model.content ) {
+				return null;
+			}
+			var node = model.content.firstElementChild.cloneNode( true );
+			node.querySelector( '[data-wc-place]' ).textContent = place;
+			return node;
+		}
+
+		/**
+		 * The services a ticket may be forwarded to, as choices, grouped by
+		 * sector with where each is where several sectors serve (#591). A
+		 * redraw keeps the choice made.
+		 *
+		 * @param {Object} box      The list.
+		 * @param {Array}  services The location's active services.
+		 * @param {Array}  sectors  Its sectors, none where one queue serves.
+		 * @param {number} exclude  The service the ticket is in.
+		 */
+		function forwardOptions( box, services, sectors, exclude ) {
+			var checked = box.querySelector( 'input:checked' );
+			var chosen = checked ? checked.value : '';
+			box.textContent = '';
+			var groups = sectors.length ? sectors : [ { id: 0, name: '', place: '' } ];
+			groups.forEach( function ( sector ) {
+				var members = services.filter( function ( service ) {
+					return service.id !== exclude && ( ! sector.id || service.queue === sector.id );
+				} );
+				if ( ! members.length ) {
+					return;
+				}
+				if ( sector.id ) {
+					var head = doc.createElement( 'div' );
+					head.className = 'wc-console-forward-group';
+					var name = doc.createElement( 'strong' );
+					name.textContent = sector.name;
+					head.appendChild( name );
+					var place = placeNode( sector.place );
+					if ( place ) {
+						head.appendChild( place );
+					}
+					box.appendChild( head );
+				}
+				members.forEach( function ( service ) {
+					var label = doc.createElement( 'label' );
+					label.className = 'wc-console-option';
+					var input = doc.createElement( 'input' );
+					input.type = 'radio';
+					input.name = 'wc-console-forward-to';
+					input.value = String( service.id );
+					input.checked = input.value === chosen;
+					input.setAttribute( 'data-wc-sector', String( sector.id ) );
+					var text = doc.createElement( 'span' );
+					text.textContent = service.name;
+					label.appendChild( input );
+					label.appendChild( text );
+					box.appendChild( label );
+				} );
+			} );
+			forwardReady();
+		}
+
+		function forwardChoice() {
+			return part( 'forward-to' ).querySelector( 'input:checked' );
+		}
+
+		function forwardReady() {
+			part( 'forward-go' ).disabled = ! forwardChoice();
+		}
+
 		function serviceId( name ) {
 			var found = state.services.filter( function ( service ) {
 				return service.name === name;
@@ -705,7 +782,7 @@
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );
 				setText( card, 'detail', [ serving.forwarded ? strings.forwarded : '', serving.service ].filter( Boolean ).join( ' · ' ) );
-				options( part( 'forward-to' ), state.services, serviceId( serving.service ) );
+				forwardOptions( part( 'forward-to' ), state.services, state.sectors || [], serviceId( serving.service ) );
 			} else {
 				part( 'forward' ).hidden = true;
 				var last = state.last;
@@ -1029,10 +1106,12 @@
 		 *
 		 * @param {string} text The line, or '' to clear it.
 		 */
-		function moved( text ) {
+		function moved( text, place ) {
 			var line = part( 'moved' );
 			if ( line ) {
-				line.textContent = text;
+				part( 'moved-text' ).textContent = text;
+				part( 'moved-place' ).textContent = place || '';
+				part( 'moved-place-line' ).hidden = ! place;
 				line.hidden = ! text;
 			}
 		}
@@ -1599,9 +1678,22 @@
 				return act( 'POST', '/return', { ticket: id } );
 			},
 			forward: function () {
-				return act( 'POST', '/forward', { ticket: ticketId(), service: Number( part( 'forward-to' ).value ) } ).then( function ( data ) {
+				var chosen = forwardChoice();
+				var serving = state && state.serving;
+				if ( ! chosen || ! serving ) {
+					return Promise.resolve( null );
+				}
+				// Said where it went: the sector and where it is, or the
+				// service where one queue serves (#591).
+				var sector = ( state.sectors || [] ).filter( function ( item ) {
+					return String( item.id ) === chosen.getAttribute( 'data-wc-sector' );
+				} )[ 0 ];
+				var target = sector ? sector.name : chosen.parentNode.textContent;
+				var said = format( strings.forwardedTo, [ serving.code, target ] );
+				return act( 'POST', '/forward', { ticket: serving.id, service: Number( chosen.value ) } ).then( function ( data ) {
 					if ( data ) {
 						toggle( 'forward', 'forward-open', false );
+						moved( said, sector ? sector.place : '' );
 					}
 					return data;
 				} );
@@ -1733,6 +1825,7 @@
 		wireHolds( part( 'absent-list' ), '[data-wc-return]' );
 		wireHolds( part( 'reclassify' ), '[data-wc-reclassify]' );
 		wireReclassifyChoice();
+		wireForwardChoice();
 		wireTabs();
 
 		/**
@@ -1810,6 +1903,16 @@
 		 * Choosing a kind turns the hold on (#514); choosing another while it
 		 * runs lets it go, so what is held is always what is chosen.
 		 */
+		/**
+		 * Choosing where to forward turns Forward on (#591).
+		 */
+		function wireForwardChoice() {
+			var box = part( 'forward-to' );
+			if ( box ) {
+				box.addEventListener( 'change', forwardReady );
+			}
+		}
+
 		function wireReclassifyChoice() {
 			var box = part( 'reclassify-options' );
 			if ( ! box ) {

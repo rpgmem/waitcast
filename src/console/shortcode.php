@@ -168,6 +168,8 @@ final class Shortcode {
 			'none'               => __( '—', 'waitcast' ),
 			'priority'           => __( 'Priority', 'waitcast' ),
 			'forwarded'          => __( 'Forwarded', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: the sector or service it was forwarded to. */
+			'forwardedTo'        => __( '%1$s forwarded to %2$s.', 'waitcast' ),
 			'kindGeneral'        => __( 'General service', 'waitcast' ),
 			/* translators: %s: a ticket's kind, such as "Priority 80+". */
 			'kindCurrent'        => __( '%s (current kind)', 'waitcast' ),

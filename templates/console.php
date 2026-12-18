@@ -168,7 +168,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 						<span class="wc-console-badge is-free"><?php esc_html_e( 'Desk free', 'waitcast' ); ?></span>
 						<span class="wc-console-muted" data-wc-field="last"></span>
 					</div>
-					<p class="wc-console-moved" data-wc-console="moved" role="status" hidden></p>
+					<p class="wc-console-moved" data-wc-console="moved" role="status" hidden><span data-wc-console="moved-text"></span><span class="wc-console-place" data-wc-console="moved-place-line" hidden><?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span data-wc-console="moved-place"></span></span></p>
 					<?php // With nobody waiting the button turns neutral and says so, but still calls (#516). ?>
 					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call" data-wc-console="call">
 						<span class="wc-console-call-face" data-wc-field="call-ready">
@@ -226,9 +226,15 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 					</div>
 					<div class="wc-console-forward" data-wc-console="forward" hidden>
 						<p class="wc-console-muted wc-console-forward-hint"><?php esc_html_e( 'The ticket becomes the next one of the chosen service.', 'waitcast' ); ?></p>
-						<label for="wc-console-forward-to"><?php esc_html_e( 'Forward to', 'waitcast' ); ?></label>
-						<select id="wc-console-forward-to" data-wc-console="forward-to"></select>
-						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward"><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
+						<?php // A list of choices grouped by sector, each with where it is (#591). ?>
+						<fieldset class="wc-console-forward-choices">
+							<legend><?php esc_html_e( 'Forward to', 'waitcast' ); ?></legend>
+							<div class="wc-console-forward-options" data-wc-console="forward-to"></div>
+						</fieldset>
+						<template data-wc-console="forward-place">
+							<span class="wc-console-place"><?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span data-wc-place></span></span>
+						</template>
+						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward" data-wc-console="forward-go" disabled><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="forward-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
 					</div>
 					<?php // Reclassifying (#514) is held to the end, as returning an absent ticket is (#510). ?>

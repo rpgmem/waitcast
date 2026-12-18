@@ -2487,6 +2487,11 @@
 			text( 'priority-level', level ? level.name : strings.priority );
 			tint( part( 'priority-badge' ), level );
 			text( 'ticket-service', ( level ? level.name : ( strings[ ticket.type ] || '' ) ) + ' · ' + ticket.service );
+			// Where several queues serve, the sector and where it is (#591).
+			text( 'sector', ticket.sector || '' );
+			show( 'sector', !! ticket.sector );
+			text( 'place', ticket.place || '' );
+			show( 'place-line', !! ticket.place );
 			// Either half may be left out by the issuer's switches (#332).
 			var parts = [];
 			var ahead = aheadText( ticket.ahead, strings );

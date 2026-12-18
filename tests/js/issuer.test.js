@@ -12,7 +12,7 @@ const STRINGS = {
 	priority: 'Priority',
 	noWait: 'No wait now',
 	waitAbout: 'About %d min',
-	aheadNone: 'You are next',
+	aheadNone: 'Your ticket is next',
 	aheadOne: '1 person ahead',
 	aheadMany: '%d people ahead',
 	estimate: 'about %d min',
@@ -90,8 +90,10 @@ const MARKUP = `
 	</div>
 	<div data-wc-screen="issued" hidden>
 		<div data-wc-issuer="ticket"><span data-wc-issuer="priority-badge" hidden><span data-wc-issuer="priority-level">Priority</span></span>
-		<span data-wc-issuer="code"></span></div>
-		<span data-wc-issuer="ticket-service"></span>
+		<span data-wc-issuer="code"></span>
+		<span data-wc-issuer="sector" hidden></span>
+		<span data-wc-issuer="place-line" hidden><svg></svg><span data-wc-issuer="place"></span></span>
+		<span data-wc-issuer="ticket-service"></span></div>
 		<span data-wc-issuer="ahead"></span>
 		<p data-wc-issuer="wait-note"></p>
 		<figure data-wc-issuer="follow" hidden><div data-wc-issuer="follow-code"></div></figure>
@@ -213,7 +215,7 @@ describe( 'the words', () => {
 	} );
 
 	it( 'counts the people ahead', () => {
-		expect( aheadText( 0, STRINGS ) ).toBe( 'You are next' );
+		expect( aheadText( 0, STRINGS ) ).toBe( 'Your ticket is next' );
 		expect( aheadText( 1, STRINGS ) ).toBe( '1 person ahead' );
 		expect( aheadText( 4, STRINGS ) ).toBe( '4 people ahead' );
 		expect( aheadText( null, STRINGS ) ).toBe( '', 'the issuer does not show the people ahead (#332)' );
@@ -287,6 +289,8 @@ describe( 'the issuer', () => {
 		expect( el( 'code' ).textContent ).toBe( 'P015' );
 		expect( el( 'ticket-service' ).textContent ).toBe( 'Priority · Matrícula' );
 		expect( el( 'ahead' ).textContent ).toBe( '3 people ahead · about 15 min' );
+		expect( el( 'sector' ).hidden ).toBe( true, 'One queue: no sector.' );
+		expect( el( 'place-line' ).hidden ).toBe( true );
 		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED } s.` );
 		expect( issuer.state().name ).toBe( '' );
 
@@ -326,6 +330,34 @@ describe( 'the issuer', () => {
 		await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A002' ) );
 		expect( el( 'ahead' ).hidden ).toBe( false );
 		expect( el( 'ahead' ).textContent ).toBe( 'about 7 min' );
+	} );
+
+	it( 'names the sector and where it is on the ticket where several queues serve (#591)', async () => {
+		const { device } = await started();
+		const issue = async ( data, word ) => {
+			click( '[data-wc-type="general"]' );
+			click( '[data-wc-service="3"]' );
+			typeWord( 'ana' );
+			press( 'space' );
+			typeWord( word );
+			device.request.mockImplementationOnce( ( path, options ) => {
+				device.calls.push( { path, options } );
+				return Promise.resolve( { ok: true, status: 201, data: { type: 'general', service: 'Matrícula', ahead: 2, minutes: null, ...data } } );
+			} );
+			el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( data.code ) );
+		};
+		await issue( { code: 'RH 012', sector: 'Human resources', place: '2nd floor, room 204' }, 'lima' );
+		expect( el( 'sector' ).textContent ).toBe( 'Human resources' );
+		expect( el( 'sector' ).hidden ).toBe( false );
+		expect( el( 'place' ).textContent ).toBe( '2nd floor, room 204' );
+		expect( el( 'place-line' ).hidden ).toBe( false );
+		expect( el( 'ticket' ).contains( el( 'ahead' ) ) ).toBe( false, 'The people ahead sit below the colour.' );
+
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'RH 013', sector: 'Human resources', place: '' }, 'reis' );
+		expect( el( 'place-line' ).hidden ).toBe( true, 'No place, no pin.' );
+		expect( el( 'sector' ).hidden ).toBe( false );
 	} );
 
 	it( 'paints the issued ticket in its service\'s card colour and badges a priority one (#428)', async () => {

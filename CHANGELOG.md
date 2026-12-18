@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A location's Queues and Desks tabs are one form each** (#575). Add a queue, a service or a desk in its list and delete with undo; all of it applies with the side column's Save. Who serves a queue is ticked on that queue, and a priority level's colour is picked from swatches.
 - **⚠ Operators close a queue's day, never the location's** (#579). Under Operators may close a queue's day, an operator closes only a queue their desk serves, and only after its closing time; Close the location's day is for managers. End shift reads End my shift, and a day with no closing time offers no button.
 - **⚠ A desk serves each service in its own way** (#581). On Desks and operators each desk is a card with its services: All, Priority only or Not served, and one First. A service added later is served in full, and existing desks are converted on update; a desk must serve at least one service.
+- **The ticket names its sector and where it is** (#591). Where several queues serve, the issuer and the follow page show the sector code, the sector and a pin with its place; a forwarded ticket says from which sector to which, and a carried one why, from what time, and pauses its page until then. Forward lists services by sector; the manual sheet has Sector and Where it is lines.
 
 ### Fixed
 

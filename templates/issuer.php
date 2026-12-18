@@ -195,10 +195,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</span>
 			<span class="wc-issuer-ticket-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></span>
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>
+			<span class="wc-issuer-sector" data-wc-issuer="sector" hidden></span>
+			<span class="wc-issuer-place" data-wc-issuer="place-line" hidden>
+				<?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span data-wc-issuer="place"></span>
+			</span>
 			<span class="wc-issuer-ticket-service" data-wc-issuer="ticket-service"></span>
-			<span class="wc-issuer-ahead" data-wc-issuer="ahead"></span>
-			<span class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel and listen for the call.', 'waitcast' ); ?></span>
 		</div>
+		<p class="wc-issuer-ahead" data-wc-issuer="ahead"></p>
+		<p class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel and listen for the call.', 'waitcast' ); ?></p>
 		<figure class="wc-issuer-follow" data-wc-issuer="follow" hidden>
 			<div class="wc-issuer-follow-code" data-wc-issuer="follow-code"></div>
 			<figcaption>

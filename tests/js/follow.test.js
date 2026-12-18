@@ -19,18 +19,26 @@ const MARKUP = `
 			<p data-wc-follow="location"></p>
 			<span data-wc-follow="level" hidden></span>
 			<p data-wc-follow="code"></p>
+			<p data-wc-follow="sector" hidden></p>
+			<p data-wc-follow="place-line" hidden><svg></svg><span data-wc-follow="place"></span></p>
 			<p data-wc-follow="service" data-general="General service" data-priority="Priority"></p>
 		</div>
 		<p data-wc-follow="stale" hidden>Information may be out of date.</p>
 		<div data-wc-state="waiting" hidden>
-			<p data-wc-follow="ahead" data-none="You are next" data-one="1 person ahead of you" data-many="%d people ahead of you"></p>
+			<p data-wc-follow="ahead" data-none="Your ticket is next" data-one="1 person ahead of you" data-many="%d people ahead of you"></p>
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
-			<span data-wc-follow="estimate-note">Service may vary.</span>
+			<p data-wc-follow="keep"><span data-wc-follow="estimate-note">Service may vary.</span> Keep this page open.</p>
 			<p data-wc-follow="returned" hidden>Your ticket went back to the queue.</p>
 			<p data-wc-follow="reclassified" data-general="Your ticket was moved to general service and keeps its place from when it was issued." data-level="Your ticket was moved to the level %s and keeps its place from when it was issued." hidden></p>
+			<div data-wc-follow="forwarded" hidden>
+				<p data-wc-follow="forwarded-from" data-from="from %s"></p>
+				<p data-wc-follow="forwarded-to" data-to="to %s"></p>
+				<p data-wc-follow="forwarded-place-line" hidden><svg></svg><span data-wc-follow="forwarded-place"></span></p>
+			</div>
 			<div data-wc-follow="carried" hidden>
-				<p data-wc-follow="carried-note" data-moves="Your ticket moves to the next service day." data-moved="Your ticket was carried over from an earlier day."></p>
-				<p data-wc-follow="carried-day" data-on="It will be served on %s." hidden></p>
+				<p data-wc-follow="carried-day" data-tomorrow="Service tomorrow" data-on="Service on %s" hidden></p>
+				<p data-wc-follow="carried-note" data-closed="Today's service ended before your turn." data-forwarded="Your ticket was forwarded after today's service hours." data-tomorrow="It moved to tomorrow: called from %s." data-on="It moved to %1$s: called from %2$s." data-moved="Your ticket was carried over from an earlier day."></p>
+				<p data-wc-follow="carried-pause" data-tomorrow="Resumes tomorrow at %s." data-on="Resumes on %1$s at %2$s." hidden></p>
 			</div>
 		</div>
 		<div data-wc-state="called" hidden><p data-wc-follow="counter" data-at="Go to %s" data-none="Go to the service desk"></p></div>
@@ -152,7 +160,7 @@ describe( 'follow page', () => {
 	it( 'words the place in line and the estimate for each case', () => {
 		const follow = setup();
 		follow.draw( state( { ahead: 0, minutes: 0 } ) );
-		expect( part( 'ahead' ).textContent ).toBe( 'You are next' );
+		expect( part( 'ahead' ).textContent ).toBe( 'Your ticket is next' );
 		expect( part( 'estimate' ).hidden ).toBe( true );
 
 		follow.draw( state( { ahead: 1, minutes: null } ) );
@@ -192,15 +200,30 @@ describe( 'follow page', () => {
 		follow.draw( state() );
 		expect( part( 'carried' ).hidden ).toBe( true );
 
-		follow.draw( state( { carried: true, day: '12/14/2026', ahead: 4, minutes: null } ) );
+		// Tomorrow, after its sector closed (#591).
+		follow.draw( state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: 1, ahead: 4, minutes: null } ) );
 		expect( part( 'carried' ).hidden ).toBe( false );
-		expect( part( 'carried-note' ).textContent ).toBe( 'Your ticket moves to the next service day.' );
 		expect( part( 'carried-day' ).hidden ).toBe( false );
-		expect( part( 'carried-day' ).textContent ).toBe( 'It will be served on 12/14/2026.' );
+		expect( part( 'carried-day' ).textContent ).toBe( 'Service tomorrow' );
+		expect( part( 'carried-note' ).textContent ).toBe( 'Today\'s service ended before your turn. It moved to tomorrow: called from 08:00.' );
+		expect( part( 'carried-pause' ).textContent ).toBe( 'Resumes tomorrow at 08:00.' );
+		expect( part( 'carried-pause' ).hidden ).toBe( false );
 		expect( part( 'ahead' ).textContent ).toBe( '4 people ahead of you' );
 		expect( part( 'ahead' ).hidden ).toBe( false );
 		expect( part( 'estimate' ).hidden ).toBe( true );
 		expect( part( 'estimate-note' ).hidden ).toBe( true );
+		expect( part( 'keep' ).hidden ).toBe( true );
+
+		// A later day, forwarded after its new queue closed.
+		follow.draw( state( { carried: true, day: '12/22/2026', tomorrow: false, reason: 'forwarded', opens: '09:30', resume: 1, ahead: 0 } ) );
+		expect( part( 'carried-day' ).textContent ).toBe( 'Service on 12/22/2026' );
+		expect( part( 'carried-note' ).textContent ).toBe( 'Your ticket was forwarded after today\'s service hours. It moved to 12/22/2026: called from 09:30.' );
+		expect( part( 'carried-pause' ).textContent ).toBe( 'Resumes on 12/22/2026 at 09:30.' );
+
+		// No moment to resume at: no promise to resume.
+		follow.draw( state( { carried: true, day: '12/22/2026', reason: 'closed', opens: '', resume: 0 } ) );
+		expect( part( 'carried-pause' ).hidden ).toBe( true );
+		expect( part( 'carried-pause' ).textContent ).toBe( '' );
 
 		// Its day began: the estimate comes back, and the note says where it came from.
 		follow.draw( state( { carried: true, day: '', ahead: 4, minutes: 20 } ) );
@@ -208,12 +231,101 @@ describe( 'follow page', () => {
 		expect( part( 'carried-note' ).textContent ).toBe( 'Your ticket was carried over from an earlier day.' );
 		expect( part( 'carried-day' ).hidden ).toBe( true );
 		expect( part( 'carried-day' ).textContent ).toBe( '' );
+		expect( part( 'carried-pause' ).hidden ).toBe( true );
 		expect( part( 'estimate' ).hidden ).toBe( false );
 		expect( part( 'estimate' ).textContent ).toBe( 'Estimated wait: about 20 min' );
+		expect( part( 'keep' ).hidden ).toBe( false );
 
 		// Once called it is just a call.
 		follow.draw( state( { status: 'called', carried: true, day: '' } ) );
 		expect( part( 'carried' ).hidden ).toBe( true );
+	} );
+
+	it( 'names the sector and where it is, and where a forwarded ticket went (#591)', () => {
+		const follow = setup();
+		follow.draw( state() );
+		expect( part( 'sector' ).hidden ).toBe( true, 'One queue: no sector.' );
+		expect( part( 'place-line' ).hidden ).toBe( true );
+		expect( part( 'forwarded' ).hidden ).toBe( true );
+
+		follow.draw( state( { code: 'RH 012', sector: 'Human resources', place: '2nd floor' } ) );
+		expect( part( 'sector' ).textContent ).toBe( 'Human resources' );
+		expect( part( 'sector' ).hidden ).toBe( false );
+		expect( part( 'place' ).textContent ).toBe( '2nd floor' );
+		expect( part( 'place-line' ).hidden ).toBe( false );
+		expect( part( 'forwarded' ).hidden ).toBe( true );
+
+		follow.draw( state( { code: 'RH 012', sector: 'Human resources', place: '' } ) );
+		expect( part( 'place-line' ).hidden ).toBe( true, 'No place, no pin.' );
+
+		// Forwarded: the place leaves the head for the box below.
+		follow.draw( state( { code: 'RH 012', sector: 'Finance', place: 'Annex', from: 'Human resources', ahead: 0 } ) );
+		expect( part( 'sector' ).textContent ).toBe( 'Finance' );
+		expect( part( 'place-line' ).hidden ).toBe( true );
+		expect( part( 'forwarded' ).hidden ).toBe( false );
+		expect( part( 'forwarded-from' ).textContent ).toBe( 'from Human resources' );
+		expect( part( 'forwarded-to' ).textContent ).toBe( 'to Finance' );
+		expect( part( 'forwarded-place' ).textContent ).toBe( 'Annex' );
+		expect( part( 'forwarded-place-line' ).hidden ).toBe( false );
+		expect( part( 'ahead' ).textContent ).toBe( 'Your ticket is next' );
+
+		follow.draw( state( { sector: 'Finance', place: '', from: 'Human resources' } ) );
+		expect( part( 'forwarded-place-line' ).hidden ).toBe( true );
+
+		// Carried to its day, the place stays in the head and the box goes.
+		follow.draw( state( { sector: 'Finance', place: 'Annex', from: 'Human resources', carried: true, day: '12/14/2026', reason: 'forwarded', tomorrow: true, opens: '08:00', resume: 1 } ) );
+		expect( part( 'forwarded' ).hidden ).toBe( true );
+		expect( part( 'place-line' ).hidden ).toBe( false );
+
+		// Called, the box goes too.
+		follow.draw( state( { status: 'called', sector: 'Finance', place: 'Annex', from: 'Human resources' } ) );
+		expect( part( 'forwarded' ).hidden ).toBe( true );
+		expect( part( 'forwarded-from' ).textContent ).toBe( '' );
+	} );
+
+	it( 'stops asking while a carried ticket waits for its queue to open, and asks again then (#591)', async () => {
+		const listeners = {};
+		const follow = setup( { addEventListener: ( name, fn ) => {
+			listeners[ name ] = fn;
+		} } );
+		const opens = Math.floor( Date.now() / 1000 ) + 3 * 3600;
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		await follow.start();
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+
+		// Hours pass with no ask, an hour at a time.
+		await vi.advanceTimersByTimeAsync( 3 * 3600 * 1000 - 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+
+		// Coming back into sight before the opening asks nothing either.
+		document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+		// Nor does the connection coming back.
+		listeners.online();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+
+		// At the opening it asks again, and keeps asking as usual.
+		answers.push( reply( 200, state(), '"v2"' ), reply( 304, null, '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	it( 'asks at once when it comes back into sight or online after the opening (#591)', async () => {
+		const follow = setup();
+		const opens = Math.floor( Date.now() / 1000 ) + 60;
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		await follow.start();
+		// The phone slept past the opening: no timer fired.
+		vi.setSystemTime( Date.now() + 120 * 1000 );
+		answers.push( reply( 304, null, '"v1"' ) );
+		document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		expect( follow.wake ).toBeTypeOf( 'function' );
 	} );
 
 	it( 'hides what the issuer turned off, and shows both for an answer without the switches (#332)', () => {

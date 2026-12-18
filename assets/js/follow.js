@@ -35,12 +35,19 @@
  *
  * A ticket carried to a later day (#349) says so; until that day begins the
  * answer carries the day, already written as the site writes a date, and
- * no estimate.
+ * no estimate. It says why it moved and when it is called (#591), and the
+ * page stops asking until its queue opens that day (`resume`), asking again
+ * then, or when it comes back into sight or online after that moment.
+ *
+ * Where several queues serve, the head names the ticket's sector and where
+ * it is (#591); a ticket forwarded from another sector says where from and
+ * to, with the new place, below the colour.
  */
 ( function ( root ) {
 	'use strict';
 
 	var POLL_EVERY = 5 * 1000;
+	var REST_STEP = 60 * 60 * 1000;
 	var OFFLINE_AFTER = 3;
 	var VIBRATION = [ 300, 150, 300, 150, 600 ];
 
@@ -83,6 +90,20 @@
 	}
 
 	/**
+	 * A format string with numbered placeholders (`%1$s`, `%2$s`) replaced.
+	 *
+	 * @param {string} format The format.
+	 * @param {Array}  values The values, the first for `%1$s`.
+	 * @return {string} The text.
+	 */
+	function formatEach( format, values ) {
+		return String( format || '' ).replace( /%(\d)\$[ds]/g, function ( match, index ) {
+			var value = values[ Number( index ) - 1 ];
+			return undefined === value ? match : String( value );
+		} );
+	}
+
+	/**
 	 * The token in an address's fragment, or empty.
 	 *
 	 * @param {string} hash `location.hash`.
@@ -120,6 +141,9 @@
 		var sent = false;
 		var sending = false;
 		var signal = { url: null, heartbeat: 0, last: null, polled: 0 };
+		// A ticket carried to a later day (#591) is not asked about until
+		// its queue opens then: the moment, in milliseconds, or 0.
+		var resumeAt = 0;
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-follow="' + name + '"]' );
@@ -222,12 +246,14 @@
 		}
 
 		function draw( state ) {
+			var later = !! ( state.carried && state.day );
 			show( 'boot', false );
 			show( 'gone', false );
 			show( 'ticket', true );
 			text( 'location', state.location || '' );
 			text( 'code', state.code || '' );
 			level( state );
+			where( state, later );
 			doc.querySelectorAll( '[data-wc-state]' ).forEach( function ( node ) {
 				node.hidden = node.getAttribute( 'data-wc-state' ) !== state.status;
 			} );
@@ -243,7 +269,6 @@
 			}
 			// A ticket carried to a later day (#349) has no estimate until that
 			// day begins: the page says the day instead.
-			var later = !! ( state.carried && state.day );
 			var estimate = part( 'estimate' );
 			if ( estimate ) {
 				estimate.textContent = null === state.minutes || undefined === state.minutes ? estimate.dataset.none : format( estimate.dataset.about, Math.max( 1, state.minutes ) );
@@ -252,6 +277,11 @@
 			var note = part( 'estimate-note' );
 			if ( note ) {
 				note.hidden = ! shown.estimate || later;
+			}
+			// Paused until its day (#591), the page does not update by itself.
+			var keep = part( 'keep' );
+			if ( keep ) {
+				keep.hidden = later;
 			}
 			carried( state, later );
 			// A ticket marked absent and returned to the queue says so (#346).
@@ -320,13 +350,57 @@
 			var box = part( 'carried' );
 			var note = part( 'carried-note' );
 			var day = part( 'carried-day' );
-			if ( ! box || ! note || ! day ) {
+			var pause = part( 'carried-pause' );
+			if ( ! box || ! note || ! day || ! pause ) {
 				return;
 			}
 			box.hidden = ! state.carried || 'waiting' !== state.status;
-			note.textContent = later ? note.dataset.moves : note.dataset.moved;
-			day.textContent = later ? format( day.dataset.on, state.day ) : '';
+			var tomorrow = !! state.tomorrow;
+			var opens = state.opens || '';
+			day.textContent = ! later ? '' : ( tomorrow ? day.dataset.tomorrow : format( day.dataset.on, state.day ) );
 			day.hidden = ! later;
+			// Why it moved, and from when it is called (#591).
+			var why = 'forwarded' === state.reason ? note.dataset.forwarded : note.dataset.closed;
+			var when = tomorrow ? format( note.dataset.tomorrow, opens ) : formatEach( note.dataset.on, [ state.day, opens ] );
+			note.textContent = later ? why + ' ' + when : note.dataset.moved;
+			var pausing = later && state.resume > 0;
+			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : formatEach( pause.dataset.on, [ state.day, opens ] ) );
+			pause.hidden = ! pausing;
+			resumeAt = pausing ? state.resume * 1000 : 0;
+		}
+
+		/**
+		 * The sector and where it is, in the head, or, for a ticket
+		 * forwarded from another sector, where it went, below (#591).
+		 *
+		 * @param {Object}  state The answer.
+		 * @param {boolean} later Whether its day has not begun.
+		 */
+		function where( state, later ) {
+			var waiting = 'waiting' === state.status;
+			var moved = waiting && !! state.from && ! later;
+			text( 'sector', state.sector || '' );
+			show( 'sector', !! state.sector );
+			text( 'place', state.place || '' );
+			show( 'place-line', !! state.place && ! moved );
+			var from = part( 'forwarded-from' );
+			var to = part( 'forwarded-to' );
+			if ( from && to ) {
+				from.textContent = moved ? format( from.dataset.from, state.from ) : '';
+				to.textContent = moved ? format( to.dataset.to, state.sector ) : '';
+			}
+			text( 'forwarded-place', state.place || '' );
+			show( 'forwarded-place-line', moved && !! state.place );
+			show( 'forwarded', moved );
+		}
+
+		/**
+		 * Whether a carried ticket still waits for its queue to open.
+		 *
+		 * @return {boolean} Whether asking waits.
+		 */
+		function resting() {
+			return resumeAt > 0 && Date.now() < resumeAt;
 		}
 
 		/**
@@ -384,9 +458,24 @@
 
 		function schedule() {
 			clearTimeout( timer );
-			if ( ! stopped && 'hidden' !== doc.visibilityState ) {
-				timer = setTimeout( beat, POLL_EVERY );
+			if ( stopped || 'hidden' === doc.visibilityState ) {
+				return;
 			}
+			if ( resting() ) {
+				// Asked again when the queue opens, an hour at most at a time,
+				// so a sleeping phone's clock cannot push it out of reach.
+				timer = setTimeout( wake, Math.min( resumeAt - Date.now(), REST_STEP ) );
+				return;
+			}
+			timer = setTimeout( beat, POLL_EVERY );
+		}
+
+		function wake() {
+			if ( resting() ) {
+				schedule();
+				return Promise.resolve();
+			}
+			return poll();
 		}
 
 		function failed() {
@@ -510,14 +599,14 @@
 				win.addEventListener( 'online', function () {
 					connection();
 					clearTimeout( timer );
-					poll();
+					wake();
 				} );
 			}
 			connection();
 			doc.addEventListener( 'visibilitychange', function () {
 				if ( 'visible' === doc.visibilityState ) {
 					clearTimeout( timer );
-					poll();
+					wake();
 				}
 			} );
 			return poll();
@@ -527,13 +616,14 @@
 			start: start,
 			poll: poll,
 			beat: beat,
+			wake: wake,
 			draw: draw,
 			rate: rate,
 		};
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, POLL_EVERY: POLL_EVERY, OFFLINE_AFTER: OFFLINE_AFTER, SIGNAL_HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER: HEARTBEAT_HEADER, SIGNAL_TIMEOUT: SIGNAL_TIMEOUT };
+		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, formatEach: formatEach, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER, SIGNAL_HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER: HEARTBEAT_HEADER, SIGNAL_TIMEOUT: SIGNAL_TIMEOUT };
 	}
 	if ( root && root.document && root.waitcastFollow ) {
 		createFollow( { document: root.document, window: root, config: root.waitcastFollow } ).start();

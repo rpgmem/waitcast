@@ -487,10 +487,8 @@
 }
 
 .wc-issuer-ticket-label {
-	font-size: 1rem;
+	font-size: 1.1rem;
 	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
 .wc-issuer-code {
@@ -500,18 +498,41 @@
 	line-height: 0.9;
 }
 
+.wc-issuer-sector {
+	font-size: 1.6rem;
+	font-weight: 700;
+}
+
+/* Where the sector is (#591), with the pin the panel draws. */
+.wc-issuer-place {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 1.2rem;
+}
+
+.wc-issuer-place .waitcast-icon {
+	width: 1.2em;
+	height: 1.2em;
+	flex: none;
+}
+
 .wc-issuer-ticket-service {
 	font-size: 1.4rem;
 	font-weight: 600;
 }
 
+/* What the ticket's situation is sits below its colour (#591). */
 .wc-issuer-ahead {
-	margin-top: 12px;
-	font-size: 1.2rem;
+	margin: 16px 0 0;
+	font-size: 1.4rem;
+	font-weight: 700;
 }
 
 .wc-issuer-ticket-note {
-	font-size: 0.85rem;
+	margin: 8px 0 0;
+	color: var(--wc-muted);
+	font-size: 0.95rem;
 }
 
 /* Booking a later day (#306): the days and times are smaller choices than a
