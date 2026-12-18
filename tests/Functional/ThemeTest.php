@@ -8,6 +8,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Admin\Theme;
 use WaitCast\Settings;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The admin's dark mode: the plugin's own setting, Free Form Certificate's
@@ -24,7 +25,7 @@ final class ThemeTest extends WP_UnitTestCase {
 		delete_option( Settings::OPTION );
 		delete_option( 'ffc_settings' );
 		remove_all_filters( 'script_loader_tag' );
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 		wp_deregister_script( Theme::HANDLE );
 		unset( $_GET['section'] );
 	}

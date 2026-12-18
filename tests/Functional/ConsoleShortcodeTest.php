@@ -10,6 +10,7 @@ use WaitCast\Console\AppScreen;
 use WaitCast\Console\Session;
 use WaitCast\Console\Shortcode;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The console's shortcode: what a visitor, a user without the role and an
@@ -23,10 +24,7 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_styles()->registered  = array();
-		wp_styles()->queue       = array();
+		AssetQueues::reset( false );
 		Shortcode::add();
 		remove_all_filters( 'ffc_identity_api' );
 	}
@@ -145,7 +143,7 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		self::assertNotEmpty( $config()['access'] );
 
 		// An account that may call tickets but not register entries.
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 		$caller = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		get_user_by( 'id', $caller )->add_cap( Roles::CALL );
 		wp_set_current_user( $caller );

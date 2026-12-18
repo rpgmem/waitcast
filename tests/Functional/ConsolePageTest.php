@@ -9,6 +9,7 @@ use WaitCast\Admin\ConsolePage;
 use WaitCast\Admin\Menu;
 use WaitCast\Console\AppScreen;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * WaitCast → Operator console (#127): where operators open the console,
@@ -22,7 +23,7 @@ final class ConsolePageTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		$_GET               = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 	}
 
 	public function tear_down(): void {

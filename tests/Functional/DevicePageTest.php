@@ -9,6 +9,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Plugin;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The device page: its address, its document and what it hands the script.
@@ -22,13 +23,8 @@ final class DevicePageTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->set_permalink_structure( '/%postname%/' );
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_styles()->registered  = array();
-		wp_styles()->queue       = array();
-		// A printed handle is marked done, and would not print again.
-		wp_scripts()->done = array();
-		wp_styles()->done  = array();
+		// Fresh queues: a printed handle is marked done, and would not print again.
+		AssetQueues::reset( false );
 	}
 
 	public function tear_down(): void {

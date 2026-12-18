@@ -10,6 +10,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The WaitCast page (#125): one entry in WordPress's menu, its sections in a
@@ -24,8 +25,7 @@ final class MenuTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		$_GET               = array();
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 		global $menu, $submenu;
 		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
 		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
