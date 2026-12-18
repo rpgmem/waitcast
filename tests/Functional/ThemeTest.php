@@ -25,6 +25,9 @@ final class ThemeTest extends WP_UnitTestCase {
 		delete_option( Settings::OPTION );
 		delete_option( 'ffc_settings' );
 		remove_all_filters( 'script_loader_tag' );
+		// Free Form Certificate is absent unless a test says otherwise.
+		remove_all_filters( 'waitcast_ffc_active' );
+		add_filter( 'waitcast_ffc_active', '__return_false' );
 		AssetQueues::reset();
 		wp_deregister_script( Theme::HANDLE );
 		unset( $_GET['section'] );
@@ -60,22 +63,20 @@ final class ThemeTest extends WP_UnitTestCase {
 		update_option( 'ffc_settings', 'broken' );
 		self::assertSame( 'off', Theme::mode( true ) );
 
-		self::assertSame( defined( 'FFC_VERSION' ), Theme::ffcControls() );
+		self::assertFalse( Theme::ffcControls() );
+		self::assertSame( 'on', Theme::mode(), 'Without FFC, the own setting.' );
+		add_filter( 'waitcast_ffc_active', '__return_true', 20 );
+		self::assertTrue( Theme::ffcControls() );
+		self::assertSame( 'off', Theme::mode(), 'With FFC, its setting, unreadable here.' );
 	}
 
 	public function test_off_enqueues_nothing(): void {
-		if ( Theme::ffcControls() ) {
-			self::markTestSkipped( 'Free Form Certificate is loaded and decides the mode.' );
-		}
 		Theme::enqueue();
 		self::assertFalse( wp_script_is( Theme::HANDLE, 'enqueued' ) );
 		self::assertFalse( has_filter( 'script_loader_tag', array( Theme::class, 'tag' ) ) );
 	}
 
 	public function test_a_mode_enqueues_the_script_in_the_head_with_the_mode_on_its_tag(): void {
-		if ( Theme::ffcControls() ) {
-			self::markTestSkipped( 'Free Form Certificate is loaded and decides the mode.' );
-		}
 		Settings::update( array( 'dark_mode' => 'auto' ) );
 		Theme::enqueue();
 		self::assertTrue( wp_script_is( Theme::HANDLE, 'enqueued' ) );
@@ -99,12 +100,15 @@ final class ThemeTest extends WP_UnitTestCase {
 			self::assertMatchesRegularExpression( '/<input type="radio" name="waitcast_settings\[dark_mode\]" value="' . $mode . '"/', $html );
 		}
 		self::assertMatchesRegularExpression( '/value="auto"\s+checked/', $html );
-		if ( Theme::ffcControls() ) {
-			self::assertStringContainsString( 'Controlled by Free Form Certificate', $html );
-			self::assertStringContainsString( "disabled='disabled'", $html );
-		} else {
-			self::assertStringNotContainsString( "disabled='disabled'", $html, 'Only Free Form Certificate locks it.' );
-		}
+		self::assertStringNotContainsString( "disabled='disabled'", $html, 'Only Free Form Certificate locks it.' );
+		self::assertStringNotContainsString( 'Controlled by Free Form Certificate', $html );
 		self::assertStringContainsString( 'form="waitcast-settings"', $html, 'Saved by the side column.' );
+
+		add_filter( 'waitcast_ffc_active', '__return_true', 20 );
+		ob_start();
+		SettingsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'Controlled by Free Form Certificate', $html );
+		self::assertStringContainsString( "disabled='disabled'", $html );
 	}
 }

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.8.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-18 21:48+0000\n"
+"POT-Creation-Date: 2026-12-18 22:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4012,7 +4012,7 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: templates/admin/access.php:119 templates/docs/developers.php:34
+#: templates/admin/access.php:119 templates/docs/developers.php:35
 msgid "Actions"
 msgstr ""
 
@@ -9663,7 +9663,7 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
-#: templates/docs/developers.php:22 templates/docs/developers.php:36
+#: templates/docs/developers.php:22 templates/docs/developers.php:37
 msgid "What it does"
 msgstr ""
 
@@ -9688,62 +9688,66 @@ msgid "Turns off the HTTPS requirement for devices; it is on unless the environm
 msgstr ""
 
 #: templates/docs/developers.php:29
+msgid "Decides whether Free Form Certificate counts as active, which hands it the admin's dark mode and the location's holidays. It follows whether that plugin is loaded."
+msgstr ""
+
+#: templates/docs/developers.php:30
 msgid "Switch off or redirect the updates from GitHub."
 msgstr ""
 
-#: templates/docs/developers.php:32
+#: templates/docs/developers.php:33
 msgid "Without HTTPS, anyone on the network can read a device's key and change what a panel shows."
 msgstr ""
 
-#: templates/docs/developers.php:36
+#: templates/docs/developers.php:37
 msgid "Action"
 msgstr ""
 
-#: templates/docs/developers.php:38
+#: templates/docs/developers.php:39
 msgid "Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, reclassified, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin's repository."
 msgstr ""
 
-#: templates/docs/developers.php:39
+#: templates/docs/developers.php:40
 msgid "Registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin's repository."
 msgstr ""
 
-#: templates/docs/developers.php:43
+#: templates/docs/developers.php:44
 msgid "REST routes"
 msgstr ""
 
-#: templates/docs/developers.php:44
+#: templates/docs/developers.php:45
 msgid "The routes are under `waitcast/v1`. Each kind of client signs in its own way:"
 msgstr ""
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "A device"
 msgstr ""
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "Its token, in the `X-WaitCast-Device` header, over HTTPS only."
 msgstr ""
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "The WordPress sign-in and the REST nonce."
 msgstr ""
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "The console and the admin screens"
 msgstr ""
 
-#: templates/docs/developers.php:49
+#: templates/docs/developers.php:50
 msgid "The follow page"
 msgstr ""
 
-#: templates/docs/developers.php:49
+#: templates/docs/developers.php:50
 msgid "The ticket's token, in the `X-WaitCast-Ticket` header, never in an address."
 msgstr ""
 
-#: templates/docs/developers.php:50
+#: templates/docs/developers.php:51
 msgid "An Application Password, as Integrations explains."
 msgstr ""
 
-#: templates/docs/developers.php:50
+#: templates/docs/developers.php:51
 msgid "An external service"
 msgstr ""
 

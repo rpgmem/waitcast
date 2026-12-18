@@ -147,6 +147,14 @@ final class Plugin {
 	}
 
 	/**
+	 * Whether Free Form Certificate is active, read in this one place:
+	 * its constant, which `waitcast_ffc_active` may answer otherwise.
+	 */
+	public static function ffcActive(): bool {
+		return (bool) apply_filters( 'waitcast_ffc_active', defined( 'FFC_VERSION' ) );
+	}
+
+	/**
 	 * Absolute path of the main plugin file.
 	 */
 	public static function file(): string {

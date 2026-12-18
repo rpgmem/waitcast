@@ -33,7 +33,7 @@ final class Theme {
 	 * Whether Free Form Certificate is active, and so decides the mode.
 	 */
 	public static function ffcControls(): bool {
-		return defined( 'FFC_VERSION' );
+		return Plugin::ffcActive();
 	}
 
 	/**

@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **⚠ A desk serves each service in its own way** (#581). On Desks and operators each desk is a card with its services: All, Priority only or Not served, and one First. A service added later is served in full, and existing desks are converted on update; a desk must serve at least one service.
 - **The ticket names its sector and where it is** (#591). Where several queues serve, the issuer and the follow page show the sector code, the sector and a pin with its place; a forwarded ticket says from which sector to which, and a carried one why, from what time, and pauses its page until then. Forward lists services by sector; the manual sheet has Sector and Where it is lines.
 - **Per sector, a service has no letter** (#593). The Queues and services tab no longer asks for one, the letter is not held unique, so a location may have more than 26 services, and Per service is refused while it has more. A carried ticket's sector count is now tested.
+- **Free Form Certificate's presence is read in one place** (#595). `Plugin::ffcActive()` answers it, through the new `waitcast_ffc_active` filter, for the admin's dark mode and the holidays; the tests check both cases in one process, so none runs in a process of its own.
 
 ### Fixed
 
