@@ -91,7 +91,7 @@ final class Shift {
 		if ( ! OperatorQueues::opens( $user, $row ) ) {
 			return new WP_Error( 'waitcast_desk_queues', __( 'This desk serves queues that are not yours.', 'waitcast' ), array( 'status' => 403 ) );
 		}
-		$reopens = null === $current || $desk !== $current['id'] ? self::closedUntil( (int) $row['location_id'], $now ) : null;
+		$reopens = null === $current || $desk !== $current['id'] ? self::closedUntil( (int) $row['location_id'], $now, Desks::servedQueues( $row ) ) : null;
 		if ( null !== $reopens ) {
 			$text = '' === $reopens
 				? __( 'This location is closed now.', 'waitcast' )
@@ -121,17 +121,24 @@ final class Shift {
 	 * open, and so does a queue still waiting, so nobody waits with no one to
 	 * call; a location with no hours is always open. A working day closed
 	 * from the console (#349) is closed to everyone but the desks already
-	 * held, from the close on.
+	 * held, from the close on. Given the queues a desk serves, it asks their
+	 * hours and their waiting tickets alone (#577), so a desk of a closed
+	 * queue is closed while another queue of the location is open.
 	 *
-	 * @param int $location Location id.
-	 * @param int $now      The moment.
+	 * @param int        $location Location id.
+	 * @param int        $now      The moment.
+	 * @param int[]|null $queues   The queues a desk serves, or null for the location.
 	 * @return string|null Null while open; when closed, when it reopens in
 	 *                     words, or an empty string when nothing opens soon.
 	 */
-	public static function closedUntil( int $location, int $now ): ?string {
-		$next = OpeningHours::nextOpening( $location, $now );
+	public static function closedUntil( int $location, int $now, ?array $queues = null ): ?string {
+		$next = OpeningHours::nextOpening( $location, $now, $queues );
+		$day  = LocationDay::day( $location, $now );
 		// A working day closed early (#349) is closed whatever still waits.
-		if ( ! LocationDay::closed( $location, $now ) && ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, LocationDay::day( $location, $now ) ) > 0 ) ) {
+		if ( ! LocationDay::closed( $location, $now ) && (
+			OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next, $queues )
+			|| ( null === $queues || array() === $queues ? Tickets::waitingAtLocation( $location, $day ) : Tickets::waitingFor( array_values( $queues ), $day, array() )['total'] ) > 0
+		) ) {
 			return null;
 		}
 		return null === $next ? '' : OpeningHours::inWords( $next, $now );

@@ -101,6 +101,8 @@ final class Issuer {
 		$display  = self::display( $device );
 		$tiers    = PriorityTiers::ids();
 		$services = array();
+		$changes  = $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next;
+		$open     = array();
 		foreach ( Services::where(
 			array(
 				'location_id' => $id,
@@ -108,6 +110,18 @@ final class Issuer {
 			),
 			'position'
 		) as $row ) {
+			// A queue with hours of its own may be closed while the location
+			// issues (#577): its services leave the screen until it opens,
+			// which is a moment the screen must ask again at.
+			$queue = (int) $row['queue_id'];
+			if ( $issuing && ! isset( $open[ $queue ] ) ) {
+				$open[ $queue ] = OpeningHours::issuing( $id, $now, $queue );
+				$turn           = $open[ $queue ] ? OpeningHours::issuingUntil( $id, $now, $queue ) : OpeningHours::nextOpening( $id, $now, $queue );
+				$changes        = null === $turn ? $changes : min( $changes ?? $turn, $turn );
+			}
+			if ( $issuing && ! $open[ $queue ] ) {
+				continue;
+			}
 			$service    = self::service( $row );
 			$services[] = array(
 				'id'    => $service['id'],
@@ -148,7 +162,7 @@ final class Issuer {
 			// and asks this route when it moves, at the heartbeat, or at
 			// `changes_at`, the clock's next turn, which no write marks.
 			'signal'        => self::signal( $id ),
-			'changes_at'    => $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next,
+			'changes_at'    => $changes,
 		);
 	}
 

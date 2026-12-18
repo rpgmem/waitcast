@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Each sector numbers its tickets under its own code** (#569). A queue has a sector code (RH, FIN), suggested from its name; under Ticket code Per sector, the default for a new location, each queue counts from 001 and the code shows only where sectors meet or once forwarded. The voice never says it.
 - **A WaitCast Administrator role manages and audits** (#571). WaitCast - Administrator holds every Manager capability plus reading Access records and creating accounts from them; site administrators now receive both too, through the same filter, so nothing is written onto WordPress's roles.
 - **WaitCast → Tickets downloads a day and shows its durations** (#573). Wait and service time join the list; Download CSV takes the whole filtered day with names, for whoever may audit, and each download is written to Free Form Certificate's activity log without the name.
+- **A queue may keep hours of its own** (#577). Each queue card gains Hours and end of day: own weekly hours, what becomes of its leftovers, and whether it takes tickets forwarded after closing, for its next day. A location is open while any queue is; the issuer hides a closed queue's services.
 
 ### Changed
 

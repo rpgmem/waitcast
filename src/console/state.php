@@ -137,10 +137,13 @@ final class State {
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
 			$location = (int) $desk['location_id'];
 			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) && OperatorQueues::opens( $user, $desk ) ) {
-				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
-					$closed[ $location ] = Shift::closedUntil( $location, $now );
+				// A queue may keep its own hours (#577): each set of queues once.
+				$served = Desks::servedQueues( $desk );
+				$key    = $location . ':' . implode( ',', $served );
+				if ( null === $mine && ! array_key_exists( $key, $closed ) ) {
+					$closed[ $key ] = Shift::closedUntil( $location, $now, $served );
 				}
-				$desks[] = self::desk( $desk, $locations, $user, Shift::dayStart( $now, $location ), $closed[ $location ] ?? null );
+				$desks[] = self::desk( $desk, $locations, $user, Shift::dayStart( $now, $location ), $closed[ $key ] ?? null );
 			}
 		}
 

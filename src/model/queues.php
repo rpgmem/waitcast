@@ -41,26 +41,44 @@ final class Queues extends TableRepository {
 
 	protected const TABLE = Schema::QUEUES;
 
+	/**
+	 * A queue's leftover rule that follows its location's (#577).
+	 */
+	public const LEFTOVER_LOCATION = '';
+
 	protected const COLUMNS = array(
-		'location_id' => array(
+		'location_id'           => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'name'        => array(
+		'name'                  => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'code'        => array(
+		'code'                  => array(
 			'type'    => 'string',
 			'max'     => 4,
 			'pattern' => '/^(?:[A-Z]{2,4})?$/',
 			'default' => '',
 		),
-		'position'    => array(
+		'position'              => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
+		),
+		'own_hours'             => array(
+			'type'    => 'bool',
+			'default' => false,
+		),
+		'leftover'              => array(
+			'type'    => 'enum',
+			'values'  => array( self::LEFTOVER_LOCATION, Locations::LEFTOVER_DISCARD, Locations::LEFTOVER_CARRY ),
+			'default' => self::LEFTOVER_LOCATION,
+		),
+		'accept_forwarded_late' => array(
+			'type'    => 'bool',
+			'default' => false,
 		),
 	);
 
@@ -173,6 +191,8 @@ final class Queues extends TableRepository {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ) );
 		}
 		self::deleteWhere( Schema::DESK_QUEUES, 'queue_id', $id );
+		// Its own hours go with it (#577).
+		self::deleteWhere( Schema::HOURS, 'queue_id', $id );
 		return parent::delete( $id );
 	}
 }

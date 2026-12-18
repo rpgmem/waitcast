@@ -15,6 +15,7 @@ use WaitCast\Database\Schema;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
 use WaitCast\Model\Sequences;
 use WP_Error;
 
@@ -238,7 +239,8 @@ final class DayClose {
 	 * Carry the leftovers of past days at the locations that carry them: the
 	 * daily job's first step, before it marks what is left unattended. A day
 	 * closed from the console keeps the mode chosen then; any other day takes
-	 * the location's default, its Normal queue block's `leftover` (#365).
+	 * the ticket's queue's own rule, or the location's default, its Normal
+	 * queue block's `leftover` (#365, #577).
 	 *
 	 * @param int $now The moment.
 	 * @return int How many tickets were carried.
@@ -250,7 +252,7 @@ final class DayClose {
 			$closed = (string) ( $row['closed_day'] ?? '' );
 			$mode   = (string) ( $row['closing_mode'] ?? '' );
 			foreach ( Tickets::waitingBefore( $id, LocationDay::day( $id, $now ) ) as $ticket ) {
-				$chosen = $ticket['day'] === $closed && '' !== $mode ? $mode : CallOrder::leftover( $id );
+				$chosen = $ticket['day'] === $closed && '' !== $mode ? $mode : self::leftover( $id, $ticket['queue_id'] );
 				if ( Locations::LEFTOVER_CARRY === $chosen && self::carry( $ticket, $now ) ) {
 					++$carried;
 				}
@@ -263,17 +265,19 @@ final class DayClose {
 	 * The working day a ticket of a day is carried to: the first day after
 	 * it, and not before yesterday's, on which the location opens, within
 	 * {@see self::HORIZON_DAYS}; null with none. A location with no hours
-	 * opens every day that is not closed.
+	 * opens every day that is not closed. Given its queue, the day that
+	 * queue opens, by its own hours where it keeps them (#577).
 	 *
-	 * @param int    $location Location id.
-	 * @param string $day      The ticket's day, `Y-m-d`.
-	 * @param int    $now      The moment.
+	 * @param int      $location Location id.
+	 * @param string   $day      The ticket's day, `Y-m-d`.
+	 * @param int      $now      The moment.
+	 * @param int|null $queue    The ticket's queue, or null for any of them.
 	 */
-	public static function nextDay( int $location, string $day, int $now ): ?string {
+	public static function nextDay( int $location, string $day, int $now, ?int $queue = null ): ?string {
 		$from = max( $day, LocationDay::shift( LocationDay::day( $location, $now ), -1 ) );
 		for ( $i = 1; $i <= self::HORIZON_DAYS; $i++ ) {
 			$next = LocationDay::shift( $from, $i );
-			if ( OpeningHours::opensOn( $location, $next ) ) {
+			if ( OpeningHours::opensOn( $location, $next, $queue ) ) {
 				return $next;
 			}
 		}
@@ -364,13 +368,13 @@ final class DayClose {
 	 * @return bool Whether it was carried.
 	 */
 	private static function carry( array $ticket, int $now ): bool {
-		$target = '' === $ticket['source_ref'] && null === $ticket['carried_from'] ? self::nextDay( $ticket['location_id'], $ticket['day'], $now ) : null;
+		$target = self::carryDay( $ticket, $now );
 		if ( null === $target ) {
 			self::leaveUnattended( $ticket['id'] );
 			return false;
 		}
 		// The wait starts again when the day it is served on opens.
-		$at       = OpeningHours::opensAt( $ticket['location_id'], $target ) ?? LocationDay::start( $ticket['location_id'], $target );
+		$at       = OpeningHours::opensAt( $ticket['location_id'], $target, $ticket['queue_id'] ) ?? LocationDay::start( $ticket['location_id'], $target );
 		$location = Locations::find( $ticket['location_id'] );
 		$kind     = Sequences::kind( $location ?? array(), $ticket['type'], $ticket['sector'] );
 		Sequences::atLeast( $ticket['location_id'], $target, $ticket['number'], $kind );
@@ -390,6 +394,46 @@ final class DayClose {
 			TicketEvents::fire( $moved, TicketEvents::CARRY, TicketService::STATUS_ISSUED );
 		}
 		return true;
+	}
+
+	/**
+	 * The day a ticket would be carried to: its queue's next open day, or
+	 * null for a booking's ticket, one carried before, or none ahead.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param int                  $now    The moment.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function carryDay( array $ticket, int $now ): ?string {
+		return '' === $ticket['source_ref'] && null === $ticket['carried_from']
+			? self::nextDay( $ticket['location_id'], $ticket['day'], $now, $ticket['queue_id'] )
+			: null;
+	}
+
+	/**
+	 * Carry a ticket forwarded to a queue whose day is over (#577): it waits
+	 * for that queue's next open day. Not carried, it is left unattended.
+	 *
+	 * @param int $ticket Ticket id, waiting in its new queue.
+	 * @param int $now    The moment.
+	 * @return bool Whether it was carried.
+	 */
+	public static function carryForwarded( int $ticket, int $now ): bool {
+		$row = Tickets::find( $ticket );
+		return null !== $row && TicketService::STATUS_ISSUED === $row['status'] && self::carry( $row, $now );
+	}
+
+	/**
+	 * What becomes of a queue's leftovers when the day closes by itself: the
+	 * queue's own rule, or the location's (#577).
+	 *
+	 * @param int $location Location id.
+	 * @param int $queue    Queue id.
+	 */
+	public static function leftover( int $location, int $queue ): string {
+		$row = Queues::find( $queue );
+		$own = null === $row ? '' : (string) $row['leftover'];
+		return Queues::LEFTOVER_LOCATION === $own ? CallOrder::leftover( $location ) : $own;
 	}
 
 	/**

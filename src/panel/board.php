@@ -118,12 +118,12 @@ final class Board {
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),
 		);
-		$hours           = self::hours( (int) $device['location_id'], time() );
+		$queues          = self::queues( $config, (int) $device['location_id'] );
+		$hours           = self::hours( (int) $device['location_id'], time(), $queues );
 		$view['issuing'] = $hours['issuing'];
 		$view['opens']   = $hours['opens'];
 		$view['phase']   = $hours['phase'];
 		$view['figures'] = self::figures( (int) $device['location_id'], $day );
-		$queues          = self::queues( $config, (int) $device['location_id'] );
 		$waiting         = Tickets::waitingFor( $queues, $day, array() );
 		$view['waiting'] = array(
 			'total'    => $waiting['total'],
@@ -219,25 +219,28 @@ final class Board {
 	 * Whether a location issues tickets at a moment, its phase
 	 * ({@see OpeningHours::phase()}) and, when it does not issue, its next
 	 * opening as a panel prints it: a time today, "tomorrow at" a
-	 * time, or a weekday and a time; empty when none is known.
+	 * time, or a weekday and a time; empty when none is known. Given the
+	 * queues a panel shows, the union of their hours (#577): closed only
+	 * while every one of them is.
 	 *
-	 * @param int $location Location id.
-	 * @param int $now      The moment, Unix UTC seconds.
+	 * @param int        $location Location id.
+	 * @param int        $now      The moment, Unix UTC seconds.
+	 * @param int[]|null $queues   The panel's queues, or null for the location.
 	 * @return array{issuing: bool, opens: string, phase: string}
 	 */
-	public static function hours( int $location, int $now ): array {
-		if ( OpeningHours::issuing( $location, $now ) ) {
+	public static function hours( int $location, int $now, ?array $queues = null ): array {
+		if ( OpeningHours::issuing( $location, $now, $queues ) ) {
 			return array(
 				'issuing' => true,
 				'opens'   => '',
 				'phase'   => OpeningHours::PHASE_OPEN,
 			);
 		}
-		$next = OpeningHours::nextOpening( $location, $now );
+		$next = OpeningHours::nextOpening( $location, $now, $queues );
 		return array(
 			'issuing' => false,
 			'opens'   => null === $next ? '' : OpeningHours::inWords( $next, $now ),
-			'phase'   => OpeningHours::phase( $location, $now, $next ),
+			'phase'   => OpeningHours::phase( $location, $now, $next, $queues ),
 		);
 	}
 

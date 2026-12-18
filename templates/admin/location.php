@@ -23,6 +23,7 @@ declare(strict_types=1);
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Icons;
+use WaitCast\Model\OpeningHours;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -401,6 +402,30 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 					</p>
 				<?php else : ?>
 					<p><?php esc_html_e( 'Closed, and no opening in the next two weeks.', 'waitcast' ); ?></p>
+				<?php endif; ?>
+				<?php if ( (bool) $location['active'] && array() !== $now['queues'] ) : ?>
+					<ul class="wc-admin-now-queues">
+						<?php foreach ( $now['queues'] as $waitcast_queue_now ) : ?>
+							<li>
+								<strong><?php echo esc_html( $waitcast_queue_now['name'] ); ?>:</strong>
+								<?php
+								if ( $waitcast_queue_now['issuing'] ) {
+									echo esc_html(
+										null === $waitcast_queue_now['until']
+											? __( 'open', 'waitcast' )
+											/* translators: %s: the time the queue stops issuing today. */
+											: sprintf( __( 'open until %s', 'waitcast' ), (string) wp_date( get_option( 'time_format' ), $waitcast_queue_now['until'] ) )
+									);
+								} elseif ( null !== $waitcast_queue_now['next'] ) {
+									/* translators: %s: when the queue next opens, as "tomorrow at 08:00". */
+									echo esc_html( sprintf( __( 'closed · opens %s', 'waitcast' ), OpeningHours::inWords( $waitcast_queue_now['next'], time() ) ) );
+								} else {
+									esc_html_e( 'closed', 'waitcast' );
+								}
+								?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
 				<?php endif; ?>
 			</div>
 		</aside>

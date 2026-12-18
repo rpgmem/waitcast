@@ -269,7 +269,7 @@ final class LocationsPage {
 				'id'       => $id,
 				'name'     => (string) $location['name'],
 				'active'   => (bool) $location['active'],
-				'days'     => count( OpeningHours::where( array( 'location_id' => $id ) ) ),
+				'days'     => count( OpeningHours::rows( $id ) ),
 				'services' => count( Services::where( array( 'location_id' => $id ) ) ),
 				'desks'    => count( Desks::where( array( 'location_id' => $id ) ) ),
 				'closures' => count( array_filter( Closures::where( array( 'location_id' => $id ) ), static fn( array $row ): bool => (string) $row['day'] >= $today ) ),
@@ -304,12 +304,26 @@ final class LocationsPage {
 	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
 	 */
 	public static function hours( int $location, array $old = array() ): array {
+		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
+		return self::week( $location, 0, $posted );
+	}
+
+	/**
+	 * One week of hours as a grid shows them, the location's or a queue's
+	 * own (#577): what was posted, else what is stored, else closed with the
+	 * default times ready.
+	 *
+	 * @param int                      $location The location.
+	 * @param int                      $queue    A queue of it, 0 for the location's own.
+	 * @param array<mixed, mixed>|null $posted   What a refused form posted for this week.
+	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
+	 */
+	public static function week( int $location, int $queue, ?array $posted ): array {
 		$stored = array();
-		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
 			$stored[ (int) $row['weekday'] ] = $row;
 		}
-		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
-		$hours  = array();
+		$hours = array();
 		for ( $day = 0; $day < 7; $day++ ) {
 			if ( null !== $posted ) {
 				$input         = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
@@ -380,17 +394,41 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Whether a location issues now, and when it next opens if not.
+	 * Whether a location issues now, and when it next opens if not; with
+	 * more than one queue, the same for each of them (#577), because a queue
+	 * may keep hours of its own.
 	 *
 	 * @param int $location The location.
 	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return array{issuing: bool, next: int|null}
+	 * @return array{issuing: bool, next: int|null, until: int|null, queues: list<array{name: string, issuing: bool, next: int|null, until: int|null}>}
 	 */
 	public static function now( int $location, int $now ): array {
-		$issuing = OpeningHours::issuing( $location, $now );
+		$state  = self::state( $location, $now, null );
+		$queues = array();
+		$rows   = Queues::where( array( 'location_id' => $location ), 'position' );
+		if ( count( $rows ) > 1 ) {
+			foreach ( $rows as $row ) {
+				$queues[] = array( 'name' => (string) $row['name'] ) + self::state( $location, $now, (int) $row['id'] );
+			}
+		}
+		return $state + array( 'queues' => $queues );
+	}
+
+	/**
+	 * Whether a location, or one queue of it, issues now: until when, or
+	 * when it next opens.
+	 *
+	 * @param int      $location The location.
+	 * @param int      $now      The moment.
+	 * @param int|null $queue    A queue, or null for the location.
+	 * @return array{issuing: bool, next: int|null, until: int|null}
+	 */
+	private static function state( int $location, int $now, ?int $queue ): array {
+		$issuing = OpeningHours::issuing( $location, $now, $queue );
 		return array(
 			'issuing' => $issuing,
-			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now ),
+			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now, $queue ),
+			'until'   => $issuing ? OpeningHours::issuingUntil( $location, $now, $queue ) : null,
 		);
 	}
 
@@ -568,9 +606,27 @@ final class LocationsPage {
 	 * @param array<string, mixed> $post     The post.
 	 */
 	private static function saveHours( int $location, array $post ): ?string {
-		$posted = is_array( $post['hours'] ?? null ) ? $post['hours'] : array();
+		foreach ( self::saveWeek( $location, 0, is_array( $post['hours'] ?? null ) ? $post['hours'] : array() ) as $day => $error ) {
+			self::$errors[ 'hours.' . $day ] = $error;
+		}
+		self::saveDayEnd( $location, $post );
+		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
+	}
+
+	/**
+	 * Save one week of hours, the location's or a queue's own (#577): insert
+	 * or update an open day, delete a closed one. A refused day is left as
+	 * it was and named in the answer; the others are saved.
+	 *
+	 * @param int                 $location The location.
+	 * @param int                 $queue    A queue of it, 0 for the location's own.
+	 * @param array<mixed, mixed> $posted   The week, by weekday.
+	 * @return array<int, string> The error of each refused weekday.
+	 */
+	public static function saveWeek( int $location, int $queue, array $posted ): array {
+		$errors = array();
 		$stored = array();
-		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
 			$stored[ (int) $row['weekday'] ] = (int) $row['id'];
 		}
 		for ( $day = 0; $day < 7; $day++ ) {
@@ -591,15 +647,15 @@ final class LocationsPage {
 				: OpeningHours::insert(
 					$times + array(
 						'location_id' => $location,
+						'queue_id'    => $queue,
 						'weekday'     => $day,
 					)
 				);
 			if ( $saved instanceof WP_Error ) {
-				self::$errors[ 'hours.' . $day ] = self::hoursError( $saved );
+				$errors[ $day ] = self::hoursError( $saved );
 			}
 		}
-		self::saveDayEnd( $location, $post );
-		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
+		return $errors;
 	}
 
 	/**

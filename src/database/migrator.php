@@ -50,6 +50,8 @@ final class Migrator {
 		$from = (int) get_option( self::REVISION_OPTION, 0 );
 		// Revision 41 (#502): the keys dbDelta cannot change go first.
 		PriorityTiersMigration::before();
+		// Revision 45 (#577): the hours' key names the queue.
+		QueueHoursMigration::before();
 		Schema::install();
 		// Revision 30 (#365): the call order leaves the queues and locations.
 		CallOrderMigration::run();
