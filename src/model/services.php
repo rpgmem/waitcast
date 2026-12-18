@@ -16,11 +16,12 @@ use WaitCast\Settings;
 use WP_Error;
 
 /**
- * What a person comes for. A ticket's code is the service's one letter
- * (`prefix_general`, unique among the services of its location) followed by
- * the location's number of the day; a priority ticket's code opens with its
- * level's letter first (`SA001`, {@see \WaitCast\Queue\PriorityTiers},
- * #502).
+ * What a person comes for. Under Per service, a ticket's code is the
+ * service's one letter (`prefix_general`, unique among the services of its
+ * location) followed by the location's number of the day; a priority
+ * ticket's code opens with its level's letter first (`SA001`,
+ * {@see \WaitCast\Queue\PriorityTiers}, #502). Per sector the queue's code
+ * opens it instead, so the letter is neither shown nor held unique there.
  */
 final class Services extends TableRepository {
 
@@ -155,6 +156,10 @@ final class Services extends TableRepository {
 		$queue = Queues::find( (int) $row['queue_id'] );
 		if ( null === $queue || $queue['location_id'] !== $row['location_id'] ) {
 			return self::invalid( 'queue_id' );
+		}
+		// Per sector the letter opens no code, so it holds no limit of 26.
+		if ( Locations::bySector( Locations::find( (int) $row['location_id'] ) ) ) {
+			return null;
 		}
 		foreach ( self::where( array( 'location_id' => (int) $row['location_id'] ) ) as $other ) {
 			if ( $other['id'] !== $id && $other['prefix_general'] === $row['prefix_general'] ) {

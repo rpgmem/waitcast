@@ -244,6 +244,20 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Per sector, open on weekdays, carrying what is left, with a second
+	 * sector, Finance (FIN), beside the main queue.
+	 *
+	 * @return int Finance's service.
+	 */
+	private function bySector(): int {
+		$this->weekdays();
+		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
+		self::assertTrue( Locations::update( $this->location, array( 'code_mode' => Locations::CODE_SECTOR ) ) );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Financeiro' ) );
+		return (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $finance, 'name' => 'Payment' ) );
+	}
+
+	/**
 	 * Close, then let the window pass and settle.
 	 *
 	 * @param int    $user Who closes.
@@ -635,6 +649,49 @@ final class DayCloseTest extends WP_UnitTestCase {
 		self::assertNotSame( (int) $tuesday['ticket']['number'], (int) $moved['number'] );
 		self::assertNotSame( $tuesday['ticket']['code'], $moved['code'], 'No two tickets of a day share a code.' );
 		self::assertStringEndsWith( sprintf( '%03d', (int) $moved['number'] ), $moved['code'] );
+	}
+
+	public function test_a_carried_ticket_keeps_its_sector_s_count(): void {
+		$payment = $this->bySector();
+		$carried = $this->issue( array(), 'Ana Silva' )[0];
+		$sector  = (string) $carried['ticket']['sector'];
+		self::assertNotSame( '', $sector );
+
+		// Tuesday opened before the job: each sector gave away its 001.
+		$tuesday = strtotime( '2026-12-08 09:00:00 UTC' );
+		$main    = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Bruno Costa', TicketService::SOURCE_ISSUER, array(), $tuesday );
+		$money   = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), $tuesday + 1 );
+		self::assertIsArray( $main );
+		self::assertIsArray( $money );
+		self::assertSame( array( $sector . '001', 'FIN001' ), array( $main['ticket']['code'], $money['ticket']['code'] ) );
+
+		DailyJob::run( $tuesday + 5 * MINUTE_IN_SECONDS );
+		$moved = $this->now( $carried );
+		self::assertSame( self::TUESDAY, $moved['day'] );
+		self::assertSame( $sector . '002', $moved['code'], 'The next number of its own sector, never the location\'s.' );
+
+		$next  = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Davi Lopes', TicketService::SOURCE_ISSUER, array(), $tuesday + 10 * MINUTE_IN_SECONDS );
+		$other = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Eva Rocha', TicketService::SOURCE_ISSUER, array(), $tuesday + 11 * MINUTE_IN_SECONDS );
+		self::assertIsArray( $next );
+		self::assertIsArray( $other );
+		self::assertSame( $sector . '003', $next['ticket']['code'], 'The sector counts on after the carried ticket.' );
+		self::assertSame( 'FIN002', $other['ticket']['code'], 'Another sector\'s count is untouched.' );
+	}
+
+	public function test_a_ticket_carried_with_its_number_free_moves_its_sector_s_count_on(): void {
+		$payment  = $this->bySector();
+		$monday   = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
+		$sector   = (string) $monday[0]['ticket']['sector'];
+		$tuesday  = strtotime( '2026-12-08 00:15:00 UTC' );
+		DailyJob::run( $tuesday );
+		self::assertSame( array( $sector . '001', $sector . '002' ), array( $this->now( $monday[0] )['code'], $this->now( $monday[1] )['code'] ) );
+
+		$next  = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), strtotime( '2026-12-08 09:00:00 UTC' ) );
+		$other = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Davi Lopes', TicketService::SOURCE_ISSUER, array(), strtotime( '2026-12-08 09:01:00 UTC' ) );
+		self::assertIsArray( $next );
+		self::assertIsArray( $other );
+		self::assertSame( $sector . '003', $next['ticket']['code'], 'The day\'s count starts after the carried numbers.' );
+		self::assertSame( 'FIN001', $other['ticket']['code'] );
 	}
 
 	public function test_the_daily_job_keeps_the_mode_chosen_when_the_day_was_closed(): void {

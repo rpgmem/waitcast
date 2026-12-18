@@ -63,6 +63,11 @@ final class LocationStructure {
 	public const NEW_ROWS_MAX = 50;
 
 	/**
+	 * How many services Per service can tell apart: one letter each, A to Z.
+	 */
+	private const LETTERS = 26;
+
+	/**
 	 * Run one of {@see ACTIONS} for a location that exists.
 	 *
 	 * @param string                $action   The action.
@@ -100,7 +105,7 @@ final class LocationStructure {
 				'id'               => $id,
 				'name'             => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
 				'queue_id'         => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
-				'prefix_general'   => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
+				'prefix_general'   => isset( $input['prefix_general'] ) ? LocationsPage::text( $input['prefix_general'] ) : (string) $row['prefix_general'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
@@ -495,11 +500,14 @@ final class LocationStructure {
 	 */
 	private static function serviceData( array $input, string $stored, string $key, array &$errors ): ?array {
 		$data = array(
-			'name'           => LocationsPage::text( $input['name'] ?? '' ),
-			'queue_id'       => LocationsPage::text( $input['queue_id'] ?? '' ),
-			'prefix_general' => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
-			'active'         => ! empty( $input['active'] ),
+			'name'     => LocationsPage::text( $input['name'] ?? '' ),
+			'queue_id' => LocationsPage::text( $input['queue_id'] ?? '' ),
+			'active'   => ! empty( $input['active'] ),
 		);
+		// Per sector the letter is not printed, so the stored one stays.
+		if ( isset( $input['prefix_general'] ) ) {
+			$data['prefix_general'] = strtoupper( LocationsPage::text( $input['prefix_general'] ) );
+		}
 		// A form printed before the column existed keeps the stored target.
 		if ( isset( $input['wait_target'] ) ) {
 			$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
@@ -560,7 +568,7 @@ final class LocationStructure {
 			if ( null === $data ) {
 				continue;
 			}
-			if ( '' === $data['prefix_general'] ) {
+			if ( '' === ( $data['prefix_general'] ?? '' ) ) {
 				unset( $data['prefix_general'] );
 			}
 			$id = Services::insert(
@@ -700,6 +708,16 @@ final class LocationStructure {
 		// A form printed before the setting existed keeps the stored mode.
 		if ( isset( $post['code_mode'] ) ) {
 			$data['code_mode'] = Locations::CODE_SECTOR === $post['code_mode'] ? Locations::CODE_SECTOR : Locations::CODE_SERVICE;
+			// Per service gives each service one of 26 letters.
+			$services = count( Services::where( array( 'location_id' => $location ) ) );
+			if ( Locations::CODE_SERVICE === $data['code_mode'] && $services > self::LETTERS ) {
+				$errors['numbering'] = sprintf(
+					/* translators: %d: how many services the location has. */
+					__( 'Per service gives each service one letter, A to Z, and this location has %d services. Keep Per sector, or remove services first.', 'waitcast' ),
+					$services
+				);
+				return;
+			}
 		}
 		$saved = Locations::update( $location, $data );
 		if ( $saved instanceof WP_Error ) {

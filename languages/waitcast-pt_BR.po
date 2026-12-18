@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-18 21:06+0000\n"
+"POT-Creation-Date: 2026-12-18 21:48+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -167,7 +167,7 @@ msgstr "Não foi possível registrar a entrada. Tente de novo."
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
 #: src/admin/reports-page.php:491 src/admin/tickets-page.php:165
 #: src/privacy/personal-data.php:105 templates/admin/access.php:223
-#: templates/admin/location.php:235 templates/admin/location/queues.php:385
+#: templates/admin/location.php:235 templates/admin/location/queues.php:393
 #: templates/admin/reports.php:40 templates/admin/tickets.php:58
 #: templates/docs/tickets.php:32
 msgid "Day"
@@ -226,7 +226,7 @@ msgstr "Entradas no prédio"
 #: src/privacy/personal-data.php:108 templates/admin/access.php:114
 #: templates/admin/content.php:846 templates/admin/devices.php:378
 #: templates/admin/location.php:141 templates/admin/location/new-queue.php:43
-#: templates/admin/location/queues.php:193 templates/admin/locations.php:183
+#: templates/admin/location/queues.php:197 templates/admin/locations.php:183
 #: templates/admin/manual-sheet.php:53
 #: templates/admin/partials/priority-tiers.php:76
 #: templates/admin/tickets.php:145 templates/docs/call-order.php:67
@@ -482,11 +482,11 @@ msgstr "Nenhum guichê de um local que segue esta ordem atende um serviço prime
 msgid "No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks and operators tab, or remove the block."
 msgstr "Nenhum guichê deste local atende um serviço primeiro, então este bloco nunca oferece uma senha. Escolha Todos os serviços, um primeiro para um guichê na aba Guichês e operadores, ou remova o bloco."
 
-#: src/admin/call-order-page.php:651 templates/admin/location/queues.php:366
+#: src/admin/call-order-page.php:651 templates/admin/location/queues.php:374
 msgid "Carried to the next day"
 msgstr "Passam para o dia seguinte"
 
-#: src/admin/call-order-page.php:652 templates/admin/location/queues.php:366
+#: src/admin/call-order-page.php:652 templates/admin/location/queues.php:374
 msgid "Marked unattended"
 msgstr "Marcadas como não atendidas"
 
@@ -809,7 +809,7 @@ msgstr "Escolha um emissor ou um painel."
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:415 src/admin/location-structure.php:358
+#: src/admin/devices-page.php:415 src/admin/location-structure.php:363
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
@@ -1003,97 +1003,103 @@ msgid "Reading a booking's QR code (\"I have a booking\"), which turns it into a
 msgstr "Leitura do QR code de um agendamento (\"Tenho agendamento\"), que o transforma em senha"
 
 #. translators: 1: an operator's display name, 2: a queue's name.
-#: src/admin/location-structure.php:212
+#: src/admin/location-structure.php:217
 #, php-format
 msgid "%1$s serves %2$s, but no desk they may open calls from it: every desk that calls from it also calls from a queue that is not theirs, or there is none."
 msgstr "%1$s atende %2$s, mas nenhum guichê que essa pessoa pode abrir chama dessa fila: todo guichê que chama dela também chama de uma fila que não é sua, ou não há nenhum."
 
 #. translators: %s: a queue's name.
-#: src/admin/location-structure.php:220
+#: src/admin/location-structure.php:225
 #, php-format
 msgid "Nobody can serve %s: no operator who may serve here can open a desk that calls from it."
 msgstr "Ninguém pode atender %s: nenhum operador que pode atender aqui consegue abrir um guichê que chame dessa fila."
 
 #. translators: 1: a queue's name, 2: an operator's display name.
-#: src/admin/location-structure.php:223
+#: src/admin/location-structure.php:228
 #, php-format
 msgid "Only %2$s can serve %1$s. Without them, nobody calls from it."
 msgstr "Só %2$s pode atender %1$s. Sem essa pessoa, ninguém chama dessa fila."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:257
+#: src/admin/location-structure.php:262
 #, php-format
 msgid "%1$s, linked to %2$s, is no longer offered by its source. Choose another calendar for the service, or none."
 msgstr "%1$s, vinculado a %2$s, não é mais oferecido pela sua origem. Escolha outro calendário para o serviço, ou nenhum."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:260
+#: src/admin/location-structure.php:265
 #, php-format
 msgid "%1$s, linked to %2$s: its source reads booking codes but does not book, so the issuers offer \"I have a booking\" for it and never \"Book another day\"."
 msgstr "%1$s, vinculado a %2$s: a sua origem lê códigos de agendamento, mas não agenda, por isso os emissores oferecem \"Tenho agendamento\" para ele e nunca \"Agendar outro dia\"."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:263
+#: src/admin/location-structure.php:268
 #, php-format
 msgid "%1$s, linked to %2$s: its source does not let an issuer book it now, so the issuers leave it out of \"Book another day\". The calendar may be inactive or private, or open to signed-in people only; change that where the calendar is set up."
 msgstr "%1$s, vinculado a %2$s: a sua origem não deixa um emissor agendá-lo agora, por isso os emissores o deixam fora de \"Agendar outro dia\". O calendário pode estar inativo ou privado, ou aberto só a quem entrou com sua conta; altere isso onde o calendário é configurado."
 
-#: src/admin/location-structure.php:270
+#: src/admin/location-structure.php:275
 msgid "A calendar here can be booked, but no issuer of this location offers bookings. On Devices, open an issuer's Configure and set What this issuer offers to Bookings or Tickets and bookings."
 msgstr "Um calendário daqui pode ser agendado, mas nenhum emissor deste local oferece agendamentos. Em Aparelhos, abra Configurar de um emissor e defina O que este emissor oferece como Agendamentos ou Senhas e agendamentos."
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
-#: src/admin/location-structure.php:339
+#: src/admin/location-structure.php:344
 #, php-format
 msgid "No longer offered (%s)"
 msgstr "Não oferecido mais (%s)"
 
-#: src/admin/location-structure.php:357
+#: src/admin/location-structure.php:362
 msgid "Give it a name, up to 100 characters."
 msgstr "Dê um nome, com até 100 caracteres."
 
-#: src/admin/location-structure.php:359
+#: src/admin/location-structure.php:364
 msgid "Use a whole number from 0 to 65535."
 msgstr "Use um número inteiro de 0 a 65535."
 
-#: src/admin/location-structure.php:360
+#: src/admin/location-structure.php:365
 msgid "Use one letter, A to Z."
 msgstr "Use uma letra, de A a Z."
 
-#: src/admin/location-structure.php:361
+#: src/admin/location-structure.php:366
 msgid "Choose one of this location's queues."
 msgstr "Escolha uma das filas deste local."
 
-#: src/admin/location-structure.php:362
+#: src/admin/location-structure.php:367
 msgid "Choose one of this location's services."
 msgstr "Escolha um dos serviços deste local."
 
-#: src/admin/location-structure.php:363 src/admin/location-structure.php:516
+#: src/admin/location-structure.php:368 src/admin/location-structure.php:524
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:364
+#: src/admin/location-structure.php:369
 msgid "Choose a card colour, or the panel colour."
 msgstr "Escolha uma cor do cartão, ou a cor do painel."
 
-#: src/admin/location-structure.php:365 src/admin/panel-settings.php:327
+#: src/admin/location-structure.php:370 src/admin/panel-settings.php:327
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
-#: src/admin/location-structure.php:479
+#: src/admin/location-structure.php:484
 msgid "Give the queue a code of 2 to 4 letters."
 msgstr "Dê à fila um código de 2 a 4 letras."
 
-#: src/admin/location-structure.php:667
+#: src/admin/location-structure.php:675
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/location-structure.php:695
+#: src/admin/location-structure.php:703
 msgid "The numbering cannot change while a desk is open or a ticket is pending here."
 msgstr "A numeração não pode mudar enquanto houver guichê aberto ou senha pendente neste local."
 
+#. translators: %d: how many services the location has.
+#: src/admin/location-structure.php:716
+#, php-format
+msgid "Per service gives each service one letter, A to Z, and this location has %d services. Keep Per sector, or remove services first."
+msgstr "Por serviço dá a cada serviço uma letra, de A a Z, e este local tem %d serviços. Mantenha Por setor ou remova serviços antes."
+
 #. translators: %s: an operator's display name.
-#: src/admin/location-structure.php:739
+#: src/admin/location-structure.php:757
 #, php-format
 msgid "%s is ticked on no queue. Tick the queues they serve, or untick them under Operators of this location on the Desks tab so they stop working here."
 msgstr "%s não está marcado em nenhuma fila. Marque as filas que atende, ou desmarque-o em Operadores deste local, na aba Guichês, para que deixe de trabalhar aqui."
@@ -1273,9 +1279,9 @@ msgstr "Operação"
 #: src/admin/reports-page.php:452 src/admin/reports-page.php:493
 #: src/admin/tickets-page.php:168 src/privacy/personal-data.php:106
 #: templates/admin/location/desks.php:132
-#: templates/admin/location/new-service.php:39
-#: templates/admin/location/queues.php:222
-#: templates/admin/location/queues.php:243 templates/admin/reports.php:41
+#: templates/admin/location/new-service.php:41
+#: templates/admin/location/queues.php:226
+#: templates/admin/location/queues.php:249 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:75
 #: templates/admin/tickets.php:146 templates/console.php:282
 #: templates/docs/locations.php:172
@@ -3164,52 +3170,52 @@ msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 msgid "Tickets still wait in this queue today. Delete it once they are called."
 msgstr "Ainda há senhas aguardando nesta fila hoje. Exclua-a depois que forem chamadas."
 
-#: src/model/services.php:111 src/queue/priority-tiers.php:119
+#: src/model/services.php:112 src/queue/priority-tiers.php:119
 msgid "Blue"
 msgstr "Azul"
 
-#: src/model/services.php:112 src/queue/priority-tiers.php:120
+#: src/model/services.php:113 src/queue/priority-tiers.php:120
 msgid "Teal"
 msgstr "Verde-azulado"
 
-#: src/model/services.php:113 src/queue/priority-tiers.php:121
+#: src/model/services.php:114 src/queue/priority-tiers.php:121
 msgid "Green"
 msgstr "Verde"
 
-#: src/model/services.php:114 src/queue/priority-tiers.php:118
+#: src/model/services.php:115 src/queue/priority-tiers.php:118
 msgid "Purple"
 msgstr "Roxo"
 
-#: src/model/services.php:115 src/queue/priority-tiers.php:122
+#: src/model/services.php:116 src/queue/priority-tiers.php:122
 msgid "Pink"
 msgstr "Rosa"
 
-#: src/model/services.php:116 src/queue/priority-tiers.php:116
+#: src/model/services.php:117 src/queue/priority-tiers.php:116
 msgid "Red"
 msgstr "Vermelho"
 
-#: src/model/services.php:117 src/queue/priority-tiers.php:117
+#: src/model/services.php:118 src/queue/priority-tiers.php:117
 msgid "Orange"
 msgstr "Laranja"
 
-#: src/model/services.php:118 templates/admin/content.php:931
+#: src/model/services.php:119 templates/admin/content.php:931
 msgid "Yellow"
 msgstr "Amarelo"
 
-#: src/model/services.php:119
+#: src/model/services.php:120
 msgid "Slate"
 msgstr "Ardósia"
 
-#: src/model/services.php:137
+#: src/model/services.php:138
 msgid "A desk serves only this service. Change that desk first, or switch the service off."
 msgstr "Um guichê atende só este serviço. Altere esse guichê antes, ou desative o serviço."
 
-#: src/model/services.php:140
+#: src/model/services.php:141
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
 #. translators: %s: the other service's name.
-#: src/model/services.php:164
+#: src/model/services.php:169
 #, php-format
 msgid "The service %s of this location already uses this letter."
 msgstr "O serviço %s deste local já usa esta letra."
@@ -4201,7 +4207,7 @@ msgid "Use again"
 msgstr "Usar de novo"
 
 #: templates/admin/alerts.php:330 templates/admin/location/desks.php:112
-#: templates/admin/location/queues.php:301 templates/device.php:57
+#: templates/admin/location/queues.php:309 templates/device.php:57
 #: templates/issuer.php:176 templates/issuer.php:278 templates/issuer.php:325
 msgid "Delete"
 msgstr "Apagar"
@@ -4948,7 +4954,7 @@ msgstr "Tornar só para painéis"
 #: templates/admin/content.php:826 templates/admin/location.php:292
 #: templates/admin/location/new-desk.php:39
 #: templates/admin/location/new-queue.php:58
-#: templates/admin/location/new-service.php:62
+#: templates/admin/location/new-service.php:66
 #: templates/admin/locations.php:134
 #: templates/admin/partials/call-order-blocks.php:152
 msgid "Remove"
@@ -5846,17 +5852,17 @@ msgstr "Horário de funcionamento"
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr "As senhas são emitidas da abertura até a última emissão; o tempo até o fechamento permite esvaziar a fila. Sem nenhum dia aberto, o local emite a qualquer hora."
 
-#: templates/admin/location.php:236 templates/admin/location/queues.php:386
+#: templates/admin/location.php:236 templates/admin/location/queues.php:394
 #: templates/docs/locations.php:138
 msgid "Opens"
 msgstr "Abre"
 
-#: templates/admin/location.php:237 templates/admin/location/queues.php:387
+#: templates/admin/location.php:237 templates/admin/location/queues.php:395
 #: templates/docs/locations.php:139
 msgid "Last issue"
 msgstr "Última emissão"
 
-#: templates/admin/location.php:238 templates/admin/location/queues.php:388
+#: templates/admin/location.php:238 templates/admin/location/queues.php:396
 #: templates/docs/locations.php:140
 msgid "Closes"
 msgstr "Fecha"
@@ -6206,23 +6212,23 @@ msgid "Serves every service of every queue until saved; then choose what it serv
 msgstr "Atende todos os serviços de todas as filas até ser salvo; depois escolha o que atende."
 
 #: templates/admin/location/new-queue.php:48
-#: templates/admin/location/queues.php:197
+#: templates/admin/location/queues.php:201
 msgid "Sector code"
 msgstr "Código do setor"
 
 #: templates/admin/location/new-queue.php:49
-#: templates/admin/location/new-service.php:40
+#: templates/admin/location/new-service.php:43
 msgid "auto"
 msgstr "auto"
 
 #: templates/admin/location/new-queue.php:53
-#: templates/admin/location/queues.php:201 templates/admin/manual-sheet.php:51
+#: templates/admin/location/queues.php:205 templates/admin/manual-sheet.php:51
 #: templates/admin/panel.php:211
 msgid "Where it is"
 msgstr "Onde fica"
 
 #: templates/admin/location/new-queue.php:54
-#: templates/admin/location/queues.php:202
+#: templates/admin/location/queues.php:206
 msgid "2nd floor, room 204"
 msgstr "2º andar, sala 204"
 
@@ -6230,39 +6236,39 @@ msgstr "2º andar, sala 204"
 msgid "Save changes to create it; then add its services and choose who serves it."
 msgstr "Salve as alterações para criá-la; depois adicione seus serviços e escolha quem a atende."
 
-#: templates/admin/location/new-service.php:39
+#: templates/admin/location/new-service.php:41
 msgid "New service"
 msgstr "Novo serviço"
 
-#: templates/admin/location/new-service.php:40
+#: templates/admin/location/new-service.php:43
 msgid "Letter (left empty, a free one)"
 msgstr "Letra (em branco, uma livre)"
 
-#: templates/admin/location/new-service.php:47
-#: templates/admin/location/queues.php:226
-#: templates/admin/location/queues.php:254
+#: templates/admin/location/new-service.php:51
+#: templates/admin/location/queues.php:232
+#: templates/admin/location/queues.php:262
 msgid "Booking calendar"
 msgstr "Calendário de agendamento"
 
-#: templates/admin/location/new-service.php:48
-#: templates/admin/location/queues.php:255
+#: templates/admin/location/new-service.php:52
+#: templates/admin/location/queues.php:263
 msgid "None"
 msgstr "Nenhum"
 
-#: templates/admin/location/new-service.php:55
-#: templates/admin/location/queues.php:228
-#: templates/admin/location/queues.php:262 templates/admin/settings.php:176
+#: templates/admin/location/new-service.php:59
+#: templates/admin/location/queues.php:234
+#: templates/admin/location/queues.php:270 templates/admin/settings.php:176
 #: templates/docs/locations.php:213
 msgid "Wait target (minutes)"
 msgstr "Meta de espera (minutos)"
 
-#: templates/admin/location/new-service.php:56
+#: templates/admin/location/new-service.php:60
 msgid "Panel colour, until saved"
 msgstr "Cor do painel, até salvar"
 
-#: templates/admin/location/new-service.php:58
-#: templates/admin/location/queues.php:231
-#: templates/admin/location/queues.php:296 templates/admin/settings.php:78
+#: templates/admin/location/new-service.php:62
+#: templates/admin/location/queues.php:237
+#: templates/admin/location/queues.php:304 templates/admin/settings.php:78
 #: templates/docs/locations.php:212
 msgid "On"
 msgstr "Ligado"
@@ -6307,146 +6313,150 @@ msgstr "O código do setor tem de 2 a 4 letras, único neste local. Ele passa a 
 msgid "A service's wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes."
 msgstr "A meta de espera de um serviço é quantos minutos uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a meta das Configurações, hoje %d minutos."
 
+#: templates/admin/location/queues.php:165
+msgid "A service is what a person chooses on the issuer. Per sector, its queue's code opens its tickets' codes, so a service needs no letter and a location may have as many as it needs."
+msgstr "Um serviço é o que a pessoa escolhe no emissor. Por setor, o código da fila abre os códigos das senhas, então o serviço não precisa de letra e o local pode ter quantos serviços precisar."
+
 #. translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set.
-#: templates/admin/location/queues.php:167
+#: templates/admin/location/queues.php:170
 #, php-format
 msgid "A service is what a person chooses on the issuer. Its letter, one from A to Z, opens its tickets' codes: %1$s general, %2$s priority, the priority level's letter first. The levels are in %3$s. A service added with no letter takes a free one."
 msgstr "Um serviço é o que a pessoa escolhe no emissor. Sua letra, de A a Z, abre os códigos das senhas: %1$s geral, %2$s prioritária, com a letra do nível de prioridade antes. Os níveis ficam em %3$s. Um serviço adicionado sem letra recebe uma livre."
 
-#: templates/admin/location/queues.php:167
+#: templates/admin/location/queues.php:170
 msgid "Settings → Priorities and order"
 msgstr "Configurações → Prioridades e ordem"
 
-#: templates/admin/location/queues.php:171
+#: templates/admin/location/queues.php:175
 msgid "Who serves this queue: the operators who may work at this location, ticked on the queues they serve. Ticked on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue and are not listed."
 msgstr "Quem atende esta fila: os operadores que podem trabalhar neste local, marcados nas filas que atendem. Marcado em todas as filas, o operador também atende as filas adicionadas depois. Um operador limitado abre só um guichê cujas filas são todas suas; encaminhar uma senha continua aberto a qualquer fila. Gestores e administradores atendem todas as filas e não aparecem aqui."
 
-#: templates/admin/location/queues.php:204
-#: templates/admin/location/queues.php:230
+#: templates/admin/location/queues.php:208
+#: templates/admin/location/queues.php:236
 msgid "Order"
 msgstr "Ordem"
 
-#: templates/admin/location/queues.php:223
-#: templates/admin/location/queues.php:244
+#: templates/admin/location/queues.php:228
+#: templates/admin/location/queues.php:251
 #: templates/admin/partials/priority-tiers.php:80
 #: templates/docs/call-order.php:68
 msgid "Letter"
 msgstr "Letra"
 
-#: templates/admin/location/queues.php:229 templates/docs/locations.php:214
+#: templates/admin/location/queues.php:235 templates/docs/locations.php:214
 msgid "Card colour"
 msgstr "Cor do cartão"
 
 #. translators: %s: the service's name.
-#: templates/admin/location/queues.php:272
+#: templates/admin/location/queues.php:280
 #, php-format
 msgid "Card colour of %s"
 msgstr "Cor do cartão de %s"
 
-#: templates/admin/location/queues.php:275
-#: templates/admin/location/queues.php:278
+#: templates/admin/location/queues.php:283
+#: templates/admin/location/queues.php:286
 msgid "Panel colour (default)"
 msgstr "Cor do painel (padrão)"
 
-#: templates/admin/location/queues.php:287
-#: templates/admin/location/queues.php:289
-#: templates/admin/location/queues.php:290
+#: templates/admin/location/queues.php:295
+#: templates/admin/location/queues.php:297
+#: templates/admin/location/queues.php:298
 msgid "Another colour"
 msgstr "Outra cor"
 
-#: templates/admin/location/queues.php:341
+#: templates/admin/location/queues.php:349
 msgid "Add a service"
 msgstr "Adicionar um serviço"
 
 #. translators: %s: what the location does with leftovers, as "Marked unattended".
-#: templates/admin/location/queues.php:365
+#: templates/admin/location/queues.php:373
 #, php-format
 msgid "Follow the location (%s)"
 msgstr "Seguir o local (%s)"
 
-#: templates/admin/location/queues.php:368
+#: templates/admin/location/queues.php:376
 msgid "Mark as unattended"
 msgstr "Marcar como não atendidas"
 
-#: templates/admin/location/queues.php:369
+#: templates/admin/location/queues.php:377
 msgid "Carry to the queue's next day"
 msgstr "Levar ao próximo dia da fila"
 
-#: templates/admin/location/queues.php:373
+#: templates/admin/location/queues.php:381
 msgid "Hours and end of day"
 msgstr "Horário e fim do dia"
 
-#: templates/admin/location/queues.php:378
+#: templates/admin/location/queues.php:386
 msgid "Own hours"
 msgstr "Horário próprio"
 
-#: templates/admin/location/queues.php:380
+#: templates/admin/location/queues.php:388
 msgid "Turn it off to follow the location's hours."
 msgstr "Desligue para seguir o horário do local."
 
-#: templates/admin/location/queues.php:419
+#: templates/admin/location/queues.php:427
 msgid "Closed days and holidays stay the location's."
 msgstr "Feriados e dias fechados continuam sendo os do local."
 
-#: templates/admin/location/queues.php:422
+#: templates/admin/location/queues.php:430
 #: templates/admin/partials/call-order-blocks.php:203
 #: templates/docs/locations.php:161
 msgid "Tickets left at the end of the day"
 msgstr "Senhas restantes no fim do dia"
 
-#: templates/admin/location/queues.php:432 templates/docs/locations.php:162
+#: templates/admin/location/queues.php:440 templates/docs/locations.php:162
 msgid "Accept forwarded tickets after closing, for the next day"
 msgstr "Aceitar encaminhadas depois de fechar, para o próximo dia"
 
-#: templates/admin/location/queues.php:434
+#: templates/admin/location/queues.php:442
 msgid "A ticket forwarded to this queue after it closed goes to the queue's next day, keeping its code and its follow page. That is the one time a ticket is carried: a ticket carried before cannot be forwarded here after closing."
 msgstr "Uma senha encaminhada a esta fila já fechada vai para o próximo dia dela, mantendo o código e o acompanhamento. Conta como a única vez que a senha é levada: uma senha já levada não pode ser encaminhada para cá depois de fechar."
 
-#: templates/admin/location/queues.php:471
+#: templates/admin/location/queues.php:479
 msgid "Ticket code and numbering"
 msgstr "Código e numeração da senha"
 
-#: templates/admin/location/queues.php:480
+#: templates/admin/location/queues.php:488
 msgid "Ticket code"
 msgstr "Código da senha"
 
-#: templates/admin/location/queues.php:484 templates/docs/locations.php:195
+#: templates/admin/location/queues.php:492 templates/docs/locations.php:195
 msgid "Per sector (recommended)"
 msgstr "Por setor (recomendado)"
 
-#: templates/admin/location/queues.php:488 templates/docs/locations.php:196
+#: templates/admin/location/queues.php:496 templates/docs/locations.php:196
 msgid "Per service"
 msgstr "Por serviço"
 
 #. translators: 1: a ticket's code as its own sector shows it, 2: the same code where several sectors meet, 3 and 4: codes of two services.
-#: templates/admin/location/queues.php:497
+#: templates/admin/location/queues.php:505
 #, php-format
 msgid "Per sector: each queue counts its tickets from 001 and its sector code tells them apart where several sectors meet (%1$s on its own sector's screens, %2$s on a reception panel or once forwarded), with no limit of letters. Per service: one letter per service opens every code (%3$s, %4$s), up to 26 services."
 msgstr "Por setor: cada fila conta suas senhas a partir de 001 e o código do setor as diferencia onde vários setores se encontram (%1$s nas telas do próprio setor, %2$s num painel da recepção ou depois de encaminhada), sem limite de letras. Por serviço: uma letra por serviço abre cada código (%3$s, %4$s), até 26 serviços."
 
-#: templates/admin/location/queues.php:507
+#: templates/admin/location/queues.php:515
 msgid "Ticket numbering"
 msgstr "Numeração das senhas"
 
-#: templates/admin/location/queues.php:511 templates/docs/locations.php:202
+#: templates/admin/location/queues.php:519 templates/docs/locations.php:202
 msgid "Single"
 msgstr "Única"
 
-#: templates/admin/location/queues.php:515 templates/docs/locations.php:203
+#: templates/admin/location/queues.php:523 templates/docs/locations.php:203
 msgid "Separate"
 msgstr "Separada"
 
 #. translators: 1-3: codes under single numbering, 4-6: the same tickets under separate numbering.
-#: templates/admin/location/queues.php:524
+#: templates/admin/location/queues.php:532
 #, php-format
 msgid "Single: one count for every ticket of the day, the letters telling them apart (%1$s, %2$s, %3$s). Separate: one count for general tickets and one for priority ones (%4$s, %5$s, %6$s). Per sector, each queue keeps its own counts. Locked while a desk is open or a ticket is pending here."
 msgstr "Única: uma contagem para todas as senhas do dia, as letras diferenciando-as (%1$s, %2$s, %3$s). Separada: uma contagem para as senhas gerais e outra para as prioritárias (%4$s, %5$s, %6$s). Por setor, cada fila mantém as próprias contagens. Bloqueada enquanto houver um guichê aberto ou uma senha pendente aqui."
 
-#: templates/admin/location/queues.php:538
+#: templates/admin/location/queues.php:546
 msgid "What this location calls its queues"
 msgstr "Como este local chama suas filas"
 
-#: templates/admin/location/queues.php:545
+#: templates/admin/location/queues.php:553
 msgid "Renames the queues on this location's screens: these tabs, its panels' settings, its issuers and the console. Reports and the screens of every location keep Queue."
 msgstr "Renomeia as filas nas telas deste local: estas abas, as configurações dos seus painéis, os seus emissores e o controle. Os relatórios e as telas de todos os locais continuam com Fila."
 
@@ -11119,8 +11129,8 @@ msgid "Groups services whose tickets are called in one line, by the call order. 
 msgstr "Agrupa serviços cujas senhas são chamadas numa só fila, pela ordem de chamada. Uma fila também é um setor: seu **Código do setor**, de 2 a 4 letras e único no local, é sugerido a partir do nome, e **Onde fica**, até 40 caracteres como \"2º andar, sala 204\", diz às pessoas aonde ir: é mostrado, nunca falado, e a trava da numeração não o bloqueia."
 
 #: templates/docs/locations.php:172
-msgid "What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket's code."
-msgstr "O que a pessoa vem buscar; em **Por serviço**, sua letra, uma de A a Z e única no local, abre o código da senha."
+msgid "What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket's code. **Per sector** asks no letter, and a location may have more than 26 services; it can then go back to Per service only with 26 or fewer."
+msgstr "O que a pessoa vem buscar; em **Por serviço**, sua letra, uma de A a Z e única no local, abre o código da senha. **Por setor** não pede letra, e o local pode ter mais de 26 serviços; depois, só volta para Por serviço com 26 ou menos."
 
 #: templates/docs/locations.php:173
 msgid "Calls from the queues it is given, and serves each of their services in its own way."
@@ -12387,6 +12397,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket's code."
+#~ msgstr "O que a pessoa vem buscar; em **Por serviço**, sua letra, uma de A a Z e única no local, abre o código da senha."
 
 #~ msgid "You are next"
 #~ msgstr "Você é a próxima pessoa"
