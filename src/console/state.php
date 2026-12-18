@@ -12,6 +12,7 @@ namespace WaitCast\Console;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Signal;
 use WaitCast\Panel\Wake;
@@ -76,6 +77,10 @@ use WaitCast\Settings;
  * `wake` is the new-ticket alert of a panel that shows the desk's queues
  * (#547, {@see Wake::forConsole()}): its id and text, or null while there is
  * none or Settings leaves it off.
+ *
+ * `terms` are the close-the-day labels in the term the desk's location gives
+ * its queues (#583, {@see QueueTerm::console()}), the undo note already
+ * holding its seconds, or null without a desk.
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
@@ -184,6 +189,7 @@ final class State {
 				'released'      => Shift::releasedByClose( $user, $now ),
 				'signal'        => null,
 				'wake'          => null,
+				'terms'         => null,
 			);
 		}
 
@@ -248,7 +254,20 @@ final class State {
 			'released'      => false,
 			'signal'        => self::signal( (int) $mine['location_id'] ),
 			'wake'          => Wake::forConsole( (int) $mine['location_id'], $queues, $user, $now ),
+			'terms'         => self::terms( (int) $mine['location_id'] ),
 		);
+	}
+
+	/**
+	 * The close-the-day labels in the location's term (#583).
+	 *
+	 * @param int $location The desk's location.
+	 * @return array<string, string>
+	 */
+	private static function terms( int $location ): array {
+		$terms              = QueueTerm::console( QueueTerm::ofLocation( $location ) );
+		$terms['closeNote'] = sprintf( $terms['closeNote'], DayClose::UNDO_SECONDS );
+		return $terms;
 	}
 
 	/**

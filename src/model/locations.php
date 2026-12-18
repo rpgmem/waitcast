@@ -158,6 +158,12 @@ final class Locations extends TableRepository {
 			'values'  => array( self::CODE_SECTOR, self::CODE_SERVICE ),
 			'default' => self::CODE_SERVICE,
 		),
+		// What the location calls its queues on its own screens (#583).
+		'queue_term'         => array(
+			'type'    => 'enum',
+			'values'  => QueueTerm::VALUES,
+			'default' => QueueTerm::QUEUE,
+		),
 	);
 
 	/**

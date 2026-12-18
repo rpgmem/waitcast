@@ -17,6 +17,7 @@ use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Mode;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WP_UnitTestCase;
@@ -172,6 +173,9 @@ final class BookingCalendarNoticesTest extends WP_UnitTestCase {
 		$screen = $this->screen( DevicesPage::class, Menu::DEVICES, array( 'issuer' => (string) $issuer ) );
 		self::assertStringContainsString( 'data-wc-booking-notice', $screen );
 		self::assertStringContainsString( 'tab=' . LocationsPage::TAB_QUEUES, $screen );
+		self::assertStringContainsString( 'Open Queues and services', $screen );
+		Locations::update( $this->location, array( 'queue_term' => QueueTerm::AREA ) );
+		self::assertStringContainsString( 'Open Areas and services', $this->screen( DevicesPage::class, Menu::DEVICES, array( 'issuer' => (string) $issuer ) ), 'The link names the location\'s term (#583).' );
 
 		$this->service( 'Visits', 'shop:7' );
 		self::assertStringNotContainsString( 'data-wc-booking-notice', $this->screen( DevicesPage::class, Menu::DEVICES, array( 'issuer' => (string) $issuer ) ) );

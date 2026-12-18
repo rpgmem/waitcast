@@ -101,7 +101,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 				<span class="wc-console-day-close" data-wc-console="close-entry" data-wc-close-scope="queue" hidden>
 					<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" data-wc-close-scope="queue" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
 						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Close the queue\'s day', 'waitcast' ); ?></span>
+						<span data-wc-field="close-queue-label"><?php esc_html_e( 'Close the queue\'s day', 'waitcast' ); ?></span>
 					</button>
 					<span class="wc-console-muted wc-console-close-why" id="wc-console-close-why" data-wc-field="close-why" hidden></span>
 				</span>
@@ -374,7 +374,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 			<span data-wc-field="close-title"></span>
 		</h2>
 		<fieldset class="wc-console-close-queues" data-wc-console="close-queues" hidden>
-			<legend><?php esc_html_e( 'Which queue', 'waitcast' ); ?></legend>
+			<legend data-wc-field="close-which"><?php esc_html_e( 'Which queue', 'waitcast' ); ?></legend>
 			<div data-wc-console="close-queue-list"></div>
 		</fieldset>
 		<p class="wc-console-close-counts" id="wc-console-close-counts" data-wc-field="close-counts"></p>
@@ -387,7 +387,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 			);
 			?>
 		</p>
-		<p class="wc-console-muted" data-wc-close-for="queue">
+		<p class="wc-console-muted" data-wc-close-for="queue" data-wc-field="close-queue-note">
 			<?php
 			printf(
 				/* translators: %d: seconds. */

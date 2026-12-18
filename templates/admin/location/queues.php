@@ -18,6 +18,7 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Model\Services;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Panel\Config;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\PriorityTiers;
@@ -40,6 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
+ * @var Closure(string): string $waitcast_term
  */
 $waitcast_url     = LocationsPage::url( $waitcast_id, LocationsPage::TAB_QUEUES );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true"' : '';
@@ -130,7 +132,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 		<div class="wc-admin-state is-warning wc-admin-notice" data-wc-queue-notice>
 			<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<div>
-				<p class="wc-admin-state-title"><?php esc_html_e( 'Some queues are thinly covered', 'waitcast' ); ?></p>
+				<p class="wc-admin-state-title"><?php echo esc_html( $waitcast_term( 'thin' ) ); ?></p>
 				<?php foreach ( $queue_notices as $waitcast_notice ) : ?>
 					<p><?php echo esc_html( $waitcast_notice ); ?></p>
 				<?php endforeach; ?>
@@ -139,7 +141,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 	<?php endif; ?>
 
 	<?php if ( array() === $queues ) : ?>
-		<p class="wc-admin-card" data-wc-none-for="waitcast-new-queues"><?php esc_html_e( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ); ?></p>
+		<p class="wc-admin-card" data-wc-none-for="waitcast-new-queues"><?php echo esc_html( $waitcast_term( 'none' ) ); ?></p>
 	<?php endif; ?>
 	<?php if ( array() !== $queues ) : ?>
 		<p class="description" id="waitcast-sector-code-help">
@@ -182,8 +184,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 				<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span>
 					<?php
-					/* translators: %s: the queue's name. */
-					echo esc_html( sprintf( __( 'Queue: %s', 'waitcast' ), $waitcast_queue['name'] ) );
+					echo esc_html( sprintf( $waitcast_term( 'heading' ), $waitcast_queue['name'] ) );
 					?>
 				</span>
 			</h2>
@@ -202,7 +203,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 				<?php
 				$waitcast_remove_name    = 'delete_queues[]';
 				$waitcast_remove_id      = $waitcast_qid;
-				$waitcast_remove_label   = __( 'Delete queue', 'waitcast' );
+				$waitcast_remove_label   = $waitcast_term( 'delete' );
 				$waitcast_remove_cascade = true;
 				$waitcast_remove_checked = in_array( $waitcast_qid, $waitcast_marked( 'delete_queues' ), true );
 				require dirname( __DIR__ ) . '/partials/remove.php';
@@ -216,7 +217,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 							<tr>
 								<th scope="col"><?php esc_html_e( 'Service', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Letter', 'waitcast' ); ?></th>
-								<th scope="col"><?php esc_html_e( 'Queue', 'waitcast' ); ?></th>
+								<th scope="col"><?php echo esc_html( $waitcast_term( 'name' ) ); ?></th>
 								<?php if ( array() !== $calendars ) : ?>
 									<th scope="col"><?php esc_html_e( 'Booking calendar', 'waitcast' ); ?></th>
 								<?php endif; ?>
@@ -238,7 +239,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 									<td><input type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_service['name'] ); ?>" aria-label="<?php esc_attr_e( 'Service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_general]" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_service['prefix_general'] ); ?>" aria-label="<?php esc_attr_e( 'Letter', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td>
-										<select name="<?php echo esc_attr( $waitcast_sb ); ?>[queue_id]" aria-label="<?php esc_attr_e( 'Queue', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'queue_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+										<select name="<?php echo esc_attr( $waitcast_sb ); ?>[queue_id]" aria-label="<?php echo esc_attr( $waitcast_term( 'name' ) ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'queue_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 											<?php foreach ( $queues as $waitcast_target ) : ?>
 												<option value="<?php echo esc_attr( (string) $waitcast_target['id'] ); ?>" <?php selected( $waitcast_service['queue_id'], $waitcast_target['id'] ); ?>><?php echo esc_html( $waitcast_target['name'] ); ?></option>
 											<?php endforeach; ?>
@@ -305,7 +306,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 								<?php endif; ?>
 							<?php endforeach; ?>
 							<?php if ( array() === $waitcast_queue['services'] ) : ?>
-								<tr class="wc-structure-none" data-wc-none-for="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>"><td colspan="9"><?php esc_html_e( 'No service waits in this queue yet.', 'waitcast' ); ?></td></tr>
+								<tr class="wc-structure-none" data-wc-none-for="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>"><td colspan="9"><?php echo esc_html( $waitcast_term( 'empty' ) ); ?></td></tr>
 							<?php endif; ?>
 						</tbody>
 						<tbody id="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
@@ -339,7 +340,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 
 				<?php if ( array() !== $queue_operators ) : ?>
 					<fieldset class="wc-admin-field wc-queue-operators">
-						<legend><?php esc_html_e( 'Who serves this queue', 'waitcast' ); ?></legend>
+						<legend><?php echo esc_html( $waitcast_term( 'whoServes' ) ); ?></legend>
 						<div class="wc-desk-queues">
 							<?php foreach ( $queue_operators as $waitcast_oid => $waitcast_operator ) : ?>
 								<label>
@@ -449,7 +450,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 	<p class="wc-structure-adder">
 		<button type="button" class="wc-btn wc-btn-create wc-btn-inline" data-wc-add="waitcast-new-queue" data-wc-into="waitcast-new-queues">
 			<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span><?php esc_html_e( 'Add a queue', 'waitcast' ); ?></span>
+			<span><?php echo esc_html( $waitcast_term( 'add' ) ); ?></span>
 		</button>
 	</p>
 
@@ -528,5 +529,17 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 			?>
 		</p>
 		<?php $waitcast_reasons( 'numbering' ); ?>
+		<?php // Apart from the lock above: the term only renames this location's screens (#583). ?>
+		<div class="wc-admin-field">
+			<label for="waitcast-queue-term"><?php esc_html_e( 'What this location calls its queues', 'waitcast' ); ?></label>
+			<select id="waitcast-queue-term" name="queue_term" <?php echo $waitcast_invalid( 'queue_term' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+				<?php $waitcast_term_now = QueueTerm::of( $waitcast_refused && is_string( $old['queue_term'] ?? null ) ? array( 'queue_term' => $old['queue_term'] ) : $location ); ?>
+				<?php foreach ( QueueTerm::VALUES as $waitcast_term_value ) : ?>
+					<option value="<?php echo esc_attr( $waitcast_term_value ); ?>" <?php selected( $waitcast_term_now, $waitcast_term_value ); ?>><?php echo esc_html( QueueTerm::text( $waitcast_term_value, 'name' ) ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<p class="description"><?php esc_html_e( 'Renames the queues on this location\'s screens: these tabs, its panels\' settings and the console. Reports and the screens of every location keep Queue.', 'waitcast' ); ?></p>
+			<?php $waitcast_reasons( 'queue_term' ); ?>
+		</div>
 	</section>
 </form>

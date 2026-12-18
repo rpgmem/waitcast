@@ -91,7 +91,7 @@ const MARKUP = `
 		<span data-wc-field="desk"></span><span data-wc-field="location"></span><span data-wc-field="session" hidden></span>
 		<button type="button" data-wc-action="pause-open" aria-expanded="false">Pause</button>
 		<div data-wc-console="pause" hidden><div data-wc-console="reasons"></div><button type="button" data-wc-action="pause-close">Cancel</button></div>
-		<span data-wc-console="close-entry" data-wc-close-scope="queue" hidden><button type="button" data-wc-action="close-open" data-wc-close-scope="queue">Close the queue's day</button><span data-wc-field="close-why" hidden></span></span>
+		<span data-wc-console="close-entry" data-wc-close-scope="queue" hidden><button type="button" data-wc-action="close-open" data-wc-close-scope="queue"><span data-wc-field="close-queue-label">Close the queue's day</span></button><span data-wc-field="close-why" hidden></span></span>
 		<span data-wc-console="close-entry" data-wc-close-scope="location" hidden><button type="button" data-wc-action="close-open" data-wc-close-scope="location">Close the location's day</button><span data-wc-field="close-location-why" hidden></span></span>
 		<button type="button" data-wc-action="end">End shift</button>
 		<div data-wc-console="close-pending" hidden><span data-wc-field="close-pending-text"></span><span data-wc-field="close-left"></span><button type="button" data-wc-action="close-undo" hidden>Undo</button></div>
@@ -137,9 +137,9 @@ const MARKUP = `
 	</section>
 	<dialog data-wc-console="close-dialog">
 		<h2 data-wc-field="close-title"></h2>
-		<fieldset data-wc-console="close-queues" hidden><div data-wc-console="close-queue-list"></div></fieldset>
+		<fieldset data-wc-console="close-queues" hidden><legend data-wc-field="close-which">Which queue</legend><div data-wc-console="close-queue-list"></div></fieldset>
 		<p data-wc-field="close-counts"></p>
-		<p data-wc-close-for="location">Location</p><p data-wc-close-for="queue">Queue</p>
+		<p data-wc-close-for="location">Location</p><p data-wc-close-for="queue" data-wc-field="close-queue-note">Queue</p>
 		<input type="radio" name="mode" value="discard" data-wc-close-mode><input type="radio" name="mode" value="carry" data-wc-close-mode>
 		<p data-wc-field="close-refused" hidden></p>
 		<button type="button" data-wc-hold>Hold to close the day</button>
@@ -1580,6 +1580,36 @@ describe( 'closing a queue\'s or the location\'s day (#349, #579)', () => {
 		await vi.waitFor( () => expect( el( '[data-wc-console="close-pending"]' ).hidden ).toBe( true ) );
 		expect( lastCall().body ).toEqual( { queue: 4 } );
 		expect( card.hidden ).toBe( true );
+	} );
+
+	it( 'names the queues in the term the desk\'s location gives them, and keeps the page\'s own without one (#583)', async () => {
+		const terms = {
+			closeTitle: 'Close the sector\'s day',
+			closed: 'Day of the sector %s closed',
+			isClosed: 'The day of the sector %s is closed',
+			noneOpen: 'Every sector of this desk is closed for the day.',
+			which: 'Which sector',
+			closeNote: 'Issuing and calling stop at once for this sector. For 15 seconds you can undo it.',
+		};
+		start( [
+			reply( 200, state( { terms, close: close( { queues: [], pending: [ pend( { queue: 4, name: 'Finance' } ) ], closed_queues: [ 'Finance' ], open_queues: [] } ) } ) ),
+			reply( 200, state( { terms, close: close( { queues: [ offer(), offer( { queue: 5, name: 'Archive' } ) ] } ) } ) ),
+			reply( 200, state( { terms: null, close: close( { queues: [], pending: [ pend( { queue: 4, name: 'Finance' } ) ], closed_queues: [ 'Finance' ], open_queues: [] } ) } ) ),
+		] );
+		await app.refresh();
+		expect( el( '[data-wc-field="close-pending-text"]' ).textContent ).toBe( 'Day of the sector Finance closed' );
+		const card = el( '[data-wc-state="queues-closed"]' );
+		expect( card.querySelector( '[data-wc-field="queues-closed"]' ).textContent ).toBe( 'The day of the sector Finance is closed' );
+		expect( card.querySelector( '[data-wc-field="queues-open"]' ).textContent ).toBe( 'Every sector of this desk is closed for the day.' );
+		expect( el( '[data-wc-field="close-queue-label"]' ).textContent ).toBe( 'Close the sector\'s day' );
+		expect( el( '[data-wc-field="close-which"]' ).textContent ).toBe( 'Which sector' );
+		expect( el( '[data-wc-field="close-queue-note"]' ).textContent ).toBe( terms.closeNote );
+		await app.refresh();
+		opener( 'queue' ).click();
+		expect( el( '[data-wc-field="close-title"]' ).textContent ).toBe( 'Close the sector\'s day' );
+		await app.refresh();
+		expect( el( '[data-wc-field="close-pending-text"]' ).textContent ).toBe( 'Day of the queue Finance closed', 'A state without terms keeps the page\'s strings.' );
+		expect( el( '[data-wc-field="close-queue-label"]' ).textContent ).toBe( 'Close the sector\'s day', 'What the page printed stays until a state names another.' );
 	} );
 
 	it( 'treats a desk whose every queue closed as a closed day, without the location\'s card', async () => {

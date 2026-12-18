@@ -273,6 +273,30 @@
 			}
 		}
 
+		/**
+		 * A close-the-day label in the term the desk's location gives its
+		 * queues (#583), or the page's own while the state carries none.
+		 *
+		 * @param {string} key      The label's key in `state.terms`.
+		 * @param {string} fallback The page's string.
+		 * @return {string} The label.
+		 */
+		function term( key, fallback ) {
+			return state && state.terms && state.terms[ key ] ? state.terms[ key ] : fallback;
+		}
+
+		/**
+		 * Put the location's term in the labels the page prints (#583).
+		 */
+		function renderTerms() {
+			if ( ! state.terms ) {
+				return;
+			}
+			setText( rootEl, 'close-queue-label', state.terms.closeTitle );
+			setText( rootEl, 'close-which', state.terms.which );
+			setText( rootEl, 'close-queue-note', state.terms.closeNote );
+		}
+
 		function serverNow() {
 			return ( env.now() + offset ) / 1000;
 		}
@@ -1138,7 +1162,7 @@
 		}
 
 		function pendingText( pending ) {
-			return 0 === pending.queue ? strings.dayClosed : format( strings.queueClosed, [ pending.name ] );
+			return 0 === pending.queue ? strings.dayClosed : format( term( 'closed', strings.queueClosed ), [ pending.name ] );
 		}
 
 		/**
@@ -1154,8 +1178,8 @@
 			var closed = close.closed_queues || [];
 			var open = close.open_queues || [];
 			card.hidden = ! closed.length || locationClosed() || !! state.serving;
-			setText( card, 'queues-closed', closed.length ? format( strings.queuesClosed, [ closed.join( ', ' ) ] ) : '' );
-			setText( card, 'queues-open', open.length ? format( strings.queuesOpen, [ open.join( ', ' ) ] ) : strings.queuesNoneOpen );
+			setText( card, 'queues-closed', closed.length ? format( term( 'isClosed', strings.queuesClosed ), [ closed.join( ', ' ) ] ) : '' );
+			setText( card, 'queues-open', open.length ? format( strings.queuesOpen, [ open.join( ', ' ) ] ) : term( 'noneOpen', strings.queuesNoneOpen ) );
 		}
 
 		/**
@@ -1200,7 +1224,7 @@
 		function renderDialog() {
 			var offer = currentOffer();
 			closeQueue = SCOPE_QUEUE === closeScope ? offer.queue : 0;
-			setText( rootEl, 'close-title', SCOPE_LOCATION === closeScope ? strings.closeLocationTitle : strings.closeQueueTitle );
+			setText( rootEl, 'close-title', SCOPE_LOCATION === closeScope ? strings.closeLocationTitle : term( 'closeTitle', strings.closeQueueTitle ) );
 			dialog().querySelectorAll( '[data-wc-close-for]' ).forEach( function ( line ) {
 				line.hidden = line.getAttribute( 'data-wc-close-for' ) !== closeScope;
 			} );
@@ -1398,6 +1422,7 @@
 				return;
 			}
 			show( 'work' );
+			renderTerms();
 			renderWork();
 		}
 

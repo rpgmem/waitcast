@@ -7,7 +7,7 @@
  * serves it are set once it is saved.
  *
  * Included with `$waitcast_nkey`, `$waitcast_nvalues`, `$waitcast_frozen`,
- * `$errors` and `$waitcast_icon`.
+ * `$errors`, `$waitcast_icon` and `$waitcast_term`.
  *
  * @package WaitCast
  */
@@ -26,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var bool $waitcast_frozen
  * @var array<string, string> $errors
  * @var Closure(string): string $waitcast_icon
+ * @var Closure(string): string $waitcast_term
  */
 $waitcast_nbase  = 'new_queues[' . $waitcast_nkey . ']';
 $waitcast_nerr   = 'new_queue.' . $waitcast_nkey . '.';
@@ -35,7 +36,7 @@ $waitcast_nbad   = static fn( string $field ): string => isset( $errors[ $waitca
 <section class="wc-admin-card wc-queue wc-new-row" data-wc-new-row="<?php echo esc_attr( $waitcast_nkey ); ?>">
 	<h2>
 		<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span><?php esc_html_e( 'New queue', 'waitcast' ); ?></span>
+		<span><?php echo esc_html( $waitcast_term( 'new' ) ); ?></span>
 	</h2>
 	<div class="wc-structure-fields">
 		<label>

@@ -20,6 +20,7 @@ use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\PriorityTiers;
@@ -421,6 +422,14 @@ final class LocationStructure {
 		}
 		if ( isset( $post['numbering'] ) ) {
 			self::saveNumbering( $location, $post, $locked, $errors );
+		}
+		// Apart from the numbering, which a desk open today locks: the term
+		// only renames the screens (#583). A form printed before it keeps it.
+		if ( isset( $post['queue_term'] ) ) {
+			$saved = Locations::update( $location, array( 'queue_term' => QueueTerm::of( array( 'queue_term' => (string) $post['queue_term'] ) ) ) );
+			if ( $saved instanceof WP_Error ) {
+				$errors['queue_term'] = $saved->get_error_message();
+			}
 		}
 		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'queues' ) ) : null;
 	}

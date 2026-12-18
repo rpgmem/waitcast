@@ -17,6 +17,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
@@ -192,7 +193,7 @@ final class LocationsPage {
 		$errors = self::$errors;
 		$old    = self::$old;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-		$notice = self::notice( $done );
+		$notice = self::notice( $done, $id );
 		if ( $kept && ! isset( $errors['form'] ) ) {
 			$errors['form'] = __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' );
 		}
@@ -863,9 +864,10 @@ final class LocationsPage {
 	/**
 	 * The message of a redirect, or an empty string.
 	 *
-	 * @param string $done The `done` argument.
+	 * @param string $done     The `done` argument.
+	 * @param int    $location The location shown, 0 for the list.
 	 */
-	private static function notice( string $done ): string {
+	private static function notice( string $done, int $location ): string {
 		return match ( $done ) {
 			'added'           => __( 'Location added, with one queue. Set its hours next.', 'waitcast' ),
 			'saved'           => __( 'Location saved.', 'waitcast' ),
@@ -875,7 +877,7 @@ final class LocationsPage {
 			'closure-deleted' => __( 'Closed day removed.', 'waitcast' ),
 			'holiday-added'   => __( 'Holiday added. Every location is closed that day.', 'waitcast' ),
 			'holiday-deleted' => __( 'Holiday removed.', 'waitcast' ),
-			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
+			'queues'          => QueueTerm::text( QueueTerm::ofLocation( $location ), 'saved' ),
 			'desks'           => __( 'Desks saved.', 'waitcast' ),
 			'day-closing'     => __( 'Day closed. Issuing and calling stopped; you can still undo it for a few seconds.', 'waitcast' ),
 			'day-undone'      => __( 'Close undone. The day goes on.', 'waitcast' ),

@@ -19,6 +19,7 @@ use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -39,8 +40,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
-$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_id      = (int) $device['id'];
+$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id   = (int) $device['id'];
+// What the device's location calls its queues (#583).
+$waitcast_term    = static fn( string $key ): string => QueueTerm::text( QueueTerm::ofLocation( (int) $device['location_id'] ), $key );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-issuer-' . $key . '-error"' : '';
 $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
@@ -107,7 +110,7 @@ $waitcast_cameras = array(
 						<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<p>
 							<?php echo esc_html( $booking ); ?>
-							<a href="<?php echo esc_url( LocationsPage::url( (int) $device['location_id'], LocationsPage::TAB_QUEUES ) ); ?>"><?php esc_html_e( 'Open Queues and services', 'waitcast' ); ?></a>
+							<a href="<?php echo esc_url( LocationsPage::url( (int) $device['location_id'], LocationsPage::TAB_QUEUES ) ); ?>"><?php echo esc_html( $waitcast_term( 'open' ) ); ?></a>
 						</p>
 					</div>
 				<?php endif; ?>
