@@ -161,12 +161,16 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 			echo esc_html( sprintf( __( 'A service\'s wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes.', 'waitcast' ), Settings::waitTarget() ) );
 			?>
 		</p>
-		<p class="description">
-			<?php
-			/* translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set. */
-			echo esc_html( sprintf( __( 'A service is what a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s. A service added with no letter takes a free one.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Priorities and order', 'waitcast' ) ) );
-			?>
-		</p>
+		<?php if ( $waitcast_sector ) : ?>
+			<p class="description"><?php esc_html_e( 'A service is what a person chooses on the issuer. Per sector, its queue\'s code opens its tickets\' codes, so a service needs no letter and a location may have as many as it needs.', 'waitcast' ); ?></p>
+		<?php else : ?>
+			<p class="description">
+				<?php
+				/* translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set. */
+				echo esc_html( sprintf( __( 'A service is what a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s. A service added with no letter takes a free one.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Priorities and order', 'waitcast' ) ) );
+				?>
+			</p>
+		<?php endif; ?>
 		<?php if ( array() !== $queue_operators ) : ?>
 			<p class="description"><?php esc_html_e( 'Who serves this queue: the operators who may work at this location, ticked on the queues they serve. Ticked on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue and are not listed.', 'waitcast' ); ?></p>
 		<?php endif; ?>
@@ -220,7 +224,9 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 						<thead>
 							<tr>
 								<th scope="col"><?php esc_html_e( 'Service', 'waitcast' ); ?></th>
-								<th scope="col"><?php esc_html_e( 'Letter', 'waitcast' ); ?></th>
+								<?php if ( ! $waitcast_sector ) : ?>
+									<th scope="col"><?php esc_html_e( 'Letter', 'waitcast' ); ?></th>
+								<?php endif; ?>
 								<th scope="col"><?php echo esc_html( $waitcast_term( 'name' ) ); ?></th>
 								<?php if ( array() !== $calendars ) : ?>
 									<th scope="col"><?php esc_html_e( 'Booking calendar', 'waitcast' ); ?></th>
@@ -241,7 +247,9 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 								?>
 								<tr data-wc-removable data-wc-order-item="<?php echo esc_attr( (string) $waitcast_sid ); ?>"<?php echo in_array( $waitcast_sid, $waitcast_marked( 'delete_services' ), true ) ? ' class="is-removing"' : ''; ?>>
 									<td><input type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_service['name'] ); ?>" aria-label="<?php esc_attr_e( 'Service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
-									<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_general]" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_service['prefix_general'] ); ?>" aria-label="<?php esc_attr_e( 'Letter', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+									<?php if ( ! $waitcast_sector ) : ?>
+										<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_general]" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_service['prefix_general'] ); ?>" aria-label="<?php esc_attr_e( 'Letter', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+									<?php endif; ?>
 									<td>
 										<select name="<?php echo esc_attr( $waitcast_sb ); ?>[queue_id]" aria-label="<?php echo esc_attr( $waitcast_term( 'name' ) ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'queue_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 											<?php foreach ( $queues as $waitcast_target ) : ?>

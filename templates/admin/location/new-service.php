@@ -6,7 +6,8 @@
  * again for a row the save refused, with what was typed.
  *
  * Included with `$waitcast_nkey`, `$waitcast_nvalues` (what was posted),
- * `$waitcast_nqueue`, `$calendars`, `$errors` and `$waitcast_icon`.
+ * `$waitcast_nqueue`, `$waitcast_sector` (whether codes open with the
+ * sector, so no letter is asked), `$calendars`, `$errors` and `$waitcast_icon`.
  *
  * @package WaitCast
  */
@@ -25,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $waitcast_nkey
  * @var array<mixed> $waitcast_nvalues
  * @var array{id: int, name: string} $waitcast_nqueue
+ * @var bool $waitcast_sector
  * @var array<string, string> $calendars
  * @var array<string, string> $errors
  * @var Closure(string): string $waitcast_icon
@@ -37,7 +39,9 @@ $waitcast_nseen  = array() !== $waitcast_nvalues;
 ?>
 <tr class="wc-new-row" data-wc-new-row="<?php echo esc_attr( $waitcast_nkey ); ?>">
 	<td><input type="text" name="<?php echo esc_attr( $waitcast_nbase ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_nvalue( 'name' ) ); ?>" placeholder="<?php esc_attr_e( 'New service', 'waitcast' ); ?>" aria-label="<?php esc_attr_e( 'Service', 'waitcast' ); ?>" <?php echo $waitcast_nbad( 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
-	<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_nbase ); ?>[prefix_general]" maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_nvalue( 'prefix_general' ) ); ?>" placeholder="<?php esc_attr_e( 'auto', 'waitcast' ); ?>" aria-label="<?php esc_attr_e( 'Letter (left empty, a free one)', 'waitcast' ); ?>" <?php echo $waitcast_nbad( 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+	<?php if ( ! $waitcast_sector ) : ?>
+		<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_nbase ); ?>[prefix_general]" maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_nvalue( 'prefix_general' ) ); ?>" placeholder="<?php esc_attr_e( 'auto', 'waitcast' ); ?>" aria-label="<?php esc_attr_e( 'Letter (left empty, a free one)', 'waitcast' ); ?>" <?php echo $waitcast_nbad( 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+	<?php endif; ?>
 	<td>
 		<?php echo esc_html( $waitcast_nqueue['name'] ); ?>
 		<input type="hidden" name="<?php echo esc_attr( $waitcast_nbase ); ?>[queue_id]" value="<?php echo esc_attr( (string) $waitcast_nqueue['id'] ); ?>">

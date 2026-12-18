@@ -338,6 +338,70 @@ final class SectorCodeTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="code_mode" value="sector"  checked', str_replace( "checked='checked'", 'checked', $html ) );
 	}
 
+	public function test_per_sector_a_service_shows_no_letter_and_has_no_limit_of_26(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
+		$post   = fn( array $fields ): ?string => LocationsPage::process( $fields + array( 'waitcast_action' => 'save_queues', 'location' => (string) $this->location ) );
+		$render = function (): string {
+			$_GET = array(
+				'page'     => Menu::SLUG,
+				'section'  => Menu::LOCATIONS,
+				'location' => (string) $this->location,
+				'tab'      => LocationsPage::TAB_QUEUES,
+			);
+			ob_start();
+			LocationsPage::render();
+			return (string) ob_get_clean();
+		};
+
+		$html = $render();
+		self::assertStringNotContainsString( '[prefix_general]', $html, 'Per sector the letter opens no code, so it is not asked.' );
+		self::assertStringNotContainsString( 'Its letter, one from A to Z', $html );
+		self::assertStringNotContainsString( '>Letter</th>', $html, 'Nor a Letter column.' );
+		self::assertStringContainsString( 'so a service needs no letter', $html );
+
+		$letter = Services::find( $this->leave )['prefix_general'] ?? null;
+		$saved  = $post(
+			array(
+				'services' => array(
+					$this->leave => array(
+						'name'     => 'Leave of absence',
+						'queue_id' => (string) $this->hr,
+						'active'   => '1',
+					),
+				),
+			)
+		);
+		self::assertIsString( $saved );
+		self::assertSame( 'Leave of absence', Services::find( $this->leave )['name'] ?? null );
+		self::assertSame( $letter, Services::find( $this->leave )['prefix_general'] ?? null, 'A form without the letter keeps the stored one.' );
+
+		for ( $i = 3; $i <= 27; $i++ ) {
+			self::assertIsInt( Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->hr, 'name' => 'Service ' . $i ) ), 'Per sector, letters may repeat past 26.' );
+		}
+		self::assertNull( $post( array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
+		self::assertSame( Locations::CODE_SECTOR, Locations::find( $this->location )['code_mode'] ?? null );
+		self::assertSame(
+			'Per service gives each service one letter, A to Z, and this location has 27 services. Keep Per sector, or remove services first.',
+			( new \ReflectionProperty( LocationsPage::class, 'errors' ) )->getValue()['numbering'] ?? null
+		);
+
+		$last = Services::where( array( 'name' => 'Service 27' ) )[0]['id'] ?? 0;
+		self::assertTrue( Services::delete( (int) $last ) );
+		$this->resetPage();
+		self::assertIsString( $post( array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
+		self::assertSame( Locations::CODE_SERVICE, Locations::find( $this->location )['code_mode'] ?? null, 'With 26 services, Per service fits.' );
+		self::assertSame( array(), Services::letterClashes( $this->location ), 'The 26 took a letter each.' );
+		$refused = Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->hr, 'name' => 'One too many' ) );
+		self::assertInstanceOf( WP_Error::class, $refused, 'Per service, the letter is unique again.' );
+		self::assertSame( Services::LETTER_TAKEN, $refused->get_error_code() );
+
+		$html = $render();
+		self::assertStringContainsString( '[prefix_general]', $html );
+		self::assertStringContainsString( 'Its letter, one from A to Z', $html );
+		self::assertStringContainsString( '>Letter</th>', $html );
+	}
+
 	public function test_a_location_added_on_the_screen_numbers_by_sector(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );

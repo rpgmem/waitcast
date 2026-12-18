@@ -169,7 +169,7 @@ DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and des
 DocMarkup::options(
 	array(
 		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name, and **Where it is**, up to 40 characters such as "2nd floor, room 204", tells people where to go: it is shown, never spoken, and the numbering lock leaves it free.', 'waitcast' ),
-		__( 'Service', 'waitcast' ) => __( 'What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
+		__( 'Service', 'waitcast' ) => __( 'What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket\'s code. **Per sector** asks no letter, and a location may have more than 26 services; it can then go back to Per service only with 26 or fewer.', 'waitcast' ),
 		__( 'Desk', 'waitcast' )    => __( 'Calls from the queues it is given, and serves each of their services in its own way.', 'waitcast' ),
 	)
 );
