@@ -310,3 +310,24 @@ describe( 'columns and the code page number', () => {
 		expect( find( escpos.ticket( TICKET, { codepage: 'ascii', number: 16 } ), [ ESC, 0x74 ] ) ).toBe( -1 );
 	} );
 } );
+
+describe( 'printer brands (#610)', () => {
+	const GS = 0x1d;
+
+	it( 'switches a Bematech to ESC/POS before the paper and back after the cut', () => {
+		const bytes = Array.from( escpos.ticket( TICKET, { profile: 'bematech' } ) );
+		expect( bytes.slice( 0, 6 ) ).toEqual( [ GS, 0xf9, 0x20, 0x31, ESC, 0x40 ] );
+		expect( bytes.slice( -8 ) ).toEqual( [ GS, 0x56, 0x42, 0x03, GS, 0xf9, 0x1f, 0x31 ] );
+		const test = Array.from( escpos.test( { banner: [ 'TEST' ], length: 40, code: 'A100', service: 'S' }, { profile: 'bematech' } ) );
+		expect( test.slice( 0, 4 ) ).toEqual( [ GS, 0xf9, 0x20, 0x31 ] );
+		expect( test.slice( -4 ) ).toEqual( [ GS, 0xf9, 0x1f, 0x31 ] );
+	} );
+
+	it( 'sends plain ESC/POS for every other brand, and for a name it does not know', () => {
+		[ undefined, 'generic', 'epson', 'elgin', 'custom', 'toString', '__proto__' ].forEach( ( profile ) => {
+			const bytes = escpos.ticket( TICKET, { profile } );
+			expect( Array.from( bytes.slice( 0, 2 ) ), String( profile ) ).toEqual( [ ESC, 0x40 ] );
+			expect( find( bytes, [ GS, 0xf9 ] ), String( profile ) ).toBe( -1 );
+		} );
+	} );
+} );

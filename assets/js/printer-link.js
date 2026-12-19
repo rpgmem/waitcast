@@ -188,6 +188,7 @@
 				return {
 					kind: 'usb',
 					name: device.productName || '',
+					vendor: device.vendorId,
 					device: device,
 					write: function ( bytes ) {
 						return device.transferOut( at.out, bytes );
@@ -680,10 +681,10 @@
 			/**
 			 * The printer open now.
 			 *
-			 * @return {?{kind: string, name: string}} It, or null.
+			 * @return {?{kind: string, name: string, vendor: ?number}} It, or null: `vendor` is a USB printer's vendor id.
 			 */
 			current: function () {
-				return open ? { kind: open.kind, name: open.name } : null;
+				return open ? { kind: open.kind, name: open.name, vendor: 'number' === typeof open.vendor ? open.vendor : null } : null;
 			},
 			/**
 			 * Listen for the printer going away, or coming back by itself.

@@ -530,6 +530,21 @@ describe( 'connecting and printing', () => {
 		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { qr: 'image' } ) ) ) );
 	} );
 
+	it( 'prints with the brand the issuer\'s settings name, and reports a USB printer\'s vendor (#610)', async () => {
+		start( { stored: 'usb' } );
+		const set = Object.assign( {}, SAMPLE, { width: 80, profile: 'bematech' } );
+		state( set );
+		await flush();
+		link.open = { kind: 'usb', name: 'MP-4200 TH', vendor: 0x0b1b };
+		await printer.printTest();
+		const options = { width: 80, codepage: 'cp850', number: null, columns: 0, qr: 'image', profile: 'bematech' };
+		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( escpos.test( paperTest( set, NOW, CONFIG, escpos ), options ) ) );
+		expect( Array.from( link.written[ 0 ].slice( 0, 4 ) ) ).toEqual( [ 0x1d, 0xf9, 0x20, 0x31 ] );
+		expect( reporter() ).toMatchObject( { printer_name: 'MP-4200 TH', printer_vendor: 0x0b1b } );
+		link.open = { kind: 'bridge', name: 'MP-4200 TH', vendor: null };
+		expect( reporter() ).not.toHaveProperty( 'printer_vendor' );
+	} );
+
 	it( 'prints every ticket the issuer shows, once, and only with a printer and printing on', async () => {
 		start();
 		const ticket = { code: 'A012', service: 'Protocolo', type: 'general', follow: 'https://x.test/f#t' };

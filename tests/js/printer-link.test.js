@@ -14,6 +14,7 @@ function usbDevice( options ) {
 	const answers = opts.answers || [];
 	const device = {
 		productName: 'TM-T20X',
+		vendorId: 0x04b8,
 		configuration: opts.unconfigured ? null : undefined,
 		configurations: [ { interfaces: [ { interfaceNumber: 0, alternates: [ { interfaceClass: opts.interfaceClass || PRINTER_CLASS } ] } ] } ],
 		written: [],
@@ -170,7 +171,7 @@ describe( 'USB', () => {
 		expect( usb.requestDevice ).toHaveBeenCalledWith( { filters: [ { classCode: PRINTER_CLASS } ] } );
 		expect( device.selectConfiguration ).toHaveBeenCalledWith( 1 );
 		expect( device.claimInterface ).toHaveBeenCalledWith( 0 );
-		expect( link.current() ).toEqual( { kind: 'usb', name: 'TM-T20X' } );
+		expect( link.current() ).toEqual( { kind: 'usb', name: 'TM-T20X', vendor: 0x04b8 } );
 		expect( await link.write( Uint8Array.from( [ 0x1b, 0x40 ] ) ) ).toBe( true );
 		expect( device.written ).toEqual( [ [ 2, [ 0x1b, 0x40 ] ] ] );
 	} );
@@ -278,7 +279,7 @@ describe( 'USB', () => {
 		const again = usbDevice();
 		usb.handlers.connect( { device: again } );
 		await vi.advanceTimersByTimeAsync( 0 );
-		expect( link.current() ).toEqual( { kind: 'usb', name: 'TM-T20X' } );
+		expect( link.current() ).toEqual( { kind: 'usb', name: 'TM-T20X', vendor: 0x04b8 } );
 		expect( changed ).toHaveBeenCalledTimes( 2 );
 
 		const broken = usbDevice();
@@ -355,7 +356,7 @@ describe( 'Bluetooth', () => {
 		const link = createLink( { window, navigator: { bluetooth } } );
 		expect( await link.connect( 'bluetooth' ) ).toEqual( { ok: true } );
 		expect( bluetooth.requestDevice ).toHaveBeenCalledWith( { acceptAllDevices: true, optionalServices: SERVICES } );
-		expect( link.current() ).toEqual( { kind: 'bluetooth', name: 'MPT-II' } );
+		expect( link.current() ).toEqual( { kind: 'bluetooth', name: 'MPT-II', vendor: null } );
 		const bytes = Uint8Array.from( { length: 45 }, ( _, i ) => i );
 		expect( await link.write( bytes ) ).toBe( true );
 		const pieces = device.write.writeValueWithResponse.mock.calls.map( ( call ) => Array.from( call[ 0 ] ) );
@@ -511,7 +512,7 @@ describe( 'the local bridge', () => {
 		expect( await link.bridge.choose( 'Nope' ) ).toEqual( { ok: false, error: 'failed' } );
 		expect( link.current() ).toBeNull();
 		expect( await link.bridge.choose( 'EPSON TM-T20X Receipt' ) ).toEqual( { ok: true } );
-		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt' } );
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt', vendor: null } );
 		const choice = bridge.calls.find( ( call ) => '/v1/printer' === call.path && call.body.includes( 'EPSON' ) );
 		expect( choice ).toMatchObject( { method: 'POST', headers: { 'Content-Type': 'application/json' } } );
 		expect( JSON.parse( choice.body ) ).toEqual( { name: 'EPSON TM-T20X Receipt' } );
@@ -598,7 +599,7 @@ describe( 'the local bridge', () => {
 		expect( await link.restore( 'bridge' ) ).toBe( false );
 		bridge.state.connected = null;
 		expect( await link.restore( 'bridge' ) ).toBe( true );
-		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt' } );
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt', vendor: null } );
 		expect( await link.restore( 'bridge' ) ).toBe( true );
 
 		const old = fakeBridge( { api: 'v0', selected: 'EPSON TM-T20X Receipt' } );
@@ -633,6 +634,6 @@ describe( 'the local bridge', () => {
 		await link.bridge.choose( 'HP LaserJet' );
 		release();
 		expect( await asking ).toBeNull();
-		expect( link.current() ).toEqual( { kind: 'bridge', name: 'HP LaserJet' } );
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'HP LaserJet', vendor: null } );
 	} );
 } );

@@ -81,6 +81,8 @@ final class DevicesPage {
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
 		wp_enqueue_script( 'waitcast-admin-print-test', Plugin::asset( 'js/admin-print-test.js' ), array(), Plugin::assetVersion( 'js/admin-print-test.js' ), true );
+		// A printer brand fills the paper's fields, and offers a suggestion (#610).
+		wp_enqueue_script( 'waitcast-admin-printer-profile', Plugin::asset( 'js/admin-printer-profile.js' ), array(), Plugin::assetVersion( 'js/admin-printer-profile.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-print-test',
 			'waitcastPrintTest',
@@ -196,6 +198,8 @@ final class DevicesPage {
 				$setup    = IssuerSettings::madeCode();
 				// The Print test button and the last test's outcome (#605).
 				$print_test = PrintTest::view( $device, time() );
+				// The brand the printer looks like, offered before it is saved (#610).
+				$suggestion = IssuerSettings::printerSuggestion( $device, time() );
 				require Plugin::dir() . 'templates/admin/issuer.php';
 				return;
 			}

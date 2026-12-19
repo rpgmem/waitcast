@@ -27,7 +27,7 @@ use WP_Error;
  * bridge (#605); the site only keeps what it should do:
  * whether it prints, how it connects, the paper's width and what a printer
  * that is not Epson's needs (#610: the QR as an image, the characters a line
- * holds, the code page's number), in the device's `settings` JSON beside its
+ * holds, the code page's number) and its brand, in the device's `settings` JSON beside its
  * other switches. Off by default, so an issuer
  * that never had a printer shows nothing of it.
  *
@@ -41,7 +41,7 @@ use WP_Error;
  * is how the tablet learns to open the panel.
  *
  * @phpstan-type Setup array{hash: string, until: int, tries: int}
- * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null}
+ * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, profile: string}
  * @phpstan-type Sample array{prefix: string, sector: string, place: string, service: string}
  */
 final class Printing {
@@ -135,6 +135,12 @@ final class Printing {
 	public const COLUMN_COUNTS = array( 0, 48, 42, 32 );
 
 	/**
+	 * Where the issuer's printer brand is kept (#610), one of
+	 * {@see PrinterProfiles::ids()}.
+	 */
+	public const PROFILE = 'print_profile';
+
+	/**
 	 * Where the setup code is kept in the settings.
 	 */
 	public const SETUP = 'printer_setup';
@@ -169,6 +175,7 @@ final class Printing {
 		$qr         = $stored[ self::QR ] ?? null;
 		$columns    = $stored[ self::COLUMNS ] ?? null;
 		$number     = $stored[ self::CODEPAGE_NUMBER ] ?? null;
+		$profile    = $stored[ self::PROFILE ] ?? null;
 		return array(
 			'print'           => true === ( $stored[ self::PRINT ] ?? null ),
 			'connection'      => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
@@ -177,6 +184,7 @@ final class Printing {
 			'qr'              => is_string( $qr ) && in_array( $qr, self::QRS, true ) ? $qr : self::QRS[0],
 			'columns'         => is_int( $columns ) && in_array( $columns, self::COLUMN_COUNTS, true ) ? $columns : self::COLUMN_COUNTS[0],
 			'codepage_number' => self::number( $number ),
+			'profile'         => is_string( $profile ) && in_array( $profile, PrinterProfiles::ids(), true ) ? $profile : PrinterProfiles::ids()[0],
 		);
 	}
 
@@ -201,9 +209,10 @@ final class Printing {
 	 * @param string   $qr         One of {@see self::QRS}.
 	 * @param int      $columns    One of {@see self::COLUMN_COUNTS}.
 	 * @param int|null $number     The table's number for `ESC t n`, or null for Epson's.
+	 * @param string   $profile    One of {@see PrinterProfiles::ids()}.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage, string $qr = self::QRS[0], int $columns = 0, ?int $number = null ): true|WP_Error {
+	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage, string $qr = self::QRS[0], int $columns = 0, ?int $number = null, string $profile = 'generic' ): true|WP_Error {
 		$device = self::issuer( $id );
 		if ( $device instanceof WP_Error ) {
 			return $device;
@@ -227,6 +236,9 @@ final class Printing {
 			/* translators: %d: the highest table number. */
 			return new WP_Error( 'waitcast_print_codepage_number', sprintf( __( 'Write a table number from 0 to %d, or leave it empty.', 'waitcast' ), self::CODEPAGE_NUMBER_MAX ), array( 'status' => 400 ) );
 		}
+		if ( ! in_array( $profile, PrinterProfiles::ids(), true ) ) {
+			return new WP_Error( 'waitcast_print_profile', __( 'Choose the printer\'s brand, or Custom.', 'waitcast' ), array( 'status' => 400 ) );
+		}
 		$stored                     = self::settings( $device );
 		$stored[ self::PRINT ]      = $prints;
 		$stored[ self::CONNECTION ] = $connection;
@@ -234,6 +246,7 @@ final class Printing {
 		$stored[ self::CODEPAGE ]   = $codepage;
 		$stored[ self::QR ]         = $qr;
 		$stored[ self::COLUMNS ]    = $columns;
+		$stored[ self::PROFILE ]    = $profile;
 		if ( null === $number ) {
 			unset( $stored[ self::CODEPAGE_NUMBER ] );
 		} else {
@@ -343,7 +356,7 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, header: list<string>, setup_until: int|null, test: array{id: string, until: int}|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, profile: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int}|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(

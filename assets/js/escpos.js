@@ -17,6 +17,9 @@
  * issuer's settings name: both hold every accented letter the language uses,
  * and a printer has at least one of them. `ascii` drops the accents instead.
  * A character the code page cannot draw loses its accent, or prints as `?`.
+ *
+ * A printer brand (#610) may wrap the paper in commands only its printers
+ * take ({@see BRANDS}); every other brand prints plain ESC/POS.
  */
 ( function ( root ) {
 	'use strict';
@@ -37,6 +40,15 @@
 
 	// The QR's module, in dots: as large as the paper leaves room for.
 	var QR_MODULE = { 80: 6, 58: 5 };
+
+	// What a brand's paper sends before its first command and after its
+	// last (#610), by the brand's id in the issuer's settings. A Bematech
+	// leaves the factory in its own ESC/Bema mode, whose bold, size and cut
+	// differ: GS F9h SP 1 selects ESC/POS until GS F9h 1Fh 1 returns to the
+	// mode before (MP-4200 TH programmer's manual, p. 88).
+	var BRANDS = {
+		bematech: { start: [ GS, 0xf9, 0x20, 0x31 ], end: [ GS, 0xf9, 0x1f, 0x31 ] },
+	};
 
 	// What the test print's QR holds, repeated: plain letters, no link.
 	var TEST_QR = 'TESTE DE IMPRESSAO - SENHA INVALIDA';
@@ -200,6 +212,7 @@
 	 * @param {number}  options.columns   48, 42 or 32; anything else takes the paper's.
 	 * @param {string}  options.qr        `image` (the default) or `printer`.
 	 * @param {Object}  options.qrcodegen The encoder; the page's `qrcodegen` when absent.
+	 * @param {string}  options.profile   The printer's brand, for the commands only it takes.
 	 * @return {Object} The writer.
 	 */
 	function paper( options ) {
@@ -209,7 +222,8 @@
 		var number = Number.isInteger( options.number ) && options.number >= 0 && options.number <= 255 ? options.number : CODE_PAGES[ codepage ];
 		var image = 'printer' !== options.qr;
 		var lib = options.qrcodegen || root.qrcodegen;
-		var bytes = [ ESC, 0x40 ];
+		var brand = Object.prototype.hasOwnProperty.call( BRANDS, options.profile ) ? BRANDS[ options.profile ] : null;
+		var bytes = ( brand ? brand.start : [] ).concat( [ ESC, 0x40 ] );
 		if ( 'ascii' !== codepage ) {
 			bytes.push( ESC, 0x74, number );
 		}
@@ -269,7 +283,7 @@
 				return writer;
 			},
 			bytes: function () {
-				return Uint8Array.from( bytes );
+				return Uint8Array.from( brand ? bytes.concat( brand.end ) : bytes );
 			},
 		};
 		return writer;
@@ -407,6 +421,7 @@
 		matrix: matrix,
 		COLUMNS: COLUMNS,
 		DOTS: DOTS,
+		BRANDS: BRANDS,
 		TEST_QR: TEST_QR,
 	};
 
