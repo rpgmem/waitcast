@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH, SILENT_FOR } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -235,6 +235,33 @@ describe( 'the voice (#30)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await third;
 		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'counts the calls the voice could not say for the health report, never a refusal or a cut (#602)', async () => {
+		const answers = [ { ok: false, error: 'failed' }, { ok: false, error: 'denied' }, { ok: false, error: 'cancelled' }, { ok: false, error: 'unsupported' }, { ok: true } ];
+		const site = { api: 1, speak: vi.fn( () => Promise.resolve( answers.shift() ) ) };
+		const { voice } = setup( { site } );
+		expect( voice.health() ).toEqual( { voice_failures: 0 } );
+		for ( let i = 0; i < 5; i++ ) {
+			const done = voice.announce( Object.assign( {}, CALL, { key: 'k' + i } ) );
+			await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+			await done;
+		}
+		expect( site.speak ).toHaveBeenCalledTimes( 5 );
+		await vi.advanceTimersByTimeAsync( 9000 );
+		expect( voice.health() ).toEqual( { voice_failures: 1, voice_failure_ago: 9 + Math.round( 4 * CHIME_LENGTH / 1000 ) } );
+
+		// A throw counts too; each leaves an hour after it.
+		site.speak.mockImplementation( () => Promise.reject( new Error( 'x' ) ) );
+		const thrown = voice.announce( Object.assign( {}, CALL, { key: 'k9' } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await thrown;
+		expect( voice.health() ).toEqual( { voice_failures: 2, voice_failure_ago: 0 } );
+		await vi.advanceTimersByTimeAsync( SILENT_FOR - CHIME_LENGTH - 1 );
+		expect( voice.health().voice_failures ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH + 1 );
+		expect( voice.health() ).toEqual( { voice_failures: 0 } );
+		expect( SILENT_FOR ).toBe( 60 * 60 * 1000 );
 	} );
 
 	it( 'ignores a call with no ticket', async () => {
@@ -773,8 +800,13 @@ describe( 'alert tones by level (#253)', () => {
 
 describe( 'wiring', () => {
 	it( 'hears the panel events and the tap', async () => {
+		const report = vi.fn();
+		window.WaitCast = { device: { report } };
 		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
 		voice.start();
+		delete window.WaitCast;
+		// It joins the device's health report (#602).
+		expect( report ).toHaveBeenCalledWith( voice.health );
 		document.dispatchEvent( new CustomEvent( 'waitcast:call', { detail: CALL } ) );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		expect( button().hidden ).toBe( false );

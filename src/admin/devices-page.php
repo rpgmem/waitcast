@@ -365,6 +365,10 @@ final class DevicesPage {
 			/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
 			return sprintf( _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', max( 1, $count( 'site_errors' ) ), 'waitcast' ), max( 1, $count( 'site_errors' ) ), $time( 'site_error_at' ) );
 		}
+		if ( DeviceHealth::WARN_VOICE_FAILED === $warning ) {
+			/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
+			return sprintf( _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', max( 1, $count( 'voice_failures' ) ), 'waitcast' ), max( 1, $count( 'voice_failures' ) ), $time( 'voice_failure_at' ) );
+		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),
 			DeviceHealth::WARN_PRINTER_GONE   => __( 'The printer is disconnected: tickets are issued but not printed', 'waitcast' ),
