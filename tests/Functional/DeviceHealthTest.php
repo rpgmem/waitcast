@@ -130,6 +130,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'pending_since'  => null,
 				'failed_at'      => null,
 				'site_error_at'  => null,
+				'voice_failures' => null,
+				'voice_failure_at' => null,
 				'update_hold'    => null,
 				'printer'        => null,
 				'printed_at'     => null,
@@ -226,6 +228,35 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		// No site error in the last hour clears it at once.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 0, 'site_errors' => 0 ), self::NOW + 50 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
+	}
+
+	public function test_a_panel_whose_voice_failed_warns_for_an_hour(): void {
+		$device = $this->device();
+		$kept   = DeviceHealth::report(
+			$device,
+			array(
+				'version'           => Plugin::VERSION,
+				'voice_failures'    => 2,
+				'voice_failure_ago' => 90,
+				'voice_failure_at'  => 5,
+			),
+			self::NOW + 30
+		);
+		self::assertSame( 2, $kept['voice_failures'] );
+		self::assertSame( intdiv( self::NOW + 30 - 90, 60 ) * 60, $kept['voice_failure_at'] );
+		self::assertArrayNotHasKey( 'voice_failure_ago', $kept );
+
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( array( DeviceHealth::WARN_VOICE_FAILED ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
+		self::assertTrue( DeviceHealth::voiceFailed( $kept, (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS - 1 ) );
+		self::assertFalse( DeviceHealth::voiceFailed( $kept, (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS ) );
+
+		// An issuer speaks nothing, so the same report raises nothing there.
+		self::assertSame( array(), DeviceHealth::describe( array( 'kind' => Devices::KIND_ISSUER ) + $device, self::NOW + 31 )['warnings'] );
+
+		// No failure in the last hour clears it at once.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'voice_failures' => 0 ), self::NOW + 50 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
 	}
 

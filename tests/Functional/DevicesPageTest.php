@@ -318,6 +318,9 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		// The site's errors, told apart from the connection (#281).
 		self::assertSame( 'The site answered with an error 3 times in the last hour, the last at ' . wp_date( (string) get_option( 'time_format' ), $now ) . ': an update or a site outage, not the device', DevicesPage::warning( DeviceHealth::WARN_SITE_ERRORS, array( 'site_errors' => 3, 'site_error_at' => $now ) ) );
 
+		// The calls the voice did not say (#602).
+		self::assertSame( 'The voice did not say 3 calls in the last hour, the last at ' . wp_date( (string) get_option( 'time_format' ), $now ) . ': only the chime played. Restart the browser on the panel', DevicesPage::warning( DeviceHealth::WARN_VOICE_FAILED, array( 'voice_failures' => 3, 'voice_failure_at' => $now ) ) );
+
 		// How far, and which way, a panel's clock is off (#266).
 		self::assertSame( 'The computer\'s clock is 5 minutes behind the site: the panel follows the site, but correct the computer\'s date and time', DevicesPage::warning( DeviceHealth::WARN_CLOCK_OFF, array( 'clock_offset' => 300 ) ) );
 		self::assertSame( 'The computer\'s clock is 3 days ahead of the site: the panel follows the site, but correct the computer\'s date and time', DevicesPage::warning( DeviceHealth::WARN_CLOCK_OFF, array( 'clock_offset' => -3 * DAY_IN_SECONDS ) ) );
