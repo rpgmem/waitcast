@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const escpos = require( '../../assets/js/escpos.js' );
+
+// The vendored encoder, as the browser runs it: a script that declares one global.
+const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.js' );
+const sandbox = {};
+vm.runInNewContext( readFileSync( LIB, 'utf8' ), sandbox, { filename: LIB } );
+const qrcodegen = sandbox.qrcodegen;
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -106,7 +114,7 @@ describe( 'ticket', () => {
 	} );
 
 	it( 'has the printer draw the follow QR, model 2 with medium correction', () => {
-		const bytes = escpos.ticket( TICKET, { width: 80 } );
+		const bytes = escpos.ticket( TICKET, { width: 80, qr: 'printer', qrcodegen } );
 		const length = TICKET.follow.length + 3;
 		expect( find( bytes, [ GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00 ] ) ).not.toBe( -1 );
 		expect( find( bytes, [ GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 6 ] ) ).not.toBe( -1 );
@@ -130,7 +138,7 @@ describe( 'ticket', () => {
 
 	it( 'fits 58 mm paper: 32 characters a line, a smaller QR, a smaller code when it would not fit', () => {
 		const long = 'Atendimento de protocolo geral da unidade';
-		const bytes = escpos.ticket( { ...TICKET, service: long, code: 'RHP 0012345' }, { width: 58 } );
+		const bytes = escpos.ticket( { ...TICKET, service: long, code: 'RHP 0012345' }, { width: 58, qr: 'printer' } );
 		escpos.wrap( long, 32 ).forEach( ( line ) => {
 			expect( line.length ).toBeLessThanOrEqual( 32 );
 			expect( find( bytes, ascii( line ) ) ).not.toBe( -1 );
@@ -182,5 +190,123 @@ describe( 'test print', () => {
 		expect( Array.from( bytes.slice( store + 8, store + 88 ) ) ).toEqual( ascii( escpos.testQr( 80 ) ) );
 		expect( find( bytes, ascii( 'ignored' ) ) ).toBe( -1 );
 		expect( Array.from( bytes.slice( -4 ) ) ).toEqual( [ GS, 0x56, 0x42, 0x03 ] );
+	} );
+} );
+
+/**
+ * The matrix a run of raster commands prints, read back module by module.
+ *
+ * @param {Uint8Array} bytes  The paper.
+ * @param {number}     module The dots a module takes.
+ * @return {{rows: boolean[][], bands: number[], across: number}} What it prints.
+ */
+function unraster( bytes, module ) {
+	const dots = [];
+	const bands = [];
+	let across = 0;
+	let end = -1;
+	let at = find( bytes, [ GS, 0x76, 0x30, 0x00 ] );
+	while ( -1 !== at ) {
+		across = bytes[ at + 4 ] | ( bytes[ at + 5 ] << 8 );
+		const height = bytes[ at + 6 ] | ( bytes[ at + 7 ] << 8 );
+		bands.push( height );
+		end = at + 8 + height * across;
+		for ( let y = 0; y < height; y++ ) {
+			dots.push( Array.from( bytes.slice( at + 8 + y * across, at + 8 + ( y + 1 ) * across ) ) );
+		}
+		at = find( bytes, [ GS, 0x76, 0x30, 0x00 ], at + 8 + height * across );
+	}
+	const size = dots.length / module;
+	const rows = [];
+	for ( let y = 0; y < size; y++ ) {
+		const row = [];
+		for ( let x = 0; x < size; x++ ) {
+			const dot = x * module;
+			row.push( 0 !== ( dots[ y * module ][ dot >> 3 ] & ( 0x80 >> ( dot & 7 ) ) ) );
+		}
+		rows.push( row );
+	}
+	return { rows, bands, across, dots, end };
+}
+
+describe( 'QR as an image', () => {
+	const follow = 'https://example.test/waitcast/follow/#' + 'x'.repeat( 43 );
+
+	it( 'prints the matrix the printer would draw, at error correction M, by default', () => {
+		const bytes = escpos.ticket( { ...TICKET, follow }, { width: 80, qrcodegen } );
+		expect( find( bytes, [ GS, 0x28, 0x6b ] ) ).toBe( -1 );
+		const want = qrcodegen.QrCode.encodeText( follow, qrcodegen.QrCode.Ecc.MEDIUM );
+		const printed = unraster( bytes, 6 );
+		expect( printed.rows.length ).toBe( want.size );
+		printed.rows.forEach( ( row, y ) => row.forEach( ( dark, x ) => expect( dark ).toBe( want.getModule( x, y ) ) ) );
+		expect( printed.rows ).toEqual( escpos.matrix( follow, qrcodegen ) );
+		// A line feed after the image, as after the printer's QR, before the advice.
+		expect( Array.from( bytes.slice( printed.end, printed.end + 1 ) ) ).toEqual( [ 0x0a ] );
+	} );
+
+	it( 'draws each module as a square of dots, in bands of 64 rows at most', () => {
+		const printed = unraster( escpos.ticket( { ...TICKET, follow }, { width: 80, qrcodegen } ), 6 );
+		const size = printed.rows.length * 6;
+		expect( printed.across ).toBe( Math.ceil( size / 8 ) );
+		expect( printed.bands.reduce( ( a, b ) => a + b, 0 ) ).toBe( size );
+		expect( Math.max( ...printed.bands ) ).toBe( 64 );
+		for ( let y = 0; y < size; y++ ) {
+			expect( printed.dots[ y ] ).toEqual( printed.dots[ y - ( y % 6 ) ] );
+		}
+	} );
+
+	it( 'is as large as the printer would draw it, and smaller when the line holds fewer dots', () => {
+		const big = 'https://example.test/' + 'y'.repeat( 250 );
+		const size = escpos.matrix( big, qrcodegen ).length;
+		expect( size * 6 ).toBeGreaterThan( 384 );
+		const narrow = unraster( escpos.ticket( { ...TICKET, follow: big }, { width: 58, qrcodegen } ), Math.floor( 384 / size ) );
+		expect( narrow.dots.length ).toBe( size * Math.floor( 384 / size ) );
+		expect( narrow.dots.length ).toBeLessThanOrEqual( 384 );
+		expect( unraster( escpos.ticket( { ...TICKET, follow }, { width: 58, qrcodegen } ), 5 ).rows.length ).toBe( escpos.matrix( follow, qrcodegen ).length );
+	} );
+
+	it( 'falls back to the printer\'s QR without the encoder, or with a text it cannot draw', () => {
+		expect( find( escpos.ticket( TICKET, { width: 80 } ), [ GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41 ] ) ).not.toBe( -1 );
+		expect( find( escpos.ticket( { ...TICKET, follow: 'z'.repeat( 3000 ) }, { width: 80, qrcodegen } ), [ GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41 ] ) ).not.toBe( -1 );
+		expect( escpos.matrix( 'a', {} ) ).toBeNull();
+	} );
+
+	it( 'is the test print\'s QR too', () => {
+		const bytes = escpos.test( { ...TICKET, banner: [ 'TESTE' ], length: 80 }, { width: 80, qrcodegen } );
+		expect( unraster( bytes, 6 ).rows ).toEqual( escpos.matrix( escpos.testQr( 80 ), qrcodegen ) );
+	} );
+} );
+
+describe( 'columns and the code page number', () => {
+	it( 'wraps at 42 characters on an 80 mm printer that holds 42', () => {
+		const long = 'Atendimento de protocolo geral da unidade escola central';
+		expect( escpos.wrap( long, 48 )[ 0 ] ).not.toBe( escpos.wrap( long, 42 )[ 0 ] );
+		const bytes = escpos.ticket( { ...TICKET, service: long }, { width: 80, columns: 42 } );
+		escpos.wrap( long, 42 ).forEach( ( line ) => expect( find( bytes, ascii( line ) ) ).not.toBe( -1 ) );
+		expect( find( bytes, ascii( escpos.wrap( long, 48 )[ 0 ] ) ) ).toBe( -1 );
+	} );
+
+	it( 'fits the QR image in the 512 dots a 42-column line holds', () => {
+		const big = 'https://example.test/' + 'y'.repeat( 700 );
+		const size = escpos.matrix( big, qrcodegen ).length;
+		expect( size * 6 ).toBeGreaterThan( 512 );
+		const printed = unraster( escpos.ticket( { ...TICKET, follow: big }, { width: 80, columns: 42, qrcodegen } ), Math.floor( 512 / size ) );
+		expect( printed.dots.length ).toBeLessThanOrEqual( 512 );
+		expect( printed.rows ).toEqual( escpos.matrix( big, qrcodegen ) );
+	} );
+
+	it( 'takes the paper\'s columns for a count it does not know', () => {
+		const long = 'Atendimento de protocolo geral da unidade escola central';
+		const bytes = escpos.ticket( { ...TICKET, service: long }, { width: 80, columns: 40 } );
+		expect( find( bytes, ascii( escpos.wrap( long, 48 )[ 0 ] ) ) ).not.toBe( -1 );
+	} );
+
+	it( 'selects the table by the number the printer gives it, and Epson\'s without one', () => {
+		expect( Array.from( escpos.ticket( TICKET, { codepage: 'cp860', number: 16 } ).slice( 0, 5 ) ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 16 ] );
+		expect( Array.from( escpos.ticket( TICKET, { codepage: 'cp850', number: 0 } ).slice( 0, 5 ) ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 0 ] );
+		[ null, 256, -1, 2.5, '7' ].forEach( ( number ) => {
+			expect( Array.from( escpos.ticket( TICKET, { codepage: 'cp850', number } ).slice( 0, 5 ) ), String( number ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 2 ] );
+		} );
+		expect( find( escpos.ticket( TICKET, { codepage: 'ascii', number: 16 } ), [ ESC, 0x74 ] ) ).toBe( -1 );
 	} );
 } );

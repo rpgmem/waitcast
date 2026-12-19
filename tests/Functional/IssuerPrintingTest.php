@@ -100,6 +100,9 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'connection' => 'usb',
 				'width'      => 80,
 				'codepage'   => 'cp860',
+				'qr'              => 'image',
+				'columns'         => 0,
+				'codepage_number' => null,
 			),
 			Printing::of( $device ),
 			'off, over USB, on 80 mm paper by default'
@@ -121,6 +124,9 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'connection' => 'bluetooth',
 				'width'      => 58,
 				'codepage'   => 'cp860',
+				'qr'              => 'image',
+				'columns'         => 0,
+				'codepage_number' => null,
 			),
 			Printing::of( $device )
 		);
@@ -138,13 +144,16 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 
 	public function test_a_stored_value_out_of_shape_reads_as_its_default(): void {
 		$id = $this->deviceId( $this->token() );
-		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72,"print_codepage":"cp437"}' ) );
+		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72,"print_codepage":"cp437","print_qr":"svg","print_columns":40,"print_codepage_number":256}' ) );
 		self::assertSame(
 			array(
 				'print'      => false,
 				'connection' => 'usb',
 				'width'      => 80,
 				'codepage'   => 'cp860',
+				'qr'              => 'image',
+				'columns'         => 0,
+				'codepage_number' => null,
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
@@ -507,6 +516,9 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'connection' => 'bluetooth',
 				'width'      => 58,
 				'codepage'   => 'cp850',
+				'qr'              => 'image',
+				'columns'         => 0,
+				'codepage_number' => null,
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
@@ -547,6 +559,76 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'This device is not an active issuer.', $html );
 		unset( $_REQUEST['_wpnonce'] );
 		$_GET = array();
+	}
+
+	public function test_the_qr_the_columns_and_the_table_number_are_saved_and_reach_the_issuer(): void {
+		$id = $this->deviceId( $this->token() );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp850', 'printer', 42, 16 ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( array( 'printer', 42, 16 ), array( Printing::of( $device )['qr'], Printing::of( $device )['columns'], Printing::of( $device )['codepage_number'] ) );
+		$state = Issuer::state( $device, time() )['printing'];
+		self::assertSame( array( 'printer', 42, 16 ), array( $state['qr'], $state['columns'], $state['codepage_number'] ), 'the test print and the ticket read the same state' );
+
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp850', 'image', 0, 0 ) );
+		self::assertSame( 0, Printing::of( (array) Devices::find( $id ) )['codepage_number'], 'table 0 is a number, not empty' );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp850' ) );
+		self::assertStringNotContainsString( Printing::CODEPAGE_NUMBER, (string) ( (array) Devices::find( $id ) )['settings'], 'no number keeps nothing' );
+		self::assertNull( Printing::of( (array) Devices::find( $id ) )['codepage_number'] );
+
+		self::assertSame( 'waitcast_print_qr', $this->code( Printing::save( $id, true, 'usb', 80, 'cp850', 'svg' ) ) );
+		self::assertSame( 'waitcast_print_columns', $this->code( Printing::save( $id, true, 'usb', 80, 'cp850', 'image', 40 ) ) );
+		self::assertSame( 'waitcast_print_codepage_number', $this->code( Printing::save( $id, true, 'usb', 80, 'cp850', 'image', 0, 256 ) ) );
+		self::assertSame( 'waitcast_print_codepage_number', $this->code( Printing::save( $id, true, 'usb', 80, 'cp850', 'image', 0, -1 ) ) );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp850', 'image', 0, 255 ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$post                 = static fn( array $fields ): array => array(
+			'waitcast_action'      => 'save_issuer',
+			'device'               => (string) $id,
+			Printing::PRINT        => '1',
+		) + $fields;
+		self::assertIsString( DevicesPage::process( $post( array( Printing::QR => 'printer', Printing::COLUMNS => '32', Printing::CODEPAGE_NUMBER => ' 7 ' ) ) ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( array( 'printer', 32, 7 ), array( Printing::of( $device )['qr'], Printing::of( $device )['columns'], Printing::of( $device )['codepage_number'] ) );
+		self::assertIsString( DevicesPage::process( $post( array( Printing::CODEPAGE_NUMBER => '' ) ) ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( array( 'image', 0, null ), array( Printing::of( $device )['qr'], Printing::of( $device )['columns'], Printing::of( $device )['codepage_number'] ), 'an empty number is the usual one; absent fields their defaults' );
+
+		$_GET['issuer'] = (string) $id;
+		foreach ( array( array( Printing::QR => 'svg' ), array( Printing::COLUMNS => '40' ), array( Printing::CODEPAGE_NUMBER => '256' ), array( Printing::CODEPAGE_NUMBER => '1e2' ), array( Printing::CODEPAGE_NUMBER => '-3' ) ) as $wrong ) {
+			self::assertNull( DevicesPage::process( $post( $wrong ) ), (string) wp_json_encode( $wrong ) );
+			ob_start();
+			DevicesPage::render();
+			$html = (string) ob_get_clean();
+			self::assertStringContainsString( 'id="waitcast-issuer-' . array_key_first( $wrong ) . '-error"', $html, 'the field says why: ' . wp_json_encode( $wrong ) );
+		}
+		self::assertSame( 'image', Printing::of( (array) Devices::find( $id ) )['qr'], 'a refusal writes nothing' );
+
+		$values = IssuerSettings::values( (array) Devices::find( $id ), array( Printing::QR => 'printer', Printing::COLUMNS => '42', Printing::CODEPAGE_NUMBER => '300' ) );
+		self::assertSame( array( 'printer', 42, '300' ), array( $values['print_qr'], $values['print_columns'], $values['print_codepage_number'] ), 'a refused post shows what was posted' );
+		self::assertIsString( DevicesPage::process( $post( array( Printing::QR => 'printer', Printing::COLUMNS => '48', Printing::CODEPAGE_NUMBER => '3' ) ) ) );
+		$values = IssuerSettings::values( (array) Devices::find( $id ), array() );
+		self::assertSame( array( 'printer', 48, '3' ), array( $values['print_qr'], $values['print_columns'], $values['print_codepage_number'] ) );
+
+		$_GET['issuer'] = (string) $id;
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertMatchesRegularExpression( '/name="print_qr" value="printer"\s+checked/', $html );
+		self::assertMatchesRegularExpression( '/name="print_columns" value="48"\s+checked/', $html );
+		self::assertMatchesRegularExpression( '/name="print_codepage_number" value="3"/', $html );
+		unset( $_REQUEST['_wpnonce'] );
+		$_GET = array();
+	}
+
+	/**
+	 * The code of an error, or '' for a success.
+	 *
+	 * @param true|WP_Error $result What a save answered.
+	 */
+	private function code( true|WP_Error $result ): string {
+		return $result instanceof WP_Error ? $result->get_error_code() : '';
 	}
 
 	public function test_the_test_print_samples_the_first_active_service_as_the_issuer_shows_it(): void {

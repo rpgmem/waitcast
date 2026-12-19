@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string} $values
  * @var array{code: string, until: int}|null $setup
  * @var array{active: bool, reason: string, waiting: bool, status: string, message: string} $print_test
  * @var array<string, string> $purposes
@@ -274,8 +274,45 @@ $waitcast_cameras = array(
 							<?php esc_html_e( 'Latin (code page 850)', 'waitcast' ); ?>
 						</label>
 					</fieldset>
-					<p class="description"><?php esc_html_e( 'If the test print shows wrong letters in place of accents, switch to the other table.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'If the test print shows wrong letters in place of accents, switch to the other table, then try the table number below.', 'waitcast' ); ?></p>
 					<?php $waitcast_reason( Printing::CODEPAGE ); ?>
+					<div class="wc-admin-field">
+						<label for="waitcast-issuer-codepage-number"><?php esc_html_e( 'Table number', 'waitcast' ); ?></label>
+						<input id="waitcast-issuer-codepage-number" class="small-text" type="number" name="<?php echo esc_attr( Printing::CODEPAGE_NUMBER ); ?>" value="<?php echo esc_attr( $values['print_codepage_number'] ); ?>" min="0" max="<?php echo esc_attr( (string) Printing::CODEPAGE_NUMBER_MAX ); ?>" step="1" <?php echo $waitcast_invalid( Printing::CODEPAGE_NUMBER ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<p class="description"><?php esc_html_e( 'The number this printer\'s manual gives the table above. Leave it empty for the usual one: 3 for code page 860 and 2 for 850.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( Printing::CODEPAGE_NUMBER ); ?>
+					</div>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::COLUMNS ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Characters per line', 'waitcast' ); ?></legend>
+						<?php foreach ( Printing::COLUMN_COUNTS as $waitcast_columns ) : ?>
+							<label>
+								<input type="radio" name="<?php echo esc_attr( Printing::COLUMNS ); ?>" value="<?php echo esc_attr( (string) $waitcast_columns ); ?>" <?php checked( $values['print_columns'], $waitcast_columns ); ?>>
+								<?php
+								echo esc_html(
+									0 === $waitcast_columns
+										? __( 'The paper\'s (48 on 80 mm, 32 on 58 mm)', 'waitcast' )
+										/* translators: %d: how many characters a printed line holds. */
+										: sprintf( __( '%d characters', 'waitcast' ), $waitcast_columns )
+								);
+								?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'Some 80 mm printers hold 42. If the test print\'s lines break early or run past the edge, choose another.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::COLUMNS ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::QR ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'QR code', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::QR ); ?>" value="image" <?php checked( $values['print_qr'], 'image' ); ?>>
+							<?php esc_html_e( 'Printed as an image (works on almost every printer)', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::QR ); ?>" value="printer" <?php checked( $values['print_qr'], 'printer' ); ?>>
+							<?php esc_html_e( 'Drawn by the printer (faster, if the printer can)', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'If the test print has no QR code, or a garbled one, print it as an image.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::QR ); ?>
 					<p class="description"><?php esc_html_e( 'The text at the top of the paper is the location\'s Paper header, on its General tab.', 'waitcast' ); ?></p>
 					<div class="wc-printer-setup">
 						<?php if ( null !== $setup ) : ?>

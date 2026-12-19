@@ -25,8 +25,10 @@ use WP_Error;
  * Printing per issuer (#599). The tablet prints by itself, over USB or
  * Bluetooth, to a receipt printer, or, on a computer, through the local
  * bridge (#605); the site only keeps what it should do:
- * whether it prints, how it connects and the paper's width, in the device's
- * `settings` JSON beside its other switches. Off by default, so an issuer
+ * whether it prints, how it connects, the paper's width and what a printer
+ * that is not Epson's needs (#610: the QR as an image, the characters a line
+ * holds, the code page's number), in the device's `settings` JSON beside its
+ * other switches. Off by default, so an issuer
  * that never had a printer shows nothing of it.
  *
  * The printer panel on the tablet opens only with a setup code a manager
@@ -39,7 +41,7 @@ use WP_Error;
  * is how the tablet learns to open the panel.
  *
  * @phpstan-type Setup array{hash: string, until: int, tries: int}
- * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string}
+ * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null}
  * @phpstan-type Sample array{prefix: string, sector: string, place: string, service: string}
  */
 final class Printing {
@@ -98,6 +100,41 @@ final class Printing {
 	public const CODEPAGES = array( 'cp860', 'cp850' );
 
 	/**
+	 * The number the printer gives the accents table (`ESC t n`, #610).
+	 * Makers number their tables differently; absent, the paper uses
+	 * Epson's numbers (3 for 860, 2 for 850).
+	 */
+	public const CODEPAGE_NUMBER = 'print_codepage_number';
+
+	/**
+	 * The highest table number `ESC t n` takes.
+	 */
+	public const CODEPAGE_NUMBER_MAX = 255;
+
+	/**
+	 * How the follow QR is printed (#610).
+	 */
+	public const QR = 'print_qr';
+
+	/**
+	 * As an image first: a raster prints on almost every thermal printer,
+	 * while the printer's own QR command is missing from older and cheap
+	 * models. `printer` sends fewer bytes, for a printer known to draw it.
+	 */
+	public const QRS = array( 'image', 'printer' );
+
+	/**
+	 * The characters a line holds (#610).
+	 */
+	public const COLUMNS = 'print_columns';
+
+	/**
+	 * 0 takes them from the paper (48 on 80 mm, 32 on 58 mm); some 80 mm
+	 * printers hold 42.
+	 */
+	public const COLUMN_COUNTS = array( 0, 48, 42, 32 );
+
+	/**
 	 * Where the setup code is kept in the settings.
 	 */
 	public const SETUP = 'printer_setup';
@@ -129,25 +166,44 @@ final class Printing {
 		$connection = $stored[ self::CONNECTION ] ?? null;
 		$width      = $stored[ self::WIDTH ] ?? null;
 		$codepage   = $stored[ self::CODEPAGE ] ?? null;
+		$qr         = $stored[ self::QR ] ?? null;
+		$columns    = $stored[ self::COLUMNS ] ?? null;
+		$number     = $stored[ self::CODEPAGE_NUMBER ] ?? null;
 		return array(
-			'print'      => true === ( $stored[ self::PRINT ] ?? null ),
-			'connection' => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
-			'width'      => is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0],
-			'codepage'   => is_string( $codepage ) && in_array( $codepage, self::CODEPAGES, true ) ? $codepage : self::CODEPAGES[0],
+			'print'           => true === ( $stored[ self::PRINT ] ?? null ),
+			'connection'      => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
+			'width'           => is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0],
+			'codepage'        => is_string( $codepage ) && in_array( $codepage, self::CODEPAGES, true ) ? $codepage : self::CODEPAGES[0],
+			'qr'              => is_string( $qr ) && in_array( $qr, self::QRS, true ) ? $qr : self::QRS[0],
+			'columns'         => is_int( $columns ) && in_array( $columns, self::COLUMN_COUNTS, true ) ? $columns : self::COLUMN_COUNTS[0],
+			'codepage_number' => self::number( $number ),
 		);
+	}
+
+	/**
+	 * A table number read leniently: one `ESC t n` takes, or null for the
+	 * maker's default.
+	 *
+	 * @param mixed $value The stored value.
+	 */
+	private static function number( mixed $value ): ?int {
+		return is_int( $value ) && $value >= 0 && $value <= self::CODEPAGE_NUMBER_MAX ? $value : null;
 	}
 
 	/**
 	 * Save an issuer's configuration, keeping whatever else its settings hold.
 	 *
-	 * @param int    $id         The device's id.
-	 * @param bool   $prints     Whether it prints.
-	 * @param string $connection One of {@see self::CONNECTIONS}.
-	 * @param int    $width      One of {@see self::WIDTHS}.
-	 * @param string $codepage   One of {@see self::CODEPAGES}.
+	 * @param int      $id         The device's id.
+	 * @param bool     $prints     Whether it prints.
+	 * @param string   $connection One of {@see self::CONNECTIONS}.
+	 * @param int      $width      One of {@see self::WIDTHS}.
+	 * @param string   $codepage   One of {@see self::CODEPAGES}.
+	 * @param string   $qr         One of {@see self::QRS}.
+	 * @param int      $columns    One of {@see self::COLUMN_COUNTS}.
+	 * @param int|null $number     The table's number for `ESC t n`, or null for Epson's.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage ): true|WP_Error {
+	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage, string $qr = self::QRS[0], int $columns = 0, ?int $number = null ): true|WP_Error {
 		$device = self::issuer( $id );
 		if ( $device instanceof WP_Error ) {
 			return $device;
@@ -161,11 +217,28 @@ final class Printing {
 		if ( ! in_array( $codepage, self::CODEPAGES, true ) ) {
 			return new WP_Error( 'waitcast_print_codepage', __( 'Choose the accents table the printer has.', 'waitcast' ), array( 'status' => 400 ) );
 		}
+		if ( ! in_array( $qr, self::QRS, true ) ) {
+			return new WP_Error( 'waitcast_print_qr', __( 'Choose how the QR code is printed.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( ! in_array( $columns, self::COLUMN_COUNTS, true ) ) {
+			return new WP_Error( 'waitcast_print_columns', __( 'Choose 48, 42 or 32 characters per line, or the paper\'s.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( null !== $number && null === self::number( $number ) ) {
+			/* translators: %d: the highest table number. */
+			return new WP_Error( 'waitcast_print_codepage_number', sprintf( __( 'Write a table number from 0 to %d, or leave it empty.', 'waitcast' ), self::CODEPAGE_NUMBER_MAX ), array( 'status' => 400 ) );
+		}
 		$stored                     = self::settings( $device );
 		$stored[ self::PRINT ]      = $prints;
 		$stored[ self::CONNECTION ] = $connection;
 		$stored[ self::WIDTH ]      = $width;
 		$stored[ self::CODEPAGE ]   = $codepage;
+		$stored[ self::QR ]         = $qr;
+		$stored[ self::COLUMNS ]    = $columns;
+		if ( null === $number ) {
+			unset( $stored[ self::CODEPAGE_NUMBER ] );
+		} else {
+			$stored[ self::CODEPAGE_NUMBER ] = $number;
+		}
 		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
 	}
 
@@ -270,7 +343,7 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, codepage: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int}|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, header: list<string>, setup_until: int|null, test: array{id: string, until: int}|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(

@@ -578,10 +578,16 @@
 		/**
 		 * The paper's options, from the issuer's settings.
 		 *
-		 * @return {{width: number, codepage: string}} The options.
+		 * @return {Object} The options of `WaitCast.escpos`'s papers.
 		 */
 		function options() {
-			return { width: printing.width, codepage: printing.codepage };
+			return {
+				width: printing.width,
+				codepage: printing.codepage,
+				number: printing.codepage_number,
+				columns: printing.columns,
+				qr: printing.qr,
+			};
 		}
 
 		/**

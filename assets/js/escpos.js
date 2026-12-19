@@ -7,7 +7,7 @@
  *
  * A ticket prints the location's paper header, the date and time, the
  * priority level as text, the code in large type, the sector, where it is
- * and the service, the follow QR drawn by the printer and one line of advice,
+ * and the service, the follow QR and one line of advice,
  * then cuts. Never a name, never the wait: both would be stale or private on
  * a paper that stays in a pocket. A test print is the same paper with a code
  * made from the clock, a QR that opens nothing, and a banner at the top and
@@ -27,6 +27,13 @@
 
 	// Characters per line in the printer's standard font, by paper width.
 	var COLUMNS = { 80: 48, 58: 32 };
+
+	// The dots a line holds, by its characters: the standard font is 12
+	// dots wide (42 columns are a 512-dot head).
+	var DOTS = { 48: 576, 42: 512, 32: 384 };
+
+	// Rows per raster command: a few KB at most, under the smallest buffers.
+	var BAND = 64;
 
 	// The QR's module, in dots: as large as the paper leaves room for.
 	var QR_MODULE = { 80: 6, 58: 5 };
@@ -124,22 +131,90 @@
 	}
 
 	/**
+	 * A QR's matrix, from `qrcodegen` at error correction M, the printer
+	 * command's level.
+	 *
+	 * @param {string} value The text.
+	 * @param {Object} lib   The `qrcodegen` namespace.
+	 * @return {?boolean[][]} The rows of dark modules, or null when it cannot be drawn.
+	 */
+	function matrix( value, lib ) {
+		if ( ! lib || ! lib.QrCode ) {
+			return null;
+		}
+		var qr;
+		try {
+			qr = lib.QrCode.encodeText( String( value ), lib.QrCode.Ecc.MEDIUM );
+		} catch {
+			return null;
+		}
+		var rows = [];
+		for ( var y = 0; y < qr.size; y++ ) {
+			var row = [];
+			for ( var x = 0; x < qr.size; x++ ) {
+				row.push( qr.getModule( x, y ) );
+			}
+			rows.push( row );
+		}
+		return rows;
+	}
+
+	/**
+	 * The raster commands (`GS v 0`, normal density) of a matrix, each
+	 * module a square of dots, in bands of {@link BAND} rows.
+	 *
+	 * @param {boolean[][]} rows   The matrix.
+	 * @param {number}      module The dots a module takes.
+	 * @return {number[]} The bytes.
+	 */
+	function raster( rows, module ) {
+		var size = rows.length * module;
+		var across = Math.ceil( size / 8 );
+		var lines = rows.map( function ( row ) {
+			var line = new Array( across ).fill( 0 );
+			for ( var dot = 0; dot < size; dot++ ) {
+				if ( row[ Math.floor( dot / module ) ] ) {
+					line[ dot >> 3 ] |= 0x80 >> ( dot & 7 );
+				}
+			}
+			return line;
+		} );
+		var bytes = [];
+		for ( var top = 0; top < size; top += BAND ) {
+			var height = Math.min( BAND, size - top );
+			bytes.push( GS, 0x76, 0x30, 0x00, across & 0xff, across >> 8, height & 0xff, height >> 8 );
+			for ( var y = top; y < top + height; y++ ) {
+				bytes.push.apply( bytes, lines[ Math.floor( y / module ) ] );
+			}
+		}
+		return bytes;
+	}
+
+	/**
 	 * A paper being written: commands and text, in order.
 	 *
-	 * @param {Object} options          The paper.
-	 * @param {number} options.width    80 or 58 (mm).
-	 * @param {string} options.codepage `cp860`, `cp850` or `ascii`.
+	 * @param {Object}  options           The paper.
+	 * @param {number}  options.width     80 or 58 (mm).
+	 * @param {string}  options.codepage  `cp860`, `cp850` or `ascii`.
+	 * @param {?number} options.number    The code page's number for `ESC t`, or null for Epson's.
+	 * @param {number}  options.columns   48, 42 or 32; anything else takes the paper's.
+	 * @param {string}  options.qr        `image` (the default) or `printer`.
+	 * @param {Object}  options.qrcodegen The encoder; the page's `qrcodegen` when absent.
 	 * @return {Object} The writer.
 	 */
 	function paper( options ) {
 		var width = 58 === options.width ? 58 : 80;
 		var codepage = 'ascii' === options.codepage || table( options.codepage ) ? options.codepage : 'cp860';
+		var columns = DOTS[ options.columns ] ? options.columns : COLUMNS[ width ];
+		var number = Number.isInteger( options.number ) && options.number >= 0 && options.number <= 255 ? options.number : CODE_PAGES[ codepage ];
+		var image = 'printer' !== options.qr;
+		var lib = options.qrcodegen || root.qrcodegen;
 		var bytes = [ ESC, 0x40 ];
-		if ( CODE_PAGES[ codepage ] ) {
-			bytes.push( ESC, 0x74, CODE_PAGES[ codepage ] );
+		if ( 'ascii' !== codepage ) {
+			bytes.push( ESC, 0x74, number );
 		}
 		var writer = {
-			columns: COLUMNS[ width ],
+			columns: columns,
 			align: function ( where ) {
 				bytes.push( ESC, 0x61, { left: 0, center: 1, right: 2 }[ where ] || 0 );
 				return writer;
@@ -156,7 +231,7 @@
 			},
 			// Lines of text, wrapped to what the paper holds at a size.
 			text: function ( value, times ) {
-				wrap( value, Math.floor( COLUMNS[ width ] / ( times || 1 ) ) ).forEach( function ( line ) {
+				wrap( value, Math.floor( columns / ( times || 1 ) ) ).forEach( function ( line ) {
 					bytes.push.apply( bytes, encode( line, codepage ) );
 					bytes.push( LF );
 				} );
@@ -166,8 +241,17 @@
 				bytes.push( ESC, 0x64, lines );
 				return writer;
 			},
-			// A QR the printer draws (GS ( k): model 2, error correction M.
+			// A QR as an image, at the printer's module size or as large as
+			// the line leaves room for; or, when it cannot be drawn or the
+			// printer draws it (GS ( k), model 2, error correction M.
 			qr: function ( value ) {
+				var rows = image ? matrix( value, lib ) : null;
+				// The largest QR (177 modules) still takes 2 dots on 384.
+				if ( rows ) {
+					bytes.push.apply( bytes, raster( rows, Math.min( QR_MODULE[ width ], Math.floor( DOTS[ columns ] / rows.length ) ) ) );
+					bytes.push( LF );
+					return writer;
+				}
 				var data = encode( value, 'ascii' );
 				var length = data.length + 3;
 				bytes.push( GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00 );
@@ -320,7 +404,9 @@
 		test: testPaper,
 		testCode: testCode,
 		testQr: testQr,
+		matrix: matrix,
 		COLUMNS: COLUMNS,
+		DOTS: DOTS,
 		TEST_QR: TEST_QR,
 	};
 

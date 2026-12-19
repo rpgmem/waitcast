@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Print test from Devices** (#605). Beside Configure printer, it has the issuer print its test paper with the saved settings and shows the outcome; it stays off, saying why, while printing is off, no printer was configured, the issuer is offline or changes are unsaved.
 - **A local bridge carries receipts to a computer's printer** (#605). `waitcast-bridge`, attached to each release for Windows and Linux, takes the issuer's ticket to a USB printer the browser cannot reach; it trusts the first site that uses it and offers only real printers.
 - **An issuer on a computer prints through the local bridge** (#605). Devices offers **Local bridge** as the issuer's connection; the printer panel finds the bridge, lists its printers and offers this release's bridge when none answers. Devices warns when the bridge is not found, has no printer or is out of date.
+- **The issuer's paper fits more printers** (#610). Devices → an issuer → Printing adds QR code (printed as an image by default, or drawn by the printer), Characters per line (the paper's, 48, 42 or 32) and Table number, the code page number a maker gives; the test print uses them all.
 
 ### Changed
 

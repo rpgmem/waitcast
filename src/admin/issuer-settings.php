@@ -110,6 +110,21 @@ final class IssuerSettings {
 		if ( ! in_array( $codepage, Printing::CODEPAGES, true ) ) {
 			$errors[ Printing::CODEPAGE ] = __( 'Choose the accents table the printer has.', 'waitcast' );
 		}
+		$qr = LocationsPage::text( $post[ Printing::QR ] ?? Printing::QRS[0] );
+		if ( ! in_array( $qr, Printing::QRS, true ) ) {
+			$errors[ Printing::QR ] = __( 'Choose how the QR code is printed.', 'waitcast' );
+		}
+		$columns = LocationsPage::int( $post[ Printing::COLUMNS ] ?? 0 );
+		if ( ! in_array( $columns, Printing::COLUMN_COUNTS, true ) ) {
+			$errors[ Printing::COLUMNS ] = __( 'Choose 48, 42 or 32 characters per line, or the paper\'s.', 'waitcast' );
+		}
+		// Empty is a value: the maker's usual number, so the field is optional.
+		$typed  = LocationsPage::text( $post[ Printing::CODEPAGE_NUMBER ] ?? '' );
+		$number = '' === $typed ? null : LocationsPage::int( $typed );
+		if ( '' !== $typed && ( 1 !== preg_match( '/^\d{1,3}$/', $typed ) || $number > Printing::CODEPAGE_NUMBER_MAX ) ) {
+			/* translators: %d: the highest table number. */
+			$errors[ Printing::CODEPAGE_NUMBER ] = sprintf( __( 'Write a table number from 0 to %d, or leave it empty.', 'waitcast' ), Printing::CODEPAGE_NUMBER_MAX );
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -143,7 +158,7 @@ final class IssuerSettings {
 				return null;
 			}
 		}
-		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage );
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -246,24 +261,27 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
-				'access_fields'    => CaptureSettings::fields( $device ),
-				'access_notice'    => CaptureSettings::notice( $device ),
-				'access_retention' => (string) Retention::days( $device ),
-				'purpose'          => Purpose::stored( $device ),
-				'mode'             => Mode::of( $device ),
-				'camera'           => Display::camera( $device ),
-				'camera_switch'    => Display::cameraSwitch( $device ),
-				'closed_title'     => Display::closedTitle( $device ),
-				'switches'         => Display::of( $device ),
-				'print'            => Printing::of( $device )['print'],
-				'print_connection' => Printing::of( $device )['connection'],
-				'print_width'      => Printing::of( $device )['width'],
-				'print_codepage'   => Printing::of( $device )['codepage'],
+				'access_fields'         => CaptureSettings::fields( $device ),
+				'access_notice'         => CaptureSettings::notice( $device ),
+				'access_retention'      => (string) Retention::days( $device ),
+				'purpose'               => Purpose::stored( $device ),
+				'mode'                  => Mode::of( $device ),
+				'camera'                => Display::camera( $device ),
+				'camera_switch'         => Display::cameraSwitch( $device ),
+				'closed_title'          => Display::closedTitle( $device ),
+				'switches'              => Display::of( $device ),
+				'print'                 => Printing::of( $device )['print'],
+				'print_connection'      => Printing::of( $device )['connection'],
+				'print_width'           => Printing::of( $device )['width'],
+				'print_codepage'        => Printing::of( $device )['codepage'],
+				'print_qr'              => Printing::of( $device )['qr'],
+				'print_columns'         => Printing::of( $device )['columns'],
+				'print_codepage_number' => (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
 			);
 		}
 		$fields = CaptureSettings::fields( $device );
@@ -272,19 +290,22 @@ final class IssuerSettings {
 			$fields[ $field ] = is_string( $posted[ $field ] ?? null ) ? $posted[ $field ] : $state;
 		}
 		return array(
-			'access_fields'    => $fields,
-			'access_notice'    => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
-			'access_retention' => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
-			'purpose'          => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
-			'mode'             => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
-			'camera'           => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
-			'camera_switch'    => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
-			'closed_title'     => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
-			'switches'         => Display::input( $old ),
-			'print'            => '1' === ( $old[ Printing::PRINT ] ?? '' ),
-			'print_connection' => is_string( $old[ Printing::CONNECTION ] ?? null ) ? $old[ Printing::CONNECTION ] : Printing::of( $device )['connection'],
-			'print_width'      => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
-			'print_codepage'   => is_string( $old[ Printing::CODEPAGE ] ?? null ) ? $old[ Printing::CODEPAGE ] : Printing::of( $device )['codepage'],
+			'access_fields'         => $fields,
+			'access_notice'         => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
+			'access_retention'      => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
+			'purpose'               => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
+			'mode'                  => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
+			'camera'                => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
+			'camera_switch'         => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
+			'closed_title'          => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
+			'switches'              => Display::input( $old ),
+			'print'                 => '1' === ( $old[ Printing::PRINT ] ?? '' ),
+			'print_connection'      => is_string( $old[ Printing::CONNECTION ] ?? null ) ? $old[ Printing::CONNECTION ] : Printing::of( $device )['connection'],
+			'print_width'           => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
+			'print_codepage'        => is_string( $old[ Printing::CODEPAGE ] ?? null ) ? $old[ Printing::CODEPAGE ] : Printing::of( $device )['codepage'],
+			'print_qr'              => is_string( $old[ Printing::QR ] ?? null ) ? $old[ Printing::QR ] : Printing::of( $device )['qr'],
+			'print_columns'         => LocationsPage::int( $old[ Printing::COLUMNS ] ?? Printing::of( $device )['columns'] ),
+			'print_codepage_number' => is_string( $old[ Printing::CODEPAGE_NUMBER ] ?? null ) ? LocationsPage::text( $old[ Printing::CODEPAGE_NUMBER ] ) : (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
 		);
 	}
 

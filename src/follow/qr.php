@@ -34,11 +34,17 @@ final class Qr {
 	public const HANDLE = 'waitcast-qr';
 
 	/**
+	 * The encoder's own handle: a script that only needs the matrix, such as
+	 * the issuer's paper (#610), depends on it alone.
+	 */
+	public const ENCODER = 'waitcast-qrcodegen';
+
+	/**
 	 * Register the encoder and the helper; a script that draws the QR names
 	 * {@see HANDLE} as a dependency, which enqueues both.
 	 */
 	public static function register(): void {
-		wp_register_script( 'waitcast-qrcodegen', Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js', array(), self::QRCODEGEN_VERSION, true );
-		wp_register_script( self::HANDLE, Plugin::asset( 'js/qr.js' ), array( 'waitcast-qrcodegen' ), Plugin::assetVersion( 'js/qr.js' ), true );
+		wp_register_script( self::ENCODER, Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js', array(), self::QRCODEGEN_VERSION, true );
+		wp_register_script( self::HANDLE, Plugin::asset( 'js/qr.js' ), array( self::ENCODER ), Plugin::assetVersion( 'js/qr.js' ), true );
 	}
 }
