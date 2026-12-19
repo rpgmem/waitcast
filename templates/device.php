@@ -150,6 +150,8 @@ wp_styles()->do_items();
 			<dd data-wc-diag="playing"></dd>
 			<dt><?php esc_html_e( 'Voice', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="voice"></dd>
+			<dt><?php esc_html_e( 'Calls not said, last hour', 'waitcast' ); ?></dt>
+			<dd data-wc-diag="voice_failures"></dd>
 			<dt><?php esc_html_e( 'Sound without a tap', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="sound"></dd>
 			<dt><?php esc_html_e( 'Fullscreen', 'waitcast' ); ?></dt>

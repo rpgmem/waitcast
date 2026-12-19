@@ -76,6 +76,8 @@
 	var WAKE_PEAK = 0.6;
 	var WAKE_LENGTH = 1300;
 
+	// How long a word the browser never said stays in the health report.
+	var SILENT_FOR = 60 * 60 * 1000;
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
 	/**
@@ -164,6 +166,7 @@
 		var timers = [];
 		var urgent = null;
 		var hushed = false;
+		var silent = [];
 		var waitingTest = null;
 		var alarm = null;
 		// The chime file, fetched and decoded once with its normalising gain
@@ -509,10 +512,35 @@
 				return Promise.resolve( true );
 			}
 			return Promise.resolve( api.speak( text, { interrupt: true, volume: 'number' === typeof gainAt ? gainAt : 1 } ) ).then( function ( result ) {
+				if ( result && ! result.ok && 'failed' === result.error ) {
+					silent.push( Date.now() );
+				}
 				return ! ( result && ! result.ok && 'denied' === result.error );
 			}, function () {
+				silent.push( Date.now() );
 				return true;
 			} );
+		}
+
+		/**
+		 * What the voice adds to the device's health report: the words of
+		 * the last hour Site PWA took and could not say (`failed`, or a
+		 * throw), with the seconds since the last. A refusal before a tap
+		 * (`denied`), a call cut by the next (`cancelled`) and no voice at
+		 * all (`unsupported`, reported as `voice`) are not counted.
+		 *
+		 * @return {Object} The fields.
+		 */
+		function health() {
+			var now = Date.now();
+			silent = silent.filter( function ( at ) {
+				return now - at < SILENT_FOR;
+			} );
+			var fields = { voice_failures: silent.length };
+			if ( silent.length ) {
+				fields.voice_failure_ago = Math.max( 0, Math.round( ( now - silent[ silent.length - 1 ] ) / 1000 ) );
+			}
+			return fields;
 		}
 
 		function play( call, left, run ) {
@@ -748,6 +776,10 @@
 		}
 
 		function start() {
+			var device = win.WaitCast && win.WaitCast.device;
+			if ( device && 'function' === typeof device.report ) {
+				device.report( health );
+			}
 			// A browser that lets this page play sound starts its audio
 			// running; one that waits for a tap starts it suspended.
 			var ctx = context();
@@ -787,6 +819,7 @@
 			test: test,
 			unlock: unlock,
 			offline: setOffline,
+			health: health,
 			state: function () {
 				return { waiting: waiting, offline: offline, generation: generation, urgent: null !== urgent, hushed: hushed };
 			},
@@ -810,6 +843,7 @@
 		WAKE_NOTES: WAKE_NOTES,
 		WAKE_PEAK: WAKE_PEAK,
 		WAKE_LENGTH: WAKE_LENGTH,
+		SILENT_FOR: SILENT_FOR,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {

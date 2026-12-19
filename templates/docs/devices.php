@@ -66,6 +66,7 @@ DocMarkup::items(
 		__( 'offline: not seen for twice the health interval set in **Device rules**;', 'waitcast' ),
 		__( 'an older version, which a reload updates;', 'waitcast' ),
 		__( 'not in fullscreen, or no voice to call tickets;', 'waitcast' ),
+		__( 'calls the voice did not say, where only the chime played;', 'waitcast' ),
 		__( 'media still downloading, with how many files and since when;', 'waitcast' ),
 		__( 'files that do not fit the storage limit;', 'waitcast' ),
 		__( 'an unstable connection, or errors of the site.', 'waitcast' ),
@@ -80,6 +81,7 @@ DocMarkup::options(
 		__( 'Downloading', 'waitcast' )              => __( 'Information only; it leaves the list on its own once everything is stored.', 'waitcast' ),
 		__( 'Unstable connection', 'waitcast' )      => __( 'The times the panel got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure.', 'waitcast' ),
 		__( 'Errors of the site', 'waitcast' )       => __( 'The times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. Counted apart from the connection.', 'waitcast' ),
+		__( 'Calls not said', 'waitcast' )           => __( 'The calls of the last hour the panel\'s browser took and could not say, even after setting its voice back and trying again: the chime played and the call stayed silent. Restarting the browser on the panel usually brings the voice back. It leaves an hour after the last.', 'waitcast' ),
 		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
 		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
 		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
@@ -107,7 +109,7 @@ DocMarkup::items(
 		__( 'its last answer from the site, the unanswered polls and the site errors of the last hour, and the network;', 'waitcast' ),
 		__( 'its storage, and the files downloading, not fitting, set aside or stuck;', 'waitcast' ),
 		__( 'what plays now;', 'waitcast' ),
-		__( 'whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution.', 'waitcast' ),
+		__( 'whether it has a voice, and the calls it did not say in the last hour, sound without a tap, fullscreen and the screen kept on, with its resolution.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( 'Opening it sends a health report, so this list shows the same figures. The card reaches the panel at its next request, steps aside during a call, a message and an emergency notice, and never shows a name, a key or an address.', 'waitcast' ) );
