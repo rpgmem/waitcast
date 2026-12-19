@@ -491,17 +491,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="wc-printer-step" data-wc-printer="printer" hidden>
 				<ul class="wc-printer-ways">
 					<li data-wc-printer="usb">
-						<strong><?php esc_html_e( 'USB', 'waitcast' ); ?></strong>
-						<span class="wc-muted"><?php esc_html_e( 'A cable to the tablet (it needs USB OTG)', 'waitcast' ); ?></span>
-						<small data-wc-printer="usb-state"></small>
+						<div class="wc-printer-way">
+							<strong><?php esc_html_e( 'USB', 'waitcast' ); ?></strong>
+							<span class="wc-muted"><?php esc_html_e( 'A cable to the tablet (it needs USB OTG)', 'waitcast' ); ?></span>
+							<small data-wc-printer="usb-state"></small>
+						</div>
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="connect" data-wc-printer-kind="usb">
+							<?php echo Icons::svg( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Connect', 'waitcast' ); ?></span>
+						</button>
 					</li>
 					<li data-wc-printer="bluetooth">
-						<strong><?php esc_html_e( 'Bluetooth', 'waitcast' ); ?></strong>
-						<span class="wc-muted"><?php esc_html_e( 'A Bluetooth LE printer, switched on', 'waitcast' ); ?></span>
-						<small data-wc-printer="bluetooth-state"></small>
+						<div class="wc-printer-way">
+							<strong><?php esc_html_e( 'Bluetooth', 'waitcast' ); ?></strong>
+							<span class="wc-muted"><?php esc_html_e( 'A Bluetooth LE printer, switched on', 'waitcast' ); ?></span>
+							<small data-wc-printer="bluetooth-state"></small>
+						</div>
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="connect" data-wc-printer-kind="bluetooth">
+							<?php echo Icons::svg( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Connect', 'waitcast' ); ?></span>
+						</button>
 					</li>
 				</ul>
 				<p class="wc-printer-state" data-wc-printer="state" role="status"></p>
+				<div class="wc-printer-actions">
+					<button type="button" class="wc-btn wc-btn-primary" data-wc-printer="test" data-wc-printer-action="test" hidden>
+						<?php echo Icons::svg( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Print test', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<p class="wc-muted"><?php esc_html_e( 'The test paper shows a made-up ticket between two banners; it issues nothing.', 'waitcast' ); ?></p>
 				<p class="wc-muted"><?php esc_html_e( 'This panel closes by itself after 60 seconds without a touch.', 'waitcast' ); ?></p>
 			</div>
 		</div>

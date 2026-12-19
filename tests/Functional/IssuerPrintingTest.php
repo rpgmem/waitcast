@@ -99,6 +99,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'print'      => false,
 				'connection' => 'usb',
 				'width'      => 80,
+				'codepage'   => 'cp860',
 			),
 			Printing::of( $device ),
 			'off, over USB, on 80 mm paper by default'
@@ -112,35 +113,38 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		$id = $this->deviceId( $this->token() );
 		Devices::update( $id, array( 'settings' => '{"camera":"user"}' ) );
 
-		self::assertTrue( Printing::save( $id, true, 'bluetooth', 58 ) );
+		self::assertTrue( Printing::save( $id, true, 'bluetooth', 58, 'cp860' ) );
 		$device = (array) Devices::find( $id );
 		self::assertSame(
 			array(
 				'print'      => true,
 				'connection' => 'bluetooth',
 				'width'      => 58,
+				'codepage'   => 'cp860',
 			),
 			Printing::of( $device )
 		);
 		self::assertStringContainsString( '"camera":"user"', (string) $device['settings'] );
 
-		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'serial', 80 ) );
-		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'usb', 72 ) );
+		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'serial', 80, 'cp860' ) );
+		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'usb', 72, 'cp860' ) );
+		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'usb', 80, 'cp437' ) );
 		self::assertSame( 58, Printing::of( (array) Devices::find( $id ) )['width'], 'a refusal writes nothing' );
 
 		$panel = $this->deviceId( $this->token( Devices::KIND_PANEL ) );
-		self::assertSame( 'waitcast_not_issuer', ( Printing::save( $panel, true, 'usb', 80 ) )->get_error_code() ?? '' );
+		self::assertSame( 'waitcast_not_issuer', ( Printing::save( $panel, true, 'usb', 80, 'cp860' ) )->get_error_code() ?? '' );
 		self::assertInstanceOf( WP_Error::class, Printing::setup( $panel, time() ) );
 	}
 
 	public function test_a_stored_value_out_of_shape_reads_as_its_default(): void {
 		$id = $this->deviceId( $this->token() );
-		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72}' ) );
+		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72,"print_codepage":"cp437"}' ) );
 		self::assertSame(
 			array(
 				'print'      => false,
 				'connection' => 'usb',
 				'width'      => 80,
+				'codepage'   => 'cp860',
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
@@ -356,7 +360,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		$device = (array) Devices::find( $id );
 		self::assertSame( '', DevicesPage::printer( $device, array() ), 'nothing while printing is off' );
 
-		Printing::save( $id, true, 'usb', 80 );
+		Printing::save( $id, true, 'usb', 80, 'cp860' );
 		$device = (array) Devices::find( $id );
 		self::assertSame( 'No printer connected', DevicesPage::printer( $device, array() ) );
 		self::assertSame( 'No printer connected', DevicesPage::printer( $device, array( 'printer' => 'none' ) ) );
@@ -393,6 +397,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 						Printing::PRINT      => '1',
 						Printing::CONNECTION => 'bluetooth',
 						Printing::WIDTH      => '58',
+						Printing::CODEPAGE   => 'cp850',
 					)
 				)
 			)
@@ -402,16 +407,20 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'print'      => true,
 				'connection' => 'bluetooth',
 				'width'      => 58,
+				'codepage'   => 'cp850',
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
 
 		self::assertNull( DevicesPage::process( $post( array( Printing::CONNECTION => 'serial' ) ) ) );
 		self::assertNull( DevicesPage::process( $post( array( Printing::WIDTH => '72' ) ) ) );
+		self::assertNull( DevicesPage::process( $post( array( Printing::CODEPAGE => 'cp437' ) ) ) );
 		self::assertTrue( Printing::of( (array) Devices::find( $id ) )['print'], 'a refusal writes nothing' );
 		$values = IssuerSettings::values( (array) Devices::find( $id ), array( Printing::WIDTH => '58' ) );
 		self::assertFalse( $values['print'], 'a refused post shows what was posted' );
 		self::assertSame( 58, $values['print_width'] );
+		self::assertSame( 'cp850', $values['print_codepage'], 'the stored table shows when the post did not send one' );
+		self::assertSame( 'cp860', IssuerSettings::values( (array) Devices::find( $id ), array( Printing::CODEPAGE => 'cp860' ) )['print_codepage'] );
 
 		self::assertIsString( DevicesPage::process( $post( array() ) ) );
 		self::assertFalse( Printing::of( (array) Devices::find( $id ) )['print'], 'an unticked switch turns it off' );

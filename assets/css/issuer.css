@@ -1181,8 +1181,8 @@
 
 .wc-printer-ways li {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
+	align-items: center;
+	gap: 12px;
 	padding: 14px 16px;
 	border: 2px solid var(--wc-line);
 	border-radius: 12px;
@@ -1195,6 +1195,18 @@
 
 .wc-printer-ways li.is-unavailable {
 	opacity: 0.6;
+}
+
+.wc-printer-way {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.wc-printer-ways li.is-connected {
+	border-color: var(--wc-accent);
 }
 
 .wc-printer-ways small:empty {

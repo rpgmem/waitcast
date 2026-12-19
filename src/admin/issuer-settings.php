@@ -106,6 +106,10 @@ final class IssuerSettings {
 		if ( ! in_array( $width, Printing::WIDTHS, true ) ) {
 			$errors[ Printing::WIDTH ] = __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' );
 		}
+		$codepage = LocationsPage::text( $post[ Printing::CODEPAGE ] ?? Printing::CODEPAGES[0] );
+		if ( ! in_array( $codepage, Printing::CODEPAGES, true ) ) {
+			$errors[ Printing::CODEPAGE ] = __( 'Choose the accents table the printer has.', 'waitcast' );
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -139,7 +143,7 @@ final class IssuerSettings {
 				return null;
 			}
 		}
-		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width );
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -242,7 +246,7 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
@@ -259,6 +263,7 @@ final class IssuerSettings {
 				'print'            => Printing::of( $device )['print'],
 				'print_connection' => Printing::of( $device )['connection'],
 				'print_width'      => Printing::of( $device )['width'],
+				'print_codepage'   => Printing::of( $device )['codepage'],
 			);
 		}
 		$fields = CaptureSettings::fields( $device );
@@ -279,6 +284,7 @@ final class IssuerSettings {
 			'print'            => '1' === ( $old[ Printing::PRINT ] ?? '' ),
 			'print_connection' => is_string( $old[ Printing::CONNECTION ] ?? null ) ? $old[ Printing::CONNECTION ] : Printing::of( $device )['connection'],
 			'print_width'      => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
+			'print_codepage'   => is_string( $old[ Printing::CODEPAGE ] ?? null ) ? $old[ Printing::CODEPAGE ] : Printing::of( $device )['codepage'],
 		);
 	}
 

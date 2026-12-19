@@ -2508,6 +2508,8 @@
 			show( 'ahead', parts.length > 0 );
 			follow( ticket.follow );
 			go( 'issued' );
+			// The printer panel prints it, where a printer is connected (#599).
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:ticket-issued', { detail: ticket } ) );
 			var left = IDLE_ISSUED;
 			text( 'countdown', format( strings.returning, left ) );
 			timers.countdown = win.setInterval( function () {

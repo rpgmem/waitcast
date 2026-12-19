@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string} $values
  * @var array{code: string, until: int}|null $setup
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
@@ -258,6 +258,19 @@ $waitcast_cameras = array(
 						<?php endforeach; ?>
 					</fieldset>
 					<?php $waitcast_reason( Printing::WIDTH ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::CODEPAGE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Accents table', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CODEPAGE ); ?>" value="cp860" <?php checked( $values['print_codepage'], 'cp860' ); ?>>
+							<?php esc_html_e( 'Portuguese (code page 860)', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CODEPAGE ); ?>" value="cp850" <?php checked( $values['print_codepage'], 'cp850' ); ?>>
+							<?php esc_html_e( 'Latin (code page 850)', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'If the test print shows wrong letters in place of accents, switch to the other table.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::CODEPAGE ); ?>
 					<p class="description"><?php esc_html_e( 'The text at the top of the paper is the location\'s Paper header, on its General tab.', 'waitcast' ); ?></p>
 					<div class="wc-printer-setup">
 						<?php if ( null !== $setup ) : ?>
