@@ -15,6 +15,7 @@ use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
 use WaitCast\Devices\Transport;
+use WaitCast\Issuer\PrintTest;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\SoundTest;
 use WP_Error;
@@ -148,6 +149,22 @@ final class DevicesController {
 		);
 		register_rest_route(
 			self::NAMESPACE,
+			'/devices/(?P<id>\d+)/print-test',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'printTestView' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'printTest' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
 			'/devices/pair',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -255,6 +272,36 @@ final class DevicesController {
 			return $done;
 		}
 		return self::private( array( 'sent' => true ), 202 );
+	}
+
+	/**
+	 * Ask an issuer to print its test paper (#605); the answer is what the
+	 * Printing card shows next.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function printTest( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$view = PrintTest::request( (int) $request['id'], time() );
+		if ( $view instanceof WP_Error ) {
+			return $view;
+		}
+		return self::private( $view, 202 );
+	}
+
+	/**
+	 * What the Printing card shows of an issuer's test print (#605), which
+	 * the card reads while a request waits.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function printTestView( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$device = Devices::find( (int) $request['id'] );
+		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		return self::private( PrintTest::view( $device, time() ) );
 	}
 
 	/**

@@ -7,7 +7,7 @@
  * shows), `$purposes` (what it may be for, purpose => label), `$modes` (what
  * it may offer, mode => label), `$labels` (the
  * switches in words, by screen), `$setup` (a printer setup code made by
- * this post, or null), `$notice`, `$errors` and `$old`.
+ * this post, or null), `$print_test` (the test print's card, #605), `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
  */
@@ -35,6 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $location
  * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string} $values
  * @var array{code: string, until: int}|null $setup
+ * @var array{active: bool, reason: string, waiting: bool, status: string, message: string} $print_test
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var string $booking
@@ -285,16 +286,35 @@ $waitcast_cameras = array(
 								</small>
 							</p>
 						<?php endif; ?>
-						<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
-							<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
-						</button>
+						<div class="wc-printer-actions">
+							<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
+								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
+							</button>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-print-test-button <?php disabled( ! $print_test['active'] ); ?>>
+								<?php echo $waitcast_icon( 'file-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span data-wc-print-test-label><?php echo esc_html( $print_test['waiting'] ? __( 'Printing…', 'waitcast' ) : __( 'Print test', 'waitcast' ) ); ?></span>
+							</button>
+						</div>
+						<div
+							class="wc-print-test"
+							data-wc-print-test="<?php echo esc_attr( (string) $waitcast_id ); ?>"
+							data-wc-print-test-waiting="<?php echo $print_test['waiting'] ? '1' : '0'; ?>"
+							data-wc-print-test-idle="<?php esc_attr_e( 'Print test', 'waitcast' ); ?>"
+							data-wc-print-test-busy="<?php esc_attr_e( 'Printing…', 'waitcast' ); ?>"
+							data-wc-print-test-dirty="<?php esc_attr_e( 'Save the changes before testing: the test prints with the saved settings.', 'waitcast' ); ?>"
+							data-wc-print-test-failed="<?php esc_attr_e( 'The test could not be sent now. Reload the page and try again.', 'waitcast' ); ?>"
+						>
+							<p class="description" data-wc-print-test-reason <?php echo '' === $print_test['reason'] ? 'hidden' : ''; ?>><?php echo esc_html( $print_test['reason'] ); ?></p>
+							<p class="wc-print-test-result<?php echo '' === $print_test['status'] ? '' : esc_attr( ' is-' . $print_test['status'] ); ?>" role="status" data-wc-print-test-result><?php echo esc_html( $print_test['message'] ); ?></p>
+						</div>
 						<p class="description">
 							<?php
 							/* translators: %d: how many minutes a setup code is valid. */
 							echo esc_html( sprintf( __( 'Opens the printer panel on the issuer and shows a code here to type there, valid for %d minutes and once. The panel also opens by holding the logo on the issuer for five seconds; it asks for a code too.', 'waitcast' ), (int) ( Printing::CODE_TTL / MINUTE_IN_SECONDS ) ) );
 							?>
 						</p>
+						<p class="description"><?php esc_html_e( 'Print test asks the issuer to print the test paper with the saved settings, whatever the connection, and shows here what happened.', 'waitcast' ); ?></p>
 					</div>
 				</div>
 			</section>

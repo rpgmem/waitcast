@@ -608,3 +608,100 @@ describe( 'connecting and printing', () => {
 		setItem.mockRestore();
 	} );
 } );
+
+describe( 'a test asked from Devices', () => {
+	let device;
+	let link;
+	let printer;
+	const UNTIL = Math.floor( NOW / 1000 ) + 600;
+	const SAMPLE = Object.assign( {}, ON, { codepage: 'cp860', sample: { prefix: 'A', sector: '', place: '', service: 'Protocolo' } } );
+
+	function start( options ) {
+		document.body.innerHTML = MARKUP;
+		window.localStorage.clear();
+		if ( options && options.stored ) {
+			window.localStorage.setItem( STORE_KEY, options.stored );
+		}
+		link = fakeLink( options );
+		device = { request: vi.fn( () => Promise.resolve( { ok: true } ) ), now: () => NOW };
+		printer = createPrinter( { window, config: CONFIG, device, keyboard, escpos, link: options && options.noLink ? null : link } );
+		printer.bind();
+	}
+
+	function told() {
+		return device.request.mock.calls.filter( ( call ) => 'issuer/printer/test' === call[ 0 ] ).map( ( call ) => call[ 1 ].body );
+	}
+
+	afterEach( () => {
+		window.localStorage.clear();
+	} );
+
+	it( 'prints once the printer reopened and says it printed', async () => {
+		start( { stored: 'usb' } );
+		printer.update( { ...SAMPLE, test: { id: 'a1', until: UNTIL } } );
+		await vi.waitFor( () => expect( told() ).toEqual( [ { request: 'a1', result: 'printed' } ] ) );
+		expect( link.restore ).toHaveBeenCalledWith( 'usb' );
+		expect( link.written ).toHaveLength( 1 );
+		expect( device.request.mock.calls.find( ( call ) => 'issuer/printer/test' === call[ 0 ] )[ 1 ].method ).toBe( 'POST' );
+
+		printer.update( { ...SAMPLE, test: { id: 'a1', until: UNTIL } } );
+		await Promise.resolve();
+		expect( await printer.answerTest( { id: 'a1', until: UNTIL } ) ).toBeNull();
+		expect( link.written ).toHaveLength( 1 );
+		expect( told() ).toHaveLength( 1 );
+	} );
+
+	it( 'answers nothing to a request that ended or is out of shape', async () => {
+		start( { stored: 'usb' } );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'b1', until: Math.floor( NOW / 1000 ) } ) ).toBeNull();
+		expect( await printer.answerTest( { id: 7, until: UNTIL } ) ).toBeNull();
+		expect( await printer.answerTest( { id: 'b2' } ) ).toBeNull();
+		expect( await printer.answerTest( null ) ).toBeNull();
+		expect( told() ).toEqual( [] );
+		expect( link.written ).toHaveLength( 0 );
+	} );
+
+	it( 'says why it could not print', async () => {
+		start( {} );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'c1', until: UNTIL } ) ).toBe( 'none' );
+
+		start( { stored: 'usb', restoreAnswer: false } );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'c2', until: UNTIL } ) ).toBe( 'disconnected' );
+
+		start( { stored: 'usb', noLink: true } );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'c3', until: UNTIL } ) ).toBe( 'disconnected' );
+
+		start( { stored: 'usb' } );
+		printer.update( ON );
+		expect( await printer.answerTest( { id: 'c4', until: UNTIL } ) ).toBe( 'no_sample' );
+
+		start( { stored: 'usb', paperAnswer: 'no_paper' } );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'c5', until: UNTIL } ) ).toBe( 'no_paper' );
+		expect( link.written ).toHaveLength( 0 );
+
+		start( { stored: 'usb' } );
+		link.writeAnswer = false;
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'c6', until: UNTIL } ) ).toBe( 'failed' );
+		expect( told().map( ( body ) => body.result ) ).toEqual( [ 'failed' ] );
+	} );
+
+	it( 'keeps its result when the site cannot be told, and needs no device to print', async () => {
+		start( { stored: 'usb' } );
+		device.request = vi.fn( () => Promise.reject( new Error( 'offline' ) ) );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'd1', until: UNTIL } ) ).toBe( 'printed' );
+
+		document.body.innerHTML = MARKUP;
+		link = fakeLink( { stored: 'usb' } );
+		window.localStorage.setItem( STORE_KEY, 'usb' );
+		printer = createPrinter( { window, config: CONFIG, escpos, link } );
+		printer.update( SAMPLE );
+		expect( await printer.answerTest( { id: 'd2', until: Math.floor( Date.now() / 1000 ) + 600 } ) ).toBe( 'printed' );
+	} );
+} );

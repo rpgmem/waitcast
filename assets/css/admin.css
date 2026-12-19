@@ -1597,6 +1597,41 @@ p.wc-structure-none {
 	gap: 8px;
 }
 
+.wc-printer-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.wc-print-test {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-print-test-result {
+	margin: 0;
+	font-weight: 600;
+}
+
+.wc-print-test-result:empty {
+	display: none;
+}
+
+/* Four classes, so the dark theme's rule for every `p` does not repaint it. */
+.waitcast-admin .wc-print-test > .wc-print-test-result.is-waiting {
+	color: var(--wc-admin-accent);
+}
+
+.waitcast-admin .wc-print-test > .wc-print-test-result.is-printed {
+	color: var(--wc-admin-success);
+}
+
+.waitcast-admin .wc-print-test > .wc-print-test-result.is-failed,
+.waitcast-admin .wc-print-test > .wc-print-test-result.is-expired {
+	color: var(--wc-admin-danger);
+}
+
 .wc-printer-code {
 	display: flex;
 	flex-wrap: wrap;
