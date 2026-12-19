@@ -99,7 +99,13 @@ DocMarkup::items(
 DocMarkup::para( __( 'A panel sends all of this with its health report, every few minutes, as counts and sizes only.', 'waitcast' ) );
 
 DocMarkup::heading( 'devices', 'notices', 'bell', $waitcast_sections['notices'] );
-DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing.', 'waitcast' ) );
+DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval, and another when it answers again. Each notice names the device and its location and opens this list.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A device is watched from 30 minutes before its queues open to 30 minutes after they close, so a panel left off overnight is reported before the doors open. A panel follows the queues it shows; an issuer, every queue of its location.', 'waitcast' ),
+		__( 'A closed day, a holiday and a day closed with Close the day send nothing. A location with no opening hours is watched at any time.', 'waitcast' ),
+	)
+);
 DocMarkup::note( __( 'Each manager can turn the notice off in the app\'s Preferences, under **A panel or issuer stopped answering**.', 'waitcast' ), 'tip' );
 DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
 DocMarkup::items(
