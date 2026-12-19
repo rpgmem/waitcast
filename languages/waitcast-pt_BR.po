@@ -10260,14 +10260,16 @@ msgid "80 mm, the common receipt, or 58 mm."
 msgstr "80 mm, o recibo comum, ou 58 mm."
 
 #: templates/docs/devices.php:151
-msgid "The character table the printer uses for accents: Portuguese (code page 860), the default, or Latin (code page 850). If the test print shows wrong letters in place of accents, switch to the other table."msgstr "A tabela de caracteres que a impressora usa para os acentos: Português (página de código 860), o padrão, ou Latino (página de código 850). Se o teste imprimir letras erradas no lugar dos acentos, troque para a outra tabela."
+msgid "The character table the printer uses for accents: Portuguese (code page 860), the default, or Latin (code page 850). If the test print shows wrong letters in place of accents, switch to the other table."
+msgstr "A tabela de caracteres que a impressora usa para os acentos: Português (página de código 860), o padrão, ou Latino (página de código 850). Se o teste imprimir letras erradas no lugar dos acentos, troque para a outra tabela."
 
 #: templates/docs/devices.php:152
 msgid "Shows a six-digit setup code here and opens the printer panel on the issuer, which asks for it. The code is valid for 10 minutes and once, a new one replaces it, and five wrong codes spend it. The panel also opens by holding the issuer's logo for five seconds; it asks for a code all the same."
 msgstr "Mostra aqui um código de configuração de seis dígitos e abre o painel da impressora no emissor, que o pede. O código vale por 10 minutos e uma vez, um novo substitui o anterior, e cinco códigos errados o invalidam. O painel também abre segurando o logotipo do emissor por cinco segundos; ele pede um código do mesmo jeito."
 
 #: templates/docs/devices.php:155
-msgid "On the printer panel, **Connect** beside USB or Bluetooth opens the browser's list of printers; a way the tablet does not have says so. Once connected, **Print test** prints a made-up ticket between two banners and issues nothing. The tablet remembers the printer and reopens it by itself after a reload or when the cable is plugged in again; a Bluetooth printer that was turned off is connected again from the panel."msgstr "No painel da impressora, **Conectar** ao lado de USB ou Bluetooth abre a lista de impressoras do navegador; um meio que o tablet não tem avisa isso. Depois de conectada, **Imprimir teste** imprime uma senha fictícia entre duas faixas e nada é emitido. O tablet lembra a impressora e a reabre sozinho depois de recarregar ou quando o cabo é ligado de novo; uma impressora Bluetooth que foi desligada é conectada de novo pelo painel."
+msgid "On the printer panel, **Connect** beside USB or Bluetooth opens the browser's list of printers; a way the tablet does not have says so. Once connected, **Print test** prints a made-up ticket between two banners and issues nothing. The tablet remembers the printer and reopens it by itself after a reload or when the cable is plugged in again; a Bluetooth printer that was turned off is connected again from the panel."
+msgstr "No painel da impressora, **Conectar** ao lado de USB ou Bluetooth abre a lista de impressoras do navegador; um meio que o tablet não tem avisa isso. Depois de conectada, **Imprimir teste** imprime uma senha fictícia entre duas faixas e nada é emitido. O tablet lembra a impressora e a reabre sozinho depois de recarregar ou quando o cabo é ligado de novo; uma impressora Bluetooth que foi desligada é conectada de novo pelo painel."
 
 #: templates/docs/devices.php:156
 msgid "How the issuer behaves"
