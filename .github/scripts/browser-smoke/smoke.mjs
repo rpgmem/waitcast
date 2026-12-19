@@ -10,7 +10,9 @@
  * 3. that ticket's follow page shows the same code;
  * 4. the console's Next list turns to its second page;
  * 5. the console finishes its ticket and calls the next one, and the panel
- *    shows that call.
+ *    shows that call;
+ * 6. an issuer on a computer finds the local bridge (answered here, never a
+ *    real program), chooses its printer and sends the test paper to it.
  *
  * Any uncaught page error, and any WaitCast REST answer of 400 or more,
  * fails the run.
@@ -18,7 +20,8 @@
  * Usage:
  *   node .github/scripts/browser-smoke/smoke.mjs <base-url> <tokens.json>
  *
- * <tokens.json> is the file seed.php wrote. The account is read from
+ * <tokens.json> is the file seed.php wrote, run with WAITCAST_SMOKE=1 so it
+ * also pairs the bridge issuer. The account is read from
  * WAITCAST_SMOKE_USER / WAITCAST_SMOKE_PASS (default admin / admin, what a
  * throwaway install uses). Playwright is not a dependency of the plugin: the
  * script loads the one on NODE_PATH, as capture.mjs does.
@@ -85,6 +88,23 @@ async function held( promise ) {
 }
 
 /**
+ * Wait for something this script holds to become true.
+ *
+ * @param {Function} test Returns whether it is true.
+ * @return {Promise<boolean>} Whether it became true before WAIT.
+ */
+async function until( test ) {
+	const started = Date.now();
+	while ( ! test() ) {
+		if ( Date.now() - started > WAIT ) {
+			return false;
+		}
+		await new Promise( ( resolve ) => setTimeout( resolve, 200 ) );
+	}
+	return true;
+}
+
+/**
  * Open the device page as a paired device. The token lives in the browser,
  * so it is set before the page's own script reads it; fullscreen and a voice
  * are faked as capture.mjs does, because headless Chromium has neither.
@@ -93,10 +113,14 @@ async function held( promise ) {
  * @param {string}                       token    The device's token.
  * @param {{width: number, height: number}} viewport The screen.
  * @param {string}                       name     What the device is.
+ * @param {Function}                     [prepare] Called with the context before the page opens.
  * @return {Promise<import('playwright').Page>} The page.
  */
-async function device( browser, token, viewport, name ) {
+async function device( browser, token, viewport, name, prepare ) {
 	const context = await browser.newContext( { viewport } );
+	if ( prepare ) {
+		await prepare( context );
+	}
 	await context.addInitScript( ( value ) => {
 		localStorage.setItem( 'waitcast-device-token', value );
 		const media = window.matchMedia.bind( window );
@@ -176,6 +200,60 @@ try {
 	if ( calledCode ) {
 		const onPanel = await held( panel.waitForFunction( ( wanted ) => [ ...document.querySelectorAll( '.wc-panel-ticket' ) ].some( ( el ) => el.textContent.trim() === wanted ), calledCode, { timeout: WAIT } ) );
 		check( 'the panel shows the call', onPanel, calledCode );
+	}
+
+	// 6. An issuer on a computer finds the local bridge (#605), chooses its
+	// printer and prints a test. The bridge is answered here, as
+	// bridge/README.md describes it, so no program runs.
+	check( 'the seed paired an issuer that prints through the bridge', !! tokens.bridge && !! tokens.bridge_id );
+	if ( tokens.bridge ) {
+		const bridge = { selected: '', printed: 0 };
+		const station = await device( browser, tokens.bridge, { width: 1280, height: 800 }, 'bridge issuer', async ( context ) => {
+			const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+			await context.route( 'http://127.0.0.1:17901/**', ( route ) => {
+				const request = route.request();
+				const path = new URL( request.url() ).pathname;
+				let body = {};
+				if ( 'OPTIONS' === request.method() ) {
+					return route.fulfill( { status: 204, headers } );
+				} else if ( '/v1/version' === path ) {
+					body = { api: 'v1', version: '1.0.0' };
+				} else if ( '/v1/printers' === path ) {
+					body = { printers: [ { name: 'Smoke Receipt', port_kind: 'usb', receipt: true, physical: true } ], selected: bridge.selected };
+				} else if ( '/v1/printer' === path ) {
+					bridge.selected = JSON.parse( request.postData() ).name;
+					body = { name: bridge.selected };
+				} else if ( '/v1/status' === path ) {
+					body = { printer: bridge.selected, connected: bridge.selected ? true : null, paper: bridge.selected ? 'ok' : 'unknown' };
+				} else if ( '/v1/print' === path ) {
+					bridge.printed += request.postDataBuffer().length;
+					body = { printed: request.postDataBuffer().length };
+				}
+				return route.fulfill( { status: 200, headers, body: JSON.stringify( body ) } );
+			} );
+		} );
+		// The printer panel opens with a setup code made on Devices after the
+		// issuer is running, as a manager would.
+		await station.locator( '[data-wc-screen]:not([hidden])' ).first().waitFor( { timeout: WAIT } );
+		await desk.goto( `${ base }/wp-admin/admin.php?page=waitcast&section=devices&issuer=${ tokens.bridge_id }` );
+		await desk.locator( 'button[form="waitcast-printer-setup"]' ).click( { timeout: WAIT } );
+		const setup = ( await desk.locator( '.wc-printer-setup strong' ).textContent( { timeout: WAIT } ) || '' ).trim();
+		check( 'Devices makes a printer setup code', /^\d{6}$/.test( setup ), setup );
+		const opened = await held( station.locator( '[data-wc-printer="panel"]' ).waitFor( { state: 'visible', timeout: WAIT } ) );
+		if ( opened ) {
+			for ( const digit of setup ) {
+				await station.locator( `[data-wc-printer="keys"] [data-wc-key="${ digit }"]` ).click();
+			}
+			await station.locator( '[data-wc-printer="confirm"]' ).click();
+		}
+		const listed = await held( station.locator( '[data-wc-printer-name="Smoke Receipt"]' ).waitFor( { state: 'visible', timeout: WAIT } ) );
+		check( 'the printer panel finds the bridge and lists its printer', opened && listed );
+		if ( listed ) {
+			await station.locator( '[data-wc-printer-name="Smoke Receipt"]' ).click();
+			await station.locator( '[data-wc-printer="test"]' ).click( { timeout: WAIT } );
+			const printed = await until( () => bridge.printed > 0 );
+			check( 'the test paper reaches the bridge', printed, `${ bridge.printed } bytes` );
+		}
 	}
 } finally {
 	await browser.close();

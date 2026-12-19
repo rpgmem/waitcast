@@ -114,7 +114,7 @@ jobs:
           mkdir -p "$HOME/wp/wp-content/plugins/waitcast"
           rsync -a --exclude '.git' --exclude 'node_modules' --exclude 'vendor' waitcast/ "$HOME/wp/wp-content/plugins/waitcast/"
           wp plugin activate waitcast --path="$HOME/wp"
-          php waitcast/.github/scripts/screenshots/seed.php "$HOME/wp/wp-load.php" "$RUNNER_TEMP/tokens.json"
+          WAITCAST_SMOKE=1 php waitcast/.github/scripts/screenshots/seed.php "$HOME/wp/wp-load.php" "$RUNNER_TEMP/tokens.json"
           wp rewrite flush --path="$HOME/wp"
       - name: Serve it
         run: |
