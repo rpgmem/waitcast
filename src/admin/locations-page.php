@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\OperatorQueues;
+use WaitCast\Issuer\PaperHeader;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
@@ -561,8 +562,9 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save a location's name, whether it is active and the place whose
-	 * weather its panels show (#225). The end of its day is saved with its
+	 * Save a location's name, whether it is active, the header of its
+	 * printed tickets (#599) and the place whose weather its panels show
+	 * (#225). The end of its day is saved with its
 	 * hours, and its absent tickets with its call order (#564).
 	 *
 	 * @param int                  $location The location.
@@ -572,11 +574,12 @@ final class LocationsPage {
 		$saved = Locations::update(
 			$location,
 			array(
-				'name'      => self::text( $post['name'] ?? '' ),
-				'active'    => ! empty( $post['active'] ),
-				'place'     => self::text( $post['place'] ?? '' ),
-				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
-				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
+				'name'         => self::text( $post['name'] ?? '' ),
+				'active'       => ! empty( $post['active'] ),
+				'place'        => self::text( $post['place'] ?? '' ),
+				'paper_header' => PaperHeader::normalize( is_string( $post['paper_header'] ?? null ) ? sanitize_textarea_field( $post['paper_header'] ) : '' ),
+				'latitude'     => self::coordinate( $post['latitude'] ?? '' ),
+				'longitude'    => self::coordinate( $post['longitude'] ?? '' ),
 			)
 		);
 		if ( $saved instanceof WP_Error ) {
@@ -588,6 +591,9 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
+			} elseif ( 'paper_header' === $column ) {
+				/* translators: 1: the most lines, 2: the most characters per line. */
+				self::$errors['paper_header'] = sprintf( __( 'Write the paper header in up to %1$d lines of up to %2$d characters.', 'waitcast' ), PaperHeader::LINES, PaperHeader::WIDTH );
 			} else {
 				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			}

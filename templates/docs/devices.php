@@ -83,6 +83,7 @@ DocMarkup::options(
 		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
 		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
 		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
+		__( 'Printer', 'waitcast' )                  => __( 'For an issuer set to print, a line under its state says **Printer ready**, with the time of the last print, or **No printer connected**, which is not a warning. Only a printer out of paper, or one that was connected and no longer is, needs a look: the issuer still issues the ticket on its screen.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
@@ -136,6 +137,16 @@ DocMarkup::options(
 		__( 'Closed screen title', 'waitcast' ) => __( 'The heading the issuer shows while it cannot issue, up to 80 characters of plain text. Empty, it reads **Ticket issuing is closed**; the line under it, saying when issuing opens again, stays.', 'waitcast' ),
 		__( 'Camera', 'waitcast' )              => __( 'Which camera reads a booking\'s QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. It needs a Site PWA that honours it; an older one keeps the back camera.', 'waitcast' ),
 		__( 'Other camera button', 'waitcast' ) => __( 'A switch below **Camera** shows a button over the camera that turns to the other one for that reading, for a code the chosen camera cannot see. Off by default, shown only on a device with two cameras; the next reading opens the chosen camera again.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Printing', 'waitcast' ) );
+DocMarkup::para( __( 'A receipt printer attached to the tablet prints each ticket the issuer gives. The tablet talks to the printer by itself; the site keeps only what it should do. Until a printer is connected on the tablet, the issuer shows nothing about printing.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Print each ticket', 'waitcast' ) => __( 'Off by default. On, the issuer prints the ticket it shows: the location\'s **Paper header**, the date and time, the code, the sector, where it is, the service and the QR code of the follow page. Never the name, and never how many people are ahead.', 'waitcast' ),
+		__( 'Connection', 'waitcast' )        => __( 'A USB cable first, which needs a tablet with USB OTG; Bluetooth where it has none.', 'waitcast' ),
+		__( 'Paper width', 'waitcast' )       => __( '80 mm, the common receipt, or 58 mm.', 'waitcast' ),
+		__( 'Configure printer', 'waitcast' ) => __( 'Shows a six-digit setup code here and opens the printer panel on the issuer, which asks for it. The code is valid for 10 minutes and once, a new one replaces it, and five wrong codes spend it. The panel also opens by holding the issuer\'s logo for five seconds; it asks for a code all the same.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );

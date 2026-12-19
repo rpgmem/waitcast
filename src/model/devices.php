@@ -145,6 +145,40 @@ final class Devices extends TableRepository {
 	}
 
 	/**
+	 * Replace a device's settings only if they are still what the caller
+	 * read, and mark its location's signal when they changed. Used where two
+	 * requests must not both act on one value, such as spending a printer
+	 * setup code (#599). Compared byte for byte, since the column's
+	 * collation ignores case and trailing spaces.
+	 *
+	 * @param int         $id     Device id.
+	 * @param string|null $before The settings as read.
+	 * @param string      $after  The settings to write.
+	 * @return bool Whether this call wrote them.
+	 */
+	public static function swapSettings( int $id, ?string $before, string $after ): bool {
+		global $wpdb;
+		if ( mb_strlen( $after ) > self::COLUMNS['settings']['max'] ) {
+			return false;
+		}
+		$table = Schema::table( self::TABLE );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a conditional write that retires its cache below.
+		$done = null === $before
+			? $wpdb->query( $wpdb->prepare( 'UPDATE %i SET settings = %s WHERE id = %d AND settings IS NULL', $table, $after, $id ) )
+			: $wpdb->query( $wpdb->prepare( 'UPDATE %i SET settings = %s WHERE id = %d AND CAST(settings AS BINARY) = CAST(%s AS BINARY)', $table, $after, $id, $before ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( 1 !== (int) $done ) {
+			return false;
+		}
+		self::changed();
+		$device = self::find( $id );
+		if ( null !== $device ) {
+			Signal::mark( $device['location_id'] );
+		}
+		return true;
+	}
+
+	/**
 	 * Record the next token's hash, unless one is already waiting. The next
 	 * token is derived from the current one, so a second offer names the same
 	 * hash and changes nothing.

@@ -14,6 +14,7 @@ use WaitCast\Access\Retention;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WP_Error;
@@ -26,6 +27,14 @@ use WP_Error;
  * models, so their rules stay theirs.
  */
 final class IssuerSettings {
+
+	/**
+	 * The printer setup code made in this request (#599), shown once on
+	 * the answer to the post that made it, like a pairing code.
+	 *
+	 * @var array{code: string, until: int}|null
+	 */
+	private static ?array $setup = null;
 
 	/**
 	 * A device the screen may configure: an active issuer.
@@ -89,6 +98,14 @@ final class IssuerSettings {
 			/* translators: %d: the most characters the title may have. */
 			$errors[ Display::CLOSED_TITLE ] = sprintf( __( 'Write the title in %d characters or fewer.', 'waitcast' ), Display::CLOSED_TITLE_MAX );
 		}
+		$connection = LocationsPage::text( $post[ Printing::CONNECTION ] ?? Printing::CONNECTIONS[0] );
+		if ( ! in_array( $connection, Printing::CONNECTIONS, true ) ) {
+			$errors[ Printing::CONNECTION ] = __( 'Choose USB or Bluetooth.', 'waitcast' );
+		}
+		$width = LocationsPage::int( $post[ Printing::WIDTH ] ?? Printing::WIDTHS[0] );
+		if ( ! in_array( $width, Printing::WIDTHS, true ) ) {
+			$errors[ Printing::WIDTH ] = __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' );
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -122,6 +139,11 @@ final class IssuerSettings {
 				return null;
 			}
 		}
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width );
+		if ( $saved instanceof WP_Error ) {
+			$errors['form'] = $saved->get_error_message();
+			return null;
+		}
 		$turn  = in_array( $post[ Display::CAMERA_SWITCH ] ?? null, array( 1, '1', 'on' ), true );
 		$saved = Display::save( $id, Display::input( $post ), $camera, $turn, $title );
 		if ( $saved instanceof WP_Error ) {
@@ -134,6 +156,33 @@ final class IssuerSettings {
 				'done'   => 'issuer',
 			)
 		);
+	}
+
+	/**
+	 * Make a printer setup code for an issuer (#599) and keep it for this
+	 * render. It never redirects: the code must not travel in an address.
+	 *
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with the reason on a refusal.
+	 */
+	public static function setup( array $post, array &$errors ): null {
+		self::$setup = null;
+		$made        = Printing::setup( LocationsPage::int( $post['device'] ?? 0 ), time() );
+		if ( $made instanceof WP_Error ) {
+			$errors['form'] = $made->get_error_message();
+			return null;
+		}
+		self::$setup = $made;
+		return null;
+	}
+
+	/**
+	 * The setup code made in this request, or null.
+	 *
+	 * @return array{code: string, until: int}|null
+	 */
+	public static function madeCode(): ?array {
+		return self::$setup;
 	}
 
 	/**
@@ -193,7 +242,7 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
@@ -207,6 +256,9 @@ final class IssuerSettings {
 				'camera_switch'    => Display::cameraSwitch( $device ),
 				'closed_title'     => Display::closedTitle( $device ),
 				'switches'         => Display::of( $device ),
+				'print'            => Printing::of( $device )['print'],
+				'print_connection' => Printing::of( $device )['connection'],
+				'print_width'      => Printing::of( $device )['width'],
 			);
 		}
 		$fields = CaptureSettings::fields( $device );
@@ -224,6 +276,9 @@ final class IssuerSettings {
 			'camera_switch'    => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
 			'closed_title'     => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
 			'switches'         => Display::input( $old ),
+			'print'            => '1' === ( $old[ Printing::PRINT ] ?? '' ),
+			'print_connection' => is_string( $old[ Printing::CONNECTION ] ?? null ) ? $old[ Printing::CONNECTION ] : Printing::of( $device )['connection'],
+			'print_width'      => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
 		);
 	}
 

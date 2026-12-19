@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, mode: string, notes: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, printer: string, warnings: list<string>, mode: string, notes: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
@@ -184,6 +184,10 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													);
 													?>
 												</small>
+												<?php if ( '' !== $waitcast_device['printer'] ) : ?>
+													<br>
+													<small class="wc-device-printer"><?php echo esc_html( $waitcast_device['printer'] ); ?></small>
+												<?php endif; ?>
 											<?php endif; ?>
 										</td>
 										<td><?php echo esc_html( '' === $waitcast_device['version'] ? '—' : $waitcast_device['version'] ); ?></td>

@@ -76,7 +76,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, queue: int, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null, sectors: list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null, terms: array<string, string>|null}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, queue: int, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null, sectors: list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null, terms: array<string, string>|null, printing: array{print: bool, connection: string, width: int, header: list<string>, setup_until: int|null}}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -98,6 +98,7 @@ final class Issuer {
 				'changes_at'    => null,
 				'sectors'       => null,
 				'terms'         => null,
+				'printing'      => Printing::state( $device, null, $now ),
 			);
 		}
 		$id       = (int) $location['id'];
@@ -177,6 +178,9 @@ final class Issuer {
 			'sectors'       => $issuing ? self::sectors( $location, $counts, $open, $now ) : null,
 			// What the location calls its queues, for the sector step (#583).
 			'terms'         => QueueTerm::issuer( QueueTerm::of( $location ) ),
+			// Whether it prints its tickets and how (#599), the paper's
+			// header, and when a printer setup code ends, while one waits.
+			'printing'      => Printing::state( $device, $location, $now ),
 		);
 	}
 

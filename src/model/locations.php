@@ -12,6 +12,7 @@ namespace WaitCast\Model;
 use WaitCast\Console\OperatorQueues;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Issuer\PaperHeader;
 use WP_Error;
 
 /**
@@ -113,6 +114,14 @@ final class Locations extends TableRepository {
 			'max'     => 150,
 			'default' => '',
 		),
+		// The text at the top of a printed ticket (#599), checked line by
+		// line in check(); empty prints the location's name.
+		'paper_header'       => array(
+			'type'    => 'string',
+			'max'     => PaperHeader::MAX,
+			'lines'   => true,
+			'default' => '',
+		),
 		// Whether an operator may mark a called ticket absent (#346, #365);
 		// whether it may return is the Returned block of the call order.
 		'absent_marking'     => array(
@@ -193,6 +202,9 @@ final class Locations extends TableRepository {
 		unset( $id );
 		if ( isset( $row['day_turnover'] ) && ! LocationDay::valid( (string) $row['day_turnover'] ) ) {
 			return self::invalid( 'day_turnover' );
+		}
+		if ( isset( $row['paper_header'] ) && ( PaperHeader::normalize( (string) $row['paper_header'] ) !== $row['paper_header'] || ! PaperHeader::fits( (string) $row['paper_header'] ) ) ) {
+			return self::invalid( 'paper_header' );
 		}
 		$latitude  = (string) ( $row['latitude'] ?? '' );
 		$longitude = (string) ( $row['longitude'] ?? '' );

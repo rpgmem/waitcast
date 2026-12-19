@@ -1,0 +1,440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\IssuerSettings;
+use WaitCast\Admin\LocationsPage;
+use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\DeviceHealth;
+use WaitCast\Devices\Pairing;
+use WaitCast\Issuer\Issuer;
+use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\Printing;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Panel\Signal;
+use WaitCast\Rest\DevicesController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_UnitTestCase;
+
+/**
+ * Printing on an issuer (#599): its settings, the setup code that opens its
+ * printer panel, what its state carries, its printer's health and the
+ * location's paper header.
+ *
+ * @covers \WaitCast\Issuer\Printing
+ * @covers \WaitCast\Issuer\PaperHeader
+ * @covers \WaitCast\Model\Devices
+ * @covers \WaitCast\Devices\DeviceHealth
+ * @covers \WaitCast\Rest\IssuerController
+ * @covers \WaitCast\Admin\IssuerSettings
+ * @covers \WaitCast\Admin\DevicesPage
+ */
+final class IssuerPrintingTest extends WP_UnitTestCase {
+
+	private int $location;
+
+	public function set_up(): void {
+		parent::set_up();
+		do_action( 'rest_api_init', rest_get_server() );
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception of the Central Unit of Education' ) );
+		$_GET           = array();
+		unset( $_REQUEST['_wpnonce'] );
+	}
+
+	/**
+	 * A paired device's token.
+	 *
+	 * @param string $kind The kind.
+	 */
+	private function token( string $kind = Devices::KIND_ISSUER ): string {
+		$pairing = Pairing::create( $kind, $this->location, 'Entrance', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '203.0.113.7', time() );
+		self::assertIsArray( $claim );
+		return $claim['token'];
+	}
+
+	private function deviceId( string $token ): int {
+		$device = DeviceAuth::authenticate( $token, time() );
+		self::assertIsArray( $device );
+		return (int) $device['device']['id'];
+	}
+
+	/**
+	 * Post a setup code as the issuer.
+	 *
+	 * @param string $token The device's token.
+	 * @param string $code  What was typed.
+	 */
+	private function claim( string $token, string $code ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/issuer/printer/setup' );
+		$request->set_param( 'code', $code );
+		$request->set_header( DeviceAuth::HEADER, $token );
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * A wrong code of the right shape.
+	 *
+	 * @param string $right The right code.
+	 */
+	private static function wrong( string $right ): string {
+		return '000000' === $right ? '111111' : '000000';
+	}
+
+	public function test_an_issuer_prints_nothing_until_it_is_turned_on(): void {
+		$id     = $this->deviceId( $this->token() );
+		$device = (array) Devices::find( $id );
+		self::assertSame(
+			array(
+				'print'      => false,
+				'connection' => 'usb',
+				'width'      => 80,
+			),
+			Printing::of( $device ),
+			'off, over USB, on 80 mm paper by default'
+		);
+		$state = Issuer::state( $device, time() );
+		self::assertFalse( $state['printing']['print'] );
+		self::assertNull( $state['printing']['setup_until'] );
+	}
+
+	public function test_saving_keeps_the_other_settings_and_refuses_what_is_not_offered(): void {
+		$id = $this->deviceId( $this->token() );
+		Devices::update( $id, array( 'settings' => '{"camera":"user"}' ) );
+
+		self::assertTrue( Printing::save( $id, true, 'bluetooth', 58 ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame(
+			array(
+				'print'      => true,
+				'connection' => 'bluetooth',
+				'width'      => 58,
+			),
+			Printing::of( $device )
+		);
+		self::assertStringContainsString( '"camera":"user"', (string) $device['settings'] );
+
+		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'serial', 80 ) );
+		self::assertInstanceOf( WP_Error::class, Printing::save( $id, true, 'usb', 72 ) );
+		self::assertSame( 58, Printing::of( (array) Devices::find( $id ) )['width'], 'a refusal writes nothing' );
+
+		$panel = $this->deviceId( $this->token( Devices::KIND_PANEL ) );
+		self::assertSame( 'waitcast_not_issuer', ( Printing::save( $panel, true, 'usb', 80 ) )->get_error_code() ?? '' );
+		self::assertInstanceOf( WP_Error::class, Printing::setup( $panel, time() ) );
+	}
+
+	public function test_a_stored_value_out_of_shape_reads_as_its_default(): void {
+		$id = $this->deviceId( $this->token() );
+		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72}' ) );
+		self::assertSame(
+			array(
+				'print'      => false,
+				'connection' => 'usb',
+				'width'      => 80,
+			),
+			Printing::of( (array) Devices::find( $id ) )
+		);
+	}
+
+	public function test_a_setup_code_opens_the_panel_once_and_marks_the_signal(): void {
+		$token = $this->token();
+		$id    = $this->deviceId( $token );
+		Signal::flush();
+		$file = Signal::path() . '/' . Signal::name( $this->location ) . '.txt';
+		if ( file_exists( $file ) ) {
+			unlink( $file );
+		}
+
+		$now  = time();
+		$made = Printing::setup( $id, $now );
+		self::assertIsArray( $made );
+		self::assertMatchesRegularExpression( '/^\d{6}$/', $made['code'] );
+		self::assertSame( $now + Printing::CODE_TTL, $made['until'] );
+		Signal::flush();
+		self::assertFileExists( $file, 'making a code tells the issuer to ask for it' );
+
+		$device = (array) Devices::find( $id );
+		self::assertStringNotContainsString( $made['code'], (string) $device['settings'], 'only a hash is kept' );
+		self::assertSame( $made['until'], Issuer::state( $device, $now )['printing']['setup_until'] );
+
+		$answer = $this->claim( $token, $made['code'] );
+		self::assertSame( 200, $answer->get_status() );
+		self::assertSame( array( 'ok' => true ), $answer->get_data() );
+		self::assertNull( Issuer::state( (array) Devices::find( $id ), $now )['printing']['setup_until'] );
+
+		$again = $this->claim( $token, $made['code'] );
+		self::assertSame( 403, $again->get_status(), 'spent once; 403, never 401, so the device keeps its token' );
+		self::assertSame( 'waitcast_print_no_code', $again->get_data()['code'] );
+	}
+
+	public function test_a_new_code_replaces_the_waiting_one(): void {
+		$token = $this->token();
+		$id    = $this->deviceId( $token );
+		$first = Printing::setup( $id, time() );
+		$next  = Printing::setup( $id, time() );
+		self::assertIsArray( $first );
+		self::assertIsArray( $next );
+		if ( $first['code'] !== $next['code'] ) {
+			self::assertSame( 'waitcast_print_wrong', $this->claim( $token, $first['code'] )->get_data()['code'] );
+		}
+		self::assertSame( 200, $this->claim( $token, $next['code'] )->get_status() );
+	}
+
+	public function test_wrong_codes_count_and_the_last_try_spends_the_code(): void {
+		$token = $this->token();
+		$id    = $this->deviceId( $token );
+		$made  = Printing::setup( $id, time() );
+		self::assertIsArray( $made );
+		$wrong = self::wrong( $made['code'] );
+
+		for ( $try = 2; $try < Printing::MAX_TRIES; $try++ ) {
+			$answer = $this->claim( $token, $wrong );
+			self::assertSame( 403, $answer->get_status() );
+			self::assertSame( 'waitcast_print_wrong', $answer->get_data()['code'], 'try ' . $try );
+		}
+		self::assertSame( 'waitcast_print_wrong', $this->claim( $token, 'abc' )->get_data()['code'], 'a code out of shape counts too' );
+		self::assertSame( 'waitcast_print_locked', $this->claim( $token, $wrong )->get_data()['code'] );
+		self::assertNull( Printing::until( (array) Devices::find( $id ), time() ), 'the last try spent it' );
+		self::assertSame( 'waitcast_print_no_code', $this->claim( $token, $made['code'] )->get_data()['code'], 'even the right code is refused after' );
+	}
+
+	public function test_the_lock_comes_at_the_last_allowed_try(): void {
+		$id   = $this->deviceId( $this->token() );
+		$made = Printing::setup( $id, time() );
+		self::assertIsArray( $made );
+		$wrong = self::wrong( $made['code'] );
+		for ( $try = 1; $try < Printing::MAX_TRIES; $try++ ) {
+			Printing::claim( $id, $wrong, time() );
+		}
+		$last = Printing::claim( $id, $wrong, time() );
+		self::assertInstanceOf( WP_Error::class, $last );
+		self::assertSame( 'waitcast_print_locked', $last->get_error_code() );
+	}
+
+	public function test_a_code_ends_when_its_time_does(): void {
+		$id   = $this->deviceId( $this->token() );
+		$now  = time();
+		$made = Printing::setup( $id, $now );
+		self::assertIsArray( $made );
+		$device = (array) Devices::find( $id );
+		self::assertSame( $made['until'], Printing::until( $device, $made['until'] - 1 ) );
+		self::assertNull( Printing::until( $device, $made['until'] ) );
+		$late = Printing::claim( $id, $made['code'], $made['until'] );
+		self::assertInstanceOf( WP_Error::class, $late );
+		self::assertSame( 'waitcast_print_no_code', $late->get_error_code() );
+	}
+
+	public function test_settings_change_only_when_they_are_still_what_was_read(): void {
+		$id     = $this->deviceId( $this->token() );
+		$before = (array) Devices::find( $id );
+		self::assertNull( $before['settings'] );
+		self::assertTrue( Devices::swapSettings( $id, null, '{"a":1}' ) );
+		self::assertFalse( Devices::swapSettings( $id, null, '{"a":2}' ), 'another request wrote first' );
+		self::assertFalse( Devices::swapSettings( $id, '{"a":2}', '{"a":3}' ) );
+		self::assertTrue( Devices::swapSettings( $id, '{"a":1}', '{"a":3}' ) );
+		self::assertSame( '{"a":3}', ( (array) Devices::find( $id ) )['settings'] );
+		self::assertFalse( Devices::swapSettings( $id, '{"a":3}', str_repeat( 'x', 2001 ) ), 'never more than the column holds' );
+	}
+
+	public function test_a_code_typed_after_the_settings_moved_is_refused_without_spending_it(): void {
+		$id   = $this->deviceId( $this->token() );
+		$made = Printing::setup( $id, time() );
+		self::assertIsArray( $made );
+		add_filter(
+			'query',
+			$move = static function ( string $sql ) use ( $id ): string {
+				if ( str_contains( $sql, 'SET settings = ' ) && str_contains( $sql, 'CAST(settings AS BINARY)' ) ) {
+					global $wpdb;
+					$wpdb->query( $wpdb->prepare( 'UPDATE %i SET settings = CONCAT(settings, %s) WHERE id = %d', $wpdb->prefix . 'waitcast_devices', ' ', $id ) );
+				}
+				return $sql;
+			}
+		);
+		$claimed = Printing::claim( $id, $made['code'], time() );
+		remove_filter( 'query', $move );
+		self::assertInstanceOf( WP_Error::class, $claimed );
+		self::assertSame( 'waitcast_print_busy', $claimed->get_error_code() );
+	}
+
+	public function test_the_paper_header_fits_both_papers_and_falls_back_to_the_name(): void {
+		self::assertSame( "SME\nUnidade Centro", PaperHeader::normalize( "  SME  \r\n\n Unidade   Centro \n" ) );
+		self::assertTrue( PaperHeader::fits( '' ) );
+		self::assertTrue( PaperHeader::fits( implode( "\n", array_fill( 0, PaperHeader::LINES, str_repeat( 'é', PaperHeader::WIDTH ) ) ) ), 'counted in characters, not bytes' );
+		self::assertFalse( PaperHeader::fits( str_repeat( 'a', PaperHeader::WIDTH + 1 ) ) );
+		self::assertFalse( PaperHeader::fits( implode( "\n", array_fill( 0, PaperHeader::LINES + 1, 'a' ) ) ) );
+
+		$location = (array) Locations::find( $this->location );
+		self::assertSame( array( 'Reception of the Central Unit of' ), PaperHeader::lines( $location ), 'empty prints the name, cut to a line' );
+		self::assertSame( array(), PaperHeader::lines( null ) );
+
+		self::assertTrue( Locations::update( $this->location, array( 'paper_header' => "SME\nUnidade Centro" ) ) );
+		self::assertSame( array( 'SME', 'Unidade Centro' ), PaperHeader::lines( (array) Locations::find( $this->location ) ) );
+
+		foreach ( array( str_repeat( 'a', PaperHeader::WIDTH + 1 ), "a\nb\nc\nd", "SME\n\nCentro" ) as $bad ) {
+			$refused = Locations::update( $this->location, array( 'paper_header' => $bad ) );
+			self::assertInstanceOf( WP_Error::class, $refused );
+			self::assertSame( array( 'column' => 'paper_header' ), $refused->get_error_data() );
+		}
+		self::assertSame( "SME\nUnidade Centro", ( (array) Locations::find( $this->location ) )['paper_header'] );
+
+		$id = $this->deviceId( $this->token() );
+		self::assertSame( array( 'SME', 'Unidade Centro' ), Issuer::state( (array) Devices::find( $id ), time() )['printing']['header'] );
+	}
+
+	public function test_the_general_tab_saves_the_paper_header_and_says_why_it_refuses_one(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
+		$post                 = fn( string $header ): array => array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+			'paper_header'    => $header,
+		);
+
+		self::assertIsString( LocationsPage::process( $post( "  <b>SME</b>\r\n\r\nUnidade Centro  " ) ) );
+		self::assertSame( "SME\nUnidade Centro", ( (array) Locations::find( $this->location ) )['paper_header'], 'tags, blank lines and outer spaces are dropped' );
+
+		self::assertNull( LocationsPage::process( $post( str_repeat( 'a', PaperHeader::WIDTH + 1 ) ) ) );
+		self::assertSame( "SME\nUnidade Centro", ( (array) Locations::find( $this->location ) )['paper_header'], 'a refusal writes nothing' );
+
+		$_GET = array(
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		ob_start();
+		LocationsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'Write the paper header in up to 3 lines of up to 32 characters.', $html );
+		self::assertStringContainsString( 'name="paper_header"', $html );
+		unset( $_REQUEST['_wpnonce'] );
+	}
+
+	public function test_the_printer_s_health_warns_only_of_what_stops_printing(): void {
+		$id     = $this->deviceId( $this->token() );
+		$now    = time();
+		$device = (array) Devices::find( $id );
+
+		$health = DeviceHealth::report( $device, array( 'printer' => 'ready', 'printed_ago' => 125 ), $now );
+		self::assertSame( 'ready', $health['printer'] );
+		self::assertSame( intdiv( $now - 125, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS, $health['printed_at'] );
+		self::assertNotContains( DeviceHealth::WARN_PRINTER_PAPER, DeviceHealth::describe( (array) Devices::find( $id ), $now )['warnings'] );
+
+		$health = DeviceHealth::report( (array) Devices::find( $id ), array( 'printer' => 'no_paper' ), $now + 60 );
+		self::assertSame( intdiv( $now - 125, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS, $health['printed_at'], 'kept until it prints again' );
+		self::assertContains( DeviceHealth::WARN_PRINTER_PAPER, DeviceHealth::describe( (array) Devices::find( $id ), $now + 60 )['warnings'] );
+
+		DeviceHealth::report( (array) Devices::find( $id ), array( 'printer' => 'disconnected' ), $now + 120 );
+		$warnings = DeviceHealth::describe( (array) Devices::find( $id ), $now + 120 )['warnings'];
+		self::assertContains( DeviceHealth::WARN_PRINTER_GONE, $warnings );
+		self::assertNotContains( DeviceHealth::WARN_PRINTER_PAPER, $warnings );
+
+		foreach ( array( 'none', 'smoking', null ) as $state ) {
+			DeviceHealth::report( (array) Devices::find( $id ), array( 'printer' => $state ), $now + 180 );
+			$described = DeviceHealth::describe( (array) Devices::find( $id ), $now + 180 );
+			self::assertSame( array(), array_intersect( array( DeviceHealth::WARN_PRINTER_PAPER, DeviceHealth::WARN_PRINTER_GONE ), $described['warnings'] ) );
+		}
+		self::assertNull( DeviceHealth::clean( array( 'printer' => 'smoking' ) )['printer'] );
+
+		$panel = $this->deviceId( $this->token( Devices::KIND_PANEL ) );
+		DeviceHealth::report( (array) Devices::find( $panel ), array( 'printer' => 'no_paper' ), $now );
+		self::assertNotContains( DeviceHealth::WARN_PRINTER_PAPER, DeviceHealth::describe( (array) Devices::find( $panel ), $now )['warnings'], 'only an issuer prints' );
+	}
+
+	public function test_the_devices_list_names_the_printer_of_an_issuer_that_prints(): void {
+		$id     = $this->deviceId( $this->token() );
+		$device = (array) Devices::find( $id );
+		self::assertSame( '', DevicesPage::printer( $device, array() ), 'nothing while printing is off' );
+
+		Printing::save( $id, true, 'usb', 80 );
+		$device = (array) Devices::find( $id );
+		self::assertSame( 'No printer connected', DevicesPage::printer( $device, array() ) );
+		self::assertSame( 'No printer connected', DevicesPage::printer( $device, array( 'printer' => 'none' ) ) );
+		self::assertSame( 'Printer ready', DevicesPage::printer( $device, array( 'printer' => 'ready' ) ) );
+		self::assertStringStartsWith( 'Printer ready, last print at ', DevicesPage::printer( $device, array( 'printer' => 'ready', 'printed_at' => time() ) ) );
+		self::assertSame( '', DevicesPage::printer( $device, array( 'printer' => 'no_paper' ) ), 'a warning says that one' );
+		self::assertSame( '', DevicesPage::printer( $device, array( 'printer' => 'disconnected' ) ) );
+
+		$panel = $this->deviceId( $this->token( Devices::KIND_PANEL ) );
+		Devices::update( $panel, array( 'settings' => '{"print":true}' ) );
+		self::assertSame( '', DevicesPage::printer( (array) Devices::find( $panel ), array() ), 'only an issuer prints, whatever its settings say' );
+
+		self::assertStringContainsString( 'out of paper', DevicesPage::warning( DeviceHealth::WARN_PRINTER_PAPER ) );
+		self::assertStringContainsString( 'disconnected', DevicesPage::warning( DeviceHealth::WARN_PRINTER_GONE ) );
+
+		$rows = DevicesPage::devices( 0, DevicesPage::locationNames(), time() );
+		$row  = array_values( array_filter( $rows, static fn( array $row ): bool => $id === $row['id'] ) )[0];
+		self::assertSame( 'No printer connected', $row['printer'] );
+	}
+
+	public function test_the_issuer_screen_saves_printing_and_shows_a_setup_code_once(): void {
+		$id = $this->deviceId( $this->token() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$post                 = static fn( array $fields ): array => array(
+			'waitcast_action' => 'save_issuer',
+			'device'          => (string) $id,
+		) + $fields;
+
+		self::assertIsString(
+			DevicesPage::process(
+				$post(
+					array(
+						Printing::PRINT      => '1',
+						Printing::CONNECTION => 'bluetooth',
+						Printing::WIDTH      => '58',
+					)
+				)
+			)
+		);
+		self::assertSame(
+			array(
+				'print'      => true,
+				'connection' => 'bluetooth',
+				'width'      => 58,
+			),
+			Printing::of( (array) Devices::find( $id ) )
+		);
+
+		self::assertNull( DevicesPage::process( $post( array( Printing::CONNECTION => 'serial' ) ) ) );
+		self::assertNull( DevicesPage::process( $post( array( Printing::WIDTH => '72' ) ) ) );
+		self::assertTrue( Printing::of( (array) Devices::find( $id ) )['print'], 'a refusal writes nothing' );
+		$values = IssuerSettings::values( (array) Devices::find( $id ), array( Printing::WIDTH => '58' ) );
+		self::assertFalse( $values['print'], 'a refused post shows what was posted' );
+		self::assertSame( 58, $values['print_width'] );
+
+		self::assertIsString( DevicesPage::process( $post( array() ) ) );
+		self::assertFalse( Printing::of( (array) Devices::find( $id ) )['print'], 'an unticked switch turns it off' );
+		self::assertIsString( DevicesPage::process( $post( array( Printing::PRINT => '1' ) ) ) );
+
+		self::assertNull( DevicesPage::process( array( 'waitcast_action' => 'printer', 'device' => (string) $id ) ), 'the code is rendered, never redirected' );
+		$made = IssuerSettings::madeCode();
+		self::assertIsArray( $made );
+		self::assertNotNull( Printing::until( (array) Devices::find( $id ), time() ) );
+
+		$_GET['issuer'] = (string) $id;
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( '<strong>' . $made['code'] . '</strong>', $html );
+		self::assertStringContainsString( 'value="printer"', $html );
+		self::assertMatchesRegularExpression( '/id="waitcast-issuer-print"[^>]*checked/', $html, 'the screen shows what is stored, not the setup post' );
+
+		self::assertNull( DevicesPage::process( array( 'waitcast_action' => 'printer', 'device' => '0' ) ) );
+		self::assertNull( IssuerSettings::madeCode(), 'no code for what is not an issuer' );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringNotContainsString( '<strong>' . $made['code'] . '</strong>', $html, 'shown once' );
+		self::assertStringContainsString( 'This device is not an active issuer.', $html );
+		unset( $_REQUEST['_wpnonce'] );
+		$_GET = array();
+	}
+}

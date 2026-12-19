@@ -131,6 +131,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'failed_at'      => null,
 				'site_error_at'  => null,
 				'update_hold'    => null,
+				'printer'        => null,
+				'printed_at'     => null,
 			),
 			$clean
 		);

@@ -65,7 +65,7 @@ $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active']
 // The day turnover (#348), shown as `H:i`.
 $waitcast_turnover = 'save_hours' === $waitcast_action && is_string( $old['day_turnover'] ?? null ) ? $old['day_turnover'] : substr( (string) ( $location['day_turnover'] ?? WaitCast\Model\LocationDay::MIDNIGHT ), 0, 5 );
 $waitcast_geo      = array();
-foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
+foreach ( array( 'place', 'latitude', 'longitude', 'paper_header' ) as $waitcast_key ) {
 	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
 // Whether operators may mark absent (#346, #365), what was posted when a save was refused.
@@ -194,6 +194,24 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 						</div>
 					</div>
 					<p class="description"><?php esc_html_e( 'The forecast comes from Open-Meteo, which receives these coordinates and nothing else.', 'waitcast' ); ?></p>
+				</section>
+
+				<section class="wc-admin-card">
+					<h2>
+						<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Printed ticket', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-paper-header"><?php esc_html_e( 'Paper header', 'waitcast' ); ?></label>
+						<textarea id="waitcast-location-paper-header" class="wc-paper-header" name="paper_header" rows="<?php echo esc_attr( (string) WaitCast\Issuer\PaperHeader::LINES ); ?>" cols="<?php echo esc_attr( (string) WaitCast\Issuer\PaperHeader::WIDTH ); ?>" maxlength="<?php echo esc_attr( (string) WaitCast\Issuer\PaperHeader::MAX ); ?>" form="waitcast-location-general" placeholder="<?php echo esc_attr( (string) $location['name'] ); ?>" aria-describedby="waitcast-location-paper-header-help<?php echo isset( $errors['paper_header'] ) ? ' waitcast-location-paper-header-error' : ''; ?>" <?php echo isset( $errors['paper_header'] ) ? 'aria-invalid="true"' : ''; ?>><?php echo esc_textarea( $waitcast_geo['paper_header'] ); ?></textarea>
+						<?php $waitcast_error( 'paper_header', 'waitcast-location-paper-header-error' ); ?>
+						<p id="waitcast-location-paper-header-help" class="description">
+							<?php
+							/* translators: 1: the most lines, 2: the most characters per line. */
+							echo esc_html( sprintf( __( 'Printed at the top of each ticket an issuer of this location prints: up to %1$d lines of up to %2$d characters. Left empty, it prints the location\'s name.', 'waitcast' ), WaitCast\Issuer\PaperHeader::LINES, WaitCast\Issuer\PaperHeader::WIDTH ) );
+							?>
+						</p>
+					</div>
 				</section>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
