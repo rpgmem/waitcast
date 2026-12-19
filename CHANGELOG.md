@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer on a computer prints through the local bridge** (#605). Devices offers **Local bridge** as the issuer's connection; the printer panel finds the bridge, lists its printers and offers this release's bridge when none answers. Devices warns when the bridge is not found, has no printer or is out of date.
 - **The issuer's paper fits more printers** (#610). Devices → an issuer → Printing adds QR code (printed as an image by default, or drawn by the printer), Characters per line (the paper's, 48, 42 or 32) and Table number, the code page number a maker gives; the test print uses them all.
 - **The issuer's printer brand fills its paper's fields** (#610). Printer brand (Generic, Epson, Elgin, Bematech or Custom) sets the QR code, characters and table number from each maker's manual, and a Bematech is switched to ESC/POS for each print; Devices suggests the brand of the printer the issuer reports.
+- **Test tables finds a printer's table number** (#610). Beside Print test, it has the issuer print one line per table number from 0 to 19 with the same accented letters; the paper names the table and brand saved now and marks that line, so a right line only needs confirming.
 
 ### Changed
 

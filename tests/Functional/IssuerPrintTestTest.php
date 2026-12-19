@@ -155,6 +155,7 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 				'waiting' => true,
 				'status'  => 'waiting',
 				'message' => 'Sent to the issuer. It answers in a few seconds.',
+				'paper'   => 'ticket',
 			),
 			$view
 		);
@@ -165,6 +166,7 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 		self::assertIsArray( $test );
 		self::assertMatchesRegularExpression( '/^[0-9a-f]{16}$/', $test['id'] );
 		self::assertSame( $now + PrintTest::TTL, $test['until'] );
+		self::assertSame( 'ticket', $test['paper'], 'a request that names no paper is a ticket' );
 		self::assertSame( 'cp860', Printing::of( (array) Devices::find( $id ) )['codepage'], 'the other settings stay' );
 
 		$again = PrintTest::request( $id, $now + 1 );
@@ -215,6 +217,42 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 		self::assertInstanceOf( \WP_Error::class, PrintTest::report( $panel['id'], $test['id'], 'printed', $now ) );
 	}
 
+	public function test_the_tables_paper_reaches_the_issuer_and_is_kept_with_its_answer(): void {
+		$issuer = $this->issuer();
+		$id     = $issuer['id'];
+		$now    = time();
+		$this->ready( $id, $now );
+
+		$wrong = PrintTest::request( $id, $now, 'poster' );
+		self::assertInstanceOf( \WP_Error::class, $wrong );
+		self::assertSame( 'waitcast_print_test_paper', $wrong->get_error_code() );
+		self::assertSame( 'This is not a test paper.', $wrong->get_error_message() );
+		self::assertSame( 400, $wrong->get_error_data()['status'] ?? 0 );
+		self::assertNull( PrintTest::pending( (array) Devices::find( $id ), $now ), 'a refused paper asks nothing' );
+
+		$view = PrintTest::request( $id, $now, 'tables' );
+		self::assertIsArray( $view );
+		self::assertSame( 'tables', $view['paper'] );
+		$test = Issuer::state( (array) Devices::find( $id ), $now )['printing']['test'];
+		self::assertIsArray( $test );
+		self::assertSame( 'tables', $test['paper'], 'the issuer is told which paper' );
+
+		self::assertSame( 200, $this->answer( $issuer['token'], $test['id'], 'printed' )->get_status() );
+		$done = PrintTest::view( (array) Devices::find( $id ), $now );
+		self::assertSame( 'printed', $done['status'] );
+		self::assertSame( 'tables', $done['paper'], 'the answer keeps the paper it was for' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$post = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/devices/' . $id . '/print-test' );
+		$post->set_param( 'paper', 'poster' );
+		self::assertSame( 400, rest_get_server()->dispatch( $post )->get_status(), 'the route takes only a known paper' );
+		$post->set_param( 'paper', 'tables' );
+		$asked = rest_get_server()->dispatch( $post );
+		self::assertSame( 202, $asked->get_status() );
+		self::assertSame( 'tables', $asked->get_data()['paper'] );
+		self::assertSame( 'tables', PrintTest::pending( (array) Devices::find( $id ), $now )['paper'] ?? '' );
+	}
+
 	public function test_each_failure_says_what_to_do_and_a_late_answer_still_counts(): void {
 		$issuer   = $this->issuer();
 		$id       = $issuer['id'];
@@ -242,7 +280,11 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 		$device['settings'] = (string) wp_json_encode( array( 'print' => true, PrintTest::KEY => array( 'id' => 'x' ) ) );
 		self::assertSame( '', PrintTest::view( $device, $now )['status'], 'a request out of shape reads as none' );
 		$device['settings'] = (string) wp_json_encode( array( PrintTest::KEY => array( 'id' => 'x', 'until' => $now + 60, 'result' => 'smoking', 'at' => $now ) ) );
-		self::assertSame( array( 'id' => 'x', 'until' => $now + 60 ), PrintTest::pending( $device, $now ), 'a result out of shape reads as none yet' );
+		self::assertSame( array( 'id' => 'x', 'until' => $now + 60, 'paper' => 'ticket' ), PrintTest::pending( $device, $now ), 'a result out of shape reads as none yet, and a request stored before the papers is a ticket' );
+		$device['settings'] = (string) wp_json_encode( array( PrintTest::KEY => array( 'id' => 'x', 'until' => $now + 60, 'paper' => 'tables' ) ) );
+		self::assertSame( 'tables', PrintTest::pending( $device, $now )['paper'] ?? '' );
+		$device['settings'] = (string) wp_json_encode( array( PrintTest::KEY => array( 'id' => 'x', 'until' => $now + 60, 'paper' => 'poster' ) ) );
+		self::assertSame( 'ticket', PrintTest::pending( $device, $now )['paper'] ?? '', 'a paper out of shape reads as a ticket' );
 	}
 
 	public function test_the_card_s_route_asks_and_reads_for_who_manages_devices(): void {
@@ -282,18 +324,20 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 		ob_start();
 		DevicesPage::render();
 		$html = (string) ob_get_clean();
-		self::assertMatchesRegularExpression( '/data-wc-print-test-button\s+disabled/', $html );
+		self::assertSame( 2, preg_match_all( '/data-wc-print-test-button="(ticket|tables)"[^>]*disabled/', $html ), 'both papers wait for a printer' );
 		self::assertStringContainsString( 'No printer was configured on this issuer yet. Use Configure printer.</p>', $html );
 		self::assertStringContainsString( 'data-wc-print-test="' . $id . '"', $html );
 
 		$this->ready( $id, time() );
-		self::assertIsArray( PrintTest::request( $id, time() ) );
+		self::assertIsArray( PrintTest::request( $id, time(), 'tables' ) );
 		ob_start();
 		DevicesPage::render();
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'data-wc-print-test-waiting="1"', $html );
+		self::assertStringContainsString( 'data-wc-print-test-paper="tables"', $html );
 		self::assertStringContainsString( 'is-waiting', $html );
-		self::assertStringContainsString( '<span data-wc-print-test-label>Printing…</span>', $html );
+		self::assertSame( 1, substr_count( $html, '<span data-wc-print-test-label>Printing…</span>' ), 'only the paper that waits says so' );
+		self::assertStringContainsString( '<span data-wc-print-test-label>Print test</span>', $html );
 
 		$test = PrintTest::pending( (array) Devices::find( $id ), time() );
 		self::assertIsArray( $test );
@@ -301,7 +345,8 @@ final class IssuerPrintTestTest extends WP_UnitTestCase {
 		ob_start();
 		DevicesPage::render();
 		$html = (string) ob_get_clean();
-		self::assertDoesNotMatchRegularExpression( '/data-wc-print-test-button\s+disabled/', $html );
+		self::assertDoesNotMatchRegularExpression( '/data-wc-print-test-button="[a-z]+"[^>]*disabled/', $html );
+		self::assertStringContainsString( '<span data-wc-print-test-label>Test tables</span>', $html );
 		self::assertStringContainsString( 'is-printed', $html );
 		$_GET = array();
 	}

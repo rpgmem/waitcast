@@ -160,6 +160,13 @@ final class DevicesController {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( self::class, 'printTest' ),
 					'permission_callback' => array( self::class, 'canManage' ),
+					'args'                => array(
+						'paper' => array(
+							'type'    => 'string',
+							'enum'    => PrintTest::PAPERS,
+							'default' => PrintTest::PAPERS[0],
+						),
+					),
 				),
 			)
 		);
@@ -282,7 +289,7 @@ final class DevicesController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function printTest( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$view = PrintTest::request( (int) $request['id'], time() );
+		$view = PrintTest::request( (int) $request['id'], time(), (string) $request['paper'] );
 		if ( $view instanceof WP_Error ) {
 			return $view;
 		}

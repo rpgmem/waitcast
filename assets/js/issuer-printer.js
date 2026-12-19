@@ -107,6 +107,29 @@
 	}
 
 	/**
+	 * What a table test prints (#610): its words, the location's name from
+	 * the paper's header, what the issuer prints with now (its brand, and
+	 * the line saying so, whose number the paper fills), and the date and time.
+	 *
+	 * @param {Object} printing The state's printing block.
+	 * @param {number} ms       Now, Unix milliseconds on the site's clock.
+	 * @param {Object} config   The page's data (locale, timezone, strings).
+	 * @return {Object} The paper's fields for `WaitCast.escpos.tables()`.
+	 */
+	function paperTables( printing, ms, config ) {
+		var strings = config.strings || {};
+		return {
+			title: strings.tablesTitle || '',
+			label: ( printing.header || [] )[ 0 ] || '',
+			before: strings.tablesBefore || '',
+			after: strings.tablesAfter || '',
+			saved: strings.tablesSaved || '',
+			brand: ( strings.tablesBrands || {} )[ printing.profile ] || '',
+			when: clock( ms, config ).when,
+		};
+	}
+
+	/**
 	 * What a test print prints: the state's sample, with a code made from
 	 * the clock. Null when the location has no service to show.
 	 *
@@ -655,14 +678,19 @@
 		 * Print the test paper a manager asked from Devices, and say what
 		 * happened: `PrintTest::RESULTS`.
 		 *
+		 * @param {string} paper `ticket` or `tables` (#610).
 		 * @return {Promise<string>} The result.
 		 */
-		function testResult() {
+		function testResult( paper ) {
 			if ( ! link || ! link.current() ) {
 				return Promise.resolve( remembered() ? 'disconnected' : 'none' );
 			}
 			var escpos = env.escpos;
-			var fields = escpos ? paperTest( printing, now(), config, escpos ) : null;
+			var tables = 'tables' === paper;
+			var fields = null;
+			if ( escpos ) {
+				fields = tables ? paperTables( printing, now(), config ) : paperTest( printing, now(), config, escpos );
+			}
 			if ( ! fields ) {
 				return Promise.resolve( 'no_sample' );
 			}
@@ -670,7 +698,7 @@
 				if ( 'no_paper' === paperNow ) {
 					return 'no_paper';
 				}
-				return send( escpos.test( fields, options() ) ).then( function ( written ) {
+				return send( tables ? escpos.tables( fields, options() ) : escpos.test( fields, options() ) ).then( function ( written ) {
 					return written ? 'printed' : 'failed';
 				} );
 			} );
@@ -680,7 +708,7 @@
 		 * Answer a test request (#605) once: after the printer reopened, so a
 		 * request read at start does not find it still closed.
 		 *
-		 * @param {?Object} test The state's `test`: `{id, until}`.
+		 * @param {?Object} test The state's `test`: `{id, until, paper}`.
 		 * @return {Promise<?string>} The result reported, or null when there was nothing to answer.
 		 */
 		function answerTest( test ) {
@@ -688,7 +716,9 @@
 				return Promise.resolve( null );
 			}
 			tested = test.id;
-			return reopening.then( testResult ).then( function ( result ) {
+			return reopening.then( function () {
+				return testResult( test.paper );
+			} ).then( function ( result ) {
 				if ( ! env.device || 'function' !== typeof env.device.request ) {
 					return result;
 				}
@@ -921,6 +951,7 @@
 		createPrinter: createPrinter,
 		paperTicket: paperTicket,
 		paperTest: paperTest,
+		paperTables: paperTables,
 		clock: clock,
 		HOLD: HOLD,
 		RING: RING,

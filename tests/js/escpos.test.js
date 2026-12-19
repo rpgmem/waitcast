@@ -331,3 +331,60 @@ describe( 'printer brands (#610)', () => {
 		} );
 	} );
 } );
+
+describe( 'the table test (#610)', () => {
+	const LF = 0x0a;
+	const TEST = { title: 'CODE TABLE TEST', label: 'Centro', before: 'Note the line.', after: 'Type the number.', when: '19/12/2026 17:42' };
+	const saved = { cp860: 3, cp850: 2 };
+	const line = ( n, codepage, mark = n === saved[ codepage ] ) => [ ESC, 0x74, 0, ESC, 0x74, n, ...escpos.encode( ( n < 10 ? ' ' : '' ) + n + '  ', 'ascii' ), ...escpos.encode( escpos.TABLES_SAMPLE, codepage ), ...( mark ? escpos.encode( ' <', 'ascii' ) : [] ), LF ];
+
+	it( 'prints the accents under each table, each after table 0, in the issuer\'s code page', () => {
+		const bytes = escpos.tables( TEST, { codepage: 'cp850' } );
+		let from = 0;
+		for ( let n = 0; n < escpos.TABLE_COUNT; n++ ) {
+			const at = find( bytes, line( n, 'cp850' ), from );
+			expect( at, String( n ) ).toBeGreaterThan( from - 1 );
+			from = at + 1;
+		}
+		expect( escpos.TABLE_COUNT ).toBe( 20 );
+		expect( find( bytes, line( 3, 'cp860', false ) ) ).toBe( -1 );
+		expect( find( escpos.tables( TEST, {} ), line( 3, 'cp860' ) ) ).toBeGreaterThan( 0 );
+		expect( find( escpos.tables( TEST, { codepage: 'ascii' } ), line( 3, 'cp860' ) ) ).toBeGreaterThan( 0 );
+	} );
+
+	it( 'says what the issuer prints with now and marks that line, so a right line only needs confirming', () => {
+		const SAVED = { ...TEST, saved: 'Saved now: table %1$s, brand %2$s. If line %1$s prints right, keep it.', brand: 'Elgin' };
+		const usual = escpos.tables( SAVED, { codepage: 'cp860' } );
+		expect( find( usual, escpos.encode( 'Saved now: table 3, brand Elgin.', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( usual, escpos.encode( 'If line 3', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( usual, line( 3, 'cp860', true ) ) ).toBeGreaterThan( 0 );
+		expect( find( usual, line( 16, 'cp860', false ) ) ).toBeGreaterThan( 0 );
+
+		const own = escpos.tables( SAVED, { codepage: 'cp860', number: 16 } );
+		expect( find( own, escpos.encode( 'Saved now: table 16, brand Elgin.', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( own, line( 16, 'cp860', true ) ) ).toBeGreaterThan( 0 );
+		expect( find( own, line( 3, 'cp860', false ) ) ).toBeGreaterThan( 0, 'only the saved line is marked' );
+		expect( find( escpos.tables( { ...SAVED, brand: '' }, {} ), escpos.encode( 'brand -.', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( escpos.tables( TEST, {} ), escpos.encode( 'Saved now', 'ascii' ) ) ).toBe( -1 );
+	} );
+
+	it( 'writes its words in ASCII and returns to table 0 after the lines', () => {
+		const bytes = Array.from( escpos.tables( { ...TEST, after: 'Número' }, { codepage: 'cp860' } ) );
+		expect( bytes.slice( 0, 2 ) ).toEqual( [ ESC, 0x40 ] );
+		expect( bytes[ 2 ] ).not.toBe( 0x74 );
+		expect( find( Uint8Array.from( bytes ), escpos.encode( 'Numero', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		const last = find( Uint8Array.from( bytes ), line( 19, 'cp860' ) ) + line( 19, 'cp860' ).length;
+		expect( bytes.slice( last, last + 3 ) ).toEqual( [ ESC, 0x74, 0 ] );
+		expect( find( Uint8Array.from( bytes ), escpos.encode( 'CP860', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( Uint8Array.from( bytes ), escpos.encode( 'Centro - CP860', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( find( Uint8Array.from( bytes ), escpos.encode( '19/12/2026 17:42', 'ascii' ) ) ).toBeGreaterThan( 0 );
+		expect( bytes.slice( -4 ) ).toEqual( [ GS, 0x56, 0x42, 0x03 ] );
+		expect( find( escpos.tables( { title: 'T' }, { codepage: 'cp860' } ), escpos.encode( 'CP860', 'ascii' ) ) ).toBeGreaterThan( 0 );
+	} );
+
+	it( 'wraps a Bematech in its mode switch like every other paper', () => {
+		const bytes = Array.from( escpos.tables( TEST, { profile: 'bematech' } ) );
+		expect( bytes.slice( 0, 4 ) ).toEqual( [ GS, 0xf9, 0x20, 0x31 ] );
+		expect( bytes.slice( -4 ) ).toEqual( [ GS, 0xf9, 0x1f, 0x31 ] );
+	} );
+} );

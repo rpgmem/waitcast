@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $location
  * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
  * @var array{code: string, until: int}|null $setup
- * @var array{active: bool, reason: string, waiting: bool, status: string, message: string} $print_test
+ * @var array{active: bool, reason: string, waiting: bool, status: string, message: string, paper: string} $print_test
  * @var array{id: string, label: string, seen: string}|null $suggestion
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
@@ -379,16 +379,24 @@ $waitcast_cameras = array(
 								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 								<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
 							</button>
-							<button type="button" class="wc-btn wc-btn-neutral" data-wc-print-test-button <?php disabled( ! $print_test['active'] ); ?>>
-								<?php echo $waitcast_icon( 'file-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-								<span data-wc-print-test-label><?php echo esc_html( $print_test['waiting'] ? __( 'Printing…', 'waitcast' ) : __( 'Print test', 'waitcast' ) ); ?></span>
+							<?php
+							foreach ( array(
+								'ticket' => array( 'file-check', __( 'Print test', 'waitcast' ) ),
+								'tables' => array( 'grid', __( 'Test tables', 'waitcast' ) ),
+							) as $waitcast_paper => $waitcast_button ) :
+								$waitcast_busy = $print_test['waiting'] && $waitcast_paper === $print_test['paper'];
+								?>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-print-test-button="<?php echo esc_attr( $waitcast_paper ); ?>" data-wc-print-test-idle="<?php echo esc_attr( $waitcast_button[1] ); ?>" <?php disabled( ! $print_test['active'] ); ?>>
+								<?php echo $waitcast_icon( $waitcast_button[0] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span data-wc-print-test-label><?php echo esc_html( $waitcast_busy ? __( 'Printing…', 'waitcast' ) : $waitcast_button[1] ); ?></span>
 							</button>
+							<?php endforeach; ?>
 						</div>
 						<div
 							class="wc-print-test"
 							data-wc-print-test="<?php echo esc_attr( (string) $waitcast_id ); ?>"
 							data-wc-print-test-waiting="<?php echo $print_test['waiting'] ? '1' : '0'; ?>"
-							data-wc-print-test-idle="<?php esc_attr_e( 'Print test', 'waitcast' ); ?>"
+							data-wc-print-test-paper="<?php echo esc_attr( $print_test['paper'] ); ?>"
 							data-wc-print-test-busy="<?php esc_attr_e( 'Printing…', 'waitcast' ); ?>"
 							data-wc-print-test-dirty="<?php esc_attr_e( 'Save the changes before testing: the test prints with the saved settings.', 'waitcast' ); ?>"
 							data-wc-print-test-failed="<?php esc_attr_e( 'The test could not be sent now. Reload the page and try again.', 'waitcast' ); ?>"

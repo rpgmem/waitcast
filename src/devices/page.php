@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Devices;
 
 use WaitCast\Follow\Qr;
+use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
@@ -381,6 +382,14 @@ final class Page {
 					'advice'        => __( 'Watch the panel and listen for your call.', 'waitcast' ),
 					'testBanner'    => __( '*** TEST PRINT ***', 'waitcast' ),
 					'testInvalid'   => __( 'Not a valid ticket', 'waitcast' ),
+					// The table test's words (#610) print without accents, so they read
+					// right whatever table the printer is on.
+					'tablesTitle'   => __( 'CODE TABLE TEST', 'waitcast' ),
+					'tablesBefore'  => __( 'Note the number of the line whose accents print right.', 'waitcast' ),
+					'tablesAfter'   => __( 'Type that number in Devices > the issuer > Table number, save, and print a test.', 'waitcast' ),
+					/* translators: 1: the table number the issuer prints with now, 2: its printer brand. */
+					'tablesSaved'   => __( 'Saved now: table %1$s, brand %2$s. If line %1$s prints right, nothing needs changing.', 'waitcast' ),
+					'tablesBrands'  => array_combine( PrinterProfiles::ids(), array_map( array( PrinterProfiles::class, 'label' ), PrinterProfiles::ids() ) ),
 					'connected'     => __( 'Connected', 'waitcast' ),
 					'ready'         => __( 'Printer ready', 'waitcast' ),
 					'noPaper'       => __( 'The printer is out of paper', 'waitcast' ),
