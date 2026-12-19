@@ -19,6 +19,7 @@ use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Issuer\Display;
+use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\QueueTerm;
@@ -33,9 +34,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
  * @var array{code: string, until: int}|null $setup
  * @var array{active: bool, reason: string, waiting: bool, status: string, message: string} $print_test
+ * @var array{id: string, label: string, seen: string}|null $suggestion
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var string $booking
@@ -276,6 +278,51 @@ $waitcast_cameras = array(
 					</fieldset>
 					<p class="description"><?php esc_html_e( 'If the test print shows wrong letters in place of accents, switch to the other table, then try the table number below.', 'waitcast' ); ?></p>
 					<?php $waitcast_reason( Printing::CODEPAGE ); ?>
+					<?php
+					// The brand fills the three fields below, which stay editable (#610).
+					$waitcast_adjusted = PrinterProfiles::adjusted(
+						$values['print_profile'],
+						array(
+							'qr'              => $values['print_qr'],
+							'columns'         => $values['print_columns'],
+							'codepage_number' => '' === $values['print_codepage_number'] ? null : (int) $values['print_codepage_number'],
+						)
+					);
+					?>
+					<div class="wc-admin-field" data-wc-printer-profiles="<?php echo esc_attr( (string) wp_json_encode( PrinterProfiles::forScript() ) ); ?>">
+						<label for="waitcast-issuer-profile"><?php esc_html_e( 'Printer brand', 'waitcast' ); ?></label>
+						<div class="wc-printer-profile">
+							<select id="waitcast-issuer-profile" name="<?php echo esc_attr( Printing::PROFILE ); ?>" <?php echo $waitcast_invalid( Printing::PROFILE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+								<?php foreach ( PrinterProfiles::ids() as $waitcast_profile ) : ?>
+									<option value="<?php echo esc_attr( $waitcast_profile ); ?>" <?php selected( $values['print_profile'], $waitcast_profile ); ?>><?php echo esc_html( PrinterProfiles::label( $waitcast_profile ) ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<span class="wc-admin-note" data-wc-printer-adjusted <?php echo $waitcast_adjusted ? '' : 'hidden'; ?>><?php esc_html_e( 'adjusted', 'waitcast' ); ?></span>
+						</div>
+						<p class="description"><?php esc_html_e( 'Fills the three fields below with what the brand\'s manual gives. They stay editable, and what is saved is what prints. Generic prints the QR code as an image, which almost every printer takes. A Bematech is switched to ESC/POS for each print and back after it.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( Printing::PROFILE ); ?>
+					</div>
+					<?php if ( null !== $suggestion ) : ?>
+						<div class="wc-printer-suggestion" role="status" data-wc-printer-suggestion>
+							<p>
+								<?php
+								echo esc_html(
+									'' === $suggestion['seen']
+										/* translators: %s: a printer brand. */
+										? sprintf( __( 'The printer on this issuer seems to be made by %s.', 'waitcast' ), $suggestion['label'] )
+										/* translators: 1: a printer brand, 2: what the issuer reported of the printer: its name, its USB vendor id. */
+										: sprintf( __( 'The printer on this issuer seems to be made by %1$s (%2$s).', 'waitcast' ), $suggestion['label'], $suggestion['seen'] )
+								);
+								?>
+								<?php esc_html_e( 'Use its brand? The fields change here, and nothing is kept until you save.', 'waitcast' ); ?>
+							</p>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-suggest="<?php echo esc_attr( $suggestion['id'] ); ?>">
+								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<?php /* translators: %s: a printer brand. */ ?>
+								<span><?php echo esc_html( sprintf( __( 'Use %s', 'waitcast' ), $suggestion['label'] ) ); ?></span>
+							</button>
+						</div>
+					<?php endif; ?>
 					<div class="wc-admin-field">
 						<label for="waitcast-issuer-codepage-number"><?php esc_html_e( 'Table number', 'waitcast' ); ?></label>
 						<input id="waitcast-issuer-codepage-number" class="small-text" type="number" name="<?php echo esc_attr( Printing::CODEPAGE_NUMBER ); ?>" value="<?php echo esc_attr( $values['print_codepage_number'] ); ?>" min="0" max="<?php echo esc_attr( (string) Printing::CODEPAGE_NUMBER_MAX ); ?>" step="1" <?php echo $waitcast_invalid( Printing::CODEPAGE_NUMBER ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>

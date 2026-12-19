@@ -587,6 +587,7 @@
 				number: printing.codepage_number,
 				columns: printing.columns,
 				qr: printing.qr,
+				profile: printing.profile,
 			};
 		}
 
@@ -714,6 +715,10 @@
 			var current = link ? link.current() : null;
 			if ( current && current.name ) {
 				fields.printer_name = current.name;
+			}
+			// A USB printer's vendor id suggests its brand on Devices (#610).
+			if ( current && 'number' === typeof current.vendor ) {
+				fields.printer_vendor = current.vendor;
 			}
 			if ( viaBridge() && link && link.bridge ) {
 				var found = link.bridge.last();

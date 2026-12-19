@@ -11,9 +11,11 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
+use WaitCast\Devices\DeviceHealth;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
@@ -48,6 +50,35 @@ final class IssuerSettings {
 			return null;
 		}
 		return $device;
+	}
+
+	/**
+	 * The brand the issuer's printer looks like, when it is not the brand
+	 * saved (#610), with what the issuer reported of the printer; or null.
+	 * The card only offers it: the form's fields change when the manager
+	 * picks it, and nothing is saved until the manager saves.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @param int                  $now    Unix UTC seconds.
+	 * @return array{id: string, label: string, seen: string}|null
+	 */
+	public static function printerSuggestion( array $device, int $now ): ?array {
+		$health = DeviceHealth::describe( $device, $now )['health'];
+		if ( ! is_array( $health ) ) {
+			return null;
+		}
+		$vendor = is_int( $health['printer_vendor'] ?? null ) ? $health['printer_vendor'] : null;
+		$name   = is_string( $health['printer_name'] ?? null ) ? $health['printer_name'] : null;
+		$id     = PrinterProfiles::suggest( $vendor, $name );
+		if ( null === $id || Printing::of( $device )['profile'] === $id ) {
+			return null;
+		}
+		$seen = array_filter( array( (string) $name, null === $vendor ? '' : sprintf( 'USB %04X', $vendor ) ) );
+		return array(
+			'id'    => $id,
+			'label' => PrinterProfiles::label( $id ),
+			'seen'  => implode( ' · ', $seen ),
+		);
 	}
 
 	/**
@@ -125,6 +156,10 @@ final class IssuerSettings {
 			/* translators: %d: the highest table number. */
 			$errors[ Printing::CODEPAGE_NUMBER ] = sprintf( __( 'Write a table number from 0 to %d, or leave it empty.', 'waitcast' ), Printing::CODEPAGE_NUMBER_MAX );
 		}
+		$profile = LocationsPage::text( $post[ Printing::PROFILE ] ?? PrinterProfiles::ids()[0] );
+		if ( ! in_array( $profile, PrinterProfiles::ids(), true ) ) {
+			$errors[ Printing::PROFILE ] = __( 'Choose the printer\'s brand, or Custom.', 'waitcast' );
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -158,7 +193,7 @@ final class IssuerSettings {
 				return null;
 			}
 		}
-		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number );
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number, $profile );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -261,7 +296,7 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
@@ -282,6 +317,7 @@ final class IssuerSettings {
 				'print_qr'              => Printing::of( $device )['qr'],
 				'print_columns'         => Printing::of( $device )['columns'],
 				'print_codepage_number' => (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
+				'print_profile'         => Printing::of( $device )['profile'],
 			);
 		}
 		$fields = CaptureSettings::fields( $device );
@@ -306,6 +342,7 @@ final class IssuerSettings {
 			'print_qr'              => is_string( $old[ Printing::QR ] ?? null ) ? $old[ Printing::QR ] : Printing::of( $device )['qr'],
 			'print_columns'         => LocationsPage::int( $old[ Printing::COLUMNS ] ?? Printing::of( $device )['columns'] ),
 			'print_codepage_number' => is_string( $old[ Printing::CODEPAGE_NUMBER ] ?? null ) ? LocationsPage::text( $old[ Printing::CODEPAGE_NUMBER ] ) : (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
+			'print_profile'         => is_string( $old[ Printing::PROFILE ] ?? null ) ? $old[ Printing::PROFILE ] : Printing::of( $device )['profile'],
 		);
 	}
 

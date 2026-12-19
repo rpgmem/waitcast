@@ -136,6 +136,7 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'printer'        => null,
 				'printed_at'     => null,
 				'printer_name'     => null,
+				'printer_vendor'   => null,
 				'bridge'           => null,
 				'bridge_version'   => null,
 			),

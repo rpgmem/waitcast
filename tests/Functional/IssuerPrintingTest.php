@@ -13,6 +13,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -32,6 +33,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Issuer\Printing
  * @covers \WaitCast\Issuer\PaperHeader
+ * @covers \WaitCast\Issuer\PrinterProfiles
  * @covers \WaitCast\Model\Devices
  * @covers \WaitCast\Devices\DeviceHealth
  * @covers \WaitCast\Rest\IssuerController
@@ -103,6 +105,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'qr'              => 'image',
 				'columns'         => 0,
 				'codepage_number' => null,
+				'profile'         => 'generic',
 			),
 			Printing::of( $device ),
 			'off, over USB, on 80 mm paper by default'
@@ -127,6 +130,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'qr'              => 'image',
 				'columns'         => 0,
 				'codepage_number' => null,
+				'profile'         => 'generic',
 			),
 			Printing::of( $device )
 		);
@@ -154,6 +158,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'qr'              => 'image',
 				'columns'         => 0,
 				'codepage_number' => null,
+				'profile'         => 'generic',
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
@@ -468,6 +473,11 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertNull( DeviceHealth::clean( array( 'printer_name' => " \t " ) )['printer_name'] );
 		self::assertNull( DeviceHealth::clean( array( 'printer_name' => 42 ) )['printer_name'] );
 		self::assertNull( DeviceHealth::clean( array( 'bridge_version' => str_repeat( '1', 33 ) ) )['bridge_version'] );
+		self::assertSame( 0x04B8, DeviceHealth::clean( array( 'printer_vendor' => 0x04B8 ) )['printer_vendor'] );
+		self::assertSame( array( 0, 0xFFFF ), array( DeviceHealth::clean( array( 'printer_vendor' => 0 ) )['printer_vendor'], DeviceHealth::clean( array( 'printer_vendor' => 0xFFFF ) )['printer_vendor'] ) );
+		foreach ( array( -1, 0x10000, '1208', 4.5, null ) as $wrong ) {
+			self::assertNull( DeviceHealth::clean( array( 'printer_vendor' => $wrong ) )['printer_vendor'], (string) wp_json_encode( $wrong ) );
+		}
 	}
 
 	public function test_the_devices_list_names_the_bridge_s_printer_and_says_what_the_bridge_needs(): void {
@@ -519,6 +529,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'qr'              => 'image',
 				'columns'         => 0,
 				'codepage_number' => null,
+				'profile'         => 'generic',
 			),
 			Printing::of( (array) Devices::find( $id ) )
 		);
@@ -618,6 +629,92 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/name="print_qr" value="printer"\s+checked/', $html );
 		self::assertMatchesRegularExpression( '/name="print_columns" value="48"\s+checked/', $html );
 		self::assertMatchesRegularExpression( '/name="print_codepage_number" value="3"/', $html );
+		unset( $_REQUEST['_wpnonce'] );
+		$_GET = array();
+	}
+
+	public function test_a_brand_names_its_fields_and_a_printer_suggests_one(): void {
+		self::assertSame( array( 'generic', 'epson', 'elgin', 'bematech', PrinterProfiles::CUSTOM ), PrinterProfiles::ids() );
+		self::assertSame( array( 'Generic', 'Epson', 'Custom' ), array( PrinterProfiles::label( 'generic' ), PrinterProfiles::label( 'epson' ), PrinterProfiles::label( 'other' ) ) );
+		self::assertSame( array( 'image', 'printer', 'printer', 'image' ), array_column( PrinterProfiles::PROFILES, 'qr' ), 'Bematech has no QR command' );
+
+		$fields = array( 'qr' => 'printer', 'columns' => 0, 'codepage_number' => null );
+		self::assertFalse( PrinterProfiles::adjusted( 'epson', $fields ) );
+		self::assertTrue( PrinterProfiles::adjusted( 'generic', $fields ) );
+		self::assertTrue( PrinterProfiles::adjusted( 'epson', array( 'columns' => 42 ) + $fields ) );
+		self::assertTrue( PrinterProfiles::adjusted( 'epson', array( 'codepage_number' => 0 ) + $fields ), 'table 0 is not the default' );
+		self::assertFalse( PrinterProfiles::adjusted( PrinterProfiles::CUSTOM, $fields ), 'no brand is never adjusted' );
+
+		self::assertSame( 'epson', PrinterProfiles::suggest( 0x04B8, 'Bematech MP-4200' ), 'the vendor id comes first' );
+		self::assertSame( 'elgin', PrinterProfiles::suggest( 0x20D1, null ) );
+		self::assertSame( 'bematech', PrinterProfiles::suggest( 0x0B1B, null ) );
+		self::assertSame( 'bematech', PrinterProfiles::suggest( 0x1234, 'MP-4200 TH' ), 'an unknown vendor falls back to the name' );
+		self::assertSame( 'epson', PrinterProfiles::suggest( null, 'TM-T20X Receipt' ) );
+		self::assertSame( 'elgin', PrinterProfiles::suggest( null, 'ELGIN i9' ) );
+		self::assertNull( PrinterProfiles::suggest( null, 'Daruma DR800' ) );
+		self::assertNull( PrinterProfiles::suggest( null, 'Bematechnical' ), 'a whole word only' );
+		self::assertNull( PrinterProfiles::suggest( null, null ) );
+
+		self::assertSame( array( 'qr' => 'printer', 'columns' => 0, 'number' => '' ), PrinterProfiles::forScript()['epson'] );
+		self::assertSame( array( 'generic', 'epson', 'elgin', 'bematech' ), array_keys( PrinterProfiles::forScript() ) );
+	}
+
+	public function test_the_brand_is_saved_and_the_screen_suggests_the_printer_s(): void {
+		$id = $this->deviceId( $this->token() );
+		self::assertSame( 'generic', Printing::of( (array) Devices::find( $id ) )['profile'] );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp860', 'printer', 0, null, 'epson' ) );
+		self::assertSame( 'epson', Printing::of( (array) Devices::find( $id ) )['profile'] );
+		self::assertSame( 'epson', Issuer::state( (array) Devices::find( $id ), time() )['printing']['profile'], 'the issuer reads it for the paper' );
+		self::assertSame( 'waitcast_print_profile', $this->code( Printing::save( $id, true, 'usb', 80, 'cp860', 'image', 0, null, 'daruma' ) ) );
+		self::assertSame( 'epson', Printing::of( (array) Devices::find( $id ) )['profile'], 'a refusal writes nothing' );
+		Devices::update( $id, array( 'settings' => '{"print":true,"print_profile":"daruma"}' ) );
+		self::assertSame( 'generic', Printing::of( (array) Devices::find( $id ) )['profile'], 'a stored brand out of the list reads as the default' );
+
+		$device = static fn(): array => (array) Devices::find( $id );
+		self::assertNull( IssuerSettings::printerSuggestion( $device(), time() ), 'nothing reported, nothing suggested' );
+		Devices::update( $id, array( 'health' => (string) wp_json_encode( array( 'printer_name' => 'Daruma DR800' ) ) ) );
+		self::assertNull( IssuerSettings::printerSuggestion( $device(), time() ), 'a printer no brand matches' );
+		Devices::update( $id, array( 'health' => (string) wp_json_encode( array( 'printer_name' => 'MP-4200 TH', 'printer_vendor' => 0x0B1B ) ) ) );
+		self::assertSame( array( 'id' => 'bematech', 'label' => 'Bematech', 'seen' => 'MP-4200 TH · USB 0B1B' ), IssuerSettings::printerSuggestion( $device(), time() ) );
+		Devices::update( $id, array( 'health' => (string) wp_json_encode( array( 'printer_vendor' => 0x04B8 ) ) ) );
+		self::assertSame( 'USB 04B8', IssuerSettings::printerSuggestion( $device(), time() )['seen'] ?? '' );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp860', 'printer', 0, null, 'epson' ) );
+		self::assertNull( IssuerSettings::printerSuggestion( $device(), time() ), 'the brand already saved is not suggested again' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$post                 = static fn( array $fields ): array => array(
+			'waitcast_action' => 'save_issuer',
+			'device'          => (string) $id,
+			Printing::PRINT   => '1',
+		) + $fields;
+		self::assertIsString( DevicesPage::process( $post( array( Printing::PROFILE => 'elgin', Printing::QR => 'printer', Printing::COLUMNS => '42' ) ) ) );
+		self::assertSame( array( 'elgin', 42 ), array( Printing::of( $device() )['profile'], Printing::of( $device() )['columns'] ), 'edited fields keep the brand' );
+
+		$_GET['issuer'] = (string) $id;
+		Devices::update( $id, array( 'health' => (string) wp_json_encode( array( 'printer_vendor' => 0x0B1B ) ) ) );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertMatchesRegularExpression( '/<option value="elgin"\s+selected/', $html );
+		self::assertMatchesRegularExpression( '/<span[^>]*data-wc-printer-adjusted(?![^>]*hidden)[^>]*>/', $html, 'a brand with edited fields reads as adjusted' );
+		self::assertStringContainsString( 'data-wc-printer-suggest="bematech"', $html );
+		self::assertStringContainsString( 'seems to be made by Bematech (USB 0B1B)', $html );
+		self::assertStringContainsString( 'data-wc-printer-profiles="', $html );
+
+		self::assertIsString( DevicesPage::process( $post( array( Printing::PROFILE => 'bematech' ) ) ) );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringNotContainsString( 'data-wc-printer-suggest=', $html, 'saving the suggested brand ends the suggestion' );
+		self::assertMatchesRegularExpression( '/<span[^>]*data-wc-printer-adjusted[^>]*hidden/', $html );
+
+		self::assertNull( DevicesPage::process( $post( array( Printing::PROFILE => 'daruma' ) ) ) );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'id="waitcast-issuer-print_profile-error"', $html, 'the field says why' );
+		self::assertSame( 'bematech', Printing::of( $device() )['profile'], 'a refusal writes nothing' );
 		unset( $_REQUEST['_wpnonce'] );
 		$_GET = array();
 	}

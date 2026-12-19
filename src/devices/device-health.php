@@ -61,13 +61,14 @@ use WaitCast\Settings;
  * it found the bridge (`bridge`, {@see self::BRIDGE_STATES}) and its version;
  * `outdated` is the issuer's verdict on the bridge's API, never its release,
  * so a release that did not change the bridge never raises it. The name of
- * the printer open there travels in `printer_name`, for the list.
+ * the printer open there travels in `printer_name`, for the list, and a USB
+ * printer's vendor id in `printer_vendor`, which suggests its brand (#610).
  *
  * A new requirement of a device gets a field in the report, typed by
  * {@see self::clean()}, and a warning here.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, bridge: string|null, bridge_version: string|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, printer_vendor: int|null, bridge: string|null, bridge_version: string|null}
  */
 final class DeviceHealth {
 
@@ -260,6 +261,7 @@ final class DeviceHealth {
 			'printer'          => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
 			'printed_at'       => self::count( $input['printed_at'] ?? null ),
 			'printer_name'     => self::name( $input['printer_name'] ?? null ),
+			'printer_vendor'   => is_int( $input['printer_vendor'] ?? null ) && $input['printer_vendor'] >= 0 && $input['printer_vendor'] <= 0xFFFF ? $input['printer_vendor'] : null,
 			'bridge'           => in_array( $input['bridge'] ?? null, self::BRIDGE_STATES, true ) ? $input['bridge'] : null,
 			'bridge_version'   => is_string( $input['bridge_version'] ?? null ) && 1 === preg_match( '/^[0-9A-Za-z.\-+]{1,32}$/', $input['bridge_version'] ) ? $input['bridge_version'] : null,
 		);
