@@ -32,8 +32,12 @@ use WP_Error;
  * happen. A printer out of paper or lost after it was configured is asked
  * all the same: health lags by minutes, and the issuer reports the reason.
  *
- * @phpstan-type Request array{id: string, until: int, result: string|null, at: int|null}
- * @phpstan-type View array{active: bool, reason: string, waiting: bool, status: string, message: string}
+ * Two papers can be asked (#610): the ticket's test, and the table test,
+ * which prints the accents under each code table so a printer whose manual
+ * is missing shows its own table number.
+ *
+ * @phpstan-type Request array{id: string, until: int, result: string|null, at: int|null, paper: string}
+ * @phpstan-type View array{active: bool, reason: string, waiting: bool, status: string, message: string, paper: string}
  */
 final class PrintTest {
 
@@ -55,13 +59,23 @@ final class PrintTest {
 	public const RESULTS = array( 'printed', 'no_paper', 'disconnected', 'none', 'no_sample', 'failed' );
 
 	/**
+	 * The papers a manager may ask for: the ticket's test, the default, and
+	 * the table test (#610).
+	 */
+	public const PAPERS = array( 'ticket', 'tables' );
+
+	/**
 	 * Ask an issuer to print its test paper.
 	 *
-	 * @param int $id  The device's id.
-	 * @param int $now Unix UTC seconds.
+	 * @param int    $id    The device's id.
+	 * @param int    $now   Unix UTC seconds.
+	 * @param string $paper One of {@see self::PAPERS}.
 	 * @return View|WP_Error What the card shows now.
 	 */
-	public static function request( int $id, int $now ): array|WP_Error {
+	public static function request( int $id, int $now, string $paper = 'ticket' ): array|WP_Error {
+		if ( ! in_array( $paper, self::PAPERS, true ) ) {
+			return new WP_Error( 'waitcast_print_test_paper', __( 'This is not a test paper.', 'waitcast' ), array( 'status' => 400 ) );
+		}
 		$device = self::issuer( $id );
 		if ( $device instanceof WP_Error ) {
 			return $device;
@@ -79,6 +93,7 @@ final class PrintTest {
 			'until'  => $now + self::TTL,
 			'result' => null,
 			'at'     => null,
+			'paper'  => $paper,
 		);
 		$after               = (string) wp_json_encode( $stored );
 		if ( ! Devices::swapSettings( $id, $device['settings'], $after ) ) {
@@ -117,6 +132,7 @@ final class PrintTest {
 			'until'  => $stored['until'],
 			'result' => $result,
 			'at'     => $now,
+			'paper'  => $stored['paper'],
 		);
 		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $settings ) ) ) {
 			return new WP_Error( 'waitcast_print_busy', __( 'The issuer changed in the meantime. Try again.', 'waitcast' ), array( 'status' => 409 ) );
@@ -129,7 +145,7 @@ final class PrintTest {
 	 *
 	 * @param array<string, mixed> $device The device's row.
 	 * @param int                  $now    Unix UTC seconds.
-	 * @return array{id: string, until: int}|null
+	 * @return array{id: string, until: int, paper: string}|null
 	 */
 	public static function pending( array $device, int $now ): ?array {
 		$stored = self::stored( $device );
@@ -139,6 +155,7 @@ final class PrintTest {
 		return array(
 			'id'    => $stored['id'],
 			'until' => $stored['until'],
+			'paper' => $stored['paper'],
 		);
 	}
 
@@ -167,6 +184,7 @@ final class PrintTest {
 			'waiting' => $waiting,
 			'status'  => $status,
 			'message' => null === $stored ? '' : self::message( $stored, $now ),
+			'paper'   => null === $stored ? self::PAPERS[0] : $stored['paper'],
 		);
 	}
 
@@ -235,6 +253,8 @@ final class PrintTest {
 			'until'  => $raw['until'],
 			'result' => $result,
 			'at'     => null !== $result && is_int( $raw['at'] ?? null ) ? $raw['at'] : null,
+			// A request stored before the table test (#610) is a ticket's.
+			'paper'  => in_array( $raw['paper'] ?? null, self::PAPERS, true ) ? (string) $raw['paper'] : self::PAPERS[0],
 		);
 	}
 

@@ -7,12 +7,13 @@ const { init, snapshot, POLL } = require( '../../assets/js/admin-print-test.js' 
 const WAITING = { active: false, reason: '', waiting: true, status: 'waiting', message: 'Sent to the issuer.' };
 const PRINTED = { active: true, reason: '', waiting: false, status: 'printed', message: 'Printed at 14:32.' };
 
-function markup( { disabled = false, reason = '', waiting = false } = {} ) {
+function markup( { disabled = false, reason = '', waiting = false, paper = 'ticket' } = {} ) {
 	document.body.innerHTML = `
 		<form id="waitcast-issuer"><input name="print_width" value="80"><input type="checkbox" name="print" value="1" checked></form>
-		<button type="button" data-wc-print-test-button ${ disabled ? 'disabled' : '' }><span data-wc-print-test-label>Print test</span></button>
-		<div data-wc-print-test="7" data-wc-print-test-waiting="${ waiting ? '1' : '0' }"
-			data-wc-print-test-idle="Print test" data-wc-print-test-busy="Printing…"
+		<button type="button" data-wc-print-test-button="ticket" data-wc-print-test-idle="Print test" ${ disabled ? 'disabled' : '' }><span data-wc-print-test-label>Print test</span></button>
+		<button type="button" data-wc-print-test-button="tables" data-wc-print-test-idle="Test tables" ${ disabled ? 'disabled' : '' }><span data-wc-print-test-label>Test tables</span></button>
+		<div data-wc-print-test="7" data-wc-print-test-waiting="${ waiting ? '1' : '0' }" data-wc-print-test-paper="${ paper }"
+			data-wc-print-test-busy="Printing…"
 			data-wc-print-test-dirty="Save first." data-wc-print-test-failed="Could not send.">
 			<p data-wc-print-test-reason ${ reason ? '' : 'hidden' }>${ reason }</p>
 			<p class="wc-print-test-result" data-wc-print-test-result></p>
@@ -22,6 +23,8 @@ function markup( { disabled = false, reason = '', waiting = false } = {} ) {
 const $ = ( selector ) => document.querySelector( selector );
 const button = () => $( '[data-wc-print-test-button]' );
 const label = () => $( '[data-wc-print-test-label]' ).textContent;
+const tables = () => $( '[data-wc-print-test-button="tables"]' );
+const tablesLabel = () => tables().querySelector( '[data-wc-print-test-label]' ).textContent;
 const reason = () => $( '[data-wc-print-test-reason]' );
 const result = () => $( '[data-wc-print-test-result]' );
 
@@ -55,7 +58,7 @@ describe( 'the Print test button', () => {
 		expect( button().disabled ).toBe( true );
 		expect( label() ).toBe( 'Printing…' );
 		await vi.advanceTimersByTimeAsync( 0 );
-		expect( win.fetch ).toHaveBeenCalledWith( 'https://x.test/wp-json/waitcast/v1/devices/7/print-test', expect.objectContaining( { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': 'n1' } } ) );
+		expect( win.fetch ).toHaveBeenCalledWith( 'https://x.test/wp-json/waitcast/v1/devices/7/print-test', expect.objectContaining( { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': 'n1', 'Content-Type': 'application/json' }, body: '{"paper":"ticket"}' } ) );
 		expect( result().textContent ).toBe( 'Sent to the issuer.' );
 		expect( result().className ).toBe( 'wc-print-test-result is-waiting' );
 		expect( label() ).toBe( 'Printing…' );
@@ -75,6 +78,31 @@ describe( 'the Print test button', () => {
 		await vi.advanceTimersByTimeAsync( POLL * 3 );
 		expect( win.fetch.mock.calls.length ).toBe( calls );
 		expect( typeof controls.read ).toBe( 'function' );
+	} );
+
+	it( 'asks for the table test with its own button, which alone says it prints (#610)', async () => {
+		markup();
+		init( win );
+		win.fetch.mockReturnValueOnce( answer( true, { ...WAITING, paper: 'tables' } ) );
+		tables().click();
+		expect( tablesLabel() ).toBe( 'Printing…' );
+		expect( label() ).toBe( 'Print test' );
+		expect( button().disabled ).toBe( true );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledWith( expect.stringMatching( /\/7\/print-test$/ ), expect.objectContaining( { method: 'POST', body: '{"paper":"tables"}' } ) );
+		expect( tablesLabel() ).toBe( 'Printing…' );
+		expect( label() ).toBe( 'Print test' );
+		win.fetch.mockReturnValueOnce( answer( true, { ...PRINTED, paper: 'tables' } ) );
+		await vi.advanceTimersByTimeAsync( POLL );
+		expect( tablesLabel() ).toBe( 'Test tables' );
+		expect( tables().disabled ).toBe( false );
+	} );
+
+	it( 'shows which paper waits when the page opens on a table test', () => {
+		markup( { disabled: true, waiting: true, paper: 'tables' } );
+		init( win );
+		expect( tablesLabel() ).toBe( 'Printing…' );
+		expect( label() ).toBe( 'Print test' );
 	} );
 
 	it( 'reads a request already waiting when the page opens, and keeps reading through a network error', async () => {

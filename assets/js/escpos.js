@@ -219,7 +219,7 @@
 		var width = 58 === options.width ? 58 : 80;
 		var codepage = 'ascii' === options.codepage || table( options.codepage ) ? options.codepage : 'cp860';
 		var columns = DOTS[ options.columns ] ? options.columns : COLUMNS[ width ];
-		var number = Number.isInteger( options.number ) && options.number >= 0 && options.number <= 255 ? options.number : CODE_PAGES[ codepage ];
+		var number = savedNumber( options, codepage );
 		var image = 'printer' !== options.qr;
 		var lib = options.qrcodegen || root.qrcodegen;
 		var brand = Object.prototype.hasOwnProperty.call( BRANDS, options.profile ) ? BRANDS[ options.profile ] : null;
@@ -280,6 +280,11 @@
 			// Feed past the cutter, then a partial cut (GS V 66).
 			cut: function () {
 				bytes.push( GS, 0x56, 0x42, 0x03 );
+				return writer;
+			},
+			// Bytes as they are, for a paper that writes its own commands.
+			raw: function ( values ) {
+				bytes.push.apply( bytes, values );
 				return writer;
 			},
 			bytes: function () {
@@ -411,11 +416,79 @@
 		return out.feed( 2 ).cut().bytes();
 	}
 
+	/**
+	 * The tables a table test prints (#610): 0 to 19, every number the
+	 * makers' manuals give a Western table.
+	 */
+	var TABLE_COUNT = 20;
+
+	/**
+	 * What each line of a table test prints after its number: the
+	 * accents Portuguese uses, capital and small.
+	 */
+	var TABLES_SAMPLE = 'ÁÉÍÓÚ ÂÊÔ ÃÕ Ç áéíóú ãõ ç';
+
+	/**
+	 * The table number a paper selects now: the issuer's own, or the usual
+	 * one for its code page, as `paper()` decides it.
+	 *
+	 * @param {Object} options  The paper's options.
+	 * @param {string} codepage `cp860` or `cp850` (`ascii` selects none).
+	 * @return {number} The number.
+	 */
+	function savedNumber( options, codepage ) {
+		return Number.isInteger( options.number ) && options.number >= 0 && options.number <= 255 ? options.number : CODE_PAGES[ codepage ];
+	}
+
+	/**
+	 * The paper of a table test (#610): the accents encoded in the issuer's
+	 * code page, once under each table, so the line that prints them right
+	 * names the printer's number for that page. Each line selects table 0
+	 * before its own, so a number the printer does not know repeats line 0
+	 * and never looks right by chance. The words print without accents,
+	 * which read the same on every table.
+	 *
+	 * @param {Object}   test        What it prints.
+	 * @param {string}   test.title  The title.
+	 * @param {string}   test.label  The location's name, from the paper's header.
+	 * @param {string}   test.before What to do, above the lines.
+	 * @param {string}   test.after  Where to type the number, below them.
+	 * @param {string}   test.saved  The line naming what prints now: `%1$s` the
+	 *                               table number, `%2$s` the brand. The line of
+	 *                               that number is marked with `<`.
+	 * @param {string}   test.brand  The issuer's brand, as the screen names it.
+	 * @param {string}   test.when   The date and time.
+	 * @param {Object}   options     The paper ({ width, codepage, number, columns, profile }).
+	 * @return {Uint8Array} The bytes.
+	 */
+	function tablesPaper( test, options ) {
+		var codepage = table( options && options.codepage ) ? options.codepage : 'cp860';
+		var out = paper( Object.assign( {}, options, { codepage: 'ascii' } ) );
+		var sample = encode( TABLES_SAMPLE, codepage );
+		out.align( 'center' ).bold( true ).size( 2 ).text( test.title || '' ).size( 1 ).bold( false );
+		out.text( [ test.label || '', codepage.toUpperCase() ].filter( Boolean ).join( ' - ' ) ).feed( 1 );
+		var saved = savedNumber( options || {}, codepage );
+		if ( test.saved ) {
+			out.text( test.saved.split( '%1$s' ).join( String( saved ) ).split( '%2$s' ).join( test.brand || '-' ) ).feed( 1 );
+		}
+		out.text( test.before || '' ).text( '-'.repeat( out.columns ) ).align( 'left' );
+		for ( var n = 0; n < TABLE_COUNT; n++ ) {
+			out.raw( [ ESC, 0x74, 0, ESC, 0x74, n ] ).raw( encode( ( n < 10 ? ' ' : '' ) + n + '  ', 'ascii' ) ).raw( sample );
+			out.raw( encode( n === saved ? ' <' : '', 'ascii' ) ).raw( [ LF ] );
+		}
+		out.raw( [ ESC, 0x74, 0 ] ).align( 'center' ).text( '-'.repeat( out.columns ) );
+		out.text( test.after || '' ).feed( 1 ).text( test.when || '' );
+		return out.feed( 2 ).cut().bytes();
+	}
+
 	var api = {
 		encode: encode,
 		wrap: wrap,
 		ticket: ticketPaper,
 		test: testPaper,
+		tables: tablesPaper,
+		TABLE_COUNT: TABLE_COUNT,
+		TABLES_SAMPLE: TABLES_SAMPLE,
 		testCode: testCode,
 		testQr: testQr,
 		matrix: matrix,

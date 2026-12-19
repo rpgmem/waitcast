@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const require = createRequire( import.meta.url );
-const { createPrinter, paperTicket, paperTest, clock, HOLD, RING, MOVE, IDLE, LENGTH, STORE_KEY } = require( '../../assets/js/issuer-printer.js' );
+const { createPrinter, paperTicket, paperTest, paperTables, clock, HOLD, RING, MOVE, IDLE, LENGTH, STORE_KEY } = require( '../../assets/js/issuer-printer.js' );
 const escpos = require( '../../assets/js/escpos.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 const { createLink } = require( '../../assets/js/printer-link.js' );
@@ -31,6 +31,11 @@ const STRINGS = {
 	connecting: 'Connecting…',
 	connectFailed: 'Could not connect',
 	noSample: 'Nothing to print',
+	tablesTitle: 'CODE TABLE TEST',
+	tablesBefore: 'Note the line.',
+	tablesAfter: 'Type the number.',
+	tablesSaved: 'Saved: %1$s, %2$s.',
+	tablesBrands: { generic: 'Generic', elgin: 'Elgin' },
 };
 const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', strings: STRINGS };
 // 2026-12-19 14:32 in São Paulo (UTC-3).
@@ -694,6 +699,17 @@ describe( 'a test asked from Devices', () => {
 		expect( await printer.answerTest( { id: 'a1', until: UNTIL } ) ).toBeNull();
 		expect( link.written ).toHaveLength( 1 );
 		expect( told() ).toHaveLength( 1 );
+	} );
+
+	it( 'prints the table test a request names, even with no service to sample (#610)', async () => {
+		start( { stored: 'usb' } );
+		printer.update( { ...ON, test: { id: 't1', until: UNTIL, paper: 'tables' } } );
+		await vi.waitFor( () => expect( told() ).toEqual( [ { request: 't1', result: 'printed' } ] ) );
+		const fields = paperTables( ON, NOW, CONFIG );
+		expect( fields ).toEqual( { title: 'CODE TABLE TEST', label: 'Centro', before: 'Note the line.', after: 'Type the number.', saved: 'Saved: %1$s, %2$s.', brand: '', when: clock( NOW, CONFIG ).when } );
+		expect( paperTables( { ...ON, profile: 'elgin' }, NOW, CONFIG ).brand ).toBe( 'Elgin' );
+		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( escpos.tables( fields, { width: 58, codepage: undefined, number: undefined, columns: undefined, qr: undefined, profile: undefined } ) ) );
+		expect( paperTables( {}, NOW, { strings: {} } ) ).toMatchObject( { title: '', label: '', before: '', after: '', saved: '', brand: '' } );
 	} );
 
 	it( 'answers nothing to a request that ended or is out of shape', async () => {
