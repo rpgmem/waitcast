@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Settings → Call order (#366).
+ * WaitCast → Settings → Priorities and order (#366).
  *
  * Printed by Admin\CallOrderPage::render(), which hands it `$order` (the
  * general order), `$labels` (block id => name), `$warnings` (block id => why
@@ -56,7 +56,7 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 <div class="wc-section wc-call-order">
 	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span><?php esc_html_e( 'Call order', 'waitcast' ); ?></span>
+		<span><?php esc_html_e( 'Priorities and order', 'waitcast' ); ?></span>
 	</h2>
 	<p class="wc-call-summary"><?php echo esc_html( $summary ); ?></p>
 
@@ -98,7 +98,7 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 					<span><?php esc_html_e( 'Simulate now', 'waitcast' ); ?></span>
 				</h2>
 				<?php if ( array() === $desks ) : ?>
-					<p class="wc-admin-note"><?php esc_html_e( 'No desk yet. Add one on a location\'s Desks tab.', 'waitcast' ); ?></p>
+					<p class="wc-admin-note"><?php esc_html_e( 'No desk yet. Add one on a location\'s Desks and operators tab.', 'waitcast' ); ?></p>
 				<?php else : ?>
 					<div class="wc-admin-field">
 						<label for="waitcast-call-desk"><?php esc_html_e( 'Location and desk', 'waitcast' ); ?></label>
@@ -149,7 +149,7 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 				<?php else : ?>
 					<ul class="wc-call-locations">
 						<?php foreach ( $own as $waitcast_location ) : ?>
-							<li><a href="<?php echo esc_url( LocationsPage::url( $waitcast_location['id'], LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ); ?>"><?php echo esc_html( $waitcast_location['name'] ); ?></a></li>
+							<li><a href="<?php echo esc_url( LocationsPage::url( $waitcast_location['id'], LocationsPage::TAB_CALL ) . '#waitcast-location-call-order' ); ?>"><?php echo esc_html( $waitcast_location['name'] ); ?></a></li>
 						<?php endforeach; ?>
 					</ul>
 					<p class="description"><?php esc_html_e( 'These locations call by an order of their own, which this screen does not change.', 'waitcast' ); ?></p>
@@ -158,7 +158,7 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 					<h3><?php esc_html_e( 'Check these locations', 'waitcast' ); ?></h3>
 					<ul class="wc-call-locations" data-wc-call-mixed>
 						<?php foreach ( $mixed as $waitcast_location ) : ?>
-							<li><a href="<?php echo esc_url( LocationsPage::url( $waitcast_location['id'], LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ); ?>"><?php echo esc_html( $waitcast_location['name'] ); ?></a></li>
+							<li><a href="<?php echo esc_url( LocationsPage::url( $waitcast_location['id'], LocationsPage::TAB_CALL ) . '#waitcast-location-call-order' ); ?>"><?php echo esc_html( $waitcast_location['name'] ); ?></a></li>
 						<?php endforeach; ?>
 					</ul>
 					<p class="description"><?php esc_html_e( 'Their queues had different settings when the call order moved off the queues; each took its first queue\'s.', 'waitcast' ); ?></p>

@@ -25,6 +25,7 @@ use WaitCast\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * Following a ticket (#38): the route the token opens, what it tells and
@@ -252,10 +253,7 @@ final class FollowTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_document_holds_no_ticket_and_asks_site_pwa_when_it_speaks(): void {
-		wp_scripts()->queue = array();
-		wp_styles()->queue  = array();
-		wp_scripts()->done  = array();
-		wp_styles()->done   = array();
+		AssetQueues::reset();
 		$asked              = 0;
 		add_action(
 			'site_pwa_device',
@@ -276,8 +274,9 @@ final class FollowTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '<template data-wc-follow="call">', $html );
 		// A carried ticket's note and day (#349), with their words for the script.
 		self::assertStringContainsString( 'data-wc-follow="carried"', $html );
-		self::assertStringContainsString( 'data-moves="Your ticket moves to the next service day."', $html );
-		self::assertStringContainsString( 'data-on="It will be served on %s."', $html );
+		self::assertStringContainsString( 'data-tomorrow="Service tomorrow"', $html );
+		self::assertStringContainsString( 'data-on="Service on %s"', $html );
+		self::assertStringContainsString( 'data-wc-follow="carried-pause"', $html, 'It says when the page asks again (#591).' );
 		self::assertStringNotContainsString( 'Maria', $html );
 		self::assertStringNotContainsString( 'A001', $html, 'The page itself names no ticket.' );
 	}
@@ -338,8 +337,7 @@ final class FollowTest extends WP_UnitTestCase {
 		}
 
 		update_option( Settings::OPTION, array( 'follow_accent' => '#ffeeaa' ) );
-		wp_scripts()->queue = array();
-		wp_scripts()->done  = array();
+		AssetQueues::reset();
 		$html = Page::document();
 		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
 		self::assertStringContainsString( '"accent_ink":"' . Config::ink( '#ffeeaa' ) . '"', $html );

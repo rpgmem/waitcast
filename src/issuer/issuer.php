@@ -17,12 +17,16 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
+use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -72,7 +76,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, queue: int, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null, sectors: list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null, terms: array<string, string>|null, printing: array{print: bool, connection: string, width: int, codepage: string, header: list<string>, setup_until: int|null}}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -92,6 +96,9 @@ final class Issuer {
 				'closed_title'  => Display::closedTitle( $device ),
 				'signal'        => null,
 				'changes_at'    => null,
+				'sectors'       => null,
+				'terms'         => null,
+				'printing'      => Printing::state( $device, null, $now ),
 			);
 		}
 		$id       = (int) $location['id'];
@@ -100,6 +107,9 @@ final class Issuer {
 		$display  = self::display( $device );
 		$tiers    = PriorityTiers::ids();
 		$services = array();
+		$changes  = $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next;
+		$open     = array();
+		$counts   = array();
 		foreach ( Services::where(
 			array(
 				'location_id' => $id,
@@ -107,10 +117,25 @@ final class Issuer {
 			),
 			'position'
 		) as $row ) {
+			// A queue with hours of its own may be closed while the location
+			// issues (#577): its services leave the screen until it opens,
+			// which is a moment the screen must ask again at.
+			$queue = (int) $row['queue_id'];
+			// Every active service counts for its sector (#585), open or not.
+			$counts[ $queue ] = ( $counts[ $queue ] ?? 0 ) + 1;
+			if ( $issuing && ! isset( $open[ $queue ] ) ) {
+				$open[ $queue ] = OpeningHours::issuing( $id, $now, $queue );
+				$turn           = $open[ $queue ] ? OpeningHours::issuingUntil( $id, $now, $queue ) : OpeningHours::nextOpening( $id, $now, $queue );
+				$changes        = null === $turn ? $changes : min( $changes ?? $turn, $turn );
+			}
+			if ( $issuing && ! $open[ $queue ] ) {
+				continue;
+			}
 			$service    = self::service( $row );
 			$services[] = array(
 				'id'    => $service['id'],
 				'name'  => (string) $row['name'],
+				'queue' => $queue,
 				// Left out with the issuer's estimate off (#332): the server
 				// never sends what the screen may not show.
 				'waits' => $display['estimate'] ? self::waits( $service, $tiers, $display['ahead'], $now ) : null,
@@ -147,8 +172,52 @@ final class Issuer {
 			// and asks this route when it moves, at the heartbeat, or at
 			// `changes_at`, the clock's next turn, which no write marks.
 			'signal'        => self::signal( $id ),
-			'changes_at'    => $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next,
+			'changes_at'    => $changes,
+			// The sector step (#585): null where the issuer lists the
+			// services in one step.
+			'sectors'       => $issuing ? self::sectors( $location, $counts, $open, $now ) : null,
+			// What the location calls its queues, for the sector step (#583).
+			'terms'         => QueueTerm::issuer( QueueTerm::of( $location ) ),
+			// Whether it prints its tickets and how (#599), the paper's
+			// header, and when a printer setup code ends, while one waits.
+			'printing'      => Printing::state( $device, $location, $now ),
 		);
+	}
+
+	/**
+	 * The sectors the issuer asks for first (#585), or null: a location
+	 * coded per sector groups its services by queue once more than one
+	 * queue has an active service. A closed queue stays, greyed, with when
+	 * it opens again, so the person knows it exists and is not open now.
+	 *
+	 * @param array<string, mixed> $location The location row.
+	 * @param array<int, int>      $counts   Active services per queue.
+	 * @param array<int, bool>     $open     Whether each queue issues now.
+	 * @param int                  $now      The moment, Unix UTC seconds.
+	 * @return list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null
+	 */
+	private static function sectors( array $location, array $counts, array $open, int $now ): ?array {
+		if ( ! Locations::bySector( $location ) || count( $counts ) < 2 ) {
+			return null;
+		}
+		$id      = (int) $location['id'];
+		$sectors = array();
+		foreach ( Queues::where( array( 'location_id' => $id ), 'position' ) as $queue ) {
+			$qid = (int) $queue['id'];
+			if ( ! isset( $counts[ $qid ] ) ) {
+				continue;
+			}
+			$opens     = $open[ $qid ] ? null : OpeningHours::nextOpening( $id, $now, $qid );
+			$sectors[] = array(
+				'id'       => $qid,
+				'name'     => (string) $queue['name'],
+				'place'    => (string) $queue['place'],
+				'services' => $counts[ $qid ],
+				'open'     => $open[ $qid ],
+				'opens'    => null === $opens ? '' : OpeningHours::inWords( $opens, $now ),
+			);
+		}
+		return $sectors;
 	}
 
 	/**
@@ -204,7 +273,7 @@ final class Issuer {
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @phpstan-param AccessInput|array{} $access
 	 * @param string                     $tier    A priority ticket's level (#503), '' for the last.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array(), string $tier = '' ): array|WP_Error {
 		$refused = Purpose::refusesQueue( $device ) ?? PriorityTiers::refuses( $tier );
@@ -297,7 +366,7 @@ final class Issuer {
 	 * @param array<string, mixed>            $row     The service's row.
 	 * @param array<string, mixed>            $device  The issuer's row.
 	 * @param int                             $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
 		if ( null !== $capture && ! $issued instanceof WP_Error ) {
@@ -365,7 +434,7 @@ final class Issuer {
 	 * @param string                     $type    `general` or `priority`.
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
@@ -446,7 +515,7 @@ final class Issuer {
 	 * @param array<string, mixed>          $row    The service's row.
 	 * @param array<string, mixed>          $device The issuer's row, whose switches decide what is shown (#332).
 	 * @param int                           $now    The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answer( array|WP_Error $issued, array $row, array $device, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
@@ -463,8 +532,17 @@ final class Issuer {
 		// A priority ticket names its level (#503), in the level's colour on
 		// the badge; the card stays the service's.
 		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( (string) ( $ticket['tier'] ?? '' ) ) : null;
+		// Where several queues serve, the ticket says its sector and where
+		// it is, and its code as the panel calls it (#591).
+		$several = Sectors::several( $ticket['location_id'] );
+		$sector  = $several ? Sectors::of( $ticket['queue_id'] ) : array(
+			'name'  => '',
+			'place' => '',
+		);
 		return array(
-			'code'        => $ticket['code'],
+			'code'        => Codes::shown( $ticket, $several ),
+			'sector'      => $sector['name'],
+			'place'       => $sector['place'],
 			'type'        => $ticket['type'],
 			'service'     => (string) $row['name'],
 			'color'       => $color,

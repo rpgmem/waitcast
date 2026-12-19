@@ -11,14 +11,20 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Console\OperatorLocations;
+use WaitCast\Console\OperatorQueues;
+use WaitCast\Issuer\PaperHeader;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\DayClose;
 use WaitCast\Rest\DevicesController;
 use WP_Error;
 
@@ -50,8 +56,9 @@ final class LocationsPage {
 	public const TAB_HOURS   = 'hours';
 	public const TAB_QUEUES  = 'queues';
 	public const TAB_DESKS   = 'desks';
+	public const TAB_CALL    = 'call-order';
 	public const TAB_SHEET   = 'sheet';
-	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS, self::TAB_SHEET );
+	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS, self::TAB_CALL, self::TAB_SHEET );
 
 	/**
 	 * The forms of the list that belong to no location.
@@ -102,6 +109,8 @@ final class LocationsPage {
 		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-desks', Plugin::asset( 'js/admin-desks.js' ), array(), Plugin::assetVersion( 'js/admin-desks.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',
 			'waitcastOrder',
@@ -155,7 +164,7 @@ final class LocationsPage {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
 		return match ( $action ) {
-			CallOrderPage::LOCATION_ACTION => CallOrderPage::saveLocation( $location, $post, self::$errors ),
+			CallOrderPage::LOCATION_ACTION => self::saveCallOrder( $location, $post ),
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
 			'delete_location' => self::deleteLocation( $location ),
@@ -164,6 +173,8 @@ final class LocationsPage {
 			'delete_closure'  => self::deleteClosure( $location, $post ),
 			'add_holiday'     => self::addHoliday( $post ),
 			'delete_holiday'  => self::deleteHoliday( $post ),
+			'close_day'       => self::closeDay( $location, $post ),
+			'undo_close'      => self::undoClose( $location, $post ),
 			default           => null,
 		};
 	}
@@ -183,7 +194,7 @@ final class LocationsPage {
 		$errors = self::$errors;
 		$old    = self::$old;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-		$notice = self::notice( $done );
+		$notice = self::notice( $done, $id );
 		if ( $kept && ! isset( $errors['form'] ) ) {
 			$errors['form'] = __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' );
 		}
@@ -203,22 +214,38 @@ final class LocationsPage {
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
-		$tab       = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
-		$weekdays  = self::weekdays();
-		$hours     = self::hours( $id, $old );
-		$closures  = self::upcomingClosures( $id );
+		$tab      = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
+		$weekdays = self::weekdays();
+		$hours    = self::hours( $id, $old );
+		$closures = self::upcomingClosures( $id );
+		// A close whose Undo window passed settles before the card reads it.
+		DayClose::settleDue( time(), $id );
 		$now       = self::now( $id, time() );
+		$closing   = self::closing( $id, get_current_user_id(), time() );
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
-		// What the operators' queue limits leave uncovered (#363), on the Desks tab only.
-		$queue_notices = self::TAB_DESKS === $tab ? LocationStructure::queueNotices( $id ) : array();
-		$services      = LocationStructure::serviceNames( $id );
-		$calendars     = LocationStructure::calendars( $queues );
+		// What the operators' queue limits leave uncovered (#363), on the tabs that set them.
+		$queue_notices = in_array( $tab, array( self::TAB_QUEUES, self::TAB_DESKS ), true ) ? LocationStructure::queueNotices( $id ) : array();
+		// Who serves each queue (#575), on the Queues tab only.
+		$queue_operators = array();
+		if ( self::TAB_QUEUES === $tab ) {
+			foreach ( LocationStructure::limitable( $id ) as $user => $name ) {
+				$queue_operators[ $user ] = array(
+					'name'   => $name,
+					'queues' => OperatorQueues::stored( $user, $id ),
+				);
+			}
+		}
+		// Whether a desk's First changes anything here (#581), on the Desks tab only.
+		$desk_block = self::TAB_DESKS !== $tab || isset( CallOrder::forLocation( $id )[ CallOrder::DESK_SERVICE ] );
+		$calendars  = LocationStructure::calendars( $queues );
 		// Why a linked calendar does not show on the issuers (#436), on the Queues tab only.
 		$calendar_notices = self::TAB_QUEUES === $tab ? LocationStructure::calendarNotices( $id, $queues ) : array();
-		// A location's call order (#367), on its General tab only.
-		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
+		// A location's call order (#367), on its Call order tab only (#564).
+		$call_order = self::TAB_CALL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
+		// What the order in force does with the day's leftovers and with an absent ticket (#564), on the tabs that show them.
+		$order_notes = in_array( $tab, array( self::TAB_HOURS, self::TAB_CALL ), true ) ? CallOrderPage::locationNotes( $id ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 
@@ -254,7 +281,7 @@ final class LocationsPage {
 				'id'       => $id,
 				'name'     => (string) $location['name'],
 				'active'   => (bool) $location['active'],
-				'days'     => count( OpeningHours::where( array( 'location_id' => $id ) ) ),
+				'days'     => count( OpeningHours::rows( $id ) ),
 				'services' => count( Services::where( array( 'location_id' => $id ) ) ),
 				'desks'    => count( Desks::where( array( 'location_id' => $id ) ) ),
 				'closures' => count( array_filter( Closures::where( array( 'location_id' => $id ) ), static fn( array $row ): bool => (string) $row['day'] >= $today ) ),
@@ -289,12 +316,26 @@ final class LocationsPage {
 	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
 	 */
 	public static function hours( int $location, array $old = array() ): array {
+		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
+		return self::week( $location, 0, $posted );
+	}
+
+	/**
+	 * One week of hours as a grid shows them, the location's or a queue's
+	 * own (#577): what was posted, else what is stored, else closed with the
+	 * default times ready.
+	 *
+	 * @param int                      $location The location.
+	 * @param int                      $queue    A queue of it, 0 for the location's own.
+	 * @param array<mixed, mixed>|null $posted   What a refused form posted for this week.
+	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
+	 */
+	public static function week( int $location, int $queue, ?array $posted ): array {
 		$stored = array();
-		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
 			$stored[ (int) $row['weekday'] ] = $row;
 		}
-		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
-		$hours  = array();
+		$hours = array();
 		for ( $day = 0; $day < 7; $day++ ) {
 			if ( null !== $posted ) {
 				$input         = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
@@ -365,18 +406,131 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Whether a location issues now, and when it next opens if not.
+	 * Whether a location issues now, and when it next opens if not; with
+	 * more than one queue, the same for each of them (#577), because a queue
+	 * may keep hours of its own.
 	 *
 	 * @param int $location The location.
 	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return array{issuing: bool, next: int|null}
+	 * @return array{issuing: bool, next: int|null, until: int|null, queues: list<array{name: string, issuing: bool, next: int|null, until: int|null}>}
 	 */
 	public static function now( int $location, int $now ): array {
-		$issuing = OpeningHours::issuing( $location, $now );
+		$state  = self::state( $location, $now, null );
+		$queues = array();
+		$rows   = Queues::where( array( 'location_id' => $location ), 'position' );
+		if ( count( $rows ) > 1 ) {
+			foreach ( $rows as $row ) {
+				$queues[] = array( 'name' => (string) $row['name'] ) + self::state( $location, $now, (int) $row['id'] );
+			}
+		}
+		return $state + array( 'queues' => $queues );
+	}
+
+	/**
+	 * Whether a location, or one queue of it, issues now: until when, or
+	 * when it next opens.
+	 *
+	 * @param int      $location The location.
+	 * @param int      $now      The moment.
+	 * @param int|null $queue    A queue, or null for the location.
+	 * @return array{issuing: bool, next: int|null, until: int|null}
+	 */
+	private static function state( int $location, int $now, ?int $queue ): array {
+		$issuing = OpeningHours::issuing( $location, $now, $queue );
 		return array(
 			'issuing' => $issuing,
-			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now ),
+			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now, $queue ),
+			'until'   => $issuing ? OpeningHours::issuingUntil( $location, $now, $queue ) : null,
 		);
+	}
+
+	/**
+	 * What the Now card offers to close (#579): the location's day, and each
+	 * queue's when it has more than one. A day with no closing time ends at
+	 * the turnover and offers nothing; a closed location lists no queue.
+	 *
+	 * @param int $location The location.
+	 * @param int $user     The manager.
+	 * @param int $now      The moment.
+	 * @return list<array{queue: int, name: string, allowed: bool, why: string, closed: bool, pending: array{mode: string, seconds_left: int}|null, mode: string}>
+	 */
+	public static function closing( int $location, int $user, int $now ): array {
+		$row = Locations::find( $location );
+		if ( null === $row || ! (bool) $row['active'] ) {
+			return array();
+		}
+		$rows   = array();
+		$shut   = LocationDay::closed( $location, $now );
+		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
+		$scopes = array( 0 => (string) $row['name'] );
+		if ( ! $shut && count( $queues ) > 1 ) {
+			foreach ( $queues as $queue ) {
+				$scopes[ (int) $queue['id'] ] = (string) $queue['name'];
+			}
+		}
+		$day = LocationDay::day( $location, $now );
+		foreach ( $scopes as $queue => $name ) {
+			if ( OpeningHours::endless( $location, $queue ) ) {
+				continue;
+			}
+			$pending = DayClose::pending( $location, $queue );
+			$closed  = 0 === $queue ? $shut : LocationDay::queueClosedDay( $queue ) === $day;
+			$refused = DayClose::refusalAt( $user, $location, $queue, $now );
+			$rows[]  = array(
+				'queue'   => $queue,
+				'name'    => $name,
+				'allowed' => null === $refused,
+				'why'     => null === $refused ? '' : $refused->get_error_message(),
+				'closed'  => $closed && null === $pending,
+				'pending' => null === $pending ? null : array(
+					'mode'         => $pending['mode'],
+					'seconds_left' => max( 0, $pending['at'] + DayClose::UNDO_SECONDS - $now ),
+				),
+				'mode'    => DayClose::defaultMode( $location, $queue ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Close the location's day, or one queue's, from the Now card (#579).
+	 * Only a manager reaches this page, so the close needs no desk.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function closeDay( int $location, array $post ): ?string {
+		$closed = DayClose::closeAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), self::text( $post['mode'] ?? '' ), time() );
+		if ( $closed instanceof WP_Error ) {
+			self::$errors['close'] = $closed->get_error_message();
+			return null;
+		}
+		return self::url( $location, self::tab( $post ), array( 'done' => 'day-closing' ) );
+	}
+
+	/**
+	 * Undo a close from the Now card while its window lasts.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function undoClose( int $location, array $post ): ?string {
+		$undone = DayClose::undoAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), time() );
+		if ( $undone instanceof WP_Error ) {
+			self::$errors['close'] = $undone->get_error_message();
+			return null;
+		}
+		return self::url( $location, self::tab( $post ), array( 'done' => 'day-undone' ) );
+	}
+
+	/**
+	 * The tab a form of the side column was posted from, to return to it.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function tab( array $post ): string {
+		$tab = self::text( $post['tab'] ?? '' );
+		return in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
 	}
 
 	/**
@@ -385,7 +539,14 @@ final class LocationsPage {
 	 * @param array<string, mixed> $post The post.
 	 */
 	private static function addLocation( array $post ): ?string {
-		$id = Locations::insert( array( 'name' => self::text( $post['name'] ?? '' ) ) );
+		// A new location numbers by sector (#569); the column's default keeps
+		// the locations made before it on the service's letter.
+		$id = Locations::insert(
+			array(
+				'name'      => self::text( $post['name'] ?? '' ),
+				'code_mode' => Locations::CODE_SECTOR,
+			)
+		);
 		if ( $id instanceof WP_Error ) {
 			self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			return null;
@@ -401,8 +562,10 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save a location's name, whether it is active, when its day turns over
-	 * (#348), who may close its day and what that does (#349), and the place whose weather its panels show (#225).
+	 * Save a location's name, whether it is active, the header of its
+	 * printed tickets (#599) and the place whose weather its panels show
+	 * (#225). The end of its day is saved with its
+	 * hours, and its absent tickets with its call order (#564).
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -411,12 +574,13 @@ final class LocationsPage {
 		$saved = Locations::update(
 			$location,
 			array(
-				'name'      => self::text( $post['name'] ?? '' ),
-				'active'    => ! empty( $post['active'] ),
-				'place'     => self::text( $post['place'] ?? '' ),
-				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
-				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
-			) + self::absentFields( $post ) + self::turnoverField( $post ) + self::closeFields( $post )
+				'name'         => self::text( $post['name'] ?? '' ),
+				'active'       => ! empty( $post['active'] ),
+				'place'        => self::text( $post['place'] ?? '' ),
+				'paper_header' => PaperHeader::normalize( is_string( $post['paper_header'] ?? null ) ? sanitize_textarea_field( $post['paper_header'] ) : '' ),
+				'latitude'     => self::coordinate( $post['latitude'] ?? '' ),
+				'longitude'    => self::coordinate( $post['longitude'] ?? '' ),
+			)
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -427,10 +591,9 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
-			} elseif ( 'close_desk_rule' === $column ) {
-				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
-			} elseif ( 'day_turnover' === $column ) {
-				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
+			} elseif ( 'paper_header' === $column ) {
+				/* translators: 1: the most lines, 2: the most characters per line. */
+				self::$errors['paper_header'] = sprintf( __( 'Write the paper header in up to %1$d lines of up to %2$d characters.', 'waitcast' ), PaperHeader::LINES, PaperHeader::WIDTH );
 			} else {
 				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			}
@@ -440,8 +603,50 @@ final class LocationsPage {
 	}
 
 	/**
+	 * Save a location's absent tickets (#346, #510) together with its call
+	 * order, the two cards of its Call order tab (#564), then the order
+	 * through {@see CallOrderPage::saveLocation()}. The absent fields are
+	 * on/off, so they save whatever the order then refuses.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveCallOrder( int $location, array $post ): ?string {
+		$fields = self::absentFields( $post );
+		if ( array() !== $fields ) {
+			Locations::update( $location, $fields );
+		}
+		return CallOrderPage::saveLocation( $location, $post, self::$errors );
+	}
+
+	/**
+	 * The end of a location's day as its Hours and day tab posted it (#564):
+	 * when the day turns over (#348) and who may close it (#349). Saved only
+	 * when posted; a refusal sets its field's error.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveDayEnd( int $location, array $post ): void {
+		$fields = self::turnoverField( $post ) + self::closeFields( $post );
+		if ( array() === $fields ) {
+			return;
+		}
+		$saved = Locations::update( $location, $fields );
+		if ( $saved instanceof WP_Error ) {
+			$data   = $saved->get_error_data();
+			$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
+			if ( 'close_desk_rule' === $column ) {
+				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
+			} else {
+				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
+			}
+		}
+	}
+
+	/**
 	 * Whether operators may mark absent (#346, #365) and whether the Absent
-	 * tab shows whole names (#510), as a General save posted them, each only
+	 * tab shows whole names (#510), as a Call order save posted them, each only
 	 * when it was posted; each checkbox posts a hidden 0 before itself, so
 	 * unticking it is a real off.
 	 *
@@ -459,7 +664,7 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Closing the day's settings a General save posted (#349), each only when
+	 * Closing the day's settings an Hours and day save posted (#349), each only when
 	 * it was posted; the checkbox posts a hidden 0 before itself, so
 	 * unticking it is a real off.
 	 *
@@ -478,7 +683,7 @@ final class LocationsPage {
 	}
 
 	/**
-	 * The day turnover a General save posted (#348), only when it was posted,
+	 * The day turnover an Hours and day save posted (#348), only when it was posted,
 	 * so a form without it keeps the stored value.
 	 *
 	 * @param array<string, mixed> $post The post.
@@ -499,16 +704,35 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save each weekday: insert or update an open day, delete a closed one.
-	 * A refused day keeps its error and what was typed; the others are saved.
+	 * Save each weekday: insert or update an open day, delete a closed one,
+	 * then the end of the day ({@see self::saveDayEnd()}). A refused day keeps
+	 * its error and what was typed; the others are saved.
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
 	 */
 	private static function saveHours( int $location, array $post ): ?string {
-		$posted = is_array( $post['hours'] ?? null ) ? $post['hours'] : array();
+		foreach ( self::saveWeek( $location, 0, is_array( $post['hours'] ?? null ) ? $post['hours'] : array() ) as $day => $error ) {
+			self::$errors[ 'hours.' . $day ] = $error;
+		}
+		self::saveDayEnd( $location, $post );
+		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
+	}
+
+	/**
+	 * Save one week of hours, the location's or a queue's own (#577): insert
+	 * or update an open day, delete a closed one. A refused day is left as
+	 * it was and named in the answer; the others are saved.
+	 *
+	 * @param int                 $location The location.
+	 * @param int                 $queue    A queue of it, 0 for the location's own.
+	 * @param array<mixed, mixed> $posted   The week, by weekday.
+	 * @return array<int, string> The error of each refused weekday.
+	 */
+	public static function saveWeek( int $location, int $queue, array $posted ): array {
+		$errors = array();
 		$stored = array();
-		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
 			$stored[ (int) $row['weekday'] ] = (int) $row['id'];
 		}
 		for ( $day = 0; $day < 7; $day++ ) {
@@ -529,14 +753,15 @@ final class LocationsPage {
 				: OpeningHours::insert(
 					$times + array(
 						'location_id' => $location,
+						'queue_id'    => $queue,
 						'weekday'     => $day,
 					)
 				);
 			if ( $saved instanceof WP_Error ) {
-				self::$errors[ 'hours.' . $day ] = self::hoursError( $saved );
+				$errors[ $day ] = self::hoursError( $saved );
 			}
 		}
-		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
+		return $errors;
 	}
 
 	/**
@@ -645,9 +870,10 @@ final class LocationsPage {
 	/**
 	 * The message of a redirect, or an empty string.
 	 *
-	 * @param string $done The `done` argument.
+	 * @param string $done     The `done` argument.
+	 * @param int    $location The location shown, 0 for the list.
 	 */
-	private static function notice( string $done ): string {
+	private static function notice( string $done, int $location ): string {
 		return match ( $done ) {
 			'added'           => __( 'Location added, with one queue. Set its hours next.', 'waitcast' ),
 			'saved'           => __( 'Location saved.', 'waitcast' ),
@@ -657,16 +883,10 @@ final class LocationsPage {
 			'closure-deleted' => __( 'Closed day removed.', 'waitcast' ),
 			'holiday-added'   => __( 'Holiday added. Every location is closed that day.', 'waitcast' ),
 			'holiday-deleted' => __( 'Holiday removed.', 'waitcast' ),
-			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
-			'queue-added'     => __( 'Queue added.', 'waitcast' ),
-			'queue-deleted'   => __( 'Queue deleted.', 'waitcast' ),
-			'service-added'   => __( 'Service added. The issuer offers it at once.', 'waitcast' ),
-			'service-deleted' => __( 'Service deleted. Its figures stay in the reports.', 'waitcast' ),
+			'queues'          => QueueTerm::text( QueueTerm::ofLocation( $location ), 'saved' ),
 			'desks'           => __( 'Desks saved.', 'waitcast' ),
-			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
-			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
-			'operators'       => __( 'Operators saved.', 'waitcast' ),
-			'numbering'       => __( 'Numbering saved.', 'waitcast' ),
+			'day-closing'     => __( 'Day closed. Issuing and calling stopped; you can still undo it for a few seconds.', 'waitcast' ),
+			'day-undone'      => __( 'Close undone. The day goes on.', 'waitcast' ),
 			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}

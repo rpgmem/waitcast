@@ -28,11 +28,12 @@ use WaitCast\Model\Desks;
  * level waiting for the desk in the queue, in any block ({@see PriorityTiers},
  * #502): a lower level only once every level above it is empty, and the
  * blocks then choose among the tickets of that level. The desk's narrowing
- * (priority only, one service) holds in every block, before the order.
+ * (a service not served, or served priority only, #581) holds in every
+ * block, before the order.
  *
  * The blocks: Forwarded (tickets forwarded to the queue), Returned (tickets
  * back from absent whose place has come), Desk's service (the tickets of
- * the service the desk takes first, `prefer` with its `service_id`, #367;
+ * the service the desk takes first, its `service_id`, #367;
  * nothing for a desk that prefers none, so other desks call that service in
  * the order's later blocks) and
  * Normal queue (every ticket).
@@ -78,15 +79,15 @@ final class CallSequence {
 	/**
 	 * Build a sequence.
 	 *
-	 * @param array<string, Block>      $blocks   The blocks to walk, in order, by id.
-	 * @param array                     $rule     The order's priority rule.
-	 * @param array                     $waiting  The tickets waiting in the desk's queues.
-	 * @param array<int, int>           $counters Queue id => general calls since its last priority call.
-	 * @param array<string, int|string> $filter   The desk's narrowing: `type` or `service_id`.
-	 * @param int|null                  $desk     The desk calling, or null for any desk.
-	 * @param array                     $closed   The desks of the location that are not open.
-	 * @param int|null                  $prefer   The service the desk takes first, or null.
-	 * @param string[]                  $tiers    The priority level ids, in calling order.
+	 * @param array<string, Block> $blocks   The blocks to walk, in order, by id.
+	 * @param array                $rule     The order's priority rule.
+	 * @param array                $waiting  The tickets waiting in the desk's queues.
+	 * @param array<int, int>      $counters Queue id => general calls since its last priority call.
+	 * @param array<int, string>   $modes    How the desk serves each service it does not serve in full, {@see Desks::modes()}.
+	 * @param int|null             $desk     The desk calling, or null for any desk.
+	 * @param array                $closed   The desks of the location that are not open.
+	 * @param int|null             $prefer   The service the desk takes first, or null.
+	 * @param string[]             $tiers    The priority level ids, in calling order.
 	 * @phpstan-param Rule $rule
 	 * @phpstan-param list<Waiting> $waiting
 	 * @phpstan-param list<int> $closed
@@ -97,7 +98,7 @@ final class CallSequence {
 		private array $rule,
 		array $waiting,
 		private array $counters = array(),
-		private array $filter = array(),
+		private array $modes = array(),
 		private ?int $desk = null,
 		private array $closed = array(),
 		private ?int $prefer = null,
@@ -115,7 +116,8 @@ final class CallSequence {
 	 * @param string               $day  The day, `Y-m-d`.
 	 */
 	public static function forDesk( array $desk, string $day ): self {
-		$queues = Desks::servedQueues( $desk );
+		// A queue whose day was closed early is called no more (#579).
+		$queues = Desks::openQueues( $desk, $day );
 		$closed = array();
 		foreach ( Desks::where( array( 'location_id' => (int) $desk['location_id'] ) ) as $other ) {
 			if ( empty( $other['is_open'] ) ) {
@@ -127,7 +129,7 @@ final class CallSequence {
 			CallOrder::rule( (int) $desk['location_id'] ),
 			Tickets::waitingIn( $queues, $day ),
 			Tickets::generalCallsSincePriority( $queues, $day ),
-			Desks::filter( $desk ),
+			Desks::modes( (int) $desk['id'] ),
 			(int) $desk['id'],
 			$closed,
 			Desks::preferred( $desk ),
@@ -358,8 +360,7 @@ final class CallSequence {
 	 * @phpstan-param Waiting $ticket
 	 */
 	private function eligible( array $ticket ): bool {
-		return ( ! isset( $this->filter['type'] ) || $this->filter['type'] === $ticket['type'] )
-			&& ( ! isset( $this->filter['service_id'] ) || (int) $this->filter['service_id'] === $ticket['service_id'] );
+		return Desks::serves( $this->modes, $ticket['service_id'], $ticket['type'] );
 	}
 
 	/**

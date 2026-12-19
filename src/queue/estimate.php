@@ -255,10 +255,7 @@ final class Estimate {
 			if ( $queues && ! in_array( $service['queue_id'], $queues, true ) ) {
 				continue;
 			}
-			if ( Desks::SERVES_PRIORITY === $desk['serves'] && TicketService::TYPE_PRIORITY !== $type ) {
-				continue;
-			}
-			if ( Desks::SERVES_SERVICE === $desk['serves'] && $desk['service_id'] !== $service['id'] ) {
+			if ( ! Desks::takes( $desk, $service['id'], $type ) ) {
 				continue;
 			}
 			++$count;

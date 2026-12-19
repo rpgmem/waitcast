@@ -20,7 +20,7 @@ use WaitCast\Settings;
 /**
  * Raises a panel's new-ticket alert (#545): when a ticket reaches the
  * queues a panel shows after they were idle, the panel lights a card with
- * its own sound and the text set in Settings → Panels, so whoever serves
+ * its own sound and the text set in Devices → Panel defaults, so whoever serves
  * looks up and the person who just took a ticket knows where to look.
  *
  * Idle means nothing else waiting or being served in those queues, and no
@@ -89,7 +89,7 @@ final class Wake {
 		$queue    = (int) ( $ticket['queue_id'] ?? 0 );
 		$id       = (int) ( $ticket['id'] ?? 0 );
 		$day      = (string) ( $ticket['day'] ?? '' );
-		if ( $location <= 0 || ! OpeningHours::issuing( $location, $now ) ) {
+		if ( $location <= 0 || ! OpeningHours::issuing( $location, $now, $queue ) ) {
 			return array();
 		}
 		// The queue a forwarded ticket left: a panel that shows it was serving it.

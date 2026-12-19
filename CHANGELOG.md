@@ -5,7 +5,51 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.8.0] (2026-12-16)
+## [1.9.0] (2026-12-19)
+
+### Added
+
+- **Each panel says where to take a ticket** (#560). Texts when nobody waits, in a panel's Configure, replaces Take a ticket and at the issuer nearby to be served on that panel; an empty field keeps the standard text, and Apply to other panels copies them.
+- **Each sector numbers its tickets under its own code** (#569). A queue has a sector code (RH, FIN), suggested from its name; under Ticket code Per sector, the default for a new location, each queue counts from 001 and the code shows only where sectors meet or once forwarded. The voice never says it.
+- **A WaitCast Administrator role manages and audits** (#571). WaitCast - Administrator holds every Manager capability plus reading Access records and creating accounts from them; site administrators now receive both too, through the same filter, so nothing is written onto WordPress's roles.
+- **WaitCast → Tickets downloads a day and shows its durations** (#573). Wait and service time join the list; Download CSV takes the whole filtered day with names, for whoever may audit, and each download is written to Free Form Certificate's activity log without the name.
+- **A queue may keep hours of its own** (#577). Each queue card gains Hours and end of day: own weekly hours, what becomes of its leftovers, and whether it takes tickets forwarded after closing, for its next day. A location is open while any queue is; the issuer hides a closed queue's services.
+- **A queue's day can close on its own** (#579). Close the queue's day ends one queue's issuing and calling early, with Undo for 15 seconds; managers also close it, and the location's day, from the location's Now card. A desk left with no open queue is released, and its operator is told why.
+- **A location may call its queues Sector, Department or Area** (#583). What this location calls its queues, on the Queues and services tab, renames that location's tabs, its panels' and issuers' settings and the console's close the day; the waiting line, reports and shared screens keep Queue.
+- **The issuer asks for the sector first** (#585). A location coded per sector with more than one queue offering services starts at its sectors, each with where it is, its services and the shortest wait; a closed one is greyed with its next opening, and a one-service sector skips the service step. Queues gain **Where it is**.
+- **A panel of several queues says where each sector is, and the voice names it** (#589). The call shows the queue's Where it is beside a pin (Where it is, on by default), never spoken; the voice says the sector's name first, or where `{{sector}}` stands. Service name is a new switch: off for a new panel, kept on for the panels that existed.
+- **An issuer can be set to print its tickets** (#599). Devices → an issuer → Printing turns it on, with the connection and the paper width, and makes a one-time code that opens the printer panel on the tablet; a location's General tab sets the paper header. Devices names the printer, and warns only when it is out of paper or lost. On the tablet, holding the logo for five seconds or a new code opens the printer panel, which takes the code on its own keypad.
+- **The issuer connects its printer and prints each ticket** (#599). The printer panel connects a USB or Bluetooth receipt printer from the tablet, prints a test paper, then prints every ticket issued and reopens the printer by itself; an Accents table setting picks code page 860 or 850.
+- **Print test from Devices** (#605). Beside Configure printer, it has the issuer print its test paper with the saved settings and shows the outcome; it stays off, saying why, while printing is off, no printer was configured, the issuer is offline or changes are unsaved.
+- **A local bridge carries receipts to a computer's printer** (#605). `waitcast-bridge`, attached to each release for Windows and Linux, takes the issuer's ticket to a USB printer the browser cannot reach; it trusts the first site that uses it and offers only real printers.
+- **An issuer on a computer prints through the local bridge** (#605). Devices offers **Local bridge** as the issuer's connection; the printer panel finds the bridge, lists its printers and offers this release's bridge when none answers. Devices warns when the bridge is not found, has no printer or is out of date.
+- **The issuer's paper fits more printers** (#610). Devices → an issuer → Printing adds QR code (printed as an image by default, or drawn by the printer), Characters per line (the paper's, 48, 42 or 32) and Table number, the code page number a maker gives; the test print uses them all.
+- **The issuer's printer brand fills its paper's fields** (#610). Printer brand (Generic, Epson, Elgin, Bematech or Custom) sets the QR code, characters and table number from each maker's manual, and a Bematech is switched to ESC/POS for each print; Devices suggests the brand of the printer the issuer reports.
+- **Test tables finds a printer's table number** (#610). Beside Print test, it has the issuer print one line per table number from 0 to 19 with the same accented letters; the paper names the table and brand saved now and marks that line, so a right line only needs confirming.
+
+### Changed
+
+- **Panel defaults and Device rules are tabs of Devices** (#562). The two settings screens leave the Settings group and open beside the device list, for administrators; their addresses and values stay. Call order is now Priorities and order, and every path in the screens and the documentation follows.
+- **A location's end of day and absent tickets each have one place** (#564). Hours and day gains an End of the day card (Day turnover, Close the day, and the leftovers of the order in force); a new Call order tab holds the order with Absent and returned. Desks is now Desks and operators.
+- **Console settings, the issuer's display and the default post image sit where they act** (#566). Pause reasons join New-ticket alert under Operator console → Console settings; the issuer's two display cards are one grid, What the person sees; the default post image is on Content; diagnostics leave the device list.
+- **A location's Queues and Desks tabs are one form each** (#575). Add a queue, a service or a desk in its list and delete with undo; all of it applies with the side column's Save. Who serves a queue is ticked on that queue, and a priority level's colour is picked from swatches.
+- **⚠ Operators close a queue's day, never the location's** (#579). Under Operators may close a queue's day, an operator closes only a queue their desk serves, and only after its closing time; Close the location's day is for managers. End shift reads End my shift, and a day with no closing time offers no button.
+- **⚠ A desk serves each service in its own way** (#581). On Desks and operators each desk is a card with its services: All, Priority only or Not served, and one First. A service added later is served in full, and existing desks are converted on update; a desk must serve at least one service.
+- **The ticket names its sector and where it is** (#591). Where several queues serve, the issuer and the follow page show the sector code, the sector and a pin with its place; a forwarded ticket says from which sector to which, and a carried one why, from what time, and pauses its page until then. Forward lists services by sector; the manual sheet has Sector and Where it is lines.
+- **Per sector, a service has no letter** (#593). The Queues and services tab no longer asks for one, the letter is not held unique, so a location may have more than 26 services, and Per service is refused while it has more. A carried ticket's sector count is now tested.
+- **Free Form Certificate's presence is read in one place** (#595). `Plugin::ffcActive()` answers it, through the new `waitcast_ffc_active` filter, for the admin's dark mode and the holidays; the tests check both cases in one process, so none runs in a process of its own.
+- **A device is watched from 30 minutes before opening to 30 minutes after closing** (#615). The not-answering notice used to stop at the last ticket and start only at opening; a panel now follows the queues it shows, an issuer its location, and a closed day, a holiday or a day closed by hand sends nothing.
+
+### Fixed
+
+- **The priority level cards line up** (#556). On Call order, a level's Letter and Colour sat lower than its Name, the letter field was as wide as the name, and each group's icon sat above its checkbox and text in bold.
+- **The copy card asks before Replace, and only then** (#558). On Content, Copy to other locations showed its replace warning all the time and Cancel did nothing; an element the admin hides now stays hidden. The card's controls sit one per row, and Copy steps aside while the question is open.
+- **A list inside a sentence reads in the site's language** (#566). The call order's summary and the letter-clash notice joined their names with WordPress's "and", which stays English on a site without WordPress's own language pack; WaitCast now joins them with its own translated words.
+- **The console's action bar fits an upright phone** (#597). Its buttons sit two by two instead of four in a row, so a label no longer wraps onto three lines or runs past its button, and every button in a row has the same height; an upright tablet keeps one row.
+- **A panel whose voice falls silent says so** (#602). A call the browser took and could not say, with only the chime heard, used to pass unseen; the panel now counts them, Devices warns for an hour with how many and when, and the diagnostic card shows Calls not said, last hour.
+- **The admin's dark theme keeps each text's own colour** (#607). Notes, menu group labels, empty lists and error lines were repainted in the body ink, because the rule that recolours core's text outweighed every class of ours; it now weighs none.
+
+## [1.8.0] (2026-12-16) — `c404741`
 
 ### Added
 

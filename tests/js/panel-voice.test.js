@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH, SILENT_FOR } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -76,11 +76,25 @@ afterEach( () => {
 const button = () => document.querySelector( '[data-wc-panel="sound"]' );
 
 describe( 'phrase and repeats', () => {
+	it( 'names the sector first, or where the phrase places it, never by its code (#589)', () => {
+		const call = { code: 'RH 012', voiced: '012', counter: 'Guichê 3', sector: 'Recursos Humanos' };
+		expect( phrase( PHRASES, call ) ).toBe( 'Recursos Humanos, Senha 0 1 2, Guichê 3' );
+		expect( phrase( PHRASES, Object.assign( {}, call, { counter: '' } ) ) ).toBe( 'Recursos Humanos, Senha 0 1 2', 'The phrase without a desk too.' );
+		expect( phrase( { desk: 'Senha {{ticket}}, {{ sector }}, {{counter}}' }, call ) ).toBe( 'Senha 0 1 2, Recursos Humanos, Guichê 3', 'Where the token stands, once.' );
+		expect( phrase( { desk: '{{ticket}} {{counter}}' }, Object.assign( {}, call, { sector: '' } ) ) ).toBe( '0 1 2 Guichê 3', 'No sector, nothing added.' );
+		expect( phrase( { desk: '{{sector}} {{ticket}}' }, Object.assign( {}, call, { sector: '' } ) ) ).toBe( '0 1 2', 'An empty token leaves no gap.' );
+	} );
+
 	it( 'fills the phrase with a desk, or the one without', () => {
 		expect( phrase( PHRASES, CALL ) ).toBe( 'Senha A 0 2 3, Guichê 2' );
 		expect( phrase( PHRASES, { code: 'P003', counter: '' } ) ).toBe( 'Senha P 0 0 3' );
 		expect( phrase( { desk: '{{ticket}} {{service}} {{nope}}  ' }, CALL ) ).toBe( 'A 0 2 3 Matrícula' );
 		expect( phrase( {}, { code: 'A1' } ) ).toBe( 'A 1' );
+	} );
+
+	it( 'never says the sector code (#569)', () => {
+		expect( phrase( PHRASES, { code: 'RH 012', voiced: '012', counter: 'Guichê 2' } ) ).toBe( 'Senha 0 1 2, Guichê 2' );
+		expect( phrase( PHRASES, { code: 'RH 012', voiced: '', counter: '' } ) ).toBe( 'Senha R H 0 1 2' );
 	} );
 
 	it( 'spells a two-letter code one character at a time (#504)', () => {
@@ -221,6 +235,33 @@ describe( 'the voice (#30)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await third;
 		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'counts the calls the voice could not say for the health report, never a refusal or a cut (#602)', async () => {
+		const answers = [ { ok: false, error: 'failed' }, { ok: false, error: 'denied' }, { ok: false, error: 'cancelled' }, { ok: false, error: 'unsupported' }, { ok: true } ];
+		const site = { api: 1, speak: vi.fn( () => Promise.resolve( answers.shift() ) ) };
+		const { voice } = setup( { site } );
+		expect( voice.health() ).toEqual( { voice_failures: 0 } );
+		for ( let i = 0; i < 5; i++ ) {
+			const done = voice.announce( Object.assign( {}, CALL, { key: 'k' + i } ) );
+			await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+			await done;
+		}
+		expect( site.speak ).toHaveBeenCalledTimes( 5 );
+		await vi.advanceTimersByTimeAsync( 9000 );
+		expect( voice.health() ).toEqual( { voice_failures: 1, voice_failure_ago: 9 + Math.round( 4 * CHIME_LENGTH / 1000 ) } );
+
+		// A throw counts too; each leaves an hour after it.
+		site.speak.mockImplementation( () => Promise.reject( new Error( 'x' ) ) );
+		const thrown = voice.announce( Object.assign( {}, CALL, { key: 'k9' } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await thrown;
+		expect( voice.health() ).toEqual( { voice_failures: 2, voice_failure_ago: 0 } );
+		await vi.advanceTimersByTimeAsync( SILENT_FOR - CHIME_LENGTH - 1 );
+		expect( voice.health().voice_failures ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH + 1 );
+		expect( voice.health() ).toEqual( { voice_failures: 0 } );
+		expect( SILENT_FOR ).toBe( 60 * 60 * 1000 );
 	} );
 
 	it( 'ignores a call with no ticket', async () => {
@@ -759,8 +800,13 @@ describe( 'alert tones by level (#253)', () => {
 
 describe( 'wiring', () => {
 	it( 'hears the panel events and the tap', async () => {
+		const report = vi.fn();
+		window.WaitCast = { device: { report } };
 		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
 		voice.start();
+		delete window.WaitCast;
+		// It joins the device's health report (#602).
+		expect( report ).toHaveBeenCalledWith( voice.health );
 		document.dispatchEvent( new CustomEvent( 'waitcast:call', { detail: CALL } ) );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		expect( button().hidden ).toBe( false );

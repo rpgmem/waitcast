@@ -15,8 +15,10 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Diagnostics;
+use WaitCast\Settings;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
@@ -37,8 +39,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
-$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_id      = (int) $device['id'];
+$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id   = (int) $device['id'];
+// What the device's location calls its queues (#583).
+$waitcast_term    = static fn( string $key ): string => QueueTerm::text( QueueTerm::ofLocation( (int) $device['location_id'] ), $key );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-' . $key . '-error"' : '';
 $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
@@ -46,12 +50,14 @@ $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	}
 };
 $waitcast_names   = array(
-	'inherit' => __( 'As the WaitCast settings say', 'waitcast' ),
+	'inherit' => Settings::all()['panel_names']
+		? __( 'Default (now always, abbreviated)', 'waitcast' )
+		: __( 'Default (now never)', 'waitcast' ),
 	'show'    => __( 'Always, abbreviated', 'waitcast' ),
 	'hide'    => __( 'Never', 'waitcast' ),
 );
 $waitcast_shows   = array(
-	'logo'         => __( 'The site\'s logo', 'waitcast' ),
+	'logo'         => __( 'The logo (Settings → General)', 'waitcast' ),
 	'clock'        => __( 'The clock', 'waitcast' ),
 	'weather'      => __( 'The weather, where the location has its coordinates', 'waitcast' ),
 	'track_title'  => __( 'The playing track\'s name', 'waitcast' ),
@@ -173,11 +179,12 @@ $waitcast_shows   = array(
 					</div>
 					<div class="wc-admin-field">
 						<label for="waitcast-panel-names"><?php esc_html_e( 'Names on the call', 'waitcast' ); ?></label>
-						<select id="waitcast-panel-names" name="names" <?php echo $waitcast_invalid( 'names' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<select id="waitcast-panel-names" name="names" <?php echo isset( $errors['names'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-names-help waitcast-panel-names-error"' : 'aria-describedby="waitcast-panel-names-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
 							<?php foreach ( $waitcast_names as $waitcast_value => $waitcast_text ) : ?>
 								<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $values['names'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
 							<?php endforeach; ?>
 						</select>
+						<p id="waitcast-panel-names-help" class="description"><?php esc_html_e( 'The default is set in Devices → Panel defaults.', 'waitcast' ); ?></p>
 						<?php $waitcast_reason( 'names' ); ?>
 					</div>
 				</div>
@@ -191,11 +198,28 @@ $waitcast_shows   = array(
 				</fieldset>
 				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call, and a priority ticket in the next and previous lists, carries one mark in its level\'s colour: "80+" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'priority_badge' ); ?>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the call', 'waitcast' ); ?></legend>
+					<label class="wc-toggle">
+						<input type="checkbox" name="show_service" value="1" aria-describedby="waitcast-panel-show-service-help" <?php checked( $values['show_service'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Service name', 'waitcast' ); ?></span>
+					</label>
+					<label class="wc-toggle">
+						<input type="checkbox" name="show_place" value="1" aria-describedby="waitcast-panel-show-place-help" <?php checked( $values['show_place'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Where it is', 'waitcast' ); ?></span>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-show-service-help" class="description"><?php esc_html_e( 'The service\'s name on the call and in the next tickets. The call keeps its service\'s colour, and the general or priority kind always shows.', 'waitcast' ); ?></p>
+				<p id="waitcast-panel-show-place-help" class="description"><?php esc_html_e( 'On a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s "Where it is". It is never spoken, and a panel of one queue never shows it.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'show_service' ); ?>
+				<?php $waitcast_reason( 'show_place' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
-					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>
-					<p class="description"><?php esc_html_e( 'With none ticked, the panel shows every queue of its location.', 'waitcast' ); ?></p>
+					<legend><?php echo esc_html( $waitcast_term( 'shown' ) ); ?></legend>
+					<p class="description"><?php echo esc_html( $waitcast_term( 'panelAll' ) ); ?></p>
 					<?php if ( array() === $queues ) : ?>
-						<p><?php esc_html_e( 'This location has no queue yet.', 'waitcast' ); ?></p>
+						<p><?php echo esc_html( $waitcast_term( 'panelNone' ) ); ?></p>
 					<?php endif; ?>
 					<?php foreach ( $queues as $waitcast_queue => $waitcast_name ) : ?>
 						<label>
@@ -205,6 +229,24 @@ $waitcast_shows   = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'queues' ); ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-idle-title">
+				<h2 id="waitcast-panel-idle-title">
+					<?php echo $waitcast_icon( 'text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Texts when nobody waits', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'While the location is open and no ticket waits, the call block invites people to take one. Leave a field empty to keep the text shown here in grey.', 'waitcast' ); ?></p>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-idle_title"><?php esc_html_e( 'Title', 'waitcast' ); ?></label>
+					<input id="waitcast-panel-idle_title" class="regular-text" type="text" name="idle_title" maxlength="<?php echo esc_attr( (string) Config::TEXTS['idle_title'] ); ?>" placeholder="<?php esc_attr_e( 'Take a ticket', 'waitcast' ); ?>" value="<?php echo esc_attr( $values['idle_title'] ); ?>" <?php echo $waitcast_invalid( 'idle_title' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<?php $waitcast_reason( 'idle_title' ); ?>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-idle_text"><?php esc_html_e( 'Where to go', 'waitcast' ); ?></label>
+					<input id="waitcast-panel-idle_text" class="large-text" type="text" name="idle_text" maxlength="<?php echo esc_attr( (string) Config::TEXTS['idle_text'] ); ?>" placeholder="<?php esc_attr_e( 'at the issuer nearby to be served', 'waitcast' ); ?>" value="<?php echo esc_attr( $values['idle_text'] ); ?>" <?php echo $waitcast_invalid( 'idle_text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<?php $waitcast_reason( 'idle_text' ); ?>
+				</div>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-protection-title">
@@ -230,7 +272,7 @@ $waitcast_shows   = array(
 					<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'After a while with no movement in this panel\'s queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Settings → Panels, to draw the desks\' attention. A ticket an operator creates in the console counts as movement and lights nothing.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'After a while with no movement in this panel\'s queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Devices → Panel defaults, to draw the desks\' attention. A ticket an operator creates in the console counts as movement and lights nothing.', 'waitcast' ); ?></p>
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></legend>
 					<label class="wc-toggle">
@@ -296,7 +338,7 @@ $waitcast_shows   = array(
 					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Apply to other panels', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'Copies this panel\'s saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel\'s location; the others keep theirs. Save this panel first if you changed something above.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Copies this panel\'s saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets, the texts when nobody waits and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel\'s location; the others keep theirs. Save this panel first if you changed something above.', 'waitcast' ); ?></p>
 				<?php if ( array() === $others ) : ?>
 					<p><?php esc_html_e( 'There is no other active panel yet.', 'waitcast' ); ?></p>
 				<?php else : ?>

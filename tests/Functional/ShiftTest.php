@@ -208,7 +208,7 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertTrue( $state['serving']['priority'] ?? false );
 		self::assertSame( 'João da Silva', $state['serving']['name'] ?? null, 'The ticket being served shows its full name (#204).' );
 		self::assertSame( 'Enrolment', $state['serving']['service'] ?? null );
-		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $state['services'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment', 'queue' => $this->queue ) ), $state['services'] );
 		$others = $state;
 		unset( $others['serving'] );
 		self::assertStringNotContainsString( 'Silva', (string) wp_json_encode( $others ), 'Every other ticket carries its name abbreviated.' );
@@ -218,7 +218,7 @@ final class ShiftTest extends WP_UnitTestCase {
 	public function test_the_waiting_count_follows_the_desks_narrowing(): void {
 		TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER, array(), self::NOW );
 		TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Bia Lima', TicketService::SOURCE_ISSUER, array(), self::NOW );
-		Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PRIORITY ) );
+		self::assertTrue( Desks::setModes( $this->desk, array( $this->service => Desks::MODE_PRIORITY ) ) );
 		Shift::choose( $this->ana, $this->desk, self::NOW );
 		self::assertSame( array( 'total' => 1, 'priority' => 1, 'tiers' => array( 't1' => 0, 't2' => 1 ) ), State::forUser( $this->ana, self::NOW )['waiting'] );
 		self::assertSame( array( 'total' => 0, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), \WaitCast\Queue\Tickets::waitingFor( array(), '2026-12-07', array() ) );

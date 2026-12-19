@@ -12,12 +12,15 @@ namespace WaitCast\Model;
 use WaitCast\Console\OperatorQueues;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Issuer\PaperHeader;
 use WP_Error;
 
 /**
  * A reception: its desks, queues, services and hours hang from it.
  */
 final class Locations extends TableRepository {
+
+	use DayClosing;
 
 	protected const TABLE = Schema::LOCATIONS;
 
@@ -63,6 +66,17 @@ final class Locations extends TableRepository {
 	public const NUMBERING_SINGLE   = 'single';
 	public const NUMBERING_SEPARATE = 'separate';
 
+	/**
+	 * What opens a ticket's code (#569): the queue's sector code, each queue
+	 * counting on its own (`RH012`), or the service's one letter on the
+	 * location's count, as before (`A012`). The column's default is the
+	 * service, so every location made before it keeps its codes; a location
+	 * added on the admin screen starts on the sector
+	 * ({@see \WaitCast\Admin\LocationsPage}).
+	 */
+	public const CODE_SECTOR  = 'sector';
+	public const CODE_SERVICE = 'service';
+
 	protected const COLUMNS = array(
 		'name'               => array(
 			'type'    => 'string',
@@ -98,6 +112,14 @@ final class Locations extends TableRepository {
 		'place'              => array(
 			'type'    => 'string',
 			'max'     => 150,
+			'default' => '',
+		),
+		// The text at the top of a printed ticket (#599), checked line by
+		// line in check(); empty prints the location's name.
+		'paper_header'       => array(
+			'type'    => 'string',
+			'max'     => PaperHeader::MAX,
+			'lines'   => true,
 			'default' => '',
 		),
 		// Whether an operator may mark a called ticket absent (#346, #365);
@@ -139,7 +161,28 @@ final class Locations extends TableRepository {
 			'values'  => array( self::NUMBERING_SINGLE, self::NUMBERING_SEPARATE ),
 			'default' => self::NUMBERING_SINGLE,
 		),
+		// Locked like the numbering, for the same reason (#569).
+		'code_mode'          => array(
+			'type'    => 'enum',
+			'values'  => array( self::CODE_SECTOR, self::CODE_SERVICE ),
+			'default' => self::CODE_SERVICE,
+		),
+		// What the location calls its queues on its own screens (#583).
+		'queue_term'         => array(
+			'type'    => 'enum',
+			'values'  => QueueTerm::VALUES,
+			'default' => QueueTerm::QUEUE,
+		),
 	);
+
+	/**
+	 * Whether a location's tickets open with their queue's sector code.
+	 *
+	 * @param array<string, mixed>|null $location The location row.
+	 */
+	public static function bySector( ?array $location ): bool {
+		return self::CODE_SECTOR === ( $location['code_mode'] ?? self::CODE_SERVICE );
+	}
 
 	/**
 	 * A coordinate in decimal degrees, up to six decimals, or empty for none.
@@ -159,6 +202,9 @@ final class Locations extends TableRepository {
 		unset( $id );
 		if ( isset( $row['day_turnover'] ) && ! LocationDay::valid( (string) $row['day_turnover'] ) ) {
 			return self::invalid( 'day_turnover' );
+		}
+		if ( isset( $row['paper_header'] ) && ( PaperHeader::normalize( (string) $row['paper_header'] ) !== $row['paper_header'] || ! PaperHeader::fits( (string) $row['paper_header'] ) ) ) {
+			return self::invalid( 'paper_header' );
 		}
 		$latitude  = (string) ( $row['latitude'] ?? '' );
 		$longitude = (string) ( $row['longitude'] ?? '' );
@@ -190,81 +236,6 @@ final class Locations extends TableRepository {
 			'latitude'  => (float) $latitude,
 			'longitude' => (float) $longitude,
 		);
-	}
-
-	/**
-	 * Start closing a location's working day (#349): record the day, when,
-	 * how its waiting tickets go and who asked, in one conditional update, so
-	 * of two closes at once only one is recorded. Refused while that day is
-	 * already closed or another close is pending.
-	 *
-	 * @param int    $id   Location id.
-	 * @param string $day  The working day, `Y-m-d`.
-	 * @param string $mode One of {@see self::LEFTOVER_MODES}.
-	 * @param int    $user Who closes it.
-	 * @param int    $now  The moment, Unix UTC seconds.
-	 * @return bool Whether this call recorded it.
-	 */
-	public static function beginClose( int $id, string $day, string $mode, int $user, int $now ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
-		$done = $wpdb->query(
-			$wpdb->prepare(
-				'UPDATE %i SET closed_day = %s, closing_at = %d, closing_mode = %s, closing_by = %d WHERE id = %d AND closing_at IS NULL AND ( closed_day IS NULL OR closed_day <> %s )',
-				Schema::table( self::TABLE ),
-				$day,
-				$now,
-				$mode,
-				$user,
-				$id,
-				$day
-			)
-		);
-		return self::wrote( $done );
-	}
-
-	/**
-	 * Take back a close still pending (#349): only the one that began at
-	 * `$closing_at`, so an undo a moment late never takes back another.
-	 *
-	 * @param int $id         Location id.
-	 * @param int $closing_at When the close began, Unix UTC seconds.
-	 * @return bool Whether this call took it back.
-	 */
-	public static function undoClose( int $id, int $closing_at ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
-		$done = $wpdb->query( $wpdb->prepare( "UPDATE %i SET closed_day = NULL, closing_at = NULL, closing_mode = '', closing_by = NULL WHERE id = %d AND closing_at = %d", Schema::table( self::TABLE ), $id, $closing_at ) );
-		return self::wrote( $done );
-	}
-
-	/**
-	 * Mark a pending close applied (#349): the day stays closed, and only the
-	 * call that clears `closing_at` gets true.
-	 *
-	 * @param int $id         Location id.
-	 * @param int $closing_at When the close began, Unix UTC seconds.
-	 * @return bool Whether this call marked it.
-	 */
-	public static function settleClose( int $id, int $closing_at ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
-		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET closing_at = NULL WHERE id = %d AND closing_at = %d', Schema::table( self::TABLE ), $id, $closing_at ) );
-		return self::wrote( $done );
-	}
-
-	/**
-	 * Whether a conditional update changed one row, retiring the cached reads
-	 * when it did.
-	 *
-	 * @param int|bool $done What `$wpdb->query()` returned.
-	 */
-	private static function wrote( int|bool $done ): bool {
-		if ( 1 !== $done ) {
-			return false;
-		}
-		self::changed();
-		return true;
 	}
 
 	/**

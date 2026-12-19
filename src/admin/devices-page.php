@@ -15,6 +15,8 @@ use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Printing;
+use WaitCast\Issuer\PrintTest;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -36,7 +38,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, notes: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, printer: string, warnings: list<string>, notes: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
@@ -77,6 +79,18 @@ final class DevicesPage {
 		Qr::register();
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
+		// An issuer's Print test asks and then reads its outcome (#605).
+		wp_enqueue_script( 'waitcast-admin-print-test', Plugin::asset( 'js/admin-print-test.js' ), array(), Plugin::assetVersion( 'js/admin-print-test.js' ), true );
+		// A printer brand fills the paper's fields, and offers a suggestion (#610).
+		wp_enqueue_script( 'waitcast-admin-printer-profile', Plugin::asset( 'js/admin-printer-profile.js' ), array(), Plugin::assetVersion( 'js/admin-printer-profile.js' ), true );
+		wp_localize_script(
+			'waitcast-admin-print-test',
+			'waitcastPrintTest',
+			array(
+				'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
+				'nonce' => wp_create_nonce( 'wp_rest' ),
+			)
+		);
 	}
 
 	/**
@@ -119,10 +133,13 @@ final class DevicesPage {
 			'copy_panel'  => PanelSettings::copy( $post, self::$errors ),
 			'diagnostic'  => self::diagnostic( $post ),
 			'save_issuer' => IssuerSettings::process( $post, self::$errors ),
+			'printer'     => IssuerSettings::setup( $post, self::$errors ),
 			'release'     => Consoles::release( $post, self::$errors ),
 			default       => null,
 		};
-		if ( null !== $redirect ) {
+		// The setup code's form posts no settings, so the screen it renders on
+		// reads what is stored rather than an empty post.
+		if ( null !== $redirect || 'printer' === $action ) {
 			self::$old = array();
 		}
 		return $redirect;
@@ -178,6 +195,11 @@ final class DevicesPage {
 				$booking  = IssuerSettings::bookingNotice( $device );
 				$purposes = Purpose::offered();
 				$labels   = IssuerSettings::labels();
+				$setup    = IssuerSettings::madeCode();
+				// The Print test button and the last test's outcome (#605).
+				$print_test = PrintTest::view( $device, time() );
+				// The brand the printer looks like, offered before it is saved (#610).
+				$suggestion = IssuerSettings::printerSuggestion( $device, time() );
 				require Plugin::dir() . 'templates/admin/issuer.php';
 				return;
 			}
@@ -247,8 +269,8 @@ final class DevicesPage {
 				'last_seen_at'  => is_int( $described['last_seen_at'] ) ? $described['last_seen_at'] : null,
 				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
 				'storage'       => $revoked ? '' : self::storage( $health ),
+				'printer'       => $revoked ? '' : self::printer( $device, $health ),
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
-				'diagnostic'    => $revoked ? null : ( Diagnostics::current( (int) $described['id'], $now )['seconds'] ?? null ),
 			);
 			$row['notes'] = array_map( static fn( string $warning ): string => self::warning( $warning, $health ), $row['warnings'] );
 			$rows[]       = $row;
@@ -281,6 +303,53 @@ final class DevicesPage {
 		}
 		/* translators: 1: the size the panel holds, 2: its limit, such as "182 MB of 500 MB". */
 		return sprintf( __( '%1$s of %2$s', 'waitcast' ), size_format( $used ), size_format( $limit ) );
+	}
+
+	/**
+	 * An issuer's printer in words (#599), for an issuer set to print, or an
+	 * empty string. Only the neutral states: no paper and a lost printer are
+	 * warnings, and say so in their own column.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param array<string, mixed> $health The device's cleaned report.
+	 */
+	public static function printer( array $device, array $health ): string {
+		if ( Devices::KIND_ISSUER !== ( $device['kind'] ?? '' ) || ! Printing::of( $device )['print'] ) {
+			return '';
+		}
+		// What the bridge needs a look for (#605) is its own warning.
+		if ( array() !== DeviceHealth::bridgeWarnings( $device, DeviceHealth::clean( $health ) ) ) {
+			return '';
+		}
+		$state = $health['printer'] ?? null;
+		if ( 'ready' === $state ) {
+			$text = is_int( $health['printed_at'] ?? null )
+				/* translators: %s: a time of day. */
+				? sprintf( __( 'Printer ready, last print at %s', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $health['printed_at'] ) )
+				: __( 'Printer ready', 'waitcast' );
+			return implode( ' · ', array_merge( array( $text ), self::printerParts( $device, $health ) ) );
+		}
+		return in_array( $state, array( 'no_paper', 'disconnected' ), true ) ? '' : __( 'No printer connected', 'waitcast' );
+	}
+
+	/**
+	 * The printer's name and, through the local bridge (#605), the bridge's
+	 * version, for the line under a ready printer.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param array<string, mixed> $health The device's cleaned report.
+	 * @return list<string>
+	 */
+	private static function printerParts( array $device, array $health ): array {
+		$parts = array();
+		if ( is_string( $health['printer_name'] ?? null ) && '' !== $health['printer_name'] ) {
+			$parts[] = $health['printer_name'];
+		}
+		if ( 'bridge' === Printing::of( $device )['connection'] && is_string( $health['bridge_version'] ?? null ) ) {
+			/* translators: %s: the local bridge's version, such as "1.8.0". */
+			$parts[] = sprintf( __( 'Bridge %s', 'waitcast' ), $health['bridge_version'] );
+		}
+		return $parts;
 	}
 
 	/**
@@ -319,6 +388,13 @@ final class DevicesPage {
 			/* translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture". */
 			return '' === $where ? $text : sprintf( __( '%1$s (%2$s)', 'waitcast' ), $text, $where );
 		}
+		if ( DeviceHealth::WARN_BRIDGE_OUTDATED === $warning ) {
+			$version = is_string( $health['bridge_version'] ?? null ) ? $health['bridge_version'] : '';
+			return '' === $version
+				? __( 'Bridge out of date: download the new bridge from the issuer\'s printer panel and open it to update', 'waitcast' )
+				/* translators: %s: the local bridge's version, such as "1.8.0". */
+				: sprintf( __( 'Bridge out of date (%s): download the new bridge from the issuer\'s printer panel and open it to update', 'waitcast' ), $version );
+		}
 		if ( DeviceHealth::WARN_OUTDATED === $warning ) {
 			return self::outdated( $health );
 		}
@@ -338,7 +414,15 @@ final class DevicesPage {
 			/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
 			return sprintf( _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', max( 1, $count( 'site_errors' ) ), 'waitcast' ), max( 1, $count( 'site_errors' ) ), $time( 'site_error_at' ) );
 		}
+		if ( DeviceHealth::WARN_VOICE_FAILED === $warning ) {
+			/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
+			return sprintf( _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', max( 1, $count( 'voice_failures' ) ), 'waitcast' ), max( 1, $count( 'voice_failures' ) ), $time( 'voice_failure_at' ) );
+		}
 		return match ( $warning ) {
+			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),
+			DeviceHealth::WARN_PRINTER_GONE   => __( 'The printer is disconnected: tickets are issued but not printed', 'waitcast' ),
+			DeviceHealth::WARN_BRIDGE_MISSING => __( 'Bridge not found: the issuer is set to print through the local bridge, but did not find it on its computer', 'waitcast' ),
+			DeviceHealth::WARN_BRIDGE_NO_PRINTER => __( 'Bridge without a printer: choose the printer on the issuer\'s printer panel', 'waitcast' ),
 			DeviceHealth::WARN_OFFLINE        => __( 'Offline', 'waitcast' ),
 			DeviceHealth::WARN_NOT_FULLSCREEN => __( 'Not in fullscreen', 'waitcast' ),
 			DeviceHealth::WARN_NO_VOICE       => __( 'No voice to call tickets', 'waitcast' ),

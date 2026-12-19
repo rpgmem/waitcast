@@ -8,6 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\AppScreen;
 use WaitCast\Console\Shortcode;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The console as a Site PWA app screen (#66): registered only for the
@@ -22,10 +23,7 @@ final class ConsoleAppScreenTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_styles()->registered  = array();
-		wp_styles()->queue       = array();
+		AssetQueues::reset( false );
 	}
 
 	public function tear_down(): void {

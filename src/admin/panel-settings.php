@@ -205,7 +205,7 @@ final class PanelSettings {
 		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'names' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
-		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle' ) as $key ) {
+		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
 		foreach ( self::SWITCHES as $key ) {
@@ -222,7 +222,7 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>}
+	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
@@ -246,16 +246,20 @@ final class PanelSettings {
 			'dots_posts'     => $values['dots_posts'],
 			'dark_closed'    => $values['dark_closed'],
 			'priority_badge' => $values['priority_badge'],
+			'show_service'   => $values['show_service'],
+			'show_place'     => $values['show_place'],
 			'wake'           => $values['wake'],
 			'wake_first'     => $values['wake_first'],
 			'wake_idle'      => (string) $values['wake_idle'],
+			'idle_title'     => $values['idle_title'],
+			'idle_text'      => $values['idle_text'],
 			'queues'         => $values['queues'],
 		);
 		if ( 'save_panel' !== ( $old['waitcast_action'] ?? '' ) || LocationsPage::int( $old['device'] ?? 0 ) !== (int) $device['id'] ) {
 			return $shown;
 		}
 		$posted = self::input( $old );
-		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'wake_idle', 'names' ) as $key ) {
+		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'names' ) as $key ) {
 			$shown[ $key ] = (string) $posted[ $key ];
 		}
 		foreach ( self::SWITCHES as $key ) {
@@ -317,8 +321,10 @@ final class PanelSettings {
 			'highlight'   => sprintf( __( 'Use a whole number of seconds from %1$d to %2$d.', 'waitcast' ), Config::HIGHLIGHT_MIN, Config::HIGHLIGHT_MAX ),
 			/* translators: 1: the fewest minutes, 2: the most minutes, 3: the step. */
 			'wake_idle'   => sprintf( __( 'Use whole minutes from %1$d to %2$d, in steps of %3$d.', 'waitcast' ), Config::WAKE_IDLE_MIN, Config::WAKE_IDLE_MAX, Config::WAKE_IDLE_STEP ),
+			/* translators: %d: the most characters. */
+			'idle_title', 'idle_text' => sprintf( __( 'Use at most %d characters.', 'waitcast' ), Config::TEXTS[ $key ] ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
-			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
+			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'show_service', 'show_place', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),
 		};
 	}

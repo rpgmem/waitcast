@@ -60,7 +60,7 @@ final class ManualSheetTest extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'Download sheet', $html );
 		self::assertStringContainsString( esc_url( ManualSheet::url( $this->location ) ), $html );
-		self::assertStringContainsString( '21 blank tickets, in 3 columns and 7 rows', $html );
+		self::assertStringContainsString( '15 blank tickets, in 3 columns and 5 rows', $html );
 		self::assertStringNotContainsString( 'Save changes', $html, 'The tab has no form to save.' );
 
 		$_GET['tab'] = LocationsPage::TAB_GENERAL;
@@ -116,12 +116,15 @@ final class ManualSheetTest extends WP_UnitTestCase {
 		self::assertSame( $this->location, (int) ManualSheet::requested()['id'] );
 	}
 
-	public function test_the_sheet_is_21_tickets_of_a_ticket_box_and_a_name_line(): void {
+	public function test_the_sheet_is_15_tickets_of_a_sector_a_place_a_ticket_box_and_a_name_line(): void {
 		$html = ManualSheet::document( (array) Locations::find( $this->location ) );
-		self::assertSame( 21, ManualSheet::COLUMNS * ManualSheet::ROWS );
-		self::assertSame( 21, substr_count( $html, 'class="wc-sheet-ticket"' ) );
-		self::assertSame( 21, substr_count( $html, '<div class="wc-sheet-code">Ticket</div>' ) );
-		self::assertSame( 21, substr_count( $html, '<div class="wc-sheet-name">Name</div>' ) );
+		self::assertSame( 15, ManualSheet::COLUMNS * ManualSheet::ROWS );
+		self::assertSame( 15, substr_count( $html, 'class="wc-sheet-ticket"' ) );
+		self::assertSame( 15, substr_count( $html, '<div class="wc-sheet-line">Sector</div>' ), 'Every ticket has a Sector line, filled in by pen (#591).' );
+		self::assertSame( 15, substr_count( $html, 'Where it is</div>' ) );
+		self::assertSame( 15, substr_count( $html, 'waitcast-icon' ), 'Where it is carries the pin.' );
+		self::assertSame( 15, substr_count( $html, '<div class="wc-sheet-code">Ticket</div>' ) );
+		self::assertSame( 15, substr_count( $html, '<div class="wc-sheet-name">Name</div>' ) );
 		self::assertStringContainsString( '<title>', $html );
 		self::assertStringContainsString( 'Manual tickets - Reception', $html, 'A saved PDF is named after the location.' );
 		self::assertStringContainsString( 'manual-sheet', $html, 'The sheet links its own stylesheet and script.' );

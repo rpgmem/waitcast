@@ -11,9 +11,12 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
+use WaitCast\Devices\DeviceHealth;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\PrinterProfiles;
+use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WP_Error;
@@ -28,6 +31,14 @@ use WP_Error;
 final class IssuerSettings {
 
 	/**
+	 * The printer setup code made in this request (#599), shown once on
+	 * the answer to the post that made it, like a pairing code.
+	 *
+	 * @var array{code: string, until: int}|null
+	 */
+	private static ?array $setup = null;
+
+	/**
 	 * A device the screen may configure: an active issuer.
 	 *
 	 * @param int $id Device id.
@@ -39,6 +50,35 @@ final class IssuerSettings {
 			return null;
 		}
 		return $device;
+	}
+
+	/**
+	 * The brand the issuer's printer looks like, when it is not the brand
+	 * saved (#610), with what the issuer reported of the printer; or null.
+	 * The card only offers it: the form's fields change when the manager
+	 * picks it, and nothing is saved until the manager saves.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @param int                  $now    Unix UTC seconds.
+	 * @return array{id: string, label: string, seen: string}|null
+	 */
+	public static function printerSuggestion( array $device, int $now ): ?array {
+		$health = DeviceHealth::describe( $device, $now )['health'];
+		if ( ! is_array( $health ) ) {
+			return null;
+		}
+		$vendor = is_int( $health['printer_vendor'] ?? null ) ? $health['printer_vendor'] : null;
+		$name   = is_string( $health['printer_name'] ?? null ) ? $health['printer_name'] : null;
+		$id     = PrinterProfiles::suggest( $vendor, $name );
+		if ( null === $id || Printing::of( $device )['profile'] === $id ) {
+			return null;
+		}
+		$seen = array_filter( array( (string) $name, null === $vendor ? '' : sprintf( 'USB %04X', $vendor ) ) );
+		return array(
+			'id'    => $id,
+			'label' => PrinterProfiles::label( $id ),
+			'seen'  => implode( ' · ', $seen ),
+		);
 	}
 
 	/**
@@ -89,6 +129,37 @@ final class IssuerSettings {
 			/* translators: %d: the most characters the title may have. */
 			$errors[ Display::CLOSED_TITLE ] = sprintf( __( 'Write the title in %d characters or fewer.', 'waitcast' ), Display::CLOSED_TITLE_MAX );
 		}
+		$connection = LocationsPage::text( $post[ Printing::CONNECTION ] ?? Printing::CONNECTIONS[0] );
+		if ( ! in_array( $connection, Printing::CONNECTIONS, true ) ) {
+			$errors[ Printing::CONNECTION ] = __( 'Choose USB, Bluetooth or the local bridge.', 'waitcast' );
+		}
+		$width = LocationsPage::int( $post[ Printing::WIDTH ] ?? Printing::WIDTHS[0] );
+		if ( ! in_array( $width, Printing::WIDTHS, true ) ) {
+			$errors[ Printing::WIDTH ] = __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' );
+		}
+		$codepage = LocationsPage::text( $post[ Printing::CODEPAGE ] ?? Printing::CODEPAGES[0] );
+		if ( ! in_array( $codepage, Printing::CODEPAGES, true ) ) {
+			$errors[ Printing::CODEPAGE ] = __( 'Choose the accents table the printer has.', 'waitcast' );
+		}
+		$qr = LocationsPage::text( $post[ Printing::QR ] ?? Printing::QRS[0] );
+		if ( ! in_array( $qr, Printing::QRS, true ) ) {
+			$errors[ Printing::QR ] = __( 'Choose how the QR code is printed.', 'waitcast' );
+		}
+		$columns = LocationsPage::int( $post[ Printing::COLUMNS ] ?? 0 );
+		if ( ! in_array( $columns, Printing::COLUMN_COUNTS, true ) ) {
+			$errors[ Printing::COLUMNS ] = __( 'Choose 48, 42 or 32 characters per line, or the paper\'s.', 'waitcast' );
+		}
+		// Empty is a value: the maker's usual number, so the field is optional.
+		$typed  = LocationsPage::text( $post[ Printing::CODEPAGE_NUMBER ] ?? '' );
+		$number = '' === $typed ? null : LocationsPage::int( $typed );
+		if ( '' !== $typed && ( 1 !== preg_match( '/^\d{1,3}$/', $typed ) || $number > Printing::CODEPAGE_NUMBER_MAX ) ) {
+			/* translators: %d: the highest table number. */
+			$errors[ Printing::CODEPAGE_NUMBER ] = sprintf( __( 'Write a table number from 0 to %d, or leave it empty.', 'waitcast' ), Printing::CODEPAGE_NUMBER_MAX );
+		}
+		$profile = LocationsPage::text( $post[ Printing::PROFILE ] ?? PrinterProfiles::ids()[0] );
+		if ( ! in_array( $profile, PrinterProfiles::ids(), true ) ) {
+			$errors[ Printing::PROFILE ] = __( 'Choose the printer\'s brand, or Custom.', 'waitcast' );
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -122,6 +193,11 @@ final class IssuerSettings {
 				return null;
 			}
 		}
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number, $profile );
+		if ( $saved instanceof WP_Error ) {
+			$errors['form'] = $saved->get_error_message();
+			return null;
+		}
 		$turn  = in_array( $post[ Display::CAMERA_SWITCH ] ?? null, array( 1, '1', 'on' ), true );
 		$saved = Display::save( $id, Display::input( $post ), $camera, $turn, $title );
 		if ( $saved instanceof WP_Error ) {
@@ -134,6 +210,33 @@ final class IssuerSettings {
 				'done'   => 'issuer',
 			)
 		);
+	}
+
+	/**
+	 * Make a printer setup code for an issuer (#599) and keep it for this
+	 * render. It never redirects: the code must not travel in an address.
+	 *
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with the reason on a refusal.
+	 */
+	public static function setup( array $post, array &$errors ): null {
+		self::$setup = null;
+		$made        = Printing::setup( LocationsPage::int( $post['device'] ?? 0 ), time() );
+		if ( $made instanceof WP_Error ) {
+			$errors['form'] = $made->get_error_message();
+			return null;
+		}
+		self::$setup = $made;
+		return null;
+	}
+
+	/**
+	 * The setup code made in this request, or null.
+	 *
+	 * @return array{code: string, until: int}|null
+	 */
+	public static function madeCode(): ?array {
+		return self::$setup;
 	}
 
 	/**
@@ -193,20 +296,28 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
-				'access_fields'    => CaptureSettings::fields( $device ),
-				'access_notice'    => CaptureSettings::notice( $device ),
-				'access_retention' => (string) Retention::days( $device ),
-				'purpose'          => Purpose::stored( $device ),
-				'mode'             => Mode::of( $device ),
-				'camera'           => Display::camera( $device ),
-				'camera_switch'    => Display::cameraSwitch( $device ),
-				'closed_title'     => Display::closedTitle( $device ),
-				'switches'         => Display::of( $device ),
+				'access_fields'         => CaptureSettings::fields( $device ),
+				'access_notice'         => CaptureSettings::notice( $device ),
+				'access_retention'      => (string) Retention::days( $device ),
+				'purpose'               => Purpose::stored( $device ),
+				'mode'                  => Mode::of( $device ),
+				'camera'                => Display::camera( $device ),
+				'camera_switch'         => Display::cameraSwitch( $device ),
+				'closed_title'          => Display::closedTitle( $device ),
+				'switches'              => Display::of( $device ),
+				'print'                 => Printing::of( $device )['print'],
+				'print_connection'      => Printing::of( $device )['connection'],
+				'print_width'           => Printing::of( $device )['width'],
+				'print_codepage'        => Printing::of( $device )['codepage'],
+				'print_qr'              => Printing::of( $device )['qr'],
+				'print_columns'         => Printing::of( $device )['columns'],
+				'print_codepage_number' => (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
+				'print_profile'         => Printing::of( $device )['profile'],
 			);
 		}
 		$fields = CaptureSettings::fields( $device );
@@ -215,34 +326,52 @@ final class IssuerSettings {
 			$fields[ $field ] = is_string( $posted[ $field ] ?? null ) ? $posted[ $field ] : $state;
 		}
 		return array(
-			'access_fields'    => $fields,
-			'access_notice'    => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
-			'access_retention' => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
-			'purpose'          => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
-			'mode'             => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
-			'camera'           => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
-			'camera_switch'    => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
-			'closed_title'     => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
-			'switches'         => Display::input( $old ),
+			'access_fields'         => $fields,
+			'access_notice'         => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
+			'access_retention'      => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
+			'purpose'               => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
+			'mode'                  => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
+			'camera'                => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
+			'camera_switch'         => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
+			'closed_title'          => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
+			'switches'              => Display::input( $old ),
+			'print'                 => '1' === ( $old[ Printing::PRINT ] ?? '' ),
+			'print_connection'      => is_string( $old[ Printing::CONNECTION ] ?? null ) ? $old[ Printing::CONNECTION ] : Printing::of( $device )['connection'],
+			'print_width'           => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
+			'print_codepage'        => is_string( $old[ Printing::CODEPAGE ] ?? null ) ? $old[ Printing::CODEPAGE ] : Printing::of( $device )['codepage'],
+			'print_qr'              => is_string( $old[ Printing::QR ] ?? null ) ? $old[ Printing::QR ] : Printing::of( $device )['qr'],
+			'print_columns'         => LocationsPage::int( $old[ Printing::COLUMNS ] ?? Printing::of( $device )['columns'] ),
+			'print_codepage_number' => is_string( $old[ Printing::CODEPAGE_NUMBER ] ?? null ) ? LocationsPage::text( $old[ Printing::CODEPAGE_NUMBER ] ) : (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
+			'print_profile'         => is_string( $old[ Printing::PROFILE ] ?? null ) ? $old[ Printing::PROFILE ] : Printing::of( $device )['profile'],
 		);
 	}
 
 	/**
-	 * The switches in words, in the order the screen shows them, grouped by
-	 * the screen they act on.
+	 * The switches in words, one row per thing a person may see, in the order
+	 * the screen shows them, with the switch that acts on each screen, or
+	 * null where the thing never shows there (#566).
 	 *
-	 * @return array{issuer: array<string, string>, follow: array<string, string>}
+	 * @return list<array{label: string, note: string, issuer: string|null, follow: string|null}>
 	 */
 	public static function labels(): array {
 		return array(
-			'issuer' => array(
-				Display::ISSUER_AHEAD    => __( 'How many people are ahead, on the issued ticket', 'waitcast' ),
-				Display::ISSUER_ESTIMATE => __( 'The estimated wait, on the services and the issued ticket', 'waitcast' ),
-				Display::BOOKING_CARD    => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
+			array(
+				'label'  => __( 'How many people are ahead', 'waitcast' ),
+				'note'   => __( 'On the issuer, on the issued ticket.', 'waitcast' ),
+				'issuer' => Display::ISSUER_AHEAD,
+				'follow' => Display::FOLLOW_AHEAD,
 			),
-			'follow' => array(
-				Display::FOLLOW_AHEAD    => __( 'How many people are ahead', 'waitcast' ),
-				Display::FOLLOW_ESTIMATE => __( 'The estimated wait', 'waitcast' ),
+			array(
+				'label'  => __( 'The estimated wait', 'waitcast' ),
+				'note'   => __( 'On the issuer, on the services and the issued ticket.', 'waitcast' ),
+				'issuer' => Display::ISSUER_ESTIMATE,
+				'follow' => Display::FOLLOW_ESTIMATE,
+			),
+			array(
+				'label'  => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
+				'note'   => '',
+				'issuer' => Display::BOOKING_CARD,
+				'follow' => null,
 			),
 		);
 	}

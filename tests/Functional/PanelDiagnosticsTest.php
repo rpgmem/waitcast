@@ -177,7 +177,8 @@ final class PanelDiagnosticsTest extends WP_UnitTestCase {
 		self::assertSame( 200, $this->poll( $etag )->get_status(), 'Hiding it changes the tag.' );
 	}
 
-	public function test_the_screen_shows_and_hides_from_the_row_and_the_panel_page(): void {
+	public function test_the_screen_shows_and_hides_from_the_panel_page_only(): void {
+		$before   = time();
 		$redirect = (string) DevicesPage::process(
 			array(
 				'waitcast_action' => 'diagnostic',
@@ -187,10 +188,14 @@ final class PanelDiagnosticsTest extends WP_UnitTestCase {
 		);
 		self::assertStringContainsString( 'done=diagnostic_shown', $redirect );
 		self::assertStringNotContainsString( 'panel=', $redirect );
-		self::assertSame( 5 * MINUTE_IN_SECONDS, Diagnostics::current( $this->panel, time() )['seconds'] ?? 0 );
+		// The page reads the clock itself, so the card ends five minutes after a second within the call.
+		$after = time();
+		$until = $after + ( Diagnostics::current( $this->panel, $after )['seconds'] ?? 0 );
+		self::assertGreaterThanOrEqual( $before + 5 * MINUTE_IN_SECONDS, $until );
+		self::assertLessThanOrEqual( $after + 5 * MINUTE_IN_SECONDS, $until );
 
 		$html = $this->render( array( 'done' => 'diagnostic_shown' ) );
-		self::assertStringContainsString( 'Hide diagnostics', $html );
+		self::assertStringNotContainsString( 'Hide diagnostics', $html, 'The device list no longer carries it (#566).' );
 		self::assertStringContainsString( esc_html( DevicesPage::diagnosticNotice( 'diagnostic_shown' ) ), $html );
 
 		$panel = $this->render( array( 'panel' => (string) $this->panel ) );
@@ -212,7 +217,8 @@ final class PanelDiagnosticsTest extends WP_UnitTestCase {
 		$panel = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertStringContainsString( 'Show diagnostics', $panel );
 		self::assertStringContainsString( 'name="minutes"', $panel );
-		self::assertStringContainsString( 'Show diagnostics', $this->render() );
+		self::assertStringNotContainsString( 'Show diagnostics', $this->render() );
+		self::assertStringNotContainsString( 'value="diagnostic"', $this->render() );
 		self::assertSame( '', DevicesPage::diagnosticNotice( 'other' ) );
 	}
 

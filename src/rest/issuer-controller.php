@@ -13,6 +13,8 @@ use WaitCast\Access\Capture;
 use WaitCast\Access\Lookup;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Issuer;
+use WaitCast\Issuer\Printing;
+use WaitCast\Issuer\PrintTest;
 use WaitCast\Model\Devices;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\TicketService;
@@ -129,6 +131,47 @@ final class IssuerController {
 			'minLength' => 1,
 			'maxLength' => 500,
 			'required'  => true,
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/printer/setup',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'printerSetup' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'code' => array(
+						'type'      => 'string',
+						'minLength' => 1,
+						'maxLength' => 12,
+						'required'  => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/printer/test',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'printerTest' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'request' => array(
+						'type'      => 'string',
+						'minLength' => 1,
+						'maxLength' => 32,
+						'required'  => true,
+					),
+					'result'  => array(
+						'type'     => 'string',
+						'enum'     => PrintTest::RESULTS,
+						'required' => true,
+					),
+				),
+			)
 		);
 		register_rest_route(
 			DevicesController::NAMESPACE,
@@ -302,6 +345,44 @@ final class IssuerController {
 			return $recorded;
 		}
 		return DevicesController::withNext( self::private( $recorded, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * Spend the setup code typed on the issuer, which opens its printer
+	 * panel (#599). A POST, so the code stays out of the address; the code
+	 * is checked and spent by {@see Printing::claim()}.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function printerSetup( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$claimed = Printing::claim( (int) $auth['device']['id'], trim( (string) $request['code'] ), time() );
+		if ( $claimed instanceof WP_Error ) {
+			return $claimed;
+		}
+		return DevicesController::withNext( self::private( array( 'ok' => true ) ), $auth['next'] );
+	}
+
+	/**
+	 * What the issuer did with a test print asked from Devices (#605).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function printerTest( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$kept = PrintTest::report( (int) $auth['device']['id'], (string) $request['request'], (string) $request['result'], time() );
+		if ( $kept instanceof WP_Error ) {
+			return $kept;
+		}
+		return DevicesController::withNext( self::private( array( 'ok' => true ) ), $auth['next'] );
 	}
 
 	/**

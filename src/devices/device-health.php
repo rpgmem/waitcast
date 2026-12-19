@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
 use WaitCast\Plugin;
 use WaitCast\Settings;
@@ -44,11 +45,30 @@ use WaitCast\Settings;
  * out from the seconds the device says passed since, so a device's wrong
  * clock never shows.
  *
+ * A panel counts the calls its browser took and never said in the last
+ * hour (`voice_failures`), kept like the other failures as the instant
+ * `voice_failure_at`, so a voice that falls silent while the chime still
+ * plays shows on Devices instead of passing unseen.
+ *
+ * An issuer that prints (#599) reports its printer's state in `printer`
+ * ({@see self::PRINTER_STATES}) and the seconds since it last printed, kept
+ * as the instant `printed_at`, the server's too. Only the two states that
+ * stop tickets from printing are warnings; an issuer reports `disconnected`
+ * only once a printer was connected there, so one that never had a printer
+ * raises nothing.
+ *
+ * An issuer that prints through the local bridge (#605) also says whether
+ * it found the bridge (`bridge`, {@see self::BRIDGE_STATES}) and its version;
+ * `outdated` is the issuer's verdict on the bridge's API, never its release,
+ * so a release that did not change the bridge never raises it. The name of
+ * the printer open there travels in `printer_name`, for the list, and a USB
+ * printer's vendor id in `printer_vendor`, which suggests its brand (#610).
+ *
  * A new requirement of a device gets a field in the report, typed by
  * {@see self::clean()}, and a warning here.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, update_hold: list<string>|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, printer_vendor: int|null, bridge: string|null, bridge_version: string|null}
  */
 final class DeviceHealth {
 
@@ -60,9 +80,52 @@ final class DeviceHealth {
 	public const WARN_MEDIA_TOO_BIG  = 'media_too_big';
 	public const WARN_UNSTABLE       = 'unstable';
 	public const WARN_SITE_ERRORS    = 'site_errors';
+	public const WARN_VOICE_FAILED   = 'voice_failed';
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
 	public const WARN_CONTENT_STUCK  = 'content_stuck';
 	public const WARN_CLOCK_OFF      = 'clock_off';
+
+	/**
+	 * The issuer's printer has no paper (#599).
+	 */
+	public const WARN_PRINTER_PAPER = 'printer_paper';
+
+	/**
+	 * The issuer's printer was connected and no longer is (#599).
+	 */
+	public const WARN_PRINTER_GONE = 'printer_disconnected';
+
+	/**
+	 * What an issuer may say of its printer: none was ever connected, it is
+	 * ready, it has no paper, or it was connected and no longer is.
+	 */
+	public const PRINTER_STATES = array( 'none', 'ready', 'no_paper', 'disconnected' );
+
+	/**
+	 * The issuer did not find the local bridge on its computer (#605).
+	 */
+	public const WARN_BRIDGE_MISSING = 'bridge_missing';
+
+	/**
+	 * The bridge answers, but no printer was chosen on it (#605).
+	 */
+	public const WARN_BRIDGE_NO_PRINTER = 'bridge_no_printer';
+
+	/**
+	 * The bridge speaks an API this version of the issuer does not (#605).
+	 */
+	public const WARN_BRIDGE_OUTDATED = 'bridge_outdated';
+
+	/**
+	 * What an issuer may say of the local bridge: found, not found, or found
+	 * speaking another API.
+	 */
+	public const BRIDGE_STATES = array( 'found', 'missing', 'outdated' );
+
+	/**
+	 * The longest printer name kept, in characters.
+	 */
+	public const PRINTER_NAME_MAX = 80;
 
 	/**
 	 * How far a panel's clock may be from the site's, in seconds, before the
@@ -133,8 +196,11 @@ final class DeviceHealth {
 			$health['pending_since'] = ( $previous['pending_items'] ?? 0 ) > 0 && null !== ( $previous['pending_since'] ?? null ) ? $previous['pending_since'] : $now;
 		}
 
-		$health['failed_at']     = self::lastAt( $health['failures'], $input['failure_ago'] ?? null, $previous['failed_at'] ?? null, $now );
-		$health['site_error_at'] = self::lastAt( $health['site_errors'], $input['site_error_ago'] ?? null, $previous['site_error_at'] ?? null, $now );
+		$health['failed_at']        = self::lastAt( $health['failures'], $input['failure_ago'] ?? null, $previous['failed_at'] ?? null, $now );
+		$health['site_error_at']    = self::lastAt( $health['site_errors'], $input['site_error_ago'] ?? null, $previous['site_error_at'] ?? null, $now );
+		$health['voice_failure_at'] = self::lastAt( $health['voice_failures'], $input['voice_failure_ago'] ?? null, $previous['voice_failure_at'] ?? null, $now );
+		$printed                    = self::count( $input['printed_ago'] ?? null );
+		$health['printed_at']       = null === $printed ? ( $previous['printed_at'] ?? null ) : intdiv( max( 0, $now - $printed ), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
 
 		$json = (string) wp_json_encode( $health );
 		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
@@ -172,25 +238,47 @@ final class DeviceHealth {
 	public static function clean( array $input ): array {
 		$version = $input['version'] ?? '';
 		return array(
-			'version'        => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
-			'voice'          => self::flag( $input['voice'] ?? null ),
-			'fullscreen'     => self::flag( $input['fullscreen'] ?? null ),
-			'cache_bytes'    => self::count( $input['cache_bytes'] ?? null ),
-			'cache_limit'    => self::count( $input['cache_limit'] ?? null ),
-			'pending_items'  => self::count( $input['pending_items'] ?? null ),
-			'excluded_items' => self::count( $input['excluded_items'] ?? null ),
-			'short_bytes'    => self::count( $input['short_bytes'] ?? null ),
-			'rejected_items' => self::count( $input['rejected_items'] ?? null ),
-			'stalled_items'  => self::count( $input['stalled_items'] ?? null ),
-			'stall_step'     => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
-			'failures'       => self::count( $input['failures'] ?? null ),
-			'site_errors'    => self::count( $input['site_errors'] ?? null ),
-			'clock_offset'   => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
-			'pending_since'  => self::count( $input['pending_since'] ?? null ),
-			'failed_at'      => self::count( $input['failed_at'] ?? null ),
-			'site_error_at'  => self::count( $input['site_error_at'] ?? null ),
-			'update_hold'    => self::holds( $input['update_hold'] ?? null ),
+			'version'          => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
+			'voice'            => self::flag( $input['voice'] ?? null ),
+			'fullscreen'       => self::flag( $input['fullscreen'] ?? null ),
+			'cache_bytes'      => self::count( $input['cache_bytes'] ?? null ),
+			'cache_limit'      => self::count( $input['cache_limit'] ?? null ),
+			'pending_items'    => self::count( $input['pending_items'] ?? null ),
+			'excluded_items'   => self::count( $input['excluded_items'] ?? null ),
+			'short_bytes'      => self::count( $input['short_bytes'] ?? null ),
+			'rejected_items'   => self::count( $input['rejected_items'] ?? null ),
+			'stalled_items'    => self::count( $input['stalled_items'] ?? null ),
+			'stall_step'       => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
+			'failures'         => self::count( $input['failures'] ?? null ),
+			'site_errors'      => self::count( $input['site_errors'] ?? null ),
+			'clock_offset'     => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
+			'pending_since'    => self::count( $input['pending_since'] ?? null ),
+			'failed_at'        => self::count( $input['failed_at'] ?? null ),
+			'site_error_at'    => self::count( $input['site_error_at'] ?? null ),
+			'voice_failures'   => self::count( $input['voice_failures'] ?? null ),
+			'voice_failure_at' => self::count( $input['voice_failure_at'] ?? null ),
+			'update_hold'      => self::holds( $input['update_hold'] ?? null ),
+			'printer'          => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
+			'printed_at'       => self::count( $input['printed_at'] ?? null ),
+			'printer_name'     => self::name( $input['printer_name'] ?? null ),
+			'printer_vendor'   => is_int( $input['printer_vendor'] ?? null ) && $input['printer_vendor'] >= 0 && $input['printer_vendor'] <= 0xFFFF ? $input['printer_vendor'] : null,
+			'bridge'           => in_array( $input['bridge'] ?? null, self::BRIDGE_STATES, true ) ? $input['bridge'] : null,
+			'bridge_version'   => is_string( $input['bridge_version'] ?? null ) && 1 === preg_match( '/^[0-9A-Za-z.\-+]{1,32}$/', $input['bridge_version'] ) ? $input['bridge_version'] : null,
 		);
+	}
+
+	/**
+	 * A printer's name as a device reports it: plain text on one line, cut
+	 * at {@see self::PRINTER_NAME_MAX}; null when there is none.
+	 *
+	 * @param mixed $value The value sent.
+	 */
+	private static function name( mixed $value ): ?string {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$name = trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', $value ) );
+		return '' === $name ? null : mb_substr( $name, 0, self::PRINTER_NAME_MAX );
 	}
 
 	/**
@@ -242,6 +330,9 @@ final class DeviceHealth {
 				if ( false === $health['voice'] ) {
 					$warnings[] = self::WARN_NO_VOICE;
 				}
+				if ( self::voiceFailed( $health, $now ) ) {
+					$warnings[] = self::WARN_VOICE_FAILED;
+				}
 				if ( ( $health['pending_items'] ?? 0 ) > 0 ) {
 					$warnings[] = self::WARN_PENDING_MEDIA;
 				}
@@ -258,6 +349,17 @@ final class DeviceHealth {
 					$warnings[] = self::WARN_CLOCK_OFF;
 				}
 			}
+			if ( Devices::KIND_ISSUER === ( $device['kind'] ?? '' ) ) {
+				if ( 'no_paper' === $health['printer'] ) {
+					$warnings[] = self::WARN_PRINTER_PAPER;
+				}
+				$bridge = self::bridgeWarnings( $device, $health );
+				// A bridge not found loses its printer too: one warning says it.
+				if ( 'disconnected' === $health['printer'] && array() === $bridge ) {
+					$warnings[] = self::WARN_PRINTER_GONE;
+				}
+				array_push( $warnings, ...$bridge );
+			}
 			if ( self::unstable( $health, $now ) ) {
 				$warnings[] = self::WARN_UNSTABLE;
 			}
@@ -272,6 +374,30 @@ final class DeviceHealth {
 			'health'       => $health,
 			'warnings'     => $warnings,
 		);
+	}
+
+	/**
+	 * What the local bridge needs a look for (#605), for an issuer that
+	 * prints through it: not found, out of date, or found with no printer
+	 * chosen. Nothing while it prints another way, whatever an older report
+	 * said.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param array<string, mixed> $health A cleaned report.
+	 * @phpstan-param Health $health
+	 * @return list<string>
+	 */
+	public static function bridgeWarnings( array $device, array $health ): array {
+		$printing = Printing::of( $device );
+		if ( ! $printing['print'] || 'bridge' !== $printing['connection'] ) {
+			return array();
+		}
+		return match ( true ) {
+			'missing' === $health['bridge']                                => array( self::WARN_BRIDGE_MISSING ),
+			'outdated' === $health['bridge']                               => array( self::WARN_BRIDGE_OUTDATED ),
+			'found' === $health['bridge'] && 'none' === $health['printer'] => array( self::WARN_BRIDGE_NO_PRINTER ),
+			default                                                        => array(),
+		};
 	}
 
 	/**
@@ -295,6 +421,18 @@ final class DeviceHealth {
 	 */
 	public static function siteErrors( array $health, int $now ): bool {
 		return ( $health['site_errors'] ?? 0 ) > 0 && null !== $health['site_error_at'] && $now - $health['site_error_at'] < self::UNSTABLE_FOR;
+	}
+
+	/**
+	 * Whether a panel's browser took a call and never said it within the
+	 * last hour: a silent voice while the chime still plays.
+	 *
+	 * @param array<string, mixed> $health A cleaned report.
+	 * @phpstan-param Health $health
+	 * @param int                  $now    Unix UTC timestamp.
+	 */
+	public static function voiceFailed( array $health, int $now ): bool {
+		return ( $health['voice_failures'] ?? 0 ) > 0 && null !== $health['voice_failure_at'] && $now - $health['voice_failure_at'] < self::UNSTABLE_FOR;
 	}
 
 	/**

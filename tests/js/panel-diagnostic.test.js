@@ -8,7 +8,7 @@ const path = require.resolve( '../../assets/js/panel-diagnostic.js' );
 const { createDiagnostic, megabytes, format, REFRESH } = require( path );
 
 const WORDS = 'data-wc-yes="Yes" data-wc-no="No" data-wc-unknown="?" data-wc-seconds="%s s" data-wc-ago="%s s ago" data-wc-of="%1$s of %2$s"';
-const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'storage', 'stalled', 'playing', 'voice', 'sound', 'fullscreen' ];
+const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'storage', 'stalled', 'playing', 'voice', 'voice_failures', 'sound', 'fullscreen' ];
 
 function markup() {
 	document.body.innerHTML = `<div data-wc-panel="root" class="wc-panel"></div>
@@ -24,6 +24,7 @@ function fakeDevice( body ) {
 		snapshot: vi.fn( () => Promise.resolve( body || {
 			clock_offset: 2,
 			voice: true,
+			voice_failures: 3,
 			fullscreen: false,
 			cache_bytes: 1048576 * 3,
 			cache_limit: 1048576 * 10,
@@ -91,6 +92,7 @@ describe( 'the card', () => {
 		expect( field( 'stalled' ) ).toBe( '1 · decode' );
 		expect( field( 'playing' ) ).toBe( 'video · Welcome · play' );
 		expect( field( 'voice' ) ).toBe( 'Yes' );
+		expect( field( 'voice_failures' ) ).toBe( '3' );
 		expect( field( 'sound' ) ).toBe( 'Yes' );
 		expect( field( 'fullscreen' ) ).toBe( 'No' );
 		expect( card().textContent ).not.toContain( 'secret-token' );
@@ -111,6 +113,7 @@ describe( 'the card', () => {
 		expect( field( 'storage' ) ).toBe( '?' );
 		expect( field( 'site_pwa' ) ).toBe( 'No' );
 		expect( field( 'voice' ) ).toBe( '?' );
+		expect( field( 'voice_failures' ) ).toBe( '0' );
 		expect( field( 'sound' ) ).toBe( '?' );
 		expect( field( 'playing' ) ).toBe( '?' );
 		expect( field( 'stalled' ) ).toBe( '0' );

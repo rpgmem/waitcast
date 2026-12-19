@@ -17,12 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * One A4 page of blank tickets, each a Ticket box and a Name line, for when
- * the issuer is out. A manager opens it from the location's Manual tickets
- * tab; it is a document of its own, printed through `admin-post.php`, and
- * opens the browser's print dialog, which also saves it as PDF, so the
- * plugin ships no PDF library. A ticket written on it never enters the
- * queue: the reception calls it by voice.
+ * One A4 page of blank tickets, each a Sector and a Where it is line, a
+ * Ticket box and a Name line (#591), for when the issuer is out. A manager
+ * opens it from the location's Manual tickets tab; it is a document of its
+ * own, printed through `admin-post.php`, and opens the browser's print
+ * dialog, which also saves it as PDF, so the plugin ships no PDF library.
+ * A ticket written on it never enters the queue: the reception calls it by
+ * voice.
  */
 final class ManualSheet {
 
@@ -32,7 +33,7 @@ final class ManualSheet {
 	 * The sheet's grid, as agreed on the mockup: 21 tickets on one A4 page.
 	 */
 	public const COLUMNS = 3;
-	public const ROWS    = 7;
+	public const ROWS    = 5;
 
 	/**
 	 * Hook the sheet on its `admin_post_` action, which WordPress fires only

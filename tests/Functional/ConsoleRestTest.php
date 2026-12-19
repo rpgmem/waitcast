@@ -294,7 +294,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );
 		self::assertSame( array( 'order' => CallOrder::PRIORITY_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
-		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment', 'queue' => (int) Services::find( $this->service )['queue_id'] ) ), $chosen['services'] );
 		foreach ( $chosen['queue'] as $ticket ) {
 			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );
 		}
@@ -441,10 +441,13 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 			array(
 				'location_id' => $this->location,
 				'label'       => 'Desk 2',
-				'serves'      => Desks::SERVES_SERVICE,
-				'service_id'  => $records,
 			)
 		);
+		$modes = array();
+		foreach ( Services::where( array( 'location_id' => $this->location ) ) as $row ) {
+			$modes[ (int) $row['id'] ] = $records === (int) $row['id'] ? Desks::MODE_ALL : Desks::MODE_NONE;
+		}
+		self::assertTrue( Desks::setModes( $narrow, $modes ) );
 		$this->call( 'POST', '/desk', array( 'desk' => $narrow ) );
 		$refused = $this->call( 'POST', '/return', array( 'ticket' => $ticket ) );
 		self::assertSame( 403, $refused->get_status() );

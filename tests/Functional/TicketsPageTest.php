@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Access\Capture;
+use WaitCast\Access\Identity;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\TicketsPage;
 use WaitCast\Model\Desks;
@@ -33,12 +35,30 @@ final class TicketsPageTest extends WP_UnitTestCase {
 	private int $desk;
 	private string $today;
 
+	/**
+	 * What Free Form Certificate's log received.
+	 *
+	 * @var list<array<int, mixed>>
+	 */
+	private array $logged = array();
+
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'time_format', 'H:i' );
 		$_POST           = array();
+		remove_all_filters( Identity::FILTER );
+		remove_all_actions( 'ffc_log_external_activity' );
+		$this->logged = array();
+		add_action(
+			'ffc_log_external_activity',
+			function ( ...$args ): void {
+				$this->logged[] = $args;
+			},
+			10,
+			4
+		);
 		$this->today     = TicketsPage::days()[0];
 		$this->location  = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		$this->other     = (int) Locations::insert( array( 'name' => 'Annex' ) );
@@ -73,6 +93,8 @@ final class TicketsPageTest extends WP_UnitTestCase {
 
 	public function tear_down(): void {
 		$_POST = array();
+		remove_all_filters( Identity::FILTER );
+		remove_all_actions( 'ffc_log_external_activity' );
 		parent::tear_down();
 	}
 
@@ -240,7 +262,7 @@ final class TicketsPageTest extends WP_UnitTestCase {
 				'desk_id'     => $this->desk,
 				'called_by'   => $operator,
 				'called_at'   => 1796637600,
-				'finished_at' => 1796638200,
+				'finished_at' => 1796638500,
 				'issued_at'   => 1796637000,
 				'source'      => TicketService::SOURCE_BOOKING,
 			)
@@ -254,6 +276,8 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		self::assertSame( 'Desk 3', $row['desk'] );
 		self::assertSame( 'Ana Operadora', $row['operator'] );
 		self::assertSame( 'Booking', $row['source'] );
+		self::assertSame( '10:00', $row['wait'], 'Called ten minutes after it was issued.' );
+		self::assertSame( '15:00', $row['serving'], 'Finished fifteen minutes after the call.' );
 
 		$bare = TicketsPage::row( (array) Tickets::find( $this->ticket( '' ) ) );
 		self::assertSame( '—', $bare['name'] );
@@ -262,11 +286,14 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		self::assertSame( '—', $bare['operator'] );
 		self::assertSame( 'General', $bare['kind'] );
 		self::assertSame( 'Issuer', $bare['source'] );
+		self::assertSame( '—', $bare['wait'] );
+		self::assertSame( '—', $bare['serving'] );
 
 		$this->manager();
 		$html = $this->render();
 		self::assertStringContainsString( '<td>José da Conceição</td>', $html );
 		self::assertStringContainsString( '<td>Ana Operadora</td>', $html );
+		self::assertStringContainsString( '<td>10:00</td>', $html );
 		self::assertStringContainsString( '2 tickets', $html );
 	}
 
@@ -281,4 +308,213 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name=Nobody', $html );
 	}
 
+	private function auditor(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::ADMINISTRATOR ) ) );
+	}
+
+	private function logAvailable(): void {
+		add_filter( Identity::FILTER, static fn(): int => Identity::API );
+	}
+
+	/**
+	 * The CSV of a filter, read back as rows.
+	 *
+	 * @param array<string, mixed> $values The filter's values.
+	 * @return array{0: int, 1: list<list<string>>}
+	 */
+	private function csv( array $values ): array {
+		$out = fopen( 'php://memory', 'w+' );
+		self::assertIsResource( $out );
+		$written = TicketsPage::csv( $out, TicketsPage::filter( $values ) );
+		rewind( $out );
+		$text = (string) stream_get_contents( $out );
+		fclose( $out );
+		self::assertStringStartsWith( "\xEF\xBB\xBF", $text );
+		$rows = array();
+		foreach ( explode( "\n", trim( substr( $text, 3 ) ) ) as $line ) {
+			$rows[] = str_getcsv( $line, ';', '"', '' );
+		}
+		return array( $written, $rows );
+	}
+
+	public function test_a_duration_needs_both_its_times_and_never_goes_below_zero(): void {
+		$base = array(
+			'issued_at'   => 1000,
+			'called_at'   => null,
+			'finished_at' => null,
+		);
+		self::assertSame(
+			array(
+				'wait'    => null,
+				'serving' => null,
+			),
+			TicketsPage::durations( array_merge( (array) Tickets::find( $this->ticket( 'Ana Lima' ) ), $base ) )
+		);
+		$id = $this->ticket( 'Bia Melo' );
+		self::assertSame(
+			array(
+				'wait'    => 90,
+				'serving' => null,
+			),
+			TicketsPage::durations( array_merge( (array) Tickets::find( $id ), array( 'issued_at' => 1000, 'called_at' => 1090 ) ) )
+		);
+		self::assertSame(
+			array(
+				'wait'    => 0,
+				'serving' => 0,
+			),
+			TicketsPage::durations(
+				array_merge(
+					(array) Tickets::find( $id ),
+					array(
+						'issued_at'   => 1000,
+						'called_at'   => 990,
+						'finished_at' => 980,
+					)
+				)
+			),
+			'A clock that moved back gives zero, never a negative duration.'
+		);
+		self::assertNull(
+			TicketsPage::durations( array_merge( (array) Tickets::find( $id ), array( 'called_at' => null, 'finished_at' => 2000 ) ) )['serving'],
+			'Never called, never served.'
+		);
+	}
+
+	public function test_the_csv_holds_every_ticket_of_the_filtered_day_with_its_durations(): void {
+		$operator = self::factory()->user->create( array( 'display_name' => 'Ana Operadora' ) );
+		$this->ticket(
+			'=HYPERLINK("x")',
+			array(
+				'status'      => TicketService::STATUS_FINISHED,
+				'desk_id'     => $this->desk,
+				'called_by'   => $operator,
+				'issued_at'   => 1796637000,
+				'called_at'   => 1796637090,
+				'finished_at' => 1796637400,
+			)
+		);
+		$this->ticket( '', array( 'issued_at' => 1796638000 ) );
+		$this->ticket( 'Davi Rocha', array( 'location_id' => $this->other ) );
+
+		list( $written, $rows ) = $this->csv( array( 'location' => (string) $this->location ) );
+		self::assertSame( 2, $written );
+		self::assertCount( 3, $rows );
+		self::assertSame( array( 'Day', 'Ticket', 'Name', 'Service', 'Kind', 'Status', 'Issued', 'Called', 'Finished', 'Wait (seconds)', 'Service time (seconds)', 'Desk', 'Operator', 'Source' ), $rows[0] );
+		self::assertSame( $this->today, $rows[1][0] );
+		self::assertSame( "'=HYPERLINK(\"x\")", $rows[1][2], 'A name that opens like a formula is neutralised.' );
+		self::assertSame( '90', $rows[1][9] );
+		self::assertSame( '310', $rows[1][10] );
+		self::assertSame( 'Desk 3', $rows[1][11] );
+		self::assertSame( 'Ana Operadora', $rows[1][12] );
+		self::assertSame( '', $rows[2][2], 'No name is an empty cell, not a dash.' );
+		self::assertSame( '', $rows[2][7], 'Nor is a time that never came.' );
+		self::assertSame( '', $rows[2][11] );
+		self::assertSame( '', $rows[2][12] );
+		self::assertSame( '', $rows[2][9] );
+		self::assertSame( '', $rows[2][10] );
+	}
+
+	public function test_the_csv_reads_past_one_chunk(): void {
+		for ( $i = 0; $i < TicketsPage::CSV_CHUNK + 2; $i++ ) {
+			$this->ticket( 'Ana Lima' );
+		}
+		list( $written, $rows ) = $this->csv( array() );
+		self::assertSame( TicketsPage::CSV_CHUNK + 2, $written );
+		self::assertCount( TicketsPage::CSV_CHUNK + 3, $rows );
+	}
+
+	public function test_the_download_is_offered_only_to_who_may_audit_and_while_it_can_be_logged(): void {
+		$this->ticket( 'Ana Lima' );
+		$this->manager();
+		self::assertSame( 'hidden', TicketsPage::exportState() );
+		self::assertStringNotContainsString( 'action=' . TicketsPage::CSV_ACTION, $this->render() );
+
+		$this->auditor();
+		self::assertSame( 'unavailable', TicketsPage::exportState() );
+		$html = $this->render();
+		self::assertStringNotContainsString( 'action=' . TicketsPage::CSV_ACTION, $html );
+		self::assertStringContainsString( esc_html( TicketsPage::unavailable() ), $html );
+
+		$this->logAvailable();
+		self::assertSame( '', TicketsPage::exportState() );
+		$html = $this->render();
+		self::assertStringContainsString( 'formaction="' . esc_url( admin_url( 'admin-post.php?action=' . TicketsPage::CSV_ACTION ) ) . '"', $html );
+		self::assertStringContainsString( 'Download CSV', $html );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::assertSame( '', TicketsPage::exportState(), 'A site administrator audits too (#571).' );
+	}
+
+	public function test_the_download_refuses_without_both_capabilities_a_nonce_or_the_log(): void {
+		$this->logAvailable();
+		$this->post( array() );
+
+		$this->manager();
+		$this->assertDies( 'permission', 'A Manager may see tickets but not download them.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
+		$this->assertDies( 'permission', 'An Auditor does not see tickets.' );
+
+		$this->auditor();
+		$this->post( array(), 'fake-nonce' );
+		$_REQUEST = $_POST;
+		$this->assertDies( 'link you followed has expired', 'A forged nonce is refused.' );
+
+		remove_all_filters( Identity::FILTER );
+		$this->post( array() );
+		$_REQUEST = $_POST;
+		$this->assertDies( TicketsPage::unavailable(), 'Nothing can log it.' );
+		self::assertSame( array(), $this->logged );
+	}
+
+	public function test_the_log_names_the_filter_never_the_name(): void {
+		$this->auditor();
+		TicketsPage::log(
+			TicketsPage::filter(
+				array(
+					'location' => (string) $this->location,
+					'status'   => TicketService::STATUS_FINISHED,
+					'name'     => 'José da Conceição',
+				)
+			),
+			3
+		);
+		self::assertCount( 1, $this->logged );
+		list( $source, $action, $details, $user ) = $this->logged[0];
+		self::assertSame( Capture::LOG_SOURCE, $source );
+		self::assertSame( TicketsPage::LOG_EXPORTED, $action );
+		self::assertSame(
+			array(
+				'day'      => $this->today,
+				'location' => $this->location,
+				'service'  => 0,
+				'status'   => TicketService::STATUS_FINISHED,
+				'by_name'  => true,
+				'rows'     => 3,
+			),
+			$details
+		);
+		self::assertSame( get_current_user_id(), $user );
+		self::assertStringNotContainsStringIgnoringCase( 'jos', (string) wp_json_encode( $this->logged ) );
+		self::assertSame( 'waitcast-tickets-' . $this->today . '.csv', TicketsPage::filename( TicketsPage::filter( array() ) ) );
+		self::assertArrayHasKey( 'external_' . Capture::LOG_SOURCE . '_' . TicketsPage::LOG_EXPORTED, Capture::labels( array() ) );
+		TicketsPage::register();
+		self::assertSame( 10, has_action( 'admin_post_' . TicketsPage::CSV_ACTION, array( TicketsPage::class, 'download' ) ) );
+	}
+
+	/**
+	 * Run the download and expect it to stop with a message.
+	 *
+	 * @param string $message Part of the message.
+	 * @param string $why     What the refusal proves.
+	 */
+	private function assertDies( string $message, string $why ): void {
+		try {
+			TicketsPage::download();
+			self::fail( $why );
+		} catch ( WPDieException $e ) {
+			self::assertStringContainsString( $message, $e->getMessage(), $why );
+		}
+	}
 }

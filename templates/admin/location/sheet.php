@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p class="description">
 		<?php
 		/* translators: 1: tickets per sheet, 2: columns, 3: rows. */
-		echo esc_html( sprintf( __( 'For when the issuer is out: one A4 sheet of %1$d blank tickets, in %2$d columns and %3$d rows, with cut lines. Each has only a Ticket box and a Name line, filled in by pen. A ticket written on it does not enter the queue: the reception calls it.', 'waitcast' ), ManualSheet::COLUMNS * ManualSheet::ROWS, ManualSheet::COLUMNS, ManualSheet::ROWS ) );
+		echo esc_html( sprintf( __( 'For when the issuer is out: one A4 sheet of %1$d blank tickets, in %2$d columns and %3$d rows, with cut lines. Each has a Sector line, a Where it is line, a Ticket box and a Name line, all filled in by pen. A ticket written on it does not enter the queue: the reception calls it.', 'waitcast' ), ManualSheet::COLUMNS * ManualSheet::ROWS, ManualSheet::COLUMNS, ManualSheet::ROWS ) );
 		?>
 	</p>
 	<p>

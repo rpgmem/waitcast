@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Settings → Call order.
+ * WaitCast → Settings → Priorities and order.
  *
  * @package WaitCast
  */
@@ -15,6 +15,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Tickets;
@@ -319,6 +320,31 @@ final class CallOrderPage {
 	}
 
 	/**
+	 * Names as one list in a sentence ("A, B and C"), joined by WaitCast's
+	 * own translated words (#566): `wp_sprintf( '%l' )` takes them from
+	 * WordPress's core catalogue, which a site without its language pack
+	 * lacks, so the list stayed in English inside a translated sentence.
+	 *
+	 * @param array $names The names, in order.
+	 * @phpstan-param list<string> $names
+	 */
+	public static function listOf( array $names ): string {
+		$last = array_pop( $names );
+		if ( null === $last ) {
+			return '';
+		}
+		if ( array() === $names ) {
+			return $last;
+		}
+		return sprintf(
+			/* translators: 1: the names before the last, separated by commas, 2: the last name. */
+			__( '%1$s and %2$s', 'waitcast' ),
+			implode( ', ', $names ),
+			$last
+		);
+	}
+
+	/**
 	 * The order in one sentence.
 	 *
 	 * @param array $order The order.
@@ -332,7 +358,7 @@ final class CallOrderPage {
 				$names[] = $labels[ $block['id'] ];
 			}
 		}
-		$list = wp_sprintf( '%l', $names );
+		$list = self::listOf( $names );
 		if ( CallOrder::PRIORITY_RATIO === $order['priority'] ) {
 			return sprintf(
 				/* translators: 1: how many general calls come between two priority ones, 2: the blocks in order, as a list. */
@@ -442,13 +468,13 @@ final class CallOrderPage {
 		$warnings = array();
 		if ( ! empty( $enabled[ CallOrder::RETURNED ] ) && ! self::absences( $location ) ) {
 			$warnings[ CallOrder::RETURNED ] = null === $location
-				? __( 'No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location\'s General tab, or remove the block.', 'waitcast' )
-				: __( 'This location does not let operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent in Absent tickets above, or remove the block.', 'waitcast' );
+				? __( 'No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location\'s Call order tab, or remove the block.', 'waitcast' )
+				: __( 'This location does not let operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent in Absent and returned below, or remove the block.', 'waitcast' );
 		}
 		if ( ! empty( $enabled[ CallOrder::DESK_SERVICE ] ) && ! self::preferences( $location ) ) {
 			$warnings[ CallOrder::DESK_SERVICE ] = null === $location
-				? __( 'No desk of a location that follows this order takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on a location\'s Desks tab, or remove the block.', 'waitcast' )
-				: __( 'No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks tab, or remove the block.', 'waitcast' );
+				? __( 'No desk of a location that follows this order takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on a location\'s Desks and operators tab, or remove the block.', 'waitcast' )
+				: __( 'No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks and operators tab, or remove the block.', 'waitcast' );
 		}
 		return $warnings;
 	}
@@ -481,11 +507,7 @@ final class CallOrderPage {
 	 * @param int|null $location The location whose own order it is, or null for the general order.
 	 */
 	private static function preferences( ?int $location ): bool {
-		$where = null === $location ? array( 'serves' => Desks::SERVES_PREFER ) : array(
-			'location_id' => $location,
-			'serves'      => Desks::SERVES_PREFER,
-		);
-		foreach ( Desks::where( $where ) as $desk ) {
+		foreach ( Desks::where( null === $location ? array() : array( 'location_id' => $location ) ) as $desk ) {
 			if ( null === Desks::preferred( $desk ) ) {
 				continue;
 			}
@@ -560,7 +582,7 @@ final class CallOrderPage {
 			}
 			$ticket = Tickets::find( $pick['ticket']['id'] );
 			$out[]  = array(
-				'code'  => null === $ticket ? '' : (string) $ticket['code'],
+				'code'  => null === $ticket ? '' : Codes::full( $ticket ),
 				'block' => $pick['block'],
 			);
 			$sequence->take( $pick );
@@ -569,7 +591,7 @@ final class CallOrderPage {
 	}
 
 	/**
-	 * A location's call order as its General tab shows it (#367): whether it
+	 * A location's call order as its Call order tab shows it (#367, #564): whether it
 	 * follows the general order, the order it calls by (the general one while
 	 * it inherits), the general order, and for an order of its own the
 	 * warnings and how each block differs from the general order. After a
@@ -597,6 +619,38 @@ final class CallOrderPage {
 			'rule_note' => null === $own ? '' : self::ruleNote( $own, $general ),
 			'summary'   => self::summary( $order ),
 			'strip'     => self::strip( $order ),
+		);
+	}
+
+	/**
+	 * What the order a location calls by does with the day's leftovers and
+	 * with an absent ticket, in words, for the location's Hours and day and
+	 * Call order tabs (#564), which show them where a manager looks for them
+	 * while the settings stay in the order's Normal queue and Returned
+	 * blocks. `own` says whether that order is the location's own or the
+	 * general one; `returned` is empty when the order leaves Returned out,
+	 * so an absent ticket never goes back.
+	 *
+	 * @param int $location Location id.
+	 * @return array{own: bool, leftover: string, returned: list<string>}
+	 */
+	public static function locationNotes( int $location ): array {
+		$own      = CallOrder::own( $location );
+		$returned = array();
+		$normal   = array( 'id' => CallOrder::NORMAL );
+		foreach ( ( $own ?? CallOrder::general() )['blocks'] as $block ) {
+			if ( CallOrder::RETURNED === $block['id'] && $block['enabled'] ) {
+				$returned = self::chips( $block );
+			} elseif ( CallOrder::NORMAL === $block['id'] ) {
+				$normal = $block;
+			}
+		}
+		return array(
+			'own'      => null !== $own,
+			'leftover' => Locations::LEFTOVER_CARRY === ( $normal['leftover'] ?? '' )
+				? __( 'Carried to the next day', 'waitcast' )
+				: __( 'Marked unattended', 'waitcast' ),
+			'returned' => $returned,
 		);
 	}
 
@@ -686,7 +740,7 @@ final class CallOrderPage {
 	}
 
 	/**
-	 * Save a location's call order from its General tab (#367), after
+	 * Save a location's call order from its Call order tab (#367, #564), after
 	 * {@see LocationsPage::process()} checked the capability and the nonce.
 	 * Turning Use the general order off copies the general order as the
 	 * location's own; while it has one, the post edits it as
@@ -703,7 +757,7 @@ final class CallOrderPage {
 		$own     = CallOrder::own( $location );
 		$inherit = '1' === self::text( $post['inherit'] ?? null ) || 'inherit' === self::text( $post['op'] ?? null );
 		$anchor  = '#waitcast-location-call-order';
-		$url     = static fn( array $args ): string => LocationsPage::url( $location, LocationsPage::TAB_GENERAL, $args );
+		$url     = static fn( array $args ): string => LocationsPage::url( $location, LocationsPage::TAB_CALL, $args );
 
 		if ( null === $own ) {
 			if ( $inherit ) {

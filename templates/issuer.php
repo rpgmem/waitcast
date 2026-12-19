@@ -37,6 +37,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="wc-muted"><?php esc_html_e( 'Loading', 'waitcast' ); ?></p>
 	</div>
 
+	<?php // The start where the location groups its services by sector (#585); the bookings' card moves here then. ?>
+	<div class="wc-issuer-screen" data-wc-screen="sector" hidden>
+		<h1 data-wc-issuer="sector-title"><?php esc_html_e( 'Which queue will serve you?', 'waitcast' ); ?></h1>
+		<div class="wc-issuer-services wc-issuer-sectors" data-wc-issuer="sectors"></div>
+		<template data-wc-issuer="sector-template">
+			<button type="button" class="wc-issuer-service wc-issuer-sector"><span class="wc-issuer-service-name" data-wc-field="name"></span><span class="wc-issuer-sector-place wc-muted" data-wc-field="place"></span><span class="wc-issuer-sector-note wc-muted" data-wc-field="note"></span></button>
+		</template>
+	</div>
+
 	<div class="wc-issuer-screen" data-wc-screen="type" hidden>
 		<h1 data-wc-issuer="type-title"><?php esc_html_e( 'How will you be served?', 'waitcast' ); ?></h1>
 		<h1 data-wc-issuer="book-title" hidden><?php esc_html_e( 'Book a service', 'waitcast' ); ?></h1>
@@ -186,10 +195,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</span>
 			<span class="wc-issuer-ticket-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></span>
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>
+			<span class="wc-issuer-sector" data-wc-issuer="sector" hidden></span>
+			<span class="wc-issuer-place" data-wc-issuer="place-line" hidden>
+				<?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span data-wc-issuer="place"></span>
+			</span>
 			<span class="wc-issuer-ticket-service" data-wc-issuer="ticket-service"></span>
-			<span class="wc-issuer-ahead" data-wc-issuer="ahead"></span>
-			<span class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel and listen for the call.', 'waitcast' ); ?></span>
 		</div>
+		<p class="wc-issuer-ahead" data-wc-issuer="ahead"></p>
+		<p class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel and listen for the call.', 'waitcast' ); ?></p>
 		<figure class="wc-issuer-follow" data-wc-issuer="follow" hidden>
 			<div class="wc-issuer-follow-code" data-wc-issuer="follow-code"></div>
 			<figcaption>
@@ -441,5 +455,114 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php $waitcast_closed = __( 'Ticket issuing is closed', 'waitcast' ); ?>
 		<h1 data-wc-issuer="closed-title" data-wc-default="<?php echo esc_attr( $waitcast_closed ); ?>"><?php echo esc_html( $waitcast_closed ); ?></h1>
 		<p class="wc-muted" data-wc-issuer="closed-text"></p>
+	</div>
+	<?php // The printer panel (#599): hidden until a setup code opens it; assets/js/issuer-printer.js fills it. ?>
+	<div class="wc-printer" data-wc-printer="panel" role="dialog" aria-modal="true" aria-labelledby="wc-printer-title" hidden>
+		<div class="wc-printer-card">
+			<header class="wc-printer-head">
+				<h2 id="wc-printer-title">
+					<?php echo Icons::svg( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Printer', 'waitcast' ); ?></span>
+				</h2>
+				<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="close">
+					<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Close', 'waitcast' ); ?></span>
+				</button>
+			</header>
+			<div class="wc-printer-step" data-wc-printer="code">
+				<p><?php esc_html_e( 'Type the code shown on Devices, on this issuer\'s row.', 'waitcast' ); ?></p>
+				<div class="wc-printer-digits" data-wc-printer="digits" aria-live="polite">
+					<span></span><span></span><span></span><span></span><span></span><span></span>
+				</div>
+				<div class="wc-keyboard wc-printer-keys" data-wc-printer="keys"></div>
+				<div class="wc-printer-actions">
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="erase">
+						<?php echo Icons::svg( 'backspace' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Erase', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-primary" data-wc-printer="confirm" data-wc-printer-action="confirm" disabled>
+						<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Confirm', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<p class="wc-printer-error" data-wc-printer="error" role="alert"></p>
+				<p class="wc-muted"><?php esc_html_e( 'The code is valid for 10 minutes, once, and for this issuer only. After 5 wrong codes it stops working; make a new one on Devices.', 'waitcast' ); ?></p>
+			</div>
+			<div class="wc-printer-step" data-wc-printer="printer" hidden>
+				<ul class="wc-printer-ways" data-wc-printer="ways">
+					<li data-wc-printer="usb">
+						<div class="wc-printer-way">
+							<strong><?php esc_html_e( 'USB', 'waitcast' ); ?></strong>
+							<span class="wc-muted"><?php esc_html_e( 'A cable to the tablet (it needs USB OTG)', 'waitcast' ); ?></span>
+							<small data-wc-printer="usb-state"></small>
+						</div>
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="connect" data-wc-printer-kind="usb">
+							<?php echo Icons::svg( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Connect', 'waitcast' ); ?></span>
+						</button>
+					</li>
+					<li data-wc-printer="bluetooth">
+						<div class="wc-printer-way">
+							<strong><?php esc_html_e( 'Bluetooth', 'waitcast' ); ?></strong>
+							<span class="wc-muted"><?php esc_html_e( 'A Bluetooth LE printer, switched on', 'waitcast' ); ?></span>
+							<small data-wc-printer="bluetooth-state"></small>
+						</div>
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="connect" data-wc-printer-kind="bluetooth">
+							<?php echo Icons::svg( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Connect', 'waitcast' ); ?></span>
+						</button>
+					</li>
+				</ul>
+				<?php // The local bridge (#605): shown in place of USB and Bluetooth when the issuer prints through it. ?>
+				<div class="wc-printer-bridge" data-wc-printer="bridge" hidden>
+					<p class="wc-printer-bridge-state" data-wc-printer="bridge-state" role="status"></p>
+					<div data-wc-printer="bridge-found" hidden>
+						<p class="wc-muted"><?php esc_html_e( 'Choose the ticket printer. Receipt printers come first.', 'waitcast' ); ?></p>
+						<ul class="wc-printer-list" data-wc-printer="bridge-list"></ul>
+						<p class="wc-muted" data-wc-printer="bridge-empty" hidden></p>
+						<button type="button" class="wc-printer-more" data-wc-printer="bridge-all" data-wc-printer-action="all" hidden></button>
+					</div>
+					<div data-wc-printer="bridge-missing" hidden>
+						<p class="wc-muted"><?php esc_html_e( 'Install the WaitCast Bridge on this computer, then search again. A double click on the downloaded file installs it.', 'waitcast' ); ?></p>
+						<ul class="wc-printer-downloads">
+							<li>
+								<a data-wc-printer="bridge-windows" href="#" rel="noopener">
+									<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'Download from GitHub for Windows', 'waitcast' ); ?></span>
+								</a>
+							</li>
+							<li>
+								<a data-wc-printer="bridge-linux" href="#" rel="noopener">
+									<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'Download from GitHub for Linux', 'waitcast' ); ?></span>
+								</a>
+							</li>
+							<li>
+								<a data-wc-printer="bridge-checksums" href="#" rel="noopener">
+									<?php echo Icons::svg( 'file-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'SHA-256 of both files', 'waitcast' ); ?></span>
+								</a>
+							</li>
+						</ul>
+						<p class="wc-muted"><?php esc_html_e( 'Already installed? The bridge starts with the computer\'s session. The first time, the browser may ask to reach this computer\'s local network: allow it.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-printer-actions">
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer="bridge-find" data-wc-printer-action="find">
+							<?php echo Icons::svg( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Search again', 'waitcast' ); ?></span>
+						</button>
+					</div>
+				</div>
+				<p class="wc-printer-state" data-wc-printer="state" role="status"></p>
+				<div class="wc-printer-actions">
+					<button type="button" class="wc-btn wc-btn-primary" data-wc-printer="test" data-wc-printer-action="test" hidden>
+						<?php echo Icons::svg( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Print test', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<p class="wc-muted"><?php esc_html_e( 'The test paper shows a made-up ticket between two banners; it issues nothing.', 'waitcast' ); ?></p>
+				<p class="wc-muted"><?php esc_html_e( 'This panel closes by itself after 60 seconds without a touch.', 'waitcast' ); ?></p>
+			</div>
+		</div>
 	</div>
 </section>

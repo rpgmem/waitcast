@@ -69,7 +69,7 @@ final class Policy {
 			'<p>' . esc_html(
 				sprintf(
 					/* translators: %d: how many days a ticket is kept. */
-					__( 'Only the staff we authorise to look up tickets see the full name, on a screen of the site\'s administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets.', 'waitcast' ),
+					__( 'Only the staff we authorise to look up tickets see the full name, on a screen of the site\'s administration, to confirm whether and when someone was served. Only the staff allowed to audit may download a day of that list, and every download is recorded; the list lasts the same %d days as the tickets.', 'waitcast' ),
 					DailyJob::RETENTION_DAYS
 				)
 			) . '</p>',
@@ -99,7 +99,7 @@ final class Policy {
 					(int) ( PhotoVersions::KEEP_PREVIOUS / DAY_IN_SECONDS )
 				)
 			) . '</p>',
-			'<p>' . esc_html__( 'Only staff with the auditor role see the full records, one at a time, and each time it is written to the site\'s activity log. When your CPF, RF or e-mail matches an account on this site, the record is linked to it. You can ask for a copy of your records or for their deletion through the site\'s privacy request, with your e-mail address, even without an account here; deleting them also deletes the photos.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html__( 'Only staff allowed to audit see the full records, one at a time, and each time it is written to the site\'s activity log. When your CPF, RF or e-mail matches an account on this site, the record is linked to it. You can ask for a copy of your records or for their deletion through the site\'s privacy request, with your e-mail address, even without an account here; deleting them also deletes the photos.', 'waitcast' ) . '</p>',
 		);
 	}
 }

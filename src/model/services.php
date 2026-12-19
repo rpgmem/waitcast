@@ -16,11 +16,12 @@ use WaitCast\Settings;
 use WP_Error;
 
 /**
- * What a person comes for. A ticket's code is the service's one letter
- * (`prefix_general`, unique among the services of its location) followed by
- * the location's number of the day; a priority ticket's code opens with its
- * level's letter first (`SA001`, {@see \WaitCast\Queue\PriorityTiers},
- * #502).
+ * What a person comes for. Under Per service, a ticket's code is the
+ * service's one letter (`prefix_general`, unique among the services of its
+ * location) followed by the location's number of the day; a priority
+ * ticket's code opens with its level's letter first (`SA001`,
+ * {@see \WaitCast\Queue\PriorityTiers}, #502). Per sector the queue's code
+ * opens it instead, so the letter is neither shown nor held unique there.
  */
 final class Services extends TableRepository {
 
@@ -121,8 +122,8 @@ final class Services extends TableRepository {
 	}
 
 	/**
-	 * Delete a service no desk is narrowed to and no ticket of which waits
-	 * today. Its daily figures stay; switching it off keeps it from the issuer
+	 * Delete a service that is not the only one a desk serves (#581) and no
+	 * ticket of which waits today. Its daily figures stay; switching it off keeps it from the issuer
 	 * without either condition.
 	 *
 	 * @param int $id Service id.
@@ -133,12 +134,14 @@ final class Services extends TableRepository {
 		if ( null === $row ) {
 			return parent::delete( $id );
 		}
-		if ( Desks::where( array( 'service_id' => $id ) ) ) {
-			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service, or takes it first. Change that desk first, or switch the service off.', 'waitcast' ) );
+		if ( Desks::onlyService( $id ) ) {
+			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service. Change that desk first, or switch the service off.', 'waitcast' ) );
 		}
 		if ( Tickets::waitingFor( array( (int) $row['queue_id'] ), LocationDay::day( (int) $row['location_id'], time() ), array( 'service_id' => $id ) )['total'] > 0 ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets of this service still wait today. Switch it off now and delete it tomorrow.', 'waitcast' ) );
 		}
+		// A desk that took it first takes none first; its modes go (#581).
+		Desks::forgetService( $id );
 		return parent::delete( $id );
 	}
 
@@ -153,6 +156,10 @@ final class Services extends TableRepository {
 		$queue = Queues::find( (int) $row['queue_id'] );
 		if ( null === $queue || $queue['location_id'] !== $row['location_id'] ) {
 			return self::invalid( 'queue_id' );
+		}
+		// Per sector the letter opens no code, so it holds no limit of 26.
+		if ( Locations::bySector( Locations::find( (int) $row['location_id'] ) ) ) {
+			return null;
 		}
 		foreach ( self::where( array( 'location_id' => (int) $row['location_id'] ) ) as $other ) {
 			if ( $other['id'] !== $id && $other['prefix_general'] === $row['prefix_general'] ) {

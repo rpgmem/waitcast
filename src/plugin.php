@@ -131,6 +131,7 @@ final class Plugin {
 			Admin\ReportsPage::register();
 			Admin\ManualSheet::register();
 			Admin\AccessPage::register();
+			Admin\TicketsPage::register();
 			Admin\MediaModal::register();
 		}
 
@@ -143,6 +144,14 @@ final class Plugin {
 	 */
 	public static function loadTextdomain(): void {
 		load_plugin_textdomain( self::SLUG, false, dirname( plugin_basename( self::$file ) ) . '/languages' );
+	}
+
+	/**
+	 * Whether Free Form Certificate is active, read in this one place:
+	 * its constant, which `waitcast_ffc_active` may answer otherwise.
+	 */
+	public static function ffcActive(): bool {
+		return (bool) apply_filters( 'waitcast_ffc_active', defined( 'FFC_VERSION' ) );
 	}
 
 	/**

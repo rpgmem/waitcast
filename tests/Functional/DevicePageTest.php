@@ -9,6 +9,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Plugin;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The device page: its address, its document and what it hands the script.
@@ -22,13 +23,8 @@ final class DevicePageTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->set_permalink_structure( '/%postname%/' );
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_styles()->registered  = array();
-		wp_styles()->queue       = array();
-		// A printed handle is marked done, and would not print again.
-		wp_scripts()->done = array();
-		wp_styles()->done  = array();
+		// Fresh queues: a printed handle is marked done, and would not print again.
+		AssetQueues::reset( false );
 	}
 
 	public function tear_down(): void {
@@ -166,7 +162,29 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
 		}
-		self::assertSame( array( 'waitcast-device', 'waitcast-qr' ), wp_scripts()->registered['waitcast-issuer']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer' ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
+	}
+
+	public function test_the_printer_panel_receives_its_words_the_site_clock_and_its_paper(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		Page::document();
+		$data = (string) wp_scripts()->get_data( 'waitcast-issuer-printer', 'data' );
+		self::assertSame( 1, preg_match( '/var waitcastPrinter = (\{.*\});/s', $data, $json ) );
+		$config = json_decode( $json[1], true );
+		self::assertSame( 'America/Sao_Paulo', $config['timezone'] );
+		self::assertSame( 'en-US', $config['locale'] );
+		// Exactly the words the script reads, no more and no fewer.
+		preg_match_all( '/\\bstrings\\.([a-zA-Z]+)/', (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/js/issuer-printer.js' ), $read );
+		$keys = array_keys( $config['strings'] );
+		sort( $keys );
+		$wanted = array_values( array_unique( $read[1] ) );
+		sort( $wanted );
+		self::assertCount( 31, $wanted, 'The scan reads the script.' );
+		self::assertSame( $wanted, $keys );
+		self::assertNotContains( '', $config['strings'] );
+		self::assertSame( \WaitCast\Issuer\PrinterProfiles::ids(), array_keys( $config['strings']['tablesBrands'] ), 'the table test names every brand' );
+		self::assertSame( 'Elgin', $config['strings']['tablesBrands']['elgin'] );
+		self::assertSame( array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {

@@ -103,7 +103,7 @@ final class FollowController {
 		if ( null === $ticket ) {
 			return self::gone();
 		}
-		$etag     = View::etag( $ticket );
+		$etag     = View::etag( $ticket, $now );
 		$sent     = trim( (string) $request->get_header( 'if_none_match' ) );
 		$response = $sent === $etag
 			? new WP_REST_Response( null, 304 )

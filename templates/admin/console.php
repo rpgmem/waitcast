@@ -5,7 +5,9 @@
  * Printed by Admin\ConsolePage::render(), which hands it the Site PWA `$app`
  * address (empty without that plugin), the published `$pages` holding the
  * shortcode, the `$shortcode` itself and the `$users`, `$locations` and
- * `$docs` addresses the steps link to (empty when the user may not open them).
+ * `$docs` addresses the steps link to (empty when the user may not open them),
+ * then the console's two settings, `$reasons` and `$wake`, which only
+ * `manage_options` saves (#547, #566).
  *
  * @package WaitCast
  */
@@ -30,6 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $locations
  * @var string $docs
  * @var bool   $wake Whether consoles show the new-ticket alert (#547).
+ * @var list<array{id: string, label: string}> $reasons The pause reasons (#202), here since #566.
  * @var bool   $can_save Whether this account may change it (`options.php` asks `manage_options`).
  */
 $waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
@@ -133,34 +136,67 @@ $waitcast_address = static function ( string $title, string $url, string $note, 
 		<?php endif; ?>
 	</section>
 
-	<section class="wc-admin-card" aria-labelledby="waitcast-console-wake">
-		<h2 id="waitcast-console-wake">
-			<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
-		</h2>
-		<p><?php esc_html_e( 'When a panel shows its new-ticket alert, the consoles of the desks that serve the ticket\'s queue can show it too, with the same sound, for 10 seconds or until a ticket is called. The operator who forwarded the ticket is not told.', 'waitcast' ); ?></p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
-			<?php
-			if ( $can_save ) {
-				settings_fields( SettingsPage::GROUP );
-			}
-			?>
+	<h2 class="wc-settings-group" id="waitcast-console-settings">
+		<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'Console settings', 'waitcast' ); ?></span>
+	</h2>
+	<?php
+	// Outside WordPress's Settings menu, the Settings API's notices are the
+	// screen's to print (#64), the refused pause list's among them.
+	settings_errors();
+	?>
+	<form class="wc-admin-stack" method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
+		<?php
+		if ( $can_save ) {
+			settings_fields( SettingsPage::GROUP );
+		}
+		?>
+		<section class="wc-admin-card" aria-labelledby="waitcast-console-pause">
+			<h2 id="waitcast-console-pause">
+				<?php echo $waitcast_icon( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Pause reasons', 'waitcast' ); ?></span>
+			</h2>
+			<div class="wc-admin-field">
+				<label for="waitcast-pause-reasons"><?php esc_html_e( 'Reasons an operator picks on Pause', 'waitcast' ); ?></label>
+				<textarea id="waitcast-pause-reasons" class="large-text" rows="6" required name="<?php echo esc_attr( Settings::OPTION ); ?>[pause_reasons]" <?php disabled( ! $can_save ); ?>><?php echo esc_textarea( implode( "\n", array_column( $reasons, 'label' ) ) ); ?></textarea>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: how many reasons at most, 2: how many characters at most. */
+							__( 'One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name.', 'waitcast' ),
+							Settings::PAUSE_REASONS_MAX,
+							Settings::PAUSE_REASON_MAX
+						)
+					);
+					?>
+				</p>
+			</div>
+		</section>
+
+		<section class="wc-admin-card" aria-labelledby="waitcast-console-wake">
+			<h2 id="waitcast-console-wake">
+				<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
+			</h2>
+			<p><?php esc_html_e( 'When a panel shows its new-ticket alert, the consoles of the desks that serve the ticket\'s queue can show it too, with the same sound, for 10 seconds or until a ticket is called. The operator who forwarded the ticket is not told.', 'waitcast' ); ?></p>
 			<input type="hidden" name="<?php echo esc_attr( Settings::OPTION ); ?>[console_wake]" value="0">
 			<label class="wc-toggle" for="waitcast-console-wake-on">
 				<input id="waitcast-console-wake-on" type="checkbox" name="<?php echo esc_attr( Settings::OPTION ); ?>[console_wake]" value="1" <?php checked( $wake ); ?> <?php disabled( ! $can_save ); ?>>
 				<span class="wc-toggle-track" aria-hidden="true"></span>
 				<span class="wc-toggle-label"><?php esc_html_e( 'Show the new-ticket alert on consoles', 'waitcast' ); ?></span>
 			</label>
-			<?php if ( $can_save ) : ?>
-				<p>
-					<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline">
-						<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
-					</button>
-				</p>
-			<?php else : ?>
-				<p class="description"><?php esc_html_e( 'Only an administrator can change this.', 'waitcast' ); ?></p>
-			<?php endif; ?>
-		</form>
-	</section>
+		</section>
+
+		<?php if ( $can_save ) : ?>
+			<p>
+				<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline">
+					<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
+				</button>
+			</p>
+		<?php else : ?>
+			<p class="description"><?php esc_html_e( 'Only an administrator can change these settings.', 'waitcast' ); ?></p>
+		<?php endif; ?>
+	</form>
 </div>

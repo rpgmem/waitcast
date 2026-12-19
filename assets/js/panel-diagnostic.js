@@ -136,6 +136,7 @@
 				stalled: stalled ? stalled + ( health.stall_step ? ' · ' + health.stall_step : '' ) : '0',
 				playing: shown ? [ shown.kind, shown.title, step ].filter( Boolean ).join( ' · ' ) : ( step || words( 'unknown' ) ),
 				voice: yes( undefined === health.voice ? null : !! health.voice ),
+				voice_failures: String( Number( health.voice_failures ) || 0 ),
 				sound: sound ? yes( 'free' === sound ) : words( 'unknown' ),
 				fullscreen: yes( undefined === health.fullscreen ? null : !! health.fullscreen ),
 				awake: yes( !! ( site && site.api >= 1 && 'function' === typeof site.keepAwake ) ),

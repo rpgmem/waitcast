@@ -25,7 +25,7 @@ $waitcast_sections = array(
 	'locations' => __( 'Locations with their own order', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Settings → **Call order** holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it, and the line under the title says the whole order in one sentence.', 'waitcast' ) );
+DocMarkup::lead( __( 'Settings → **Priorities and order** holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it, and the line under the title says the whole order in one sentence.', 'waitcast' ) );
 DocMarkup::toc( 'call-order', $waitcast_sections );
 
 DocMarkup::heading( 'call-order', 'how', 'priority', $waitcast_sections['how'] );
@@ -41,7 +41,7 @@ DocMarkup::items(
 	array(
 		__( 'So under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket.', 'waitcast' ),
 		__( 'Across several queues each queue picks its candidate by its own count, and the oldest candidate wins.', 'waitcast' ),
-		__( 'A desk that serves priority tickets only, or one service, keeps to it in every block.', 'waitcast' ),
+		__( 'A desk keeps to how it serves each service in every block: a service set to **Not served** is never called there, one set to **Priority only** only for its priority tickets.', 'waitcast' ),
 	)
 );
 
@@ -66,7 +66,7 @@ DocMarkup::options(
 	array(
 		__( 'Name', 'waitcast' )                      => __( 'What the issuer prints on the level\'s button, up to 60 characters.', 'waitcast' ),
 		__( 'Letter', 'waitcast' )                    => __( 'Opens the level\'s ticket codes before the service\'s letter: SA001 is the S level of service A.', 'waitcast' ),
-		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge. The ticket keeps its service\'s colour.', 'waitcast' ),
+		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge, picked from swatches of the colours themselves. The ticket keeps its service\'s colour.', 'waitcast' ),
 		__( 'Groups', 'waitcast' )                    => __( 'Who the level is for, each group in one level only.', 'waitcast' ),
 		__( 'Explanation on the issuer', 'waitcast' ) => __( 'The text under the level\'s button, up to 300 characters.', 'waitcast' ),
 	)
@@ -86,7 +86,7 @@ DocMarkup::options(
 	array(
 		_x( 'Forwarded', 'call order block', 'waitcast' ) => __( 'The tickets forwarded from another service.', 'waitcast' ),
 		_x( 'Returned', 'call order block', 'waitcast' )  => __( 'The absent tickets returned to the queue whose place has come.', 'waitcast' ),
-		_x( 'Desk\'s service', 'call order block', 'waitcast' ) => __( 'The service a desk takes first (**Every service, one first**, on the location\'s **Desks** tab).', 'waitcast' ),
+		_x( 'Desk\'s service', 'call order block', 'waitcast' ) => __( 'The service a desk takes first (**First**, on the location\'s **Desks and operators** tab).', 'waitcast' ),
 		_x( 'Normal queue', 'call order block', 'waitcast' ) => __( 'Every ticket. Always in the order, and always last.', 'waitcast' ),
 	)
 );
@@ -123,7 +123,7 @@ DocMarkup::heading( 'call-order', 'warnings', 'warning', $waitcast_sections['war
 DocMarkup::para( __( 'A block that can never offer a ticket says so on its card:', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'Returned warns while no location that follows this order lets operators mark absent (**Operator may mark absent**, on the location\'s **General** tab).', 'waitcast' ),
+		__( 'Returned warns while no location that follows this order lets operators mark absent (**Operator may mark absent**, on the location\'s **Call order** tab).', 'waitcast' ),
 		__( 'Desk\'s service warns while no desk of a location that follows this order takes a service first.', 'waitcast' ),
 		__( 'A location\'s own order warns the same way, for that location alone.', 'waitcast' ),
 	)

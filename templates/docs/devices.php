@@ -28,13 +28,17 @@ $waitcast_sections = array(
 	'manage'     => __( 'Revoke, pair again and clean-up', 'waitcast' ),
 	'panel'      => __( 'Configuring a panel', 'waitcast' ),
 	'protection' => __( 'Screen protection', 'waitcast' ),
+	'idle'       => __( 'Texts when nobody waits', 'waitcast' ),
 	'wake'       => __( 'New-ticket alert', 'waitcast' ),
 	'sound'      => __( 'Sound after a restart', 'waitcast' ),
+	'defaults'   => __( 'Panel defaults', 'waitcast' ),
+	'volumes'    => __( 'Sound', 'waitcast' ),
+	'rules'      => __( 'Device rules', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
 	'https'      => __( 'HTTPS only', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows.', 'waitcast' ) );
+DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows. An administrator also sees two more tabs: **Panel defaults**, what every panel starts from, and **Device rules**.', 'waitcast' ) );
 DocMarkup::toc( 'devices', $waitcast_sections );
 
 DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
@@ -59,9 +63,10 @@ DocMarkup::heading( 'devices', 'list', 'monitor', $waitcast_sections['list'] );
 DocMarkup::para( __( 'Each device shows its state and what needs a look:', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'offline: not seen for twice the health interval set in **Devices and issuing**;', 'waitcast' ),
+		__( 'offline: not seen for twice the health interval set in **Device rules**;', 'waitcast' ),
 		__( 'an older version, which a reload updates;', 'waitcast' ),
 		__( 'not in fullscreen, or no voice to call tickets;', 'waitcast' ),
+		__( 'calls the voice did not say, where only the chime played;', 'waitcast' ),
 		__( 'media still downloading, with how many files and since when;', 'waitcast' ),
 		__( 'files that do not fit the storage limit;', 'waitcast' ),
 		__( 'an unstable connection, or errors of the site.', 'waitcast' ),
@@ -76,9 +81,11 @@ DocMarkup::options(
 		__( 'Downloading', 'waitcast' )              => __( 'Information only; it leaves the list on its own once everything is stored.', 'waitcast' ),
 		__( 'Unstable connection', 'waitcast' )      => __( 'The times the panel got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure.', 'waitcast' ),
 		__( 'Errors of the site', 'waitcast' )       => __( 'The times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. Counted apart from the connection.', 'waitcast' ),
+		__( 'Calls not said', 'waitcast' )           => __( 'The calls of the last hour the panel\'s browser took and could not say, even after setting its voice back and trying again: the chime played and the call stayed silent. Restarting the browser on the panel usually brings the voice back. It leaves an hour after the last.', 'waitcast' ),
 		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
 		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
 		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
+		__( 'Printer', 'waitcast' )                  => __( 'For an issuer set to print, a line under its state says **Printer ready**, with the time of the last print, or **No printer connected**, which is not a warning. Only a printer out of paper, or one that was connected and no longer is, needs a look: the issuer still issues the ticket on its screen. Through the local bridge the line also names the printer and the bridge\'s version, and a bridge not found, out of date or without a printer is its own warning.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
@@ -92,9 +99,15 @@ DocMarkup::items(
 DocMarkup::para( __( 'A panel sends all of this with its health report, every few minutes, as counts and sizes only.', 'waitcast' ) );
 
 DocMarkup::heading( 'devices', 'notices', 'bell', $waitcast_sections['notices'] );
-DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing.', 'waitcast' ) );
+DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval, and another when it answers again. Each notice names the device and its location and opens this list.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A device is watched from 30 minutes before its queues open to 30 minutes after they close, so a panel left off overnight is reported before the doors open. A panel follows the queues it shows; an issuer, every queue of its location.', 'waitcast' ),
+		__( 'A closed day, a holiday and a day closed with Close the day send nothing. A location with no opening hours is watched at any time.', 'waitcast' ),
+	)
+);
 DocMarkup::note( __( 'Each manager can turn the notice off in the app\'s Preferences, under **A panel or issuer stopped answering**.', 'waitcast' ), 'tip' );
-DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s row or on its **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
+DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'its location and name, its version and page revision, and whether Site PWA is there;', 'waitcast' ),
@@ -102,7 +115,7 @@ DocMarkup::items(
 		__( 'its last answer from the site, the unanswered polls and the site errors of the last hour, and the network;', 'waitcast' ),
 		__( 'its storage, and the files downloading, not fitting, set aside or stuck;', 'waitcast' ),
 		__( 'what plays now;', 'waitcast' ),
-		__( 'whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution.', 'waitcast' ),
+		__( 'whether it has a voice, and the calls it did not say in the last hour, sound without a tap, fullscreen and the screen kept on, with its resolution.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( 'Opening it sends a health report, so this list shows the same figures. The card reaches the panel at its next request, steps aside during a call, a message and an emergency notice, and never shows a name, a key or an address.', 'waitcast' ) );
@@ -118,8 +131,8 @@ DocMarkup::options(
 	)
 );
 DocMarkup::note( __( 'The two booking modes are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars. The issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt; the booking is listed there like any other.', 'waitcast' ) );
-DocMarkup::subheading( __( 'What the issuer shows', 'waitcast' ) );
-DocMarkup::para( __( 'Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ) );
+DocMarkup::subheading( __( 'What the person sees', 'waitcast' ) );
+DocMarkup::para( __( 'One card, one row per thing and one column per screen: **On the issuer** and **On the follow page**. A dash marks what never shows on that screen. Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking\'s QR code, the **I have a booking** option of the **Booking** card. With reading off, the issuer also refuses a booking\'s code, so a handheld reader cannot reach what the screen no longer offers.', 'waitcast' ),
@@ -134,11 +147,49 @@ DocMarkup::options(
 		__( 'Other camera button', 'waitcast' ) => __( 'A switch below **Camera** shows a button over the camera that turns to the other one for that reading, for a code the chosen camera cannot see. Off by default, shown only on a device with two cameras; the next reading opens the chosen camera again.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( 'Printing', 'waitcast' ) );
+DocMarkup::para( __( 'A receipt printer attached to the tablet prints each ticket the issuer gives. The tablet talks to the printer by itself; the site keeps only what it should do. Until a printer is connected on the tablet, the issuer shows nothing about printing.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Print each ticket', 'waitcast' )   => __( 'Off by default. On, the issuer prints the ticket it shows: the location\'s **Paper header**, the date and time, the code, the sector, where it is, the service and the QR code of the follow page. Never the name, and never how many people are ahead.', 'waitcast' ),
+		__( 'Connection', 'waitcast' )          => __( 'A USB cable first, which needs a tablet with USB OTG; Bluetooth where it has none; **Local bridge** for an issuer that runs on a computer with Windows or Linux, printing to a printer installed on that computer.', 'waitcast' ),
+		__( 'Paper width', 'waitcast' )         => __( '80 mm, the common receipt, or 58 mm.', 'waitcast' ),
+		__( 'Printer brand', 'waitcast' )       => __( 'Fills **Table number**, **Characters per line** and **QR code** with what the brand\'s manual gives: Epson and Elgin draw the QR code themselves, Bematech prints it as an image and is switched to ESC/POS for each print and back after it, and **Generic** prints the QR code as an image, which almost every printer takes. The fields stay editable and what is saved is what prints; a brand whose fields were changed reads as **adjusted**. **Custom** names no brand. When the issuer reports a printer the brand fits, by its USB maker or its name, this card says so and **Use** picks the brand here, kept only when the form is saved.', 'waitcast' ),
+		__( 'Accents table', 'waitcast' )       => __( 'The character table the printer uses for accents: Portuguese (code page 860), the default, or Latin (code page 850). If the test print shows wrong letters in place of accents, switch to the other table.', 'waitcast' ),
+		__( 'Table number', 'waitcast' )        => __( 'The number this printer gives the table above, from its manual. Makers number their tables differently, so a printer that prints wrong letters in both tables may need it. Empty uses the usual number: 3 for code page 860 and 2 for 850.', 'waitcast' ),
+		__( 'Characters per line', 'waitcast' ) => __( 'The paper\'s by default: 48 on 80 mm and 32 on 58 mm. Some 80 mm printers hold 42; if the test print\'s lines break early or run past the edge, choose another.', 'waitcast' ),
+		__( 'QR code', 'waitcast' )             => __( 'Printed as an image by default, which almost every thermal printer prints. **Drawn by the printer** sends fewer bytes and prints faster, for a printer that has the command; one without it prints no QR code, or a garbled one.', 'waitcast' ),
+		__( 'Configure printer', 'waitcast' )   => __( 'Shows a six-digit setup code here and opens the printer panel on the issuer, which asks for it. The code is valid for 10 minutes and once, a new one replaces it, and five wrong codes spend it. The panel also opens by holding the issuer\'s logo for five seconds; it asks for a code all the same.', 'waitcast' ),
+		__( 'Print test', 'waitcast' )          => __( 'Asks the issuer to print its test paper with the saved settings, whatever the connection, and shows here what happened within a few seconds: printed, out of paper, the printer not connected, or no answer within 10 minutes. It stays off, with the reason beside it, while printing is off, no printer was configured on the issuer yet, the issuer is offline, or this form has changes not saved.', 'waitcast' ),
+		__( 'Test tables', 'waitcast' )         => __( 'Asks the issuer to print, under the same conditions, one line for each table number from 0 to 19, each with the same accented letters. The paper names the table number and brand saved now and marks that line, so a line that prints right only needs confirming; otherwise, the line whose letters print right gives the number to type in **Table number**, for a printer whose manual is not at hand.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'On the printer panel, **Connect** beside USB or Bluetooth opens the browser\'s list of printers; a way the tablet does not have says so. Once connected, **Print test** prints a made-up ticket between two banners and issues nothing. The tablet remembers the printer and reopens it by itself after a reload or when the cable is plugged in again; a Bluetooth printer that was turned off is connected again from the panel.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Printing from a computer: the local bridge', 'waitcast' ) );
+DocMarkup::para( __( 'A browser cannot reach a printer whose driver the computer already owns. The WaitCast Bridge is a small program that carries the ticket from the issuer to that printer. It has no window, listens only on the computer itself, and trusts the first site that uses it.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Install the printer on the computer with its own driver, and print a page from the system to check it. On Windows, the vendor\'s driver (such as Epson\'s Advanced Printer Driver) reports a printer out of paper; the generic text driver prints but never says so.', 'waitcast' ),
+		__( 'On Devices, set the issuer\'s **Connection** to **Local bridge** and save. Then open the issuer on that computer and open its printer panel with **Configure printer**.', 'waitcast' ),
+		__( 'The panel says **Bridge not found on this computer** and offers the bridge for Windows and for Linux, from this version\'s release on GitHub, with the SHA-256 of both files. Download the one for the computer and open it with a double click.', 'waitcast' ),
+		__( 'Windows may stop an unknown program with **Windows protected your PC**: choose **More info**, then **Run anyway**. The bridge copies itself to the user\'s folder, starts with every sign-in of that user and says once that it is running. Nothing needs an administrator.', 'waitcast' ),
+		__( 'Back on the issuer, choose **Search again**. The first time, Chrome may ask to let the site reach devices on the local network: allow it. On a managed computer the policy **LocalNetworkAccessAllowedForUrls** can allow the site beforehand.', 'waitcast' ),
+		__( 'Choose the ticket printer from the list, receipt printers first, and print a test. **Show all printers** lists the ones the bridge hides, such as a printer to PDF.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'The bridge starts with the session of the user who installed it. A computer that signs in with another account needs it installed there too.', 'waitcast' ),
+		__( 'To move the bridge to another site, open the program again: it forgets the site it trusted, and the next issuer that opens on that computer becomes the trusted one.', 'waitcast' ),
+		__( 'On Linux the bridge runs as a service of the user\'s session and prints to a USB printer the system lists, or to a printer of the print system that takes raw jobs.', 'waitcast' ),
+		__( 'Devices warns **Bridge not found**, **Bridge without a printer** and **Bridge out of date**. Out of date compares what the bridge speaks with what this version needs, not the version number, so a release that did not change the bridge never raises it.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'It starts on a **Loading** screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows them for a moment. It keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening.', 'waitcast' ),
-		__( 'Its first step shows **General service** and one card per priority level, in calling order, each with the level\'s colour, name, explanation and the icons of its groups (Settings → **Call order** → **Priority tickets**). The estimated wait on the services is the chosen level\'s, and the issued ticket names its level on the badge.', 'waitcast' ),
+		__( 'Its first step shows **General service** and one card per priority level, in calling order, each with the level\'s colour, name, explanation and the icons of its groups (Settings → **Priorities and order** → **Priority tickets**). The estimated wait on the services is the chosen level\'s, and the issued ticket names its level on the badge.', 'waitcast' ),
 		__( 'After a booking\'s QR code only the last level\'s card stays, because a booking\'s priority ticket always joins the last level.', 'waitcast' ),
 		__( 'It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket\'s code. The console never refuses a name.', 'waitcast' ),
 		__( 'When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are.', 'waitcast' ),
@@ -221,7 +272,7 @@ DocMarkup::options(
 	array(
 		__( 'Revoke', 'waitcast' )                => __( 'For a device lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ),
 		__( 'Pair again', 'waitcast' )            => __( 'Makes a code for that same device, when its browser lost its key, the device was replaced or it was revoked. It keeps its name, location and panel settings and comes back active; once the code is used, its old key stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing.', 'waitcast' ),
-		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Revoke a device not seen for (days)**, under Settings → **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
+		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Revoke a device not seen for (days)**, under **Device rules** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'Before a long closure, such as a school break, raise that number of days, or pair the devices again afterwards.', 'waitcast' ) );
@@ -241,11 +292,14 @@ DocMarkup::table(
 DocMarkup::items(
 	array(
 		__( 'the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location\'s **Queues and services** tab, shows its calls in that colour instead;', 'waitcast' ),
-		__( 'how many next tickets show, how often a call is repeated, and whether names show;', 'waitcast' ),
+		__( 'how many next tickets show, how often a call is repeated, and whether names show: **Names on the call** follows Devices → **Panel defaults** unless it says otherwise, and that option says what the default decides now;', 'waitcast' ),
+		__( 'whether the logo shows: the one chosen in Settings → **General**;', 'waitcast' ),
 		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
 		__( '**Priority badge**, on by default: one mark on a priority call and beside a priority ticket in the next and previous lists, white on the level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. A screen reader says the level\'s name.', 'waitcast' ),
+		__( '**Service name**: the service on the call and in the next tickets. A new panel starts without it, and a panel that existed before the option keeps it on. The call keeps its service\'s colour, and the general or priority kind always shows;', 'waitcast' ),
+		__( '**Where it is**, on by default: on a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s **Where it is** (Locations → **Queues and services**), beside a pin. It is never spoken, and a panel of one queue never shows it.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Apply to other panels**, at the end of **Configure**, copies the saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied, and the queues shown reach only panels of the same location. The screen then names the panels updated and any left as they were.', 'waitcast' ) );
@@ -253,8 +307,8 @@ DocMarkup::note( __( 'Save first: **Apply to other panels** copies what is saved
 DocMarkup::subheading( __( 'What a panel shows on its own', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in WaitCast → Panels, says how often the site asks for a forecast.', 'waitcast' ),
-		__( 'The kind of each call (priority or general) beside its service, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
+		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in **Panel defaults**, says how often the site asks for a forecast.', 'waitcast' ),
+		__( 'The kind of each call (priority or general), with its service where **Service name** is on, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
 		__( 'The next tickets in the order the location\'s call order will call them across the queues the panel shows, priority rule included. Where desks serve priority only or prefer a service, which desk calls next is not known, so the list is the best guess of the next calls, not a promise.', 'waitcast' ),
 		__( 'When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back.', 'waitcast' ),
 		__( 'Calls made close together, even within the same second, are announced one after another in the order they were made: each stays on screen until two seconds after its voice ends, and **Previous** shows the call before it. A ticket called again while it still waits there is announced once.', 'waitcast' ),
@@ -291,6 +345,16 @@ DocMarkup::items(
 );
 DocMarkup::note( __( 'The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV\'s own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance.', 'waitcast' ), 'tip' );
 
+DocMarkup::heading( 'devices', 'idle', 'text', $waitcast_sections['idle'] );
+DocMarkup::para( __( 'While the location is open and no ticket waits, the call block shows a ticket, **Take a ticket** and **at the issuer nearby to be served**. **Texts when nobody waits**, in **Configure**, changes them for this panel, such as when the issuer is in another room:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Title**, up to 40 characters, and **Where to go**, up to 80; plain text, on one line.', 'waitcast' ),
+		__( 'A field left empty keeps the standard text, in the site\'s language.', 'waitcast' ),
+		__( '**Apply to other panels** copies them with the rest of the configuration.', 'waitcast' ),
+	)
+);
+
 DocMarkup::heading( 'devices', 'wake', 'bell', $waitcast_sections['wake'] );
 DocMarkup::para( __( 'When a panel\'s queues have been still for a while, the desks may stop looking at the screen. **New-ticket alert**, in **Configure**, draws their attention to the next ticket that arrives:', 'waitcast' ) );
 DocMarkup::items(
@@ -299,7 +363,7 @@ DocMarkup::items(
 		__( 'Issuing, returning, forwarding, calling, finishing and marking absent are movement. Only a ticket from the issuer, a booking or a forward from a queue the panel does not show raises the alert; a ticket an operator creates in the console counts as movement and raises nothing.', 'waitcast' ),
 		__( '**Alert the day\'s first ticket too**, off by default: the first ticket of the day in the panel\'s queues alerts as well.', 'waitcast' ),
 		__( 'Never outside the issuing hours, during an emergency notice, on a content-only panel or for a ticket carried from the day before. Two tickets close together alert once, and an alert a panel has not shown within a minute is dropped.', 'waitcast' ),
-		__( 'The text is the same on every panel: **New-ticket alert** in **Settings** → **Panels**.', 'waitcast' ),
+		__( 'The text is the same on every panel: **New-ticket alert** in Devices → **Panel defaults**.', 'waitcast' ),
 		__( 'On the panel the alert takes the call\'s place: an outline with a bell, **Attention** and the text, never a ticket. Two soft rising notes play, the voice reads the text once and the notes play again; the card leaves 2 seconds after the sound, and the music and videos behave as for a call.', 'waitcast' ),
 		__( 'A call takes the card\'s place at once, and one that arrives before the card shows drops it; a message on screen makes it wait.', 'waitcast' ),
 		__( 'The consoles of the desks that serve the ticket\'s queue can show the alert too, when **Show the new-ticket alert on consoles** is on in **Operator console**.', 'waitcast' ),
@@ -316,6 +380,69 @@ DocMarkup::steps(
 );
 DocMarkup::para( __( 'The app covers the device page only, nothing else of the site.', 'waitcast' ) );
 DocMarkup::note( __( 'Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site\'s address, which allows the sound without installing anything.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'defaults', 'layout', $waitcast_sections['defaults'] );
+DocMarkup::para( __( 'For every panel, under Devices → **Panel defaults**, which only an administrator opens; a panel\'s **Configure** can say otherwise where it has the same option.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Show names on panels', 'waitcast' )           => __( 'Whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ),
+		__( 'Keep the weather for (minutes)', 'waitcast' ) => __( 'From 10 to 180, 30 by default: how long the site keeps a location\'s forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'devices', 'volumes', 'music', $waitcast_sections['volumes'] );
+DocMarkup::para( __( 'The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen\'s order. The content pauses during each call and goes on after it. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ) );
+DocMarkup::table(
+	array( __( 'Sound', 'waitcast' ), __( 'Volume', 'waitcast' ) ),
+	array(
+		array( __( 'Emergency tones', 'waitcast' ), __( 'Always 100%.', 'waitcast' ) ),
+		array( __( 'Voice', 'waitcast' ), __( 'Always 100%: it is the device\'s own and can only be lowered. It is the reference, so set the panel\'s TV or speaker by ear on it.', 'waitcast' ) ),
+		array( __( '**Chime volume**', 'waitcast' ), __( 'From 50% to 100%, 90% by default.', 'waitcast' ) ),
+		array( __( '**Content volume (music and videos with sound)**', 'waitcast' ), __( 'From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so.', 'waitcast' ) ),
+	)
+);
+DocMarkup::subheading( __( 'Testing the sound', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'Each row has a **Test** button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track.', 'waitcast' ),
+		__( '**Play the tests on** chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes. Set the TV or speaker by the voice first, then the chime and the content by their sliders.', 'waitcast' ),
+		__( 'The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone.', 'waitcast' ),
+		__( 'A panel that may not play sound without a tap shows its sound button, and one tap plays the test.', 'waitcast' ),
+		__( 'Only whoever manages devices sees the panels; the voice needs Site PWA.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Phrases and chime', 'waitcast' ) );
+DocMarkup::para(
+	sprintf(
+		/* translators: 1: the ticket token, 2: the desk token, 3: the service token, 4: the sector token. */
+		__( 'The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk, %3$s the service and %4$s the sector\'s name; empty uses the built-in phrase. A phrase without %1$s is refused and the stored one kept.', 'waitcast' ),
+		'`{{ticket}}`',
+		'`{{counter}}`',
+		'`{{service}}`',
+		'`{{sector}}`'
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'The ticket is spoken one character at a time (S A 0 0 1), so a priority level\'s letter and the service\'s are never read as a word.', 'waitcast' ),
+		__( 'The sector is spoken by its name, never by its code: on a panel of several queues, and for a ticket forwarded from another sector on a panel of one queue. A phrase without the sector\'s token says the name first ("Human Resources, ticket 1 2, desk 3"); a phrase with it says the name where the token is.', 'waitcast' ),
+		__( 'The chime is an MP3 or OGG on this site, such as one uploaded to the Media Library; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change.', 'waitcast' ),
+		__( 'A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad.', 'waitcast' ),
+		__( 'The voice is the device\'s own and cannot be measured: it follows the call volume over the volume of the device\'s voice.', 'waitcast' ),
+		__( '**New-ticket alert** is what a panel shows and says when a ticket reaches queues that were idle, on the panels that alert (Devices → Configure); empty uses the built-in text, and it is cut at 160 characters.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'devices', 'rules', 'gauge', $waitcast_sections['rules'] );
+DocMarkup::para( __( 'Under Devices → **Device rules**, which only an administrator opens.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Device health interval (seconds)', 'waitcast' ) => __( 'From 60 to 3600, 60 by default: how often a device\'s visit is recorded; a device is offline after twice that.', 'waitcast' ),
+		__( 'Tickets per minute per issuer', 'waitcast' ) => __( 'From 1 to 60, 6 by default: how many tickets an issuer may issue a minute, refused attempts included, so a device cannot try names faster than it could issue.', 'waitcast' ),
+		__( 'Bookings per hour per issuer', 'waitcast' )  => __( 'How many bookings an issuer may make an hour, refused attempts included; 10 by default.', 'waitcast' ),
+		__( 'Revoke a device not seen for (days)', 'waitcast' ) => __( 'From 1 to 30, 7 by default: after how many days without a visit the daily job revokes a device. A revoked device is paired again with a new code.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'devices', 'updates', 'sync', $waitcast_sections['updates'] );
 DocMarkup::subheading( __( 'Starting', 'waitcast' ) );

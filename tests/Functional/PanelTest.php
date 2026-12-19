@@ -211,6 +211,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_shows_the_call_the_previous_one_and_the_next(): void {
+		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );
 		$this->issue( 'Ana Souza' );
@@ -429,6 +430,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_keeps_to_the_chosen_queues(): void {
+		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$other   = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Second' ) );
 		$service = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $other, 'name' => 'Documents' ) );
 		self::assertIsArray( TicketService::issue( $service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER ) );
@@ -481,6 +483,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_card_carries_its_service_s_colour_and_the_text_colour_that_reads_on_it(): void {
+		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$yellow = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Documents', 'card_color' => '#facc15' ) );
 		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
 		$first  = $this->issue( 'Maria Silva Oliveira' );

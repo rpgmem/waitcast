@@ -70,6 +70,7 @@ final class PanelCopyTest extends WP_UnitTestCase {
 					'background' => '#1d4f9c',
 					'next_count' => 5,
 					'clock'      => false,
+					'idle_title' => 'Take a ticket at the door',
 					'queues'     => array( $this->queue ),
 				)
 			)
@@ -163,6 +164,7 @@ final class PanelCopyTest extends WP_UnitTestCase {
 		self::assertSame( array( $this->other_queue ), $far['queues'], 'A panel of another location keeps its queues.' );
 		unset( $source['queues'], $far['queues'] );
 		self::assertSame( $source, $far, 'Everything else reaches it.' );
+		self::assertSame( 'Take a ticket at the door', $far['idle_title'], 'The texts when nobody waits travel (#560).' );
 
 		$device = Devices::find( $this->far );
 		self::assertNotNull( $device );

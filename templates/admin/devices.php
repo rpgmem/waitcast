@@ -21,7 +21,6 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
-use WaitCast\Panel\Diagnostics;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Settings;
 
@@ -32,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, mode: string, notes: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, printer: string, warnings: list<string>, mode: string, notes: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
@@ -58,6 +57,10 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 		<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Devices', 'waitcast' ); ?></span>
 	</h2>
+	<?php
+	$waitcast_tab_of = Menu::DEVICES;
+	require __DIR__ . '/partials/section-tabs.php';
+	?>
 
 	<?php require __DIR__ . '/partials/insecure.php'; ?>
 	<?php require __DIR__ . '/partials/notices.php'; ?>
@@ -181,6 +184,10 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													);
 													?>
 												</small>
+												<?php if ( '' !== $waitcast_device['printer'] ) : ?>
+													<br>
+													<small class="wc-device-printer"><?php echo esc_html( $waitcast_device['printer'] ); ?></small>
+												<?php endif; ?>
 											<?php endif; ?>
 										</td>
 										<td><?php echo esc_html( '' === $waitcast_device['version'] ? '—' : $waitcast_device['version'] ); ?></td>
@@ -202,26 +209,6 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 													<span><?php esc_html_e( 'Configure', 'waitcast' ); ?></span>
 												</a>
-											<?php endif; ?>
-											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_PANEL === $waitcast_device['kind'] ) : ?>
-												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
-													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
-													<input type="hidden" name="waitcast_action" value="diagnostic">
-													<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
-													<?php if ( null !== $waitcast_device['diagnostic'] ) : ?>
-														<input type="hidden" name="hide" value="1">
-														<button type="submit" class="wc-btn wc-btn-caution">
-															<?php echo $waitcast_icon( 'eye-off' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-															<span><?php esc_html_e( 'Hide diagnostics', 'waitcast' ); ?></span>
-														</button>
-													<?php else : ?>
-														<input type="hidden" name="minutes" value="<?php echo esc_attr( (string) Diagnostics::MINUTES_DEFAULT ); ?>">
-														<button type="submit" class="wc-btn wc-btn-neutral">
-															<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-															<span><?php esc_html_e( 'Show diagnostics', 'waitcast' ); ?></span>
-														</button>
-													<?php endif; ?>
-												</form>
 											<?php endif; ?>
 											<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 												<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
@@ -259,7 +246,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						echo esc_html( sprintf( _n( 'A revoked device is deleted %d day after it was revoked, with its health report.', 'A revoked device is deleted %d days after it was revoked, with its health report.', DailyJob::REVOKED_DAYS, 'waitcast' ), DailyJob::REVOKED_DAYS ) );
 						echo ' ';
 						/* translators: %d: a number of days. */
-						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing).', 'A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
+						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (Devices → Device rules).', 'A device not seen for %d days is revoked automatically (Devices → Device rules).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
 						?>
 					</p>
 				<?php endif; ?>

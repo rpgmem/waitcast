@@ -30,6 +30,17 @@ final class BootTest extends WP_UnitTestCase {
 		self::assertSame( 10, has_filter( 'upgrader_pre_download', array( \WaitCast\Update\GithubUpdater::class, 'verifyDownload' ) ) );
 	}
 
+	public function test_booting_in_the_admin_wires_the_downloads(): void {
+		set_current_screen( 'dashboard' );
+		remove_all_actions( 'admin_post_' . \WaitCast\Admin\TicketsPage::CSV_ACTION );
+		try {
+			Plugin::boot( Plugin::file() );
+		} finally {
+			$GLOBALS['current_screen'] = null;
+		}
+		self::assertSame( 10, has_action( 'admin_post_' . \WaitCast\Admin\TicketsPage::CSV_ACTION, array( \WaitCast\Admin\TicketsPage::class, 'download' ) ) );
+	}
+
 	public function test_loading_translations_registers_the_languages_directory(): void {
 		global $wp_textdomain_registry;
 		$saved = $wp_textdomain_registry;

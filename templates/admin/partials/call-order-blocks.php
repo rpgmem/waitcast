@@ -2,8 +2,8 @@
 /**
  * The call order's editor (#366, #367): the priority rule, the blocks in
  * order with their settings, and the blocks taken out. One markup for the
- * general order at Settings → Call order and a location's own order on its
- * General tab, each inside its screen's one form.
+ * general order at Settings → Priorities and order and a location's own order on its
+ * Call order tab, each inside its screen's one form.
  *
  * Included with `$waitcast_order` (the order edited), `$waitcast_labels` (block id =>
  * name), `$waitcast_warnings` (block id => why it never offers a ticket),

@@ -113,7 +113,7 @@ DocMarkup::table(
 );
 DocMarkup::items(
 	array(
-		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image** of Settings.', 'waitcast' ),
+		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image**, at the end of this screen.', 'waitcast' ),
 		__( 'When the page cannot be reached, the last answer stands; a page never reached plays as a page.', 'waitcast' ),
 		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
 		__( '**Reload every** reloads a page that stays long on screen; 0 never reloads it.', 'waitcast' ),
@@ -146,7 +146,7 @@ DocMarkup::options(
 );
 DocMarkup::items(
 	array(
-		__( 'A post without a featured image shows the **Default post image**, chosen in WaitCast → Panels, under Settings.', 'waitcast' ),
+		__( 'A post without a featured image shows the **Default post image**, at the end of this screen: **Choose an image** picks a JPG, PNG or WebP from the Media Library, and **Use the built-in image** goes back to the plugin\'s own. Only an administrator changes it, and the change reaches the panels when it is saved. An image deleted from the Media Library is replaced by the built-in one.', 'waitcast' ),
 		__( 'Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll.', 'waitcast' ),
 		__( 'Each post plays for 15 seconds unless its rules say otherwise. A posts item\'s rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories.', 'waitcast' ),
 	)
@@ -298,7 +298,7 @@ DocMarkup::note( __( 'A browser plays sound only after someone touches the scree
 DocMarkup::subheading( __( 'Volume', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Settings → Panels → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
+		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Devices → Panel defaults → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
 		__( 'iPhones and iPads do not let a page change the volume: there the content plays at the device\'s volume and tracks change without the fade, still without a pause.', 'waitcast' ),
 	)
 );
@@ -350,7 +350,7 @@ DocMarkup::para( __( 'It works in order and shuffled; the music always plays in 
 DocMarkup::heading( 'content', 'order', 'list', $waitcast_sections['order'] );
 DocMarkup::options(
 	array(
-		__( 'In order', 'waitcast' ) => __( 'Plays the list as arranged. An item\'s ↑ and ↓ move it one place and save at once, as on a location\'s **Queues and services** and **Desks** tabs.', 'waitcast' ),
+		__( 'In order', 'waitcast' ) => __( 'Plays the list as arranged. An item\'s ↑ and ↓ move it one place and save at once, as on a location\'s **Queues and services** and **Desks and operators** tabs.', 'waitcast' ),
 		__( 'Shuffled', 'waitcast' ) => __( 'Draws the list anew each round: nothing plays twice before every item that can play has played once, and a new round never opens with the item that closed the last one.', 'waitcast' ),
 	)
 );

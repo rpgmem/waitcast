@@ -13,6 +13,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Panel\Config;
+use WaitCast\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -228,6 +229,28 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'priority_badge', $refused->get_error_data()['key'] ?? null );
 	}
 
+	public function test_the_service_starts_off_where_it_is_starts_on_and_both_save_both_ways(): void {
+		self::assertFalse( Config::defaults()['show_service'], 'A new panel leaves the service out (#589).' );
+		self::assertTrue( Config::defaults()['show_place'], 'Where it is shows by default (#589).' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="show_service" value="1" aria-describedby="waitcast-panel-show-service-help"\s+>/', $html, 'Unticked for a panel that never chose.' );
+		self::assertMatchesRegularExpression( '/name="show_place" value="1" aria-describedby="waitcast-panel-show-place-help"\s+checked/', $html );
+
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'show_service' => '1' ) ) ) );
+		self::assertTrue( $this->stored()['show_service'] );
+		self::assertFalse( $this->stored()['show_place'], 'Unticked, it saves off.' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'show_place' => '1' ) ) ) );
+		self::assertFalse( $this->stored()['show_service'] );
+		self::assertTrue( $this->stored()['show_place'] );
+
+		foreach ( array( 'show_service', 'show_place' ) as $key ) {
+			$refused = Config::save( $this->panel, array( $key => 'yes' ) );
+			self::assertInstanceOf( \WP_Error::class, $refused );
+			self::assertSame( $key, $refused->get_error_data()['key'] ?? null );
+			self::assertSame( 'Choose one of the options.', PanelSettings::reason( $key, $refused ) );
+		}
+	}
+
 	public function test_the_highlight_time_saves_and_says_its_range(): void {
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertMatchesRegularExpression( '/name="highlight" min="10" max="120" required value="20"/', $html, 'A new panel highlights a call for 20 seconds (#239).' );
@@ -262,6 +285,35 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'Use whole minutes from 10 to 120, in steps of 5.', PanelSettings::reason( 'wake_idle', $refused ) );
 	}
 
+	public function test_the_texts_when_nobody_waits_save_plain_and_keep_the_default_when_empty(): void {
+		self::assertSame( '', Config::defaults()['idle_title'] );
+		self::assertSame( '', Config::defaults()['idle_text'] );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="idle_title" maxlength="40" placeholder="Take a ticket" value=""/', $html, 'Empty, the default shows as the placeholder (#560).' );
+		self::assertMatchesRegularExpression( '/name="idle_text" maxlength="80" placeholder="at the issuer nearby to be served" value=""/', $html );
+
+		$title = str_repeat( 'é', 40 );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'idle_title' => $title, 'idle_text' => '  <b>Issuer</b> in room 2  ' ) ) ) );
+		self::assertSame( $title, $this->stored()['idle_title'], 'Forty characters fit, counted as characters, not bytes.' );
+		self::assertSame( 'Issuer in room 2', $this->stored()['idle_text'], 'Plain text, trimmed.' );
+
+		self::assertSame( 'Room 2', Config::save( $this->panel, array( 'idle_title' => " <i>Room</i> 2\n" ) )['idle_title'] ?? null, 'Saved directly, as the REST route does, it is plain too.' );
+		$refused = Config::save( $this->panel, array( 'idle_title' => str_repeat( 'x', 41 ) ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'idle_title', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Use at most 40 characters.', PanelSettings::reason( 'idle_title', $refused ) );
+		$refused = Config::save( $this->panel, array( 'idle_text' => array( 'x' ) ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'Use at most 80 characters.', PanelSettings::reason( 'idle_text', $refused ) );
+
+		Devices::update( $this->panel, array( 'settings' => (string) wp_json_encode( array( 'idle_text' => str_repeat( 'y', 90 ) ) ) ) );
+		self::assertSame( str_repeat( 'y', 80 ), Config::of( (array) Devices::find( $this->panel ) )['idle_text'], 'A stored text too long reads cut.' );
+
+		$this->resetState();
+		self::assertNull( DevicesPage::process( $this->post( array( 'idle_title' => str_repeat( 'z', 41 ) ) ) ) );
+		self::assertStringContainsString( 'value="' . str_repeat( 'z', 41 ) . '"', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused text keeps what was typed.' );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
@@ -287,6 +339,8 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 			'layout'     => array( 'layout' => 'zz' ),
 			'names'      => array( 'names' => 'loud' ),
 			'wake_idle'  => array( 'wake_idle' => '12' ),
+			'idle_title' => array( 'idle_title' => str_repeat( 'x', 41 ) ),
+			'idle_text'  => array( 'idle_text' => str_repeat( 'x', 81 ) ),
 		);
 		foreach ( $cases as $field => $change ) {
 			$this->resetState();
@@ -343,5 +397,18 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		Queues::update( $this->queue, array( 'name' => 'Main "A" & B' ) );
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertStringContainsString( 'Main &quot;A&quot; &amp; B', $html );
+	}
+
+	public function test_the_names_default_and_the_logo_say_where_they_are_set(): void {
+		update_option( Settings::OPTION, array( 'panel_names' => true ) + Settings::all() );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'Default (now always, abbreviated)', $html );
+		self::assertStringContainsString( 'The logo (Settings → General)', $html );
+		self::assertStringContainsString( 'The default is set in Devices → Panel defaults.', $html );
+
+		update_option( Settings::OPTION, array( 'panel_names' => false ) + Settings::all() );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'Default (now never)', $html );
+		self::assertStringNotContainsString( 'now always', $html );
 	}
 }

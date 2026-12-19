@@ -139,102 +139,110 @@ final class Shortcode {
 	public static function strings(): array {
 		return array(
 			/* translators: %s: a time of day. */
-			'calledAt'          => __( 'Called at %s', 'waitcast' ),
+			'calledAt'           => __( 'Called at %s', 'waitcast' ),
 			/* translators: %s: a duration. */
-			'serving'           => __( '%s in service', 'waitcast' ),
+			'serving'            => __( '%s in service', 'waitcast' ),
 			/* translators: 1: a time of day, 2: a duration. */
-			'issuedAt'          => __( 'issued at %1$s (waited %2$s)', 'waitcast' ),
+			'issuedAt'           => __( 'issued at %1$s (waited %2$s)', 'waitcast' ),
 			/* translators: %s: a duration. */
-			'waitingFor'        => __( 'waiting %s', 'waitcast' ),
+			'waitingFor'         => __( 'waiting %s', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: a time of day. */
-			'lastFinished'      => __( 'Last: %1$s finished at %2$s', 'waitcast' ),
+			'lastFinished'       => __( 'Last: %1$s finished at %2$s', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: a time of day. */
-			'lastAbsent'        => __( 'Last: %1$s absent at %2$s', 'waitcast' ),
+			'lastAbsent'         => __( 'Last: %1$s absent at %2$s', 'waitcast' ),
 			/* translators: %d: general tickets waiting. */
-			'countsGeneral'     => __( '%d general', 'waitcast' ),
+			'countsGeneral'      => __( '%d general', 'waitcast' ),
 			/* translators: 1: tickets waiting at a priority level, 2: the level's name. */
-			'countsLevel'       => __( '%1$d %2$s', 'waitcast' ),
+			'countsLevel'        => __( '%1$d %2$s', 'waitcast' ),
 			/* translators: %d: how many desks are open. */
-			'openDesks'         => __( 'Open desks: %d', 'waitcast' ),
-			'ruleAlways'        => __( 'Rule: priority first', 'waitcast' ),
+			'openDesks'          => __( 'Open desks: %d', 'waitcast' ),
+			'ruleAlways'         => __( 'Rule: priority first', 'waitcast' ),
 			/* translators: %d: how many general tickets are called between two priority ones. */
-			'ruleRatio'         => __( 'Rule: one priority after every %d general', 'waitcast' ),
-			'ruleMixed'         => __( 'Rule: set per queue', 'waitcast' ),
+			'ruleRatio'          => __( 'Rule: one priority after every %d general', 'waitcast' ),
+			'ruleMixed'          => __( 'Rule: set per queue', 'waitcast' ),
 			/* translators: %d: minutes. */
-			'minutes'           => __( '%d min', 'waitcast' ),
+			'minutes'            => __( '%d min', 'waitcast' ),
 			/* translators: 1: hours, 2: minutes. */
-			'hours'             => __( '%1$d h %2$02d', 'waitcast' ),
-			'lessMinute'        => __( 'under 1 min', 'waitcast' ),
-			'none'              => __( '—', 'waitcast' ),
-			'priority'          => __( 'Priority', 'waitcast' ),
-			'forwarded'         => __( 'Forwarded', 'waitcast' ),
-			'kindGeneral'       => __( 'General service', 'waitcast' ),
+			'hours'              => __( '%1$d h %2$02d', 'waitcast' ),
+			'lessMinute'         => __( 'under 1 min', 'waitcast' ),
+			'none'               => __( '—', 'waitcast' ),
+			'priority'           => __( 'Priority', 'waitcast' ),
+			'forwarded'          => __( 'Forwarded', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: the sector or service it was forwarded to. */
+			'forwardedTo'        => __( '%1$s forwarded to %2$s.', 'waitcast' ),
+			'kindGeneral'        => __( 'General service', 'waitcast' ),
 			/* translators: %s: a ticket's kind, such as "Priority 80+". */
-			'kindCurrent'       => __( '%s (current kind)', 'waitcast' ),
+			'kindCurrent'        => __( '%s (current kind)', 'waitcast' ),
 			/* translators: %s: the time the ticket was issued. */
-			'reclassifyHint'    => __( 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.', 'waitcast' ),
+			'reclassifyHint'     => __( 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: its new kind, 3: the time it was issued. */
-			'reclassified'      => __( '%1$s went back to the queue as %2$s, in its place from %3$s.', 'waitcast' ),
-			'taken'             => __( 'In use', 'waitcast' ),
-			'closed'            => __( 'Closed now', 'waitcast' ),
+			'reclassified'       => __( '%1$s went back to the queue as %2$s, in its place from %3$s.', 'waitcast' ),
+			'taken'              => __( 'In use', 'waitcast' ),
+			'closed'             => __( 'Closed now', 'waitcast' ),
 			/* translators: %s: when the location opens again, such as "tomorrow at 07:00". */
-			'closedUntil'       => __( 'Closed now · reopens %s', 'waitcast' ),
+			'closedUntil'        => __( 'Closed now · reopens %s', 'waitcast' ),
 			/* translators: %s: a time of day. */
-			'sessionUntil'      => __( 'Session until %s', 'waitcast' ),
+			'sessionUntil'       => __( 'Session until %s', 'waitcast' ),
 			/* translators: %s: a ticket's code. */
-			'issued'            => __( 'Ticket %s issued.', 'waitcast' ),
-			'failed'            => __( 'The site did not answer. Check the connection and try again.', 'waitcast' ),
-			'signedOut'         => __( 'Your session has ended. Sign in again to go on.', 'waitcast' ),
+			'issued'             => __( 'Ticket %s issued.', 'waitcast' ),
+			'failed'             => __( 'The site did not answer. Check the connection and try again.', 'waitcast' ),
+			'signedOut'          => __( 'Your session has ended. Sign in again to go on.', 'waitcast' ),
 			/* translators: %s: a ticket's code. */
-			'notifyTitle'       => __( 'Ticket %s is waiting', 'waitcast' ),
-			'paused'            => __( 'Paused', 'waitcast' ),
+			'notifyTitle'        => __( 'Ticket %s is waiting', 'waitcast' ),
+			'paused'             => __( 'Paused', 'waitcast' ),
 			/* translators: 1: a time of day, 2: a duration. */
-			'pausedSince'       => __( 'Since %1$s (%2$s)', 'waitcast' ),
+			'pausedSince'        => __( 'Since %1$s (%2$s)', 'waitcast' ),
 			/* translators: %s: a desk's name. */
-			'pausedDesk'        => __( 'Left %s free', 'waitcast' ),
+			'pausedDesk'         => __( 'Left %s free', 'waitcast' ),
 			/* translators: %s: a time of day. */
-			'absentAt'          => __( 'Absent at %s', 'waitcast' ),
-			'returnedMax'       => __( 'Already returned the maximum allowed', 'waitcast' ),
-			'oneReturn'         => __( '1 return left', 'waitcast' ),
+			'absentAt'           => __( 'Absent at %s', 'waitcast' ),
+			'returnedMax'        => __( 'Already returned the maximum allowed', 'waitcast' ),
+			'oneReturn'          => __( '1 return left', 'waitcast' ),
 			/* translators: %d: how many times the ticket can still be returned to the queue. */
-			'returnsLeft'       => __( '%d returns left', 'waitcast' ),
-			'backNext'          => __( 'Back in the queue: next', 'waitcast' ),
-			'backOne'           => __( 'Back in the queue: 1 ticket ahead', 'waitcast' ),
+			'returnsLeft'        => __( '%d returns left', 'waitcast' ),
+			'backNext'           => __( 'Back in the queue: next', 'waitcast' ),
+			'backOne'            => __( 'Back in the queue: 1 ticket ahead', 'waitcast' ),
 			/* translators: %d: how many tickets are still ahead of the returned ticket. */
-			'backAfter'         => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
-			'returnLate'        => __( 'The time to return this ticket is over.', 'waitcast' ),
+			'backAfter'          => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
+			'returnLate'         => __( 'The time to return this ticket is over.', 'waitcast' ),
 			/* translators: 1: the first ticket shown, 2: the last ticket shown, 3: how many the list holds, as in "11–20 of 37". */
-			'pageRange'         => __( '%1$d–%2$d of %3$d', 'waitcast' ),
+			'pageRange'          => __( '%1$d–%2$d of %3$d', 'waitcast' ),
 			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
-			'returnedBack'      => __( 'returned · back %s', 'waitcast' ),
+			'returnedBack'       => __( 'returned · back %s', 'waitcast' ),
 			// The place a returned ticket took (#367), by the locale's ordinal category.
 			/* translators: %d: a place in the queue whose ordinal ends like "1st" (21st, 31st…); write the ordinal as your language does. */
-			'ordinalOne'        => _x( '%dst', 'ordinal', 'waitcast' ),
+			'ordinalOne'         => _x( '%dst', 'ordinal', 'waitcast' ),
 			/* translators: %d: a place in the queue whose ordinal ends like "2nd" (22nd…); write the ordinal as your language does. */
-			'ordinalTwo'        => _x( '%dnd', 'ordinal', 'waitcast' ),
+			'ordinalTwo'         => _x( '%dnd', 'ordinal', 'waitcast' ),
 			/* translators: %d: a place in the queue whose ordinal ends like "3rd" (23rd…); write the ordinal as your language does. */
-			'ordinalFew'        => _x( '%drd', 'ordinal', 'waitcast' ),
+			'ordinalFew'         => _x( '%drd', 'ordinal', 'waitcast' ),
 			/* translators: %d: any other place in the queue, such as "4th"; write the ordinal as your language does. */
-			'ordinalOther'      => _x( '%dth', 'ordinal', 'waitcast' ),
-			// Closing the day (#349): why the entry is disabled, by the refusal's code.
-			'closeOff'          => __( 'Not allowed at this location', 'waitcast' ),
-			'closeDesks'        => __( 'Other desks are still open', 'waitcast' ),
-			'closeServing'      => __( 'A desk is serving a ticket', 'waitcast' ),
-			'closeDone'         => __( 'The day is already closed', 'waitcast' ),
-			'closeNoDesk'       => __( 'Choose a desk first', 'waitcast' ),
+			'ordinalOther'       => _x( '%dth', 'ordinal', 'waitcast' ),
+			// Closing a day (#349, #579); why one is refused comes from the server.
+			'closeDone'          => __( 'The day is already closed', 'waitcast' ),
+			'closeQueueTitle'    => __( 'Close the queue\'s day', 'waitcast' ),
+			'closeLocationTitle' => __( 'Close the location\'s day', 'waitcast' ),
+			'dayClosed'          => __( 'Location\'s day closed', 'waitcast' ),
+			/* translators: %s: the queue's name. */
+			'queueClosed'        => __( 'Day of the queue %s closed', 'waitcast' ),
+			/* translators: %s: the names of the queues, separated by commas. */
+			'queuesClosed'       => __( 'The day of the queue %s is closed', 'waitcast' ),
+			/* translators: %s: the names of the queues, separated by commas. */
+			'queuesOpen'         => __( 'This desk still calls %s.', 'waitcast' ),
+			'queuesNoneOpen'     => __( 'Every queue of this desk is closed for the day.', 'waitcast' ),
 			// Registering an entry (#377), read by console-access.js.
-			'accessRecorded'    => __( 'Entry recorded.', 'waitcast' ),
-			'accessPhotoFailed' => __( 'This photo could not be read. Take it again.', 'waitcast' ),
-			'waitingNone'       => __( 'No ticket waiting', 'waitcast' ),
-			'waitingOne'        => __( '1 ticket waiting', 'waitcast' ),
+			'accessRecorded'     => __( 'Entry recorded.', 'waitcast' ),
+			'accessPhotoFailed'  => __( 'This photo could not be read. Take it again.', 'waitcast' ),
+			'waitingNone'        => __( 'No ticket waiting', 'waitcast' ),
+			'waitingOne'         => __( '1 ticket waiting', 'waitcast' ),
 			/* translators: %d: how many tickets are waiting, two or more. */
-			'waitingMany'       => __( '%d tickets waiting', 'waitcast' ),
-			'desksNone'         => __( 'No other desk open', 'waitcast' ),
-			'desksOne'          => __( '1 desk still open', 'waitcast' ),
+			'waitingMany'        => __( '%d tickets waiting', 'waitcast' ),
+			'desksNone'          => __( 'No other desk open', 'waitcast' ),
+			'desksOne'           => __( '1 desk still open', 'waitcast' ),
 			/* translators: %d: how many other desks are open, two or more. */
-			'desksMany'         => __( '%d desks still open', 'waitcast' ),
+			'desksMany'          => __( '%d desks still open', 'waitcast' ),
 			/* translators: %d: seconds left to undo closing the day. */
-			'undoLeft'          => __( '%d s left to undo', 'waitcast' ),
+			'undoLeft'           => __( '%d s left to undo', 'waitcast' ),
 		);
 	}
 

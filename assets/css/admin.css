@@ -35,6 +35,15 @@
 	--wc-admin-knob-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 }
 
+/*
+ * A class that sets `display` outranks the browser's own rule for `hidden`,
+ * so an element a script hides stayed on screen (#558); the device, console
+ * and follow sheets hold the same rule. `HiddenDisplayTest` keeps it.
+ */
+.waitcast-admin [hidden] {
+	display: none !important;
+}
+
 .waitcast-admin .waitcast-icon {
 	flex: none;
 	width: 20px;
@@ -580,6 +589,30 @@
 	margin: 0;
 }
 
+/* Copy to other locations: one control per row, so the card reads the same in the narrow side column (#558). */
+.wc-content-copy > .wc-segmented,
+.wc-content-copy > .wc-toggle,
+.wc-content-copy > .wc-admin-state {
+	margin-top: 14px;
+}
+
+.wc-content-copy > .wc-segmented {
+	display: flex;
+}
+
+.wc-content-copy .wc-segmented-option {
+	flex: 1 1 auto;
+}
+
+.wc-content-copy .wc-segmented-label {
+	flex: 1;
+	text-align: center;
+}
+
+.wc-content-copy .wc-admin-state .wc-admin-actions {
+	margin-top: 10px;
+}
+
 .wc-content-choices [data-wc-panels] {
 	display: contents;
 }
@@ -723,9 +756,7 @@
 }
 
 [data-wc-screen][hidden],
-[data-wc-none][hidden],
-[data-wc-error][hidden],
-[data-wc-over][hidden] {
+[data-wc-none][hidden] {
 	display: none;
 }
 
@@ -975,8 +1006,7 @@
 
 /* A location's queues, services and desks (#46). */
 
-.wc-structure,
-.wc-structure-add {
+.wc-structure {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
@@ -1025,6 +1055,12 @@
 .wc-structure-fields .wc-prefix {
 	width: 4.5em;
 	min-width: 0;
+	text-transform: uppercase;
+}
+
+/* A queue's sector code (#569): up to 4 letters. */
+.wc-structure-fields .wc-sector-code {
+	width: 6em;
 	text-transform: uppercase;
 }
 
@@ -1086,6 +1122,23 @@
 .wc-card-swatch.is-card-yellow { --wc-card-swatch: #facc15; }
 .wc-card-swatch.is-card-slate { --wc-card-swatch: #475569; }
 
+/* A priority level's colour on the issuer (#575), PriorityTiers::COLORS. */
+.wc-card-swatch.is-tier-gold { --wc-card-swatch: #b7791f; }
+.wc-card-swatch.is-tier-red { --wc-card-swatch: #b42318; }
+.wc-card-swatch.is-tier-orange { --wc-card-swatch: #c2410c; }
+.wc-card-swatch.is-tier-purple { --wc-card-swatch: #7e22ce; }
+.wc-card-swatch.is-tier-blue { --wc-card-swatch: #1d4ed8; }
+.wc-card-swatch.is-tier-teal { --wc-card-swatch: #0f766e; }
+.wc-card-swatch.is-tier-green { --wc-card-swatch: #15803d; }
+.wc-card-swatch.is-tier-pink { --wc-card-swatch: #be185d; }
+
+/* Beats `.wc-admin-field label`, which made a level's swatch a block 2px wide (#575). */
+.wc-admin-field .wc-card-swatch {
+	display: inline-flex;
+	margin: 0;
+	font-weight: 400;
+}
+
 .wc-card-swatch input[type="color"] {
 	width: 30px;
 	height: 24px;
@@ -1144,25 +1197,205 @@
 	color: var(--wc-admin-muted);
 }
 
-.wc-hidden-form {
+/*
+ * Adding and deleting rows on a location's tabs (#575): Save changes
+ * creates the rows added in the list and deletes the rows marked, and the
+ * Delete checkbox reads as Undo delete while ticked.
+ */
+.wc-structure-adder {
+	margin: 12px 0 0;
+}
+
+.wc-structure-none td,
+p.wc-structure-none {
+	color: var(--wc-admin-muted);
+}
+
+.wc-new-row > td,
+.wc-structure section.wc-new-row,
+.wc-structure article.wc-new-row {
+	background: var(--wc-admin-success-bg);
+}
+
+.wc-structure .is-removing > td,
+.wc-structure section.is-removing,
+.wc-structure article.is-removing {
+	background: var(--wc-admin-danger-bg);
+	color: var(--wc-admin-danger);
+}
+
+/*
+ * A row's Delete, Undo or Remove stays in view at the right edge of a
+ * table wider than its card (#575); the cell keeps the row's ground.
+ */
+.wc-structure-scroll .wc-structure-table > * > tr > :last-child:not([colspan]) {
+	position: sticky;
+	right: 0;
+	padding-left: 8px;
+	background: var(--wc-admin-surface);
+}
+
+.wc-structure-scroll .wc-structure-table > * > tr.wc-new-row > :last-child:not([colspan]) {
+	background: var(--wc-admin-success-bg);
+}
+
+.wc-structure-scroll .wc-structure-table > * > tr.is-removing > :last-child:not([colspan]) {
+	background: var(--wc-admin-danger-bg);
+}
+
+.wc-structure .is-removing > td input[type="text"],
+.wc-structure section.is-removing > .wc-structure-fields input[type="text"],
+.wc-structure article.is-removing > .wc-desk-head input[type="text"] {
+	text-decoration: line-through;
+}
+
+.wc-remove,
+.wc-structure-fields label.wc-remove {
+	position: relative;
+	flex-direction: row;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.wc-structure-fields label.wc-remove > span {
+	font-weight: inherit;
+}
+
+.wc-remove input[type="checkbox"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.wc-remove:focus-within {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 2px;
+}
+
+.wc-remove-undo,
+.wc-remove input:checked ~ .wc-remove-do {
 	display: none;
 }
 
-.wc-desk-serves {
+.wc-remove input:checked ~ .wc-remove-undo {
+	display: inline;
+}
+
+.wc-queue-operators {
+	margin-top: 16px;
+}
+
+/* A queue's hours and end of day (#577). */
+.wc-queue-day {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-queue-day .wc-hours-table {
+	margin-top: 8px;
+}
+
+.wc-admin-now-queues {
+	margin: 8px 0 0;
+}
+
+/*
+ * A desk is a card (#581): its name, today, move and delete on one line,
+ * the queues it calls from, then how it serves each of their services. A
+ * card wraps instead of widening its tab, so nothing is cut at 1100 px.
+ */
+.wc-desk-list {
+	display: grid;
+	gap: 12px;
+}
+
+.wc-desk-list + .wc-desk-list > :first-child {
+	margin-top: 12px;
+}
+
+.wc-desk-card {
+	padding: 12px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+}
+
+.wc-desk-head {
 	display: flex;
-	flex-direction: column;
-	gap: 6px;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: center;
+}
+
+.wc-desk-head input[type="text"] {
+	flex: 1 1 12rem;
+	max-width: 20rem;
+}
+
+.wc-desk-today {
+	flex: 1 1 6rem;
+	margin: 0;
+}
+
+.wc-desk-remove {
+	margin-left: auto;
 }
 
 .wc-desk-queues {
-	margin: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 12px 0 0;
 	padding: 0;
 	border: 0;
 }
 
+.wc-desk-queues legend {
+	float: left;
+	margin-right: 8px;
+	font-weight: 600;
+}
+
 .wc-desk-queues label {
-	display: block;
 	white-space: nowrap;
+}
+
+.wc-desk-services {
+	margin-top: 12px;
+	border-collapse: collapse;
+}
+
+.wc-desk-services th,
+.wc-desk-services td {
+	padding: 4px 12px 4px 0;
+	text-align: center;
+}
+
+.wc-desk-services th[scope="row"],
+.wc-desk-services thead th:first-child,
+.wc-desk-queue-row th,
+.wc-desk-no-first td:first-child {
+	text-align: left;
+}
+
+.wc-desk-services th[scope="row"] {
+	font-weight: 400;
+}
+
+.wc-desk-queue-row th {
+	padding-top: 8px;
+	color: var(--wc-admin-muted);
+	font-size: 0.92em;
+}
+
+.wc-desk-no-first td {
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-desk-card .wc-admin-state {
+	margin: 12px 0 0;
 }
 
 /* A location's operators (#210), where each may serve and their queues (#363). */
@@ -1347,6 +1580,109 @@
 	letter-spacing: 0.2em;
 }
 
+.wc-printer-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.wc-printer-settings .description {
+	margin: 0;
+}
+
+/* The printer's brand and the adjusted mark beside it, and the brand the
+   issuer's printer looks like (#610). */
+.wc-printer-profile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.wc-printer-suggestion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	padding: 12px 16px;
+	border: 1px solid var(--wc-admin-accent);
+	border-radius: 8px;
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+}
+
+.wc-printer-suggestion p {
+	flex: 1 1 320px;
+	margin: 0;
+}
+
+.wc-printer-setup {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.wc-printer-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.wc-print-test {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-print-test-result {
+	margin: 0;
+	font-weight: 600;
+}
+
+.wc-print-test-result:empty {
+	display: none;
+}
+
+.wc-print-test-result.is-waiting {
+	color: var(--wc-admin-accent);
+}
+
+.wc-print-test-result.is-printed {
+	color: var(--wc-admin-success);
+}
+
+.wc-print-test-result.is-failed,
+.wc-print-test-result.is-expired {
+	color: var(--wc-admin-danger);
+}
+
+.wc-printer-code {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	margin: 0;
+}
+
+.wc-printer-code strong {
+	padding: 4px 12px;
+	background: var(--wc-admin-code-bg);
+	font-family: monospace;
+	font-size: 1.8em;
+	letter-spacing: 0.2em;
+}
+
+.wc-printer-code small {
+	flex-basis: 100%;
+}
+
+.wc-paper-header {
+	width: calc(32ch + 24px);
+	max-width: 100%;
+	font-family: monospace;
+}
+
 .wc-pair-code-url code {
 	word-break: break-all;
 }
@@ -1423,6 +1759,38 @@
 .wc-panel-choices legend:not(.screen-reader-text) {
 	margin-bottom: 4px;
 	font-weight: 600;
+}
+
+/* What an issuer's person sees (#566): one row per thing, one column per screen. */
+.wc-issuer-display {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wc-issuer-display th,
+.wc-issuer-display td {
+	padding: 8px 12px 8px 0;
+	border-bottom: 1px solid var(--wc-admin-border);
+	text-align: left;
+	vertical-align: middle;
+}
+
+.wc-issuer-display thead th,
+.wc-issuer-display td {
+	width: 9em;
+	text-align: center;
+}
+
+.wc-issuer-display tbody th {
+	font-weight: 400;
+}
+
+.wc-issuer-display tbody th .description {
+	display: block;
+}
+
+.wc-issuer-display .wc-toggle {
+	justify-content: center;
 }
 
 /* The fields of a panel's or an issuer's card sit one under the other, 16px apart. */
@@ -2405,17 +2773,14 @@
 }
 
 /* What core styles inside the page, recoloured with the tokens. */
-:root.wc-admin-dark .waitcast-admin h1,
-:root.wc-admin-dark .waitcast-admin h2,
-:root.wc-admin-dark .waitcast-admin h3,
-:root.wc-admin-dark .waitcast-admin p,
-:root.wc-admin-dark .waitcast-admin label,
-:root.wc-admin-dark .waitcast-admin legend,
-:root.wc-admin-dark .waitcast-admin th,
-:root.wc-admin-dark .waitcast-admin td,
-:root.wc-admin-dark .waitcast-admin dt,
-:root.wc-admin-dark .waitcast-admin dd,
-:root.wc-admin-dark .waitcast-admin li {
+/* Zero classes of weight (:where), so a class of ours that sets its own
+   colour token still wins in the dark theme (#607). */
+:where(:root.wc-admin-dark .waitcast-admin) :is(h1, h2, h3, p, label, legend, th, td, dt, dd, li) {
+	color: var(--wc-admin-ink);
+}
+
+/* Core's table cells name `.widefat`, so they need one class to match it. */
+:where(:root.wc-admin-dark .waitcast-admin) .widefat :is(th, td, thead tr th, thead tr td, tfoot tr th, tfoot tr td) {
 	color: var(--wc-admin-ink);
 }
 
@@ -2642,7 +3007,22 @@
 .wc-tier-row {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: flex-end;
 	gap: 12px;
+}
+
+/* The row spaces its fields with its gap; the stacked fields' top margin would drop the second and third (#556). */
+.wc-tier-row > .wc-admin-field {
+	margin-top: 0;
+}
+
+.wc-tier .wc-prefix {
+	width: 4.5em;
+	text-transform: uppercase;
+}
+
+.wc-tier-row + .wc-tier-groups {
+	margin-top: 16px;
 }
 
 .wc-tier-groups {
@@ -2659,13 +3039,21 @@
 	flex-basis: 100%;
 }
 
-.wc-tier-group {
+/* Beats `.wc-admin-field label`, which made each group a bold block with its icon on the text's baseline (#556). */
+.wc-tier-groups .wc-tier-group {
 	display: inline-flex;
 	gap: 6px;
 	align-items: center;
+	margin-bottom: 0;
+	font-weight: 400;
+}
+
+.wc-tier-group input[type="checkbox"] {
+	margin: 0;
 }
 
 .wc-tier-group svg {
+	flex: none;
 	width: 18px;
 	height: 18px;
 }
@@ -2827,4 +3215,37 @@
 	.wc-admin-menu-badge {
 		border: 1px solid CanvasText;
 	}
+}
+
+/* Close the day from the Now card (#579). */
+.wc-admin-now-close {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-admin-now-close h3 {
+	margin: 0 0 8px;
+	font-size: 14px;
+}
+
+.wc-admin-now-close ul {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0 0 8px;
+}
+
+.wc-admin-now-close li {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+}
+
+.wc-admin-now-close-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
 }

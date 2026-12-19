@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace WaitCast\Devices;
 
 use WaitCast\Follow\Qr;
+use WaitCast\Issuer\PrinterProfiles;
+use WaitCast\Issuer\Printing;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
@@ -357,7 +359,69 @@ final class Page {
 		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
 		// The follow QR (#40) on the ticket screen.
 		Qr::register();
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		// The printer panel (#599) and the paper it prints, whose QR image
+		// is drawn by the encoder (#610); it loads before the issuer, so it
+		// hears the first state the issuer applies.
+		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER ), Plugin::assetVersion( 'js/escpos.js' ), true );
+		wp_register_script( 'waitcast-printer-link', Plugin::asset( 'js/printer-link.js' ), array(), Plugin::assetVersion( 'js/printer-link.js' ), true );
+		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
+		wp_localize_script(
+			'waitcast-issuer-printer',
+			'waitcastPrinter',
+			array(
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				// Where the local bridge is downloaded from (#605).
+				'bridge'   => Printing::bridgeDownloads(),
+				'strings'  => array(
+					'checking'      => __( 'Checking the code…', 'waitcast' ),
+					'failed'        => __( 'The code could not be checked. Try again.', 'waitcast' ),
+					'none'          => __( 'No printer connected', 'waitcast' ),
+					'unavailable'   => __( 'Not available on this tablet', 'waitcast' ),
+					'priority'      => _x( 'Priority', "a ticket's kind on a panel", 'waitcast' ),
+					'advice'        => __( 'Watch the panel and listen for your call.', 'waitcast' ),
+					'testBanner'    => __( '*** TEST PRINT ***', 'waitcast' ),
+					'testInvalid'   => __( 'Not a valid ticket', 'waitcast' ),
+					// The table test's words (#610) print without accents, so they read
+					// right whatever table the printer is on.
+					'tablesTitle'   => __( 'CODE TABLE TEST', 'waitcast' ),
+					'tablesBefore'  => __( 'Note the number of the line whose accents print right.', 'waitcast' ),
+					'tablesAfter'   => __( 'Type that number in Devices > the issuer > Table number, save, and print a test.', 'waitcast' ),
+					/* translators: 1: the table number the issuer prints with now, 2: its printer brand. */
+					'tablesSaved'   => __( 'Saved now: table %1$s, brand %2$s. If line %1$s prints right, nothing needs changing.', 'waitcast' ),
+					'tablesBrands'  => array_combine( PrinterProfiles::ids(), array_map( array( PrinterProfiles::class, 'label' ), PrinterProfiles::ids() ) ),
+					'connected'     => __( 'Connected', 'waitcast' ),
+					'ready'         => __( 'Printer ready', 'waitcast' ),
+					'noPaper'       => __( 'The printer is out of paper', 'waitcast' ),
+					'lost'          => __( 'The printer was disconnected. Connect it again.', 'waitcast' ),
+					'connecting'    => __( 'Connecting…', 'waitcast' ),
+					'connectFailed' => __( 'The printer could not be connected. Check that it is on and try again.', 'waitcast' ),
+					'noSample'      => __( 'Nothing to print: this location has no active service.', 'waitcast' ),
+					/* translators: %s: the local bridge's version, such as "1.8.0". */
+					'bridgeFound'   => __( 'Bridge %s found', 'waitcast' ),
+					'bridgeMissing' => __( 'Bridge not found on this computer', 'waitcast' ),
+					/* translators: %s: the local bridge's version, such as "1.8.0". */
+					'bridgeOld'     => __( 'Bridge %s is out of date. Download the new one below and open it to update.', 'waitcast' ),
+					'searching'     => __( 'Looking for the bridge…', 'waitcast' ),
+					'noPrinters'    => __( 'The bridge sees no printer. Install the printer on this computer first.', 'waitcast' ),
+					'receipt'       => __( 'Receipt', 'waitcast' ),
+					'showAll'       => __( 'Show all printers', 'waitcast' ),
+					/* translators: %d: how many printers are hidden, one or more. */
+					'showHidden'    => __( 'Show all printers (hidden: %d)', 'waitcast' ),
+					'showReceipt'   => __( 'Show receipt printers only', 'waitcast' ),
+					'chooseFailed'  => __( 'The bridge could not take that printer. Search again and choose it once more.', 'waitcast' ),
+					'ports'         => array(
+						'usb'      => __( 'USB', 'waitcast' ),
+						'network'  => __( 'Network', 'waitcast' ),
+						'serial'   => __( 'Serial', 'waitcast' ),
+						'parallel' => __( 'Parallel', 'waitcast' ),
+						'virtual'  => __( 'Virtual', 'waitcast' ),
+						'other'    => __( 'Other', 'waitcast' ),
+					),
+				),
+			)
+		);
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer' ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',
@@ -374,7 +438,7 @@ final class Page {
 					'noWait'           => __( 'No wait now', 'waitcast' ),
 					/* translators: %d: minutes. */
 					'waitAbout'        => __( 'Estimated wait: about %d min', 'waitcast' ),
-					'aheadNone'        => __( 'You are next', 'waitcast' ),
+					'aheadNone'        => __( 'Your ticket is next', 'waitcast' ),
 					'aheadOne'         => __( '1 person ahead of you', 'waitcast' ),
 					/* translators: %d: people ahead, two or more. */
 					'aheadMany'        => __( '%d people ahead of you', 'waitcast' ),
@@ -385,6 +449,14 @@ final class Page {
 					'closedUnknown'    => __( 'Tickets are not being issued now.', 'waitcast' ),
 					'noLocation'       => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
 					'noServices'       => __( 'No service is taking tickets now.', 'waitcast' ),
+					'servicesOne'      => __( '1 service', 'waitcast' ),
+					/* translators: %d: services, two or more. */
+					'servicesMany'     => __( '%d services', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'sectorWait'       => __( 'wait about %d min', 'waitcast' ),
+					/* translators: %s: when it opens again, such as "at 14:00" or "tomorrow at 08:00". */
+					'sectorOpens'      => __( 'Closed now · opens %s', 'waitcast' ),
+					'sectorClosed'     => __( 'Closed now', 'waitcast' ),
 					'nameShort'        => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
 					'issuing'          => __( 'Issuing…', 'waitcast' ),
 					'rate'             => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),

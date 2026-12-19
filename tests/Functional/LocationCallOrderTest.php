@@ -20,7 +20,7 @@ use WP_Error;
 use WP_UnitTestCase;
 
 /**
- * A location's own call order on its General tab, and a desk that takes one
+ * A location's own call order on its Call order tab (#564), and a desk that takes one
  * service first (#367, phase 3 of #364): inheriting and leaving the general
  * order, editing an own order without touching the general one, Back to the
  * general order, the marks where it differs, its warnings, and the Desk's
@@ -133,14 +133,14 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Print the location's General tab.
+	 * Print the location's Call order tab.
 	 */
 	private function render(): string {
 		$_GET = array(
 			'page'     => Menu::SLUG,
 			'section'  => Menu::LOCATIONS,
 			'location' => (string) $this->location,
-			'tab'      => LocationsPage::TAB_GENERAL,
+			'tab'      => LocationsPage::TAB_CALL,
 		);
 		ob_start();
 		LocationsPage::render();
@@ -197,7 +197,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		self::assertSame( array( 'priority' => CallOrder::PRIORITY_RATIO, 'ratio' => 4 ), CallOrder::rule( $this->location ), 'An inheriting location follows a change at once.' );
 
 		$redirect = $this->post( array( 'op' => 'save' ) );
-		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'order-own' ) ) . '#waitcast-location-call-order', $redirect );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_CALL, array( 'done' => 'order-own' ) ) . '#waitcast-location-call-order', $redirect );
 		self::assertSame( CallOrder::general(), CallOrder::own( $this->location ), 'Turning Use the general order off copies the general order.' );
 
 		$this->rule( CallOrder::PRIORITY_ALWAYS );
@@ -242,7 +242,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 				'confirm_inherit' => '1',
 			)
 		);
-		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'order-general' ) ) . '#waitcast-location-call-order', $redirect );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_CALL, array( 'done' => 'order-general' ) ) . '#waitcast-location-call-order', $redirect );
 		self::assertNull( CallOrder::own( $this->location ) );
 		self::assertNull( Locations::find( $this->location )['call_order'], 'The own order is NULL again.' );
 
@@ -251,15 +251,15 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		self::assertNull( CallOrder::own( $this->location ) );
 	}
 
-	public function test_the_general_tab_shows_the_inherited_order_read_only_or_the_editor_with_its_differences(): void {
+	public function test_the_call_order_tab_shows_the_inherited_order_read_only_or_the_editor_with_its_differences(): void {
 		$html = $this->render();
 		self::assertStringContainsString( 'id="waitcast-location-call-order"', $html );
 		self::assertMatchesRegularExpression( '/id="waitcast-location-inherit" type="checkbox" name="inherit" value="1"\s+checked/', $html );
 		self::assertStringContainsString( 'class="wc-call-inherited"', $html );
 		self::assertStringContainsString( esc_url( Menu::url( Menu::CALL_ORDER ) ), $html );
 		self::assertStringNotContainsString( 'wc-call-block', $html, 'No editor while it follows the general order.' );
-		self::assertStringContainsString( '<span>Close the day</span>', $html );
-		self::assertStringContainsString( '<span>Absent tickets</span>', $html );
+		self::assertStringNotContainsString( '<span>End of the day</span>', $html, 'The end of the day is on Hours and day (#564).' );
+		self::assertStringContainsString( '<span>Absent and returned</span>', $html );
 
 		$order           = CallOrder::general();
 		$order['blocks'] = array(
@@ -310,13 +310,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		Locations::update( $this->location, array( 'absent_marking' => false ) );
 		self::assertArrayHasKey( CallOrder::RETURNED, CallOrderPage::warnings( CallOrder::own( $this->location ), $this->location ) );
 
-		Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $this->records,
-			)
-		);
+		Desks::update( $this->desk, array( 'service_id' => $this->records ) );
 		self::assertArrayNotHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::own( $this->location ), $this->location ) );
 		self::assertArrayHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ), 'A desk of a location with its own order does not count for the general one.' );
 		self::assertStringContainsString( 'data-wc-call-warning="returned"', $this->render() );
@@ -337,16 +331,10 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 
 		self::assertSame( array( 'A001', 'A002', 'R003', 'A004', 'R005' ), $this->sequence( $this->desk ), 'Before any preference, the issue order.' );
 
-		$saved = Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $this->records,
-			)
-		);
+		$saved = Desks::update( $this->desk, array( 'service_id' => $this->records ) );
 		self::assertTrue( $saved );
 		self::assertSame( $this->records, Desks::preferred( Desks::find( $this->desk ) ) );
-		self::assertSame( array(), Desks::filter( Desks::find( $this->desk ) ), 'Every service, one first narrows nothing.' );
+		self::assertSame( array(), Desks::modes( $this->desk ), 'Taking one first narrows nothing.' );
 		self::assertSame( array( 'R003', 'R005', 'A001', 'A002', 'A004' ), $this->sequence( $this->desk ), 'Its service first, then every other ticket.' );
 		self::assertSame( array( 'A001', 'A002', 'R003', 'A004', 'R005' ), $this->sequence( $other ), 'Another desk calls that service in the normal order.' );
 
@@ -374,17 +362,10 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 				'name'        => 'Elsewhere',
 			)
 		);
-		$refused = Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $foreign,
-			)
-		);
+		$refused = Desks::update( $this->desk, array( 'service_id' => $foreign ) );
 		self::assertInstanceOf( WP_Error::class, $refused );
 		self::assertSame( 'service_id', $refused->get_error_data()['column'] );
-		self::assertInstanceOf( WP_Error::class, Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PREFER ) ), 'A preference names its service.' );
-		self::assertSame( Desks::SERVES_ALL, Desks::find( $this->desk )['serves'] );
+		self::assertNull( Desks::find( $this->desk )['service_id'] );
 
 		// Through the Desks tab, the refusal is kept beside the field.
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
@@ -393,20 +374,19 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 			'location'        => (string) $this->location,
 			'desks'           => array(
 				$this->desk => array(
-					'label'      => 'Desk 1',
-					'serves'     => Desks::SERVES_PREFER,
-					'service_id' => (string) $foreign,
+					'label' => 'Desk 1',
+					'first' => (string) $foreign,
 				),
 			),
 		);
 		self::assertNull( LocationsPage::process( $post ) );
 		$this->resetState();
-		$post['desks'][ $this->desk ]['service_id'] = (string) $this->records;
+		$post['desks'][ $this->desk ]['first'] = (string) $this->records;
 		self::assertNotNull( LocationsPage::process( $post ) );
 		self::assertSame( $this->records, Desks::find( $this->desk )['service_id'] );
-		self::assertSame( Desks::SERVES_PREFER, Desks::find( $this->desk )['serves'] );
 
-		// The service a desk prefers is not deleted from under it.
-		self::assertInstanceOf( WP_Error::class, Services::delete( $this->records ) );
+		// Deleting the service a desk takes first leaves it taking none first (#581).
+		self::assertTrue( Services::delete( $this->records ) );
+		self::assertNull( Desks::find( $this->desk )['service_id'] );
 	}
 }

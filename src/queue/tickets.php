@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Queue;
 
 use WaitCast\Database\Schema;
+use WaitCast\Model\Desks;
 use WaitCast\Panel\Signal;
 
 /**
@@ -32,7 +33,7 @@ use WaitCast\Panel\Signal;
  * priority rule decides before any age (#361).
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, tier?: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool, reclassified: bool}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, sector: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool, reclassified: bool}
  */
 final class Tickets {
 
@@ -290,9 +291,9 @@ final class Tickets {
 	 * level, in calling order and with its zero, a ticket whose level is gone
 	 * counted with the last one, where it waits.
 	 *
-	 * @param int[]                     $queues Queue ids.
-	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type` or `service_id` to match, the desk's narrowing.
+	 * @param int[]                $queues Queue ids.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @param array<string, mixed> $filter `type` or `service_id` to match, or `modes`, a desk's {@see Desks::modes()}.
 	 * @phpstan-param list<int> $queues
 	 * @return array{total: int, priority: int, tiers: array<string, int>}
 	 */
@@ -306,14 +307,12 @@ final class Tickets {
 		if ( ! $queues ) {
 			return $out;
 		}
-		$sql  = "SELECT type, tier, COUNT(*) AS n FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
-		$args = array_merge( array( self::table(), $day ), $queues );
-		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
-			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
-			$args[] = $column;
-			$args[] = $value;
-		}
-		$sql .= ' GROUP BY type, tier';
+		$sql                   = "SELECT type, tier, COUNT(*) AS n FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args                  = array_merge( array( self::table(), $day ), $queues );
+		list( $narrow, $more ) = self::narrowing( $filter );
+		$sql                  .= $narrow;
+		$args                  = array_merge( $args, $more );
+		$sql                  .= ' GROUP BY type, tier';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -483,11 +482,11 @@ final class Tickets {
 	 * A page of a desk's absent tickets of a day, and those returned that
 	 * wait again, the latest first (#346, #534): the console's Absent list.
 	 *
-	 * @param int[]                     $queues Queue ids.
-	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type` or `service_id` to match.
-	 * @param int                       $limit  How many.
-	 * @param int                       $offset How many to skip.
+	 * @param int[]                $queues Queue ids.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @param array<string, mixed> $filter `type` or `service_id` to match, or `modes`, a desk's {@see Desks::modes()}.
+	 * @param int                  $limit  How many.
+	 * @param int                  $offset How many to skip.
 	 * @phpstan-param list<int> $queues
 	 * @return list<Ticket>
 	 */
@@ -510,9 +509,9 @@ final class Tickets {
 	 * of them are still absent rather than returned (#534): the size of the
 	 * list and the count on its tab.
 	 *
-	 * @param int[]                     $queues Queue ids.
-	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type` or `service_id` to match.
+	 * @param int[]                $queues Queue ids.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @param array<string, mixed> $filter `type` or `service_id` to match, or `modes`, a desk's {@see Desks::modes()}.
 	 * @phpstan-param list<int> $queues
 	 * @return array{total: int, absent: int}
 	 */
@@ -537,20 +536,49 @@ final class Tickets {
 	 * The query of the Absent list without its order: what the page and the
 	 * counts share, so the two can never disagree about which tickets it holds.
 	 *
-	 * @param string                    $select The SELECT clause.
-	 * @param int[]                     $queues Queue ids, at least one.
-	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type` or `service_id` to match.
+	 * @param string               $select The SELECT clause.
+	 * @param int[]                $queues Queue ids, at least one.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @param array<string, mixed> $filter `type` or `service_id` to match, or `modes`, a desk's {@see Desks::modes()}.
 	 * @phpstan-param non-empty-list<int> $queues
 	 * @return array{0: string, 1: list<int|string>}
 	 */
 	private static function absentWhere( string $select, array $queues, string $day, array $filter ): array {
-		$sql  = $select . " FROM %i WHERE day = %s AND ( status = 'absent' OR ( status = 'issued' AND returned_at IS NOT NULL ) ) AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
-		$args = array_merge( array( self::table(), $day ), $queues );
+		$sql                   = $select . " FROM %i WHERE day = %s AND ( status = 'absent' OR ( status = 'issued' AND returned_at IS NOT NULL ) ) AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args                  = array_merge( array( self::table(), $day ), $queues );
+		list( $narrow, $more ) = self::narrowing( $filter );
+		$sql                  .= $narrow;
+		$args                  = array_merge( $args, $more );
+		return array( $sql, $args );
+	}
+
+	/**
+	 * The SQL a filter adds: `type` and `service_id` match their column, and
+	 * a desk's `modes` (#581) leave out the services it does not serve and
+	 * the general tickets of those it serves priority only.
+	 *
+	 * @param array<string, mixed> $filter The filter.
+	 * @return array{0: string, 1: list<int|string>}
+	 */
+	private static function narrowing( array $filter ): array {
+		$sql  = '';
+		$args = array();
 		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
 			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
 			$args[] = $column;
-			$args[] = $value;
+			$args[] = is_int( $value ) ? $value : (string) $value;
+		}
+		$modes = is_array( $filter['modes'] ?? null ) ? $filter['modes'] : array();
+		$none  = array_map( 'intval', array_keys( $modes, Desks::MODE_NONE, true ) );
+		$only  = array_map( 'intval', array_keys( $modes, Desks::MODE_PRIORITY, true ) );
+		if ( $none ) {
+			$sql .= ' AND service_id NOT IN (' . implode( ', ', array_fill( 0, count( $none ), '%d' ) ) . ')';
+			$args = array_merge( $args, $none );
+		}
+		if ( $only ) {
+			$sql   .= ' AND ( type = %s OR service_id NOT IN (' . implode( ', ', array_fill( 0, count( $only ), '%d' ) ) . ') )';
+			$args[] = TicketService::TYPE_PRIORITY;
+			$args   = array_merge( $args, $only );
 		}
 		return array( $sql, $args );
 	}
@@ -580,6 +608,19 @@ final class Tickets {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE location_id = %d AND day = %s AND status = 'called'", self::table(), $location, $day ) );
+	}
+
+	/**
+	 * How many tickets of a queue are being served on a day (#579): what
+	 * keeps its day from closing.
+	 *
+	 * @param int    $queue Queue id.
+	 * @param string $day   The day, `Y-m-d`.
+	 */
+	public static function servingInQueue( int $queue, string $day ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE queue_id = %d AND day = %s AND status = 'called'", self::table(), $queue, $day ) );
 	}
 
 	/**

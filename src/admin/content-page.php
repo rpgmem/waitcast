@@ -17,6 +17,7 @@ use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
+use WaitCast\Settings;
 use WaitCast\Rest\DevicesController;
 
 /**
@@ -45,6 +46,7 @@ final class ContentPage {
 	 */
 	public static function enqueue(): void {
 		wp_enqueue_media();
+		SettingsPage::enqueueImageField();
 		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
 	}
@@ -106,6 +108,10 @@ final class ContentPage {
 		$categories = self::categories();
 		// An agenda (#477) is offered only while Free Form Certificate answers.
 		$agenda = Agenda::available() ? Agenda::catalogue() : null;
+		// The default post image (#106) is a setting, here since #566: only
+		// `manage_options` saves it, through the Settings API.
+		$post_image = Settings::all()['post_image'];
+		$can_save   = current_user_can( SettingsPage::CAPABILITY );
 		require Plugin::dir() . 'templates/admin/content.php';
 	}
 

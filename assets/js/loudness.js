@@ -1,7 +1,7 @@
 /**
  * Loudness normalisation (#284, #318, #324): one gain per sound file, so
  * every file a panel plays starts from the same loudness and the volumes
- * set on Settings → Panels → Sound apply over a known level.
+ * set on Devices → Panel defaults → Sound apply over a known level.
  *
  * The content player measures music and videos with sound when they enter
  * its cache; the voice measures a chime file named in the settings before

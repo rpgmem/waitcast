@@ -61,6 +61,37 @@ jobs:
         # files through .distignore and extracts its CHANGELOG section.
         run: bin/build-release-zip.sh "${{ steps.version.outputs.tag }}" build
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: bridge/go.mod
+          cache: false
+
+      - name: Build the local bridge
+        # The tag's own bridge/ (#605), built for Windows and Linux with a
+        # SHA-256 list. A tag from before the bridge has none, and its release
+        # carries the zip alone.
+        id: bridge
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          files="build/waitcast-${VERSION}.zip"
+          if git cat-file -e "${TAG}:bridge/go.mod" 2>/dev/null; then
+            mkdir -p build/bridge-src
+            git archive "$TAG" bridge | tar -x -C build/bridge-src
+            bin/build-bridge.sh "$VERSION" build/bridge-src/bridge build
+            files="$files
+          build/waitcast-bridge-${VERSION}-windows-amd64.exe
+          build/waitcast-bridge-${VERSION}-linux-amd64
+          build/waitcast-bridge-${VERSION}.sha256"
+          fi
+          {
+            echo "files<<EOF"
+            echo "$files"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -69,7 +100,7 @@ jobs:
           body_path: build/notes-${{ steps.version.outputs.version }}.md
           # GitHub records each asset's SHA-256 digest, which the updater
           # checks before WordPress installs the package.
-          files: build/${{ steps.version.outputs.slug }}-${{ steps.version.outputs.version }}.zip
+          files: ${{ steps.bridge.outputs.files }}
           fail_on_unmatched_files: true
           generate_release_notes: false
           make_latest: ${{ steps.version.outputs.latest }}

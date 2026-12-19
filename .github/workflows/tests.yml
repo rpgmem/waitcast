@@ -284,6 +284,58 @@ jobs:
       - name: Check the floor
         run: php bin/coverage-merge.php "$COVERAGE_FLOOR_LINES" build/coverage/unit.cov build/coverage/functional.cov
 
+  bridge:
+    name: Bridge (Go)
+    runs-on: ubuntu-latest
+    env:
+      # Line coverage of the bridge's Linux build (#605). The floor is the
+      # highest of 90%, the measured figure minus 5 points, and its current
+      # value; it is never lowered (CLAUDE.md). Set at 90 in #605, which
+      # measured 92.4%. The Windows files are vetted, not measured: they are
+      # thin calls into the spooler, the registry and a message box.
+      BRIDGE_COVERAGE_FLOOR: '90'
+    defaults:
+      run:
+        working-directory: bridge
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: bridge/go.mod
+          cache: false
+
+      - name: Formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt -w on: $unformatted"
+            exit 1
+          fi
+
+      - name: Vet (Linux and Windows)
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+
+      - name: Test
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Check the floor
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ { sub("%", "", $3); print $3 }')
+          echo "Bridge line coverage: ${total}% (floor ${BRIDGE_COVERAGE_FLOOR}%)"
+          awk -v t="$total" -v f="$BRIDGE_COVERAGE_FLOOR" 'BEGIN { exit !(t + 0 >= f + 0) }' || {
+            echo "::error::Bridge coverage ${total}% is below the floor ${BRIDGE_COVERAGE_FLOOR}%."
+            exit 1
+          }
+
+      - name: Release build
+        # The script release.yml runs, so a broken build fails here first.
+        working-directory: .
+        run: bin/build-bridge.sh 0.0.0-ci bridge build/bridge
+
   phpcs:
     name: Coding standards (PHPCS)
     runs-on: ubuntu-latest

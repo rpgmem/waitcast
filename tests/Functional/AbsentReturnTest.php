@@ -382,10 +382,13 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 				'label'       => 'Records desk',
 				'is_open'     => true,
 				'opened_by'   => self::OPERATOR,
-				'serves'      => Desks::SERVES_SERVICE,
-				'service_id'  => $other,
 			)
 		);
+		$modes = array();
+		foreach ( Services::where( array( 'location_id' => $this->location ) ) as $row ) {
+			$modes[ (int) $row['id'] ] = $other === (int) $row['id'] ? Desks::MODE_ALL : Desks::MODE_NONE;
+		}
+		self::assertTrue( Desks::setModes( $narrow, $modes ) );
 		self::assertSame( 'waitcast_return_desk', $this->refusal( (int) $absent['id'], $narrow ) );
 
 		$someone = $this->openDesk( 'Desk 3', 9 );

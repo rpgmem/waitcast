@@ -82,6 +82,7 @@ final class Documentation {
 				'title'  => __( 'Devices and panels', 'waitcast' ),
 				'icon'   => 'monitor',
 				'screen' => Menu::DEVICES,
+				'also'   => array( Menu::PANELS, Menu::ISSUING ),
 			),
 			'content'      => array(
 				'title'  => __( 'Content', 'waitcast' ),
@@ -97,10 +98,9 @@ final class Documentation {
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
 				'screen' => Menu::GENERAL,
-				'also'   => array( Menu::ISSUING, Menu::PANELS ),
 			),
 			'call-order'   => array(
-				'title'  => __( 'Call order', 'waitcast' ),
+				'title'  => __( 'Priorities and order', 'waitcast' ),
 				'icon'   => 'priority',
 				'screen' => Menu::CALL_ORDER,
 			),
@@ -199,7 +199,7 @@ final class Documentation {
 			),
 			'people'   => array(
 				'title'  => __( 'Operators and managers', 'waitcast' ),
-				'help'   => __( 'Give an account the role "WaitCast - Operator" to call tickets, or "WaitCast - Manager" to also run the screens. Administrators already hold every WaitCast permission.', 'waitcast' ),
+				'help'   => __( 'Give an account the role "WaitCast - Operator" to call tickets, "WaitCast - Manager" to also run the screens, or "WaitCast - Administrator" to also audit. Administrators already hold every WaitCast permission.', 'waitcast' ),
 				'done'   => self::staffed(),
 				'screen' => Menu::CONSOLE,
 			),

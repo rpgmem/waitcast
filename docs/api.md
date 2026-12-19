@@ -64,7 +64,7 @@ An item's fields are the ones the Content screen edits: `kind` (`image`, `video`
 | `POST` | `/waitcast/v1/devices/{id}/revoke` | Revoke a device; its token stops working at once. |
 | `POST` | `/waitcast/v1/devices/{id}/sound-test` | `what` (`voice`, `chime`, `content`, `emergency`), `chime` (50–100), `content` (30–80) — the panel plays that sound once (`202`). |
 
-A panel's configuration keys are `layout`, `orientation`, `accent`, `background`, `next_count`, `repeat`, `highlight`, `names`, `queues` (ids of the location's queues, empty for every one) and the switches `logo`, `clock`, `weather`, `track_title`, `track_artist`, `track_album`, `now_playing`, `dots_media`, `dots_posts`, `dark_closed` and `priority_badge`. An accent and a background below 3:1 of contrast are refused together.
+A panel's configuration keys are `layout`, `orientation`, `accent`, `background`, `next_count`, `repeat`, `highlight`, `names`, `queues` (ids of the location's queues, empty for every one) and the switches `logo`, `clock`, `weather`, `track_title`, `track_artist`, `track_album`, `now_playing`, `dots_media`, `dots_posts`, `dark_closed`, `priority_badge`, `show_service` (off for a new panel) and `show_place`. An accent and a background below 3:1 of contrast are refused together.
 
 ### Messages and emergency notices
 

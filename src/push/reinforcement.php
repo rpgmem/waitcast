@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Push;
 
 use WaitCast\Model\Desks;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 
@@ -141,7 +142,7 @@ final class Reinforcement {
 			$ticket,
 			self::KIND_CALLED,
 			/* translators: %s: the ticket's code. */
-			sprintf( __( 'Ticket %s was called', 'waitcast' ), $ticket['code'] ),
+			sprintf( __( 'Ticket %s was called', 'waitcast' ), Codes::shown( $ticket, false ) ),
 			'' === $label
 				? __( 'Go to the service desk.', 'waitcast' )
 				/* translators: %s: the desk's name. */
@@ -162,7 +163,7 @@ final class Reinforcement {
 			$ticket,
 			self::KIND_RETURNED,
 			/* translators: %s: the ticket's code. */
-			sprintf( __( 'Ticket %s is back in the queue', 'waitcast' ), $ticket['code'] ),
+			sprintf( __( 'Ticket %s is back in the queue', 'waitcast' ), Codes::shown( $ticket, false ) ),
 			__( 'Your ticket went back to the queue. Stay close to the panel.', 'waitcast' ),
 			false,
 			self::RETURNED_TTL
@@ -187,7 +188,7 @@ final class Reinforcement {
 				$ticket,
 				self::KIND_NEAR,
 				/* translators: %s: the ticket's code. */
-				sprintf( __( 'Ticket %s: your turn is near', 'waitcast' ), $ticket['code'] ),
+				sprintf( __( 'Ticket %s: your turn is near', 'waitcast' ), Codes::shown( $ticket, false ) ),
 				0 === $ahead
 					? __( 'Yours is the next ticket. Stay close to the panel.', 'waitcast' )
 					/* translators: %d: how many tickets are ahead. */

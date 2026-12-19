@@ -211,7 +211,7 @@
 		return { x: at[ cell % 3 ], y: at[ Math.floor( cell / 3 ) ] };
 	}
 
-	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
+	var TOKEN = /\{\{\s*([a-z_]+)\s*\}\}/g;
 
 	/**
 	 * Replace the tokens of a text.
@@ -305,6 +305,7 @@
 			mark: call.level_mark || '',
 			tier: call.level_color || '',
 			service: call.service,
+			place: call.place || '',
 			name: call.name,
 		} : {};
 	}
@@ -837,6 +838,9 @@
 				closed: closed ? 1 : 0,
 				open: ! queued && ! closed ? 1 : 0,
 				opens: closed ? data.opens || '' : '',
+				// The panel's own texts when nobody waits (#560); empty keeps the template's.
+				idle_title: ( data.config || {} ).idle_title || '',
+				idle_text: ( data.config || {} ).idle_text || '',
 			} ) );
 			if ( regions.call ) {
 				regions.call.el.classList.toggle( 'is-idle', ! current || rests );

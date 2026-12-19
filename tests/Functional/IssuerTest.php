@@ -193,7 +193,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$data = $first->get_data();
 		self::assertMatchesRegularExpression( '~^' . preg_quote( home_url( '/waitcast/follow/#' ), '~' ) . '[A-Za-z0-9_-]{43}$~', $data['follow'], 'The ticket comes with the address that follows it.' );
 		unset( $data['follow'] );
-		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0, 'level' => '', 'level_color' => '' ), $data, 'A service with no card colour: the ticket keeps the accent.' );
+		self::assertSame( array( 'code' => 'A001', 'sector' => '', 'place' => '', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0, 'level' => '', 'level_color' => '' ), $data, 'A service with no card colour: the ticket keeps the accent.' );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
 		self::assertSame( 'PA002', $second->get_data()['code'] );
@@ -318,7 +318,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$token = $this->token();
 		Locations::update( $this->location, array( 'active' => false ) );
 		$data = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '', 'signal' => null, 'changes_at' => null ), $data );
+		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '', 'signal' => null, 'changes_at' => null, 'sectors' => null, 'terms' => null, 'printing' => array( 'print' => false, 'connection' => 'usb', 'width' => 80, 'codepage' => 'cp860', 'qr' => 'image', 'columns' => 0, 'codepage_number' => null, 'profile' => 'generic', 'header' => array(), 'setup_until' => null, 'test' => null, 'sample' => null, 'follow_length' => mb_strlen( \WaitCast\Follow\Page::url( str_repeat( 'x', 43 ) ) ) ) ), $data );
 	}
 
 	public function test_the_state_names_the_signal_and_when_issuing_turns(): void {

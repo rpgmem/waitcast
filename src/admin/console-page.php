@@ -56,6 +56,7 @@ final class ConsolePage {
 		$locations = Menu::can( Menu::LOCATIONS ) ? Menu::url( Menu::LOCATIONS ) : '';
 		$docs      = Documentation::link( Menu::DOCS );
 		$wake      = Settings::consoleWake();
+		$reasons   = Settings::pauseReasons();
 		$can_save  = current_user_can( 'manage_options' );
 		require Plugin::dir() . 'templates/admin/console.php';
 	}

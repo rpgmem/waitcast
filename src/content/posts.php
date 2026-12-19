@@ -27,7 +27,7 @@ use WP_Query;
  * permalink, are the fallbacks. A post that is no longer published, or has a
  * password, is left out: a panel is a public screen. A post without a
  * featured image plays the default image (#106): the one a manager chose in
- * WaitCast → Settings → Panels, else the plugin's own.
+ * WaitCast → Devices → Panel defaults, else the plugin's own.
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule

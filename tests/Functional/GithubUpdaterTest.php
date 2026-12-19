@@ -101,6 +101,26 @@ final class GithubUpdaterTest extends WP_UnitTestCase {
 		self::assertSame( str_repeat( 'a', 64 ), $parsed['sha256'] );
 	}
 
+	public function test_the_bridge_programs_beside_the_zip_are_never_chosen(): void {
+		// A release since #605 also carries the local bridge, listed first.
+		$release = $this->release();
+		$bridge  = array();
+		foreach ( array( 'windows-amd64.exe', 'linux-amd64' ) as $suffix ) {
+			$bridge[] = array(
+				'name'                 => 'waitcast-bridge-9.0.0-' . $suffix,
+				'browser_download_url' => 'https://github.com/rpgmem/waitcast/releases/download/v9.0.0/waitcast-bridge-9.0.0-' . $suffix,
+				'digest'               => 'sha256:' . str_repeat( 'c', 64 ),
+			);
+		}
+		$release['assets'] = array_merge( $bridge, $release['assets'] );
+		$parsed            = GithubUpdater::parseRelease( $release );
+		self::assertSame( self::ZIP, $parsed['package'] );
+		self::assertSame( str_repeat( 'a', 64 ), $parsed['sha256'] );
+
+		$release['assets'] = $bridge;
+		self::assertNull( GithubUpdater::parseRelease( $release ), 'A release with only the bridge offers no plugin update.' );
+	}
+
 	public function test_a_release_without_the_zip_offers_nothing(): void {
 		$release           = $this->release();
 		$release['assets'] = array_slice( $release['assets'], 0, 1 );

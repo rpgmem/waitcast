@@ -10,6 +10,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The WaitCast page (#125): one entry in WordPress's menu, its sections in a
@@ -24,8 +25,7 @@ final class MenuTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		$_GET               = array();
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 		global $menu, $submenu;
 		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
 		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
@@ -106,18 +106,51 @@ final class MenuTest extends WP_UnitTestCase {
 		foreach ( Menu::groups() as $title ) {
 			self::assertStringContainsString( '<p class="wc-admin-menu-group">' . esc_html( $title ) . '</p>', $html );
 		}
+		// Every section, Access included: the site's administrators audit too (#571).
 		foreach ( array_keys( Menu::sections() ) as $section ) {
-			if ( Menu::ACCESS === $section ) {
-				// Only the Auditor role reads access records, never an administrator (#378).
-				self::assertStringNotContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
-				continue;
-			}
 			self::assertStringContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
 		}
-		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
+		// Panel defaults is a tab of Devices (#562): the menu lights Devices,
+		// and the tab strip lights the tab.
+		self::assertSame( 2, substr_count( $html, 'aria-current="page"' ) );
+		self::assertMatchesRegularExpression( '/section=devices" class="is-current" aria-current="page">/', $html );
 		self::assertMatchesRegularExpression( '/section=panels" class="is-current" aria-current="page">/', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[panel_names]"', $html, 'The open section prints beside the menu.' );
 		self::assertStringContainsString( Icons::brand(), $html, 'The page title carries the mark.' );
+	}
+
+	public function test_panel_defaults_and_device_rules_are_tabs_of_devices(): void {
+		$this->user( 'administrator' );
+		self::assertSame( Menu::DEVICES, Menu::lit( Menu::PANELS ) );
+		self::assertSame( Menu::DEVICES, Menu::lit( Menu::ISSUING ) );
+		self::assertSame( Menu::GENERAL, Menu::lit( Menu::GENERAL ), 'A section that is no tab lights itself.' );
+		self::assertSame( array( Menu::DEVICES, Menu::PANELS, Menu::ISSUING ), array_keys( Menu::tabs( Menu::ISSUING ) ) );
+		self::assertSame( array(), Menu::tabs( Menu::GENERAL ), 'A section with no tabs prints no strip.' );
+
+		$_GET['section'] = Menu::DEVICES;
+		$html            = $this->page();
+		$menu            = substr( $html, 0, (int) strpos( $html, 'wc-admin-section' ) );
+		self::assertStringNotContainsString( 'section=' . Menu::PANELS . '"', $menu, 'The menu does not list a tab.' );
+		self::assertStringNotContainsString( 'section=' . Menu::ISSUING . '"', $menu );
+		self::assertStringContainsString( '<nav class="wc-admin-subtabs"', $html, 'Devices prints the tab strip.' );
+		self::assertMatchesRegularExpression( '/wc-admin-subtabs.*section=devices" class="is-current".*section=panels" class="".*section=issuing" class=""/s', $html );
+
+		$_GET['section'] = Menu::ISSUING;
+		$html            = $this->page();
+		self::assertMatchesRegularExpression( '/wc-admin-subtabs.*section=issuing" class="is-current"/s', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[revoke_idle]"', $html, 'The tab prints its settings.' );
+	}
+
+	public function test_a_manager_sees_devices_without_the_settings_tabs(): void {
+		$this->user( Roles::MANAGER );
+		self::assertSame( array(), Menu::tabs( Menu::DEVICES ), 'Only Devices is left, so no strip.' );
+		self::assertFalse( Menu::can( Menu::PANELS ) );
+		$_GET['section'] = Menu::PANELS;
+		self::assertSame( Menu::allowed()[0], Menu::current(), 'The tab falls back like any section the user may not open.' );
+		$_GET['section'] = Menu::DEVICES;
+		$html            = $this->page();
+		self::assertStringNotContainsString( 'wc-admin-subtabs', $html );
+		self::assertStringNotContainsString( 'section=' . Menu::PANELS . '"', $html );
 	}
 
 	public function test_a_manager_sees_only_the_groups_with_sections(): void {
@@ -157,6 +190,7 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-content' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
+		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ), 'The image field loads where its card is.' );
 
 		$_GET['section'] = Menu::CONTENT;
 		Menu::enqueue( Menu::HOOK );
@@ -171,18 +205,18 @@ final class MenuTest extends WP_UnitTestCase {
 		$_GET['section'] = Menu::ISSUING;
 		Menu::enqueue( Menu::HOOK );
 		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'The key script loads where the card is.' );
-		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ) );
 
 		$_GET['section'] = Menu::GENERAL;
 		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
 		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' ) );
 
-		foreach ( array( Menu::GENERAL, Menu::PANELS ) as $section ) {
+		// The logo on General, the default post image on Content (#566).
+		foreach ( array( Menu::PANELS => false, Menu::GENERAL => true, Menu::CONTENT => true ) as $section => $loads ) {
 			wp_dequeue_script( SettingsPage::IMAGE_FIELD );
 			$_GET['section'] = $section;
 			Menu::enqueue( Menu::HOOK );
-			self::assertTrue( wp_script_is( SettingsPage::IMAGE_FIELD ), $section );
+			self::assertSame( $loads, wp_script_is( SettingsPage::IMAGE_FIELD ), $section );
 		}
 		// The floor WordPress escapes the slashes and the latest does not, so read the value.
 		self::assertSame( 1, preg_match( '/waitcastImageFields = (\{.*\});/', (string) wp_scripts()->get_data( SettingsPage::IMAGE_FIELD, 'data' ), $config ) );

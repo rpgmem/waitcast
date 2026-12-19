@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Access\Roles;
+use WaitCast\Admin\ConsolePage;
+use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
@@ -12,6 +15,7 @@ use WaitCast\Content\Posts;
 use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Settings;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * WaitCast → Settings: who reaches it, what it saves, and what the key card
@@ -28,8 +32,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		// The Settings API keeps its notices in a global that outlives a test,
 		// so a refusal one test provokes would be read by the next one.
 		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 	}
 
 	public function tear_down(): void {
@@ -42,6 +45,12 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	 *
 	 * @param string|null $tab The `tab` query argument, or none.
 	 */
+	private function content(): string {
+		ob_start();
+		ContentPage::render();
+		return (string) ob_get_clean();
+	}
+
 	private function screen( ?string $tab = null ): string {
 		if ( null === $tab ) {
 			unset( $_GET['section'] );
@@ -325,18 +334,26 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 0, Settings::postImage(), 'A deleted image reads as the built-in one.' );
 	}
 
-	public function test_the_panels_tab_prints_the_default_post_image_field(): void {
+	public function test_the_default_post_image_left_the_settings_tabs(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		foreach ( array( SettingsPage::TAB_GENERAL, SettingsPage::TAB_PANELS, SettingsPage::TAB_DEVICES ) as $tab ) {
+			self::assertStringNotContainsString( '[post_image]', $this->screen( $tab ), $tab );
+			self::assertStringNotContainsString( '[pause_reasons]', $this->screen( $tab ), $tab );
+		}
+	}
+
+	public function test_the_content_screen_prints_the_default_post_image_field(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
-		$builtin = $this->screen( SettingsPage::TAB_PANELS );
+		$builtin = $this->content();
 		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="0"', $builtin );
 		self::assertStringContainsString( '<img src="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
 		self::assertMatchesRegularExpression( '/data-wc-image-reset\s+hidden>/', $builtin );
-		self::assertStringNotContainsString( '[post_image]', $this->screen( SettingsPage::TAB_DEVICES ) );
+		self::assertStringContainsString( "name='option_page' value='" . SettingsPage::GROUP . "'", $builtin, 'It saves through the Settings API.' );
 
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 		Settings::update( array( 'post_image' => $image ) );
-		$chosen = $this->screen( SettingsPage::TAB_PANELS );
+		$chosen = $this->content();
 		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="' . $image . '"', $chosen );
 		self::assertStringContainsString( '<img src="' . esc_url( (string) wp_get_attachment_image_url( $image, 'medium' ) ) . '"', $chosen );
 		self::assertMatchesRegularExpression( '/data-wc-image-reset\s+>/', $chosen );
@@ -497,11 +514,44 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_pause_reasons', get_settings_errors( Settings::OPTION )[0]['code'] ?? '' );
 		self::assertSame( 'Mass', Settings::pauseReasons()[0]['label'] );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		self::assertStringContainsString( '>Mass</textarea>', $this->screen( SettingsPage::TAB_GENERAL ) );
+		ob_start();
+		ConsolePage::render();
+		self::assertStringContainsString( '>Mass</textarea>', (string) ob_get_clean() );
 	}
 
 	public function test_a_stored_list_out_of_shape_reads_as_the_defaults(): void {
 		Settings::update( array( 'pause_reasons' => array( array( 'id' => 'Bad Id', 'label' => 'x' ), 'loose' ) ) );
 		self::assertSame( Settings::defaultPauseReasons(), Settings::pauseReasons() );
+	}
+
+	public function test_a_manager_reads_the_default_post_image_and_the_console_settings_without_saving(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+
+		$content = $this->content();
+		self::assertStringContainsString( 'id="waitcast-post-image"', $content );
+		self::assertStringNotContainsString( "name='option_page'", $content, 'options.php would refuse a Manager.' );
+		self::assertMatchesRegularExpression( '/disabled=[\'"]disabled[\'"]\s+data-wc-image-choose/', $content );
+		self::assertStringContainsString( 'Only an administrator can change this.', $content );
+
+		ob_start();
+		ConsolePage::render();
+		$console = (string) ob_get_clean();
+		self::assertMatchesRegularExpression( '/name="waitcast_settings\[pause_reasons\]"\s+disabled=/', $console );
+		self::assertStringNotContainsString( "name='option_page'", $console );
+		self::assertStringContainsString( 'Only an administrator can change these settings.', $console );
+	}
+
+	public function test_an_administrator_saves_the_pause_reasons_and_the_alert_with_one_form(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		ConsolePage::render();
+		$console = (string) ob_get_clean();
+		self::assertSame( 1, substr_count( $console, "name='option_page' value='" . SettingsPage::GROUP . "'" ), 'One form for both cards.' );
+		self::assertMatchesRegularExpression( '/name="waitcast_settings\[pause_reasons\]"\s*>/', $console );
+		self::assertLessThan( strpos( $console, '[console_wake]' ), strpos( $console, '[pause_reasons]' ) );
+
+		$kept = SettingsPage::sanitize( array( 'console_wake' => '1', 'pause_reasons' => "Lunch\nBreak" ) );
+		self::assertTrue( $kept['console_wake'] );
+		self::assertSame( array( 'Lunch', 'Break' ), array_column( $kept['pause_reasons'], 'label' ) );
 	}
 }

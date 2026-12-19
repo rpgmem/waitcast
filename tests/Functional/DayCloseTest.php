@@ -27,7 +27,7 @@ use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
- * Closing a location's day from the console (#349): who may, the Undo
+ * Closing a location's day, or one queue's (#349, #579): who may, the Undo
  * window, and what becomes of the tickets still waiting.
  *
  * @covers \WaitCast\Queue\DayClose
@@ -35,6 +35,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Queue\TicketService
  * @covers \WaitCast\Queue\DailyJob
  * @covers \WaitCast\Model\Locations
+ * @covers \WaitCast\Model\Queues
+ * @covers \WaitCast\Model\Desks
  * @covers \WaitCast\Model\LocationDay
  * @covers \WaitCast\Model\OpeningHours
  * @covers \WaitCast\Model\Sequences
@@ -54,6 +56,11 @@ final class DayCloseTest extends WP_UnitTestCase {
 	 * Monday 2026-12-07, 10:00 UTC, the site's timezone in the tests.
 	 */
 	private const NOW = 1796637600;
+
+	/**
+	 * Monday 17:10, after the 17:00 closing of weekdays().
+	 */
+	private const EVENING = self::NOW + 7 * HOUR_IN_SECONDS + 10 * MINUTE_IN_SECONDS;
 
 	private const MONDAY  = '2026-12-07';
 	private const TUESDAY = '2026-12-08';
@@ -237,6 +244,20 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Per sector, open on weekdays, carrying what is left, with a second
+	 * sector, Finance (FIN), beside the main queue.
+	 *
+	 * @return int Finance's service.
+	 */
+	private function bySector(): int {
+		$this->weekdays();
+		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
+		self::assertTrue( Locations::update( $this->location, array( 'code_mode' => Locations::CODE_SECTOR ) ) );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Financeiro' ) );
+		return (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $finance, 'name' => 'Payment' ) );
+	}
+
+	/**
 	 * Close, then let the window pass and settle.
 	 *
 	 * @param int    $user Who closes.
@@ -249,78 +270,137 @@ final class DayCloseTest extends WP_UnitTestCase {
 		DayClose::settleDue( $this->clock );
 	}
 
-	public function test_an_operator_needs_the_location_to_allow_it_and_a_manager_always_may(): void {
+	public function test_an_operator_closes_a_queue_after_its_closing_time_where_allowed_and_a_manager_any_day(): void {
+		$this->weekdays();
 		$this->sit( $this->operator, $this->desk );
-		self::assertSame( 'waitcast_close_off', $this->code( DayClose::close( $this->operator, '', $this->tick() ) ) );
-		self::assertSame( 'waitcast_close_no_desk', $this->code( DayClose::close( $this->colleague, '', $this->tick() ) ) );
+		self::assertSame( 'waitcast_close_manager', $this->code( DayClose::close( $this->operator, '', $this->tick() ) ), 'An operator never closes the location\'s day (#579).' );
+		self::assertSame( 'waitcast_close_off', $this->code( DayClose::close( $this->operator, '', $this->tick(), $this->queue ) ) );
+		self::assertSame( 'waitcast_close_no_desk', $this->code( DayClose::close( $this->colleague, '', $this->tick(), $this->queue ) ) );
 
-		// Another desk open does not hold a manager back.
-		$this->sit( $this->manager, $this->other );
-		self::assertSame( 'waitcast_close_mode', $this->code( DayClose::close( $this->manager, 'later', $this->tick() ) ) );
-		self::assertTrue( DayClose::close( $this->manager, '', $this->tick() ) );
-		self::assertSame( Locations::LEFTOVER_DISCARD, DayClose::pending( $this->location )['mode'] ?? null, 'The location\'s default.' );
-		self::assertSame( 'waitcast_close_done', $this->code( DayClose::close( $this->manager, '', $this->tick() ) ) );
+		$this->allow( Locations::CLOSE_ANY );
+		$early = DayClose::close( $this->operator, '', $this->tick(), $this->queue );
+		self::assertSame( 'waitcast_close_early', $this->code( $early ) );
+		self::assertStringContainsString( '5:00', $early->get_error_message(), 'It says when the queue closes, in the site\'s time format.' );
+
+		$elsewhere = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		self::assertTrue( Desks::setQueues( $this->desk, array( $this->queue ) ) );
+		$this->clock = self::EVENING;
+		self::assertSame( 'waitcast_close_not_served', $this->code( DayClose::close( $this->operator, '', $this->tick(), $elsewhere ) ) );
+		self::assertSame( 'waitcast_close_unknown', $this->code( DayClose::close( $this->operator, '', $this->tick(), 999999 ) ) );
+		self::assertTrue( DayClose::close( $this->operator, '', $this->tick(), $this->queue ) );
+		self::assertSame( Locations::LEFTOVER_DISCARD, DayClose::pending( $this->location, $this->queue )['mode'] ?? null );
+		self::assertNull( DayClose::pending( $this->location ), 'The location\'s own day goes on.' );
 		self::assertNotFalse( wp_next_scheduled( DayClose::HOOK, array( $this->location ) ), 'The backup event is scheduled.' );
+		self::assertSame( 'waitcast_close_done', $this->code( DayClose::close( $this->operator, '', $this->tick(), $this->queue ) ) );
 	}
 
-	public function test_close_the_day_is_offered_to_managers_always_and_to_operators_where_allowed(): void {
+	public function test_a_manager_closes_the_location_or_any_queue_at_any_time(): void {
+		$this->weekdays();
+		$this->sit( $this->operator, $this->desk );
+		// Another desk open, before the closing time: neither holds a manager back.
+		$this->sit( $this->manager, $this->other );
+		$at = $this->tick();
+		self::assertSame( 'waitcast_close_mode', $this->code( DayClose::close( $this->manager, 'later', $at ) ) );
+		self::assertTrue( DayClose::close( $this->manager, '', $at, $this->queue ) );
+		self::assertTrue( DayClose::close( $this->manager, '', $at + 1 ) );
+		self::assertSame( Locations::LEFTOVER_DISCARD, DayClose::pending( $this->location )['mode'] ?? null, 'The location\'s default.' );
+		self::assertSame( 'waitcast_close_done', $this->code( DayClose::close( $this->manager, '', $at + 2 ) ) );
+
+		// Undoing one leaves the other, and the backup event while any is pending.
+		self::assertTrue( DayClose::undo( $this->manager, $at + 3 ) );
+		self::assertNotFalse( wp_next_scheduled( DayClose::HOOK, array( $this->location ) ) );
+		self::assertTrue( DayClose::undo( $this->manager, $at + 4, $this->queue ) );
+		self::assertFalse( wp_next_scheduled( DayClose::HOOK, array( $this->location ) ) );
+	}
+
+	public function test_a_day_with_no_closing_time_offers_no_close(): void {
+		$this->sit( $this->manager, $this->desk );
+		self::assertSame( 'waitcast_close_endless', $this->code( DayClose::close( $this->manager, '', $this->tick() ) ) );
+		self::assertSame( 'waitcast_close_endless', $this->code( DayClose::close( $this->manager, '', $this->tick(), $this->queue ) ) );
+		$view = DayClose::view( $this->manager, (array) Desks::find( $this->desk ), $this->tick() );
+		self::assertNull( $view['location'] );
+		self::assertSame( array(), $view['queues'] );
+	}
+
+	public function test_the_console_offers_queues_to_operators_where_allowed_and_the_location_to_managers(): void {
+		$this->weekdays();
 		$desk  = (array) Desks::find( $this->desk );
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
 		$operator = DayClose::view( $this->operator, $desk, $this->tick() );
-		self::assertFalse( $operator['offered'], 'An operator has no Close the day where the location does not allow it (#355).' );
-		self::assertFalse( $operator['allowed'] );
-		self::assertTrue( DayClose::view( $this->manager, $desk, $this->tick() )['offered'] );
-		self::assertTrue( DayClose::view( $admin, $desk, $this->tick() )['offered'], 'An administrator manages locations.' );
+		self::assertNull( $operator['location'], 'Never the location\'s day for an operator.' );
+		self::assertSame( array(), $operator['queues'], 'No queue where the location does not allow it (#355).' );
+		$manager = DayClose::view( $this->manager, $desk, $this->tick() );
+		self::assertNotNull( $manager['location'] );
+		self::assertTrue( $manager['location']['allowed'] );
+		self::assertSame( array( $this->queue ), array_column( $manager['queues'], 'queue' ) );
+		self::assertNotNull( DayClose::view( $admin, $desk, $this->tick() )['location'], 'An administrator manages locations.' );
 
 		$this->allow();
-		self::assertTrue( DayClose::view( $this->operator, $desk, $this->tick() )['offered'] );
+		$offer = DayClose::view( $this->operator, $desk, $this->tick() )['queues'];
+		self::assertSame( array( $this->queue ), array_column( $offer, 'queue' ) );
+		self::assertFalse( $offer[0]['allowed'] );
+		self::assertSame( 'waitcast_close_early', $offer[0]['refusal'] );
+		self::assertNotSame( '', $offer[0]['why'] );
 
-		// Not offered, an operator is still told the day was closed.
+		// Not offered, an operator is still told a day was closed.
 		self::assertTrue( Locations::update( $this->location, array( 'close_by_operators' => false ) ) );
 		$this->sit( $this->manager, $this->desk );
-		self::assertTrue( DayClose::close( $this->manager, '', $this->tick() ) );
+		self::assertTrue( DayClose::close( $this->manager, '', $this->tick(), $this->queue ) );
 		$after = DayClose::view( $this->operator, $desk, $this->tick() );
-		self::assertFalse( $after['offered'] );
-		self::assertNotNull( $after['pending'] );
+		self::assertSame( array(), $after['queues'] );
+		self::assertSame( array( $this->queue ), array_column( $after['pending'], 'queue' ) );
+		self::assertSame( array( 'Main' ), $after['closed_queues'] );
+		self::assertSame( array(), $after['open_queues'] );
 	}
 
-	public function test_the_desk_rule_decides_whether_other_open_desks_hold_an_operator_back(): void {
+	public function test_the_desk_rule_counts_only_desks_of_the_queue(): void {
+		$this->weekdays();
 		$this->allow();
+		$this->clock = self::EVENING;
 		$this->sit( $this->operator, $this->desk );
 		$this->sit( $this->colleague, $this->other );
-		self::assertSame( 'waitcast_close_desks_open', $this->code( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock ) ) );
+		self::assertSame( 'waitcast_close_desks_open', $this->code( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock, $this->queue ) ) );
+
+		// A desk of another queue does not count.
+		$elsewhere = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		self::assertTrue( Desks::setQueues( $this->other, array( $elsewhere ) ) );
+		self::assertNull( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock, $this->queue ) );
+		self::assertTrue( Desks::setQueues( $this->other, array() ) );
 
 		$this->allow( Locations::CLOSE_ANY );
-		self::assertNull( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock ) );
+		self::assertNull( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock, $this->queue ) );
 
 		$this->allow();
 		self::assertTrue( Shift::release( $this->colleague, $this->tick() ) );
-		self::assertNull( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock ), 'The last open desk.' );
+		self::assertNull( DayClose::refusal( $this->operator, Shift::desk( $this->operator, $this->clock ), $this->clock, $this->queue ), 'The last open desk.' );
 	}
 
 	public function test_nobody_closes_while_a_ticket_is_being_served(): void {
+		$this->weekdays();
 		$this->allow( Locations::CLOSE_ANY );
 		$this->sit( $this->operator, $this->desk );
 		$this->sit( $this->manager, $this->other );
 		$this->issue( array(), 'Ana Silva' );
+		$this->clock = self::EVENING;
 		self::assertIsArray( TicketService::callNext( $this->desk, $this->operator, $this->tick() ) );
 
 		self::assertSame( 'waitcast_close_serving', $this->code( DayClose::close( $this->manager, '', $this->tick() ) ) );
-		self::assertSame( 'waitcast_close_serving', $this->code( DayClose::close( $this->operator, '', $this->tick() ) ) );
+		self::assertSame( 'waitcast_close_serving', $this->code( DayClose::close( $this->manager, '', $this->tick(), $this->queue ) ) );
+		self::assertSame( 'waitcast_close_serving', $this->code( DayClose::close( $this->operator, '', $this->tick(), $this->queue ) ) );
 	}
 
 	public function test_nothing_moves_in_the_undo_window_and_undo_restores_the_day(): void {
-		$this->allow();
-		$this->sit( $this->operator, $this->desk );
+		$this->weekdays();
+		$this->sit( $this->manager, $this->desk );
 		$tickets = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
 		$before  = array_map( array( $this, 'now' ), $tickets );
 		$row     = Locations::find( $this->location );
 
 		$at = $this->tick();
-		self::assertTrue( DayClose::close( $this->operator, Locations::LEFTOVER_CARRY, $at ) );
+		self::assertTrue( DayClose::close( $this->manager, Locations::LEFTOVER_CARRY, $at ) );
 		self::assertSame( 'waitcast_day_closed', $this->code( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), $at + 1 ) ) );
-		self::assertSame( 'waitcast_day_closed', $this->code( TicketService::callNext( $this->desk, $this->operator, $at + 1 ) ) );
+		self::assertSame( 'waitcast_day_closed', $this->code( TicketService::callNext( $this->desk, $this->manager, $at + 1 ) ) );
 		self::assertSame( 'waitcast_desk_closed', $this->code( Shift::choose( $this->colleague, $this->other, $at + 1 ) ) );
 		self::assertSame( OpeningHours::PHASE_CLOSED, Board::hours( $this->location, $at + 1 )['phase'] );
 
@@ -328,25 +408,26 @@ final class DayCloseTest extends WP_UnitTestCase {
 		self::assertSame( $before, array_map( array( $this, 'now' ), $tickets ), 'Nothing moves before the window ends.' );
 
 		self::assertSame( 'waitcast_close_not_yours', $this->code( $this->undoAs( $this->colleague, $at + 2 ) ) );
-		self::assertTrue( DayClose::undo( $this->operator, $at + 5 ) );
+		self::assertTrue( DayClose::undo( $this->manager, $at + 5 ) );
 		self::assertFalse( wp_next_scheduled( DayClose::HOOK, array( $this->location ) ), 'The backup event goes with the close.' );
 		self::assertSame( $row, Locations::find( $this->location ), 'The location is as it was.' );
 		self::assertSame( $before, array_map( array( $this, 'now' ), $tickets ) );
-		self::assertSame( 'waitcast_close_none', $this->code( DayClose::undo( $this->operator, $at + 6 ) ) );
+		self::assertSame( 'waitcast_close_none', $this->code( DayClose::undo( $this->manager, $at + 6 ) ) );
 
 		DayClose::settleDue( $at + 60 );
 		self::assertSame( $before, array_map( array( $this, 'now' ), $tickets ), 'An undone close never settles.' );
-		self::assertIsArray( TicketService::callNext( $this->desk, $this->operator, $at + 61 ) );
+		self::assertIsArray( TicketService::callNext( $this->desk, $this->manager, $at + 61 ) );
 	}
 
 	/**
 	 * Undo as a user sitting at the other desk.
 	 *
-	 * @param int $user The user.
-	 * @param int $at   The moment.
+	 * @param int $user  The user.
+	 * @param int $at    The moment.
+	 * @param int $queue The queue, or 0 for the location.
 	 * @return true|WP_Error
 	 */
-	private function undoAs( int $user, int $at ): true|WP_Error {
+	private function undoAs( int $user, int $at, int $queue = 0 ): true|WP_Error {
 		if ( null === Shift::desk( $user, $at ) ) {
 			self::assertTrue( Desks::update( $this->other, array( 'is_open' => true, 'opened_by' => $user, 'opened_at' => $at ) ) );
 			update_user_meta(
@@ -358,22 +439,26 @@ final class DayCloseTest extends WP_UnitTestCase {
 				)
 			);
 		}
-		return DayClose::undo( $user, $at );
+		return DayClose::undo( $user, $at, $queue );
 	}
 
 	public function test_a_manager_may_undo_and_nobody_after_the_window(): void {
+		$this->weekdays();
 		$this->allow( Locations::CLOSE_ANY );
+		$this->clock = self::EVENING;
 		$this->sit( $this->operator, $this->desk );
 		$this->sit( $this->manager, $this->other );
 		$at = $this->tick();
-		self::assertTrue( DayClose::close( $this->operator, '', $at ) );
-		self::assertTrue( DayClose::undo( $this->manager, $at + 3 ) );
+		self::assertTrue( DayClose::close( $this->operator, '', $at, $this->queue ) );
+		self::assertSame( 'waitcast_close_none', $this->code( DayClose::undo( $this->manager, $at + 2 ) ), 'Undo names the queue it undoes.' );
+		self::assertTrue( DayClose::undo( $this->manager, $at + 3, $this->queue ) );
 
-		self::assertTrue( DayClose::close( $this->operator, '', $at + 4 ) );
-		self::assertSame( 'waitcast_close_late', $this->code( DayClose::undo( $this->operator, $at + 4 + DayClose::UNDO_SECONDS ) ) );
+		self::assertTrue( DayClose::close( $this->operator, '', $at + 4, $this->queue ) );
+		self::assertSame( 'waitcast_close_late', $this->code( DayClose::undo( $this->operator, $at + 4 + DayClose::UNDO_SECONDS, $this->queue ) ) );
 	}
 
 	public function test_discard_marks_the_waiting_tickets_unattended_once_the_window_ends(): void {
+		$this->weekdays();
 		$this->sit( $this->manager, $this->desk );
 		$tickets = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
 		$this->listen();
@@ -394,6 +479,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_carried_tickets_keep_code_token_and_queue_and_go_ahead_of_new_ones(): void {
+		$this->weekdays();
 		$this->sit( $this->manager, $this->desk );
 		$account = self::factory()->user->create();
 		$tickets = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
@@ -443,6 +529,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_carried_tickets_lead_their_type_and_never_pass_a_priority_one(): void {
+		$this->weekdays();
 		$this->sit( $this->manager, $this->desk );
 		$carried_general  = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
 		$carried_priority = $this->issueAs( TicketService::TYPE_PRIORITY, 'Bia Lima' );
@@ -461,6 +548,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_ratio_order_counts_carried_general_tickets_as_general(): void {
+		$this->weekdays();
 		$this->rule( CallOrder::PRIORITY_RATIO, 1 );
 		$this->sit( $this->manager, $this->desk );
 		$carried_general = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
@@ -475,6 +563,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_ticket_is_carried_once_and_a_booking_never(): void {
+		$this->weekdays();
 		$this->sit( $this->manager, $this->desk );
 		$plain   = $this->issue( array(), 'Ana Silva' )[0];
 		$booking = $this->issue( array( 'source_ref' => 'calendar:12' ), 'Bruno Costa' )[0];
@@ -562,7 +651,51 @@ final class DayCloseTest extends WP_UnitTestCase {
 		self::assertStringEndsWith( sprintf( '%03d', (int) $moved['number'] ), $moved['code'] );
 	}
 
+	public function test_a_carried_ticket_keeps_its_sector_s_count(): void {
+		$payment = $this->bySector();
+		$carried = $this->issue( array(), 'Ana Silva' )[0];
+		$sector  = (string) $carried['ticket']['sector'];
+		self::assertNotSame( '', $sector );
+
+		// Tuesday opened before the job: each sector gave away its 001.
+		$tuesday = strtotime( '2026-12-08 09:00:00 UTC' );
+		$main    = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Bruno Costa', TicketService::SOURCE_ISSUER, array(), $tuesday );
+		$money   = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), $tuesday + 1 );
+		self::assertIsArray( $main );
+		self::assertIsArray( $money );
+		self::assertSame( array( $sector . '001', 'FIN001' ), array( $main['ticket']['code'], $money['ticket']['code'] ) );
+
+		DailyJob::run( $tuesday + 5 * MINUTE_IN_SECONDS );
+		$moved = $this->now( $carried );
+		self::assertSame( self::TUESDAY, $moved['day'] );
+		self::assertSame( $sector . '002', $moved['code'], 'The next number of its own sector, never the location\'s.' );
+
+		$next  = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Davi Lopes', TicketService::SOURCE_ISSUER, array(), $tuesday + 10 * MINUTE_IN_SECONDS );
+		$other = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Eva Rocha', TicketService::SOURCE_ISSUER, array(), $tuesday + 11 * MINUTE_IN_SECONDS );
+		self::assertIsArray( $next );
+		self::assertIsArray( $other );
+		self::assertSame( $sector . '003', $next['ticket']['code'], 'The sector counts on after the carried ticket.' );
+		self::assertSame( 'FIN002', $other['ticket']['code'], 'Another sector\'s count is untouched.' );
+	}
+
+	public function test_a_ticket_carried_with_its_number_free_moves_its_sector_s_count_on(): void {
+		$payment  = $this->bySector();
+		$monday   = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
+		$sector   = (string) $monday[0]['ticket']['sector'];
+		$tuesday  = strtotime( '2026-12-08 00:15:00 UTC' );
+		DailyJob::run( $tuesday );
+		self::assertSame( array( $sector . '001', $sector . '002' ), array( $this->now( $monday[0] )['code'], $this->now( $monday[1] )['code'] ) );
+
+		$next  = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), strtotime( '2026-12-08 09:00:00 UTC' ) );
+		$other = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Davi Lopes', TicketService::SOURCE_ISSUER, array(), strtotime( '2026-12-08 09:01:00 UTC' ) );
+		self::assertIsArray( $next );
+		self::assertIsArray( $other );
+		self::assertSame( $sector . '003', $next['ticket']['code'], 'The day\'s count starts after the carried numbers.' );
+		self::assertSame( 'FIN001', $other['ticket']['code'] );
+	}
+
 	public function test_the_daily_job_keeps_the_mode_chosen_when_the_day_was_closed(): void {
+		$this->weekdays();
 		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
 		$this->sit( $this->manager, $this->desk );
 		$ticket = $this->issue( array(), 'Ana Silva' )[0];
@@ -611,42 +744,57 @@ final class DayCloseTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_the_console_closes_and_undoes_through_its_routes(): void {
+	public function test_the_console_closes_and_undoes_a_queue_through_its_routes(): void {
 		do_action( 'rest_api_init', rest_get_server() );
 		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
 		wp_set_current_user( $this->operator );
 		$this->sit( $this->operator, $this->desk, time() );
-		TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Silva', TicketService::SOURCE_ISSUER, array(), time() );
+		$ticket = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Silva', TicketService::SOURCE_ISSUER, array(), time() );
+		// Then hours that ended before now today, so the operator may close the queue.
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => (int) wp_date( 'N', time() ), 'opens' => '00:00', 'closes' => '00:01', 'last_issue' => '00:01' ) );
 
 		$state = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/console' ) )->get_data();
-		self::assertTrue( $state['close']['allowed'] );
-		self::assertNull( $state['close']['refusal'] );
-		self::assertSame( 1, $state['close']['waiting'] );
-		self::assertSame( 0, $state['close']['open_desks'] );
-		self::assertSame( Locations::LEFTOVER_CARRY, $state['close']['default_mode'] );
-		self::assertNull( $state['close']['pending'] );
+		self::assertNull( $state['close']['location'] );
+		self::assertCount( 1, $state['close']['queues'] );
+		$offer = $state['close']['queues'][0];
+		self::assertSame( $this->queue, $offer['queue'] );
+		self::assertTrue( $offer['allowed'], (string) $offer['why'] );
+		self::assertNull( $offer['refusal'] );
+		self::assertSame( 0, $offer['open_desks'] );
+		self::assertSame( Locations::LEFTOVER_CARRY, $offer['default_mode'] );
+		self::assertSame( array(), $state['close']['pending'] );
 		self::assertFalse( $state['close']['closed'] );
+		self::assertFalse( $state['released'] );
 
 		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/console/close' );
 		$request->set_param( 'mode', Locations::LEFTOVER_DISCARD );
+		$request->set_param( 'queue', $this->queue );
 		$response = rest_get_server()->dispatch( $request );
 		self::assertSame( 200, $response->get_status() );
 		$close = $response->get_data()['close'];
-		self::assertSame( Locations::LEFTOVER_DISCARD, $close['pending']['mode'] );
-		self::assertTrue( $close['pending']['by_me'] );
-		self::assertTrue( $close['pending']['can_undo'] );
-		self::assertGreaterThan( 0, $close['pending']['seconds_left'] );
-		self::assertSame( 'waitcast_close_done', $close['refusal'] );
+		self::assertCount( 1, $close['pending'] );
+		self::assertSame( $this->queue, $close['pending'][0]['queue'] );
+		self::assertSame( Locations::LEFTOVER_DISCARD, $close['pending'][0]['mode'] );
+		self::assertTrue( $close['pending'][0]['by_me'] );
+		self::assertTrue( $close['pending'][0]['can_undo'] );
+		self::assertGreaterThan( 0, $close['pending'][0]['seconds_left'] );
+		self::assertSame( array(), $close['queues'], 'A closed queue is offered no more.' );
+		self::assertSame( array( 'Main' ), $close['closed_queues'] );
 
-		$again = rest_get_server()->dispatch( $request );
-		self::assertSame( 409, $again->get_status() );
+		self::assertSame( 409, rest_get_server()->dispatch( $request )->get_status() );
 
-		$undo = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/console/close/undo' ) );
-		self::assertSame( 200, $undo->get_status() );
-		self::assertNull( $undo->get_data()['close']['pending'] );
-		self::assertTrue( $undo->get_data()['close']['allowed'] );
+		$location = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/console/close' );
+		self::assertSame( 403, rest_get_server()->dispatch( $location )->get_status(), 'An operator never closes the location\'s day.' );
+
+		$undo = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/console/close/undo' );
+		$undo->set_param( 'queue', $this->queue );
+		$undone = rest_get_server()->dispatch( $undo );
+		self::assertSame( 200, $undone->get_status() );
+		self::assertSame( array(), $undone->get_data()['close']['pending'] );
+		self::assertTrue( $undone->get_data()['close']['queues'][0]['allowed'] );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		self::assertSame( 403, rest_get_server()->dispatch( $request )->get_status() );
+		self::assertIsArray( $ticket );
 	}
 }

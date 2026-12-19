@@ -10,6 +10,7 @@ use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The follow QR (#40): the encoder and its helper reach the two screens that
@@ -22,11 +23,7 @@ final class FollowQrTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_scripts()->done       = array();
-		wp_styles()->queue       = array();
-		wp_styles()->done        = array();
+		AssetQueues::reset( false );
 	}
 
 	public function test_the_helper_depends_on_the_encoder_whose_path_follows_the_constant(): void {

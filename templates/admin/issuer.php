@@ -6,7 +6,8 @@
  * issuer's row), `$location` (its location's name), `$values` (what the form
  * shows), `$purposes` (what it may be for, purpose => label), `$modes` (what
  * it may offer, mode => label), `$labels` (the
- * switches in words, by screen), `$notice`, `$errors` and `$old`.
+ * switches in words, by screen), `$setup` (a printer setup code made by
+ * this post, or null), `$print_test` (the test print's card, #605), `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
  */
@@ -18,7 +19,10 @@ use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Issuer\Display;
+use WaitCast\Issuer\PrinterProfiles;
+use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,17 +34,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
+ * @var array{code: string, until: int}|null $setup
+ * @var array{active: bool, reason: string, waiting: bool, status: string, message: string, paper: string} $print_test
+ * @var array{id: string, label: string, seen: string}|null $suggestion
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var string $booking
- * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
+ * @var list<array{label: string, note: string, issuer: string|null, follow: string|null}> $labels
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
-$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_id      = (int) $device['id'];
+$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id   = (int) $device['id'];
+// What the device's location calls its queues (#583).
+$waitcast_term    = static fn( string $key ): string => QueueTerm::text( QueueTerm::ofLocation( (int) $device['location_id'] ), $key );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-issuer-' . $key . '-error"' : '';
 $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
@@ -107,7 +116,7 @@ $waitcast_cameras = array(
 						<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<p>
 							<?php echo esc_html( $booking ); ?>
-							<a href="<?php echo esc_url( LocationsPage::url( (int) $device['location_id'], LocationsPage::TAB_QUEUES ) ); ?>"><?php esc_html_e( 'Open Queues and services', 'waitcast' ); ?></a>
+							<a href="<?php echo esc_url( LocationsPage::url( (int) $device['location_id'], LocationsPage::TAB_QUEUES ) ); ?>"><?php echo esc_html( $waitcast_term( 'open' ) ); ?></a>
 						</p>
 					</div>
 				<?php endif; ?>
@@ -164,19 +173,49 @@ $waitcast_cameras = array(
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-shows-title">
 				<h2 id="waitcast-issuer-shows-title">
 					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'What the person sees', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ); ?></p>
-				<fieldset class="wc-panel-choices">
-					<legend class="screen-reader-text"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></legend>
-					<?php foreach ( $labels['issuer'] as $waitcast_key => $waitcast_text ) : ?>
-						<label class="wc-toggle">
-							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<span class="wc-toggle-track" aria-hidden="true"></span>
-							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
-						</label>
-					<?php endforeach; ?>
-				</fieldset>
+				<p class="description"><?php esc_html_e( 'On this issuer, and on the follow page its tickets\' QR code opens on a phone. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ); ?></p>
+				<table class="wc-issuer-display">
+					<thead>
+						<tr>
+							<td></td>
+							<th scope="col"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $labels as $waitcast_row ) : ?>
+							<tr>
+								<th scope="row">
+									<?php echo esc_html( $waitcast_row['label'] ); ?>
+									<?php if ( '' !== $waitcast_row['note'] ) : ?>
+										<span class="description"><?php echo esc_html( $waitcast_row['note'] ); ?></span>
+									<?php endif; ?>
+								</th>
+								<?php
+								foreach ( array(
+									array( $waitcast_row['issuer'], __( 'On the issuer', 'waitcast' ) ),
+									array( $waitcast_row['follow'], __( 'On the follow page', 'waitcast' ) ),
+								) as list( $waitcast_key, $waitcast_where ) ) :
+									?>
+									<td>
+										<?php if ( null === $waitcast_key ) : ?>
+											<span aria-hidden="true">—</span>
+											<span class="screen-reader-text"><?php esc_html_e( 'Not shown there', 'waitcast' ); ?></span>
+										<?php else : ?>
+											<label class="wc-toggle">
+												<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
+												<span class="wc-toggle-track" aria-hidden="true"></span>
+												<span class="wc-toggle-label screen-reader-text"><?php echo esc_html( $waitcast_row['label'] . ' — ' . $waitcast_where ); ?></span>
+											</label>
+										<?php endif; ?>
+									</td>
+								<?php endforeach; ?>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
 				<div class="wc-admin-field">
 					<label for="waitcast-issuer-closed-title"><?php esc_html_e( 'Closed screen title', 'waitcast' ); ?></label>
 					<input type="text" id="waitcast-issuer-closed-title" class="regular-text" name="<?php echo esc_attr( Display::CLOSED_TITLE ); ?>" maxlength="<?php echo esc_attr( (string) Display::CLOSED_TITLE_MAX ); ?>" value="<?php echo esc_attr( $values['closed_title'] ); ?>" placeholder="<?php esc_attr_e( 'Ticket issuing is closed', 'waitcast' ); ?>" <?php echo $waitcast_invalid( Display::CLOSED_TITLE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
@@ -185,22 +224,195 @@ $waitcast_cameras = array(
 				</div>
 			</section>
 
-			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-follow-title">
-				<h2 id="waitcast-issuer-follow-title">
-					<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></span>
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-print-title">
+				<h2 id="waitcast-issuer-print-title">
+					<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Printing', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'The page the ticket\'s QR code opens on a phone, for the tickets this issuer gives.', 'waitcast' ); ?></p>
-				<fieldset class="wc-panel-choices">
-					<legend class="screen-reader-text"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></legend>
-					<?php foreach ( $labels['follow'] as $waitcast_key => $waitcast_text ) : ?>
-						<label class="wc-toggle">
-							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<span class="wc-toggle-track" aria-hidden="true"></span>
-							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
+				<p class="description"><?php esc_html_e( 'A receipt printer attached to the tablet prints each ticket it issues. The tablet talks to the printer by itself; nothing about it shows on the issuer until a printer is connected there.', 'waitcast' ); ?></p>
+				<label class="wc-toggle">
+					<input type="checkbox" id="waitcast-issuer-print" name="<?php echo esc_attr( Printing::PRINT ); ?>" value="1" <?php checked( $values['print'] ); ?>>
+					<span class="wc-toggle-track" aria-hidden="true"></span>
+					<span class="wc-toggle-label"><?php esc_html_e( 'Print each ticket', 'waitcast' ); ?></span>
+				</label>
+				<div class="wc-printer-settings" data-wc-shown-by="waitcast-issuer-print" <?php echo $values['print'] ? '' : 'hidden'; ?>>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::CONNECTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Connection', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="usb" <?php checked( $values['print_connection'], 'usb' ); ?>>
+							<?php esc_html_e( 'USB cable (the tablet needs USB OTG)', 'waitcast' ); ?>
 						</label>
-					<?php endforeach; ?>
-				</fieldset>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="bluetooth" <?php checked( $values['print_connection'], 'bluetooth' ); ?>>
+							<?php esc_html_e( 'Bluetooth', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="bridge" <?php checked( $values['print_connection'], 'bridge' ); ?>>
+							<?php esc_html_e( 'Local bridge (a computer with Windows or Linux, the printer installed on it)', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<?php $waitcast_reason( Printing::CONNECTION ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::WIDTH ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Paper width', 'waitcast' ); ?></legend>
+						<?php foreach ( Printing::WIDTHS as $waitcast_width ) : ?>
+							<label>
+								<input type="radio" name="<?php echo esc_attr( Printing::WIDTH ); ?>" value="<?php echo esc_attr( (string) $waitcast_width ); ?>" <?php checked( $values['print_width'], $waitcast_width ); ?>>
+								<?php
+								/* translators: %d: a paper width in millimetres. */
+								echo esc_html( sprintf( __( '%d mm', 'waitcast' ), $waitcast_width ) );
+								?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+					<?php $waitcast_reason( Printing::WIDTH ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::CODEPAGE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Accents table', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CODEPAGE ); ?>" value="cp860" <?php checked( $values['print_codepage'], 'cp860' ); ?>>
+							<?php esc_html_e( 'Portuguese (code page 860)', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CODEPAGE ); ?>" value="cp850" <?php checked( $values['print_codepage'], 'cp850' ); ?>>
+							<?php esc_html_e( 'Latin (code page 850)', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'If the test print shows wrong letters in place of accents, switch to the other table, then try the table number below.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::CODEPAGE ); ?>
+					<?php
+					// The brand fills the three fields below, which stay editable (#610).
+					$waitcast_adjusted = PrinterProfiles::adjusted(
+						$values['print_profile'],
+						array(
+							'qr'              => $values['print_qr'],
+							'columns'         => $values['print_columns'],
+							'codepage_number' => '' === $values['print_codepage_number'] ? null : (int) $values['print_codepage_number'],
+						)
+					);
+					?>
+					<div class="wc-admin-field" data-wc-printer-profiles="<?php echo esc_attr( (string) wp_json_encode( PrinterProfiles::forScript() ) ); ?>">
+						<label for="waitcast-issuer-profile"><?php esc_html_e( 'Printer brand', 'waitcast' ); ?></label>
+						<div class="wc-printer-profile">
+							<select id="waitcast-issuer-profile" name="<?php echo esc_attr( Printing::PROFILE ); ?>" <?php echo $waitcast_invalid( Printing::PROFILE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+								<?php foreach ( PrinterProfiles::ids() as $waitcast_profile ) : ?>
+									<option value="<?php echo esc_attr( $waitcast_profile ); ?>" <?php selected( $values['print_profile'], $waitcast_profile ); ?>><?php echo esc_html( PrinterProfiles::label( $waitcast_profile ) ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<span class="wc-admin-note" data-wc-printer-adjusted <?php echo $waitcast_adjusted ? '' : 'hidden'; ?>><?php esc_html_e( 'adjusted', 'waitcast' ); ?></span>
+						</div>
+						<p class="description"><?php esc_html_e( 'Fills the three fields below with what the brand\'s manual gives. They stay editable, and what is saved is what prints. Generic prints the QR code as an image, which almost every printer takes. A Bematech is switched to ESC/POS for each print and back after it.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( Printing::PROFILE ); ?>
+					</div>
+					<?php if ( null !== $suggestion ) : ?>
+						<div class="wc-printer-suggestion" role="status" data-wc-printer-suggestion>
+							<p>
+								<?php
+								echo esc_html(
+									'' === $suggestion['seen']
+										/* translators: %s: a printer brand. */
+										? sprintf( __( 'The printer on this issuer seems to be made by %s.', 'waitcast' ), $suggestion['label'] )
+										/* translators: 1: a printer brand, 2: what the issuer reported of the printer: its name, its USB vendor id. */
+										: sprintf( __( 'The printer on this issuer seems to be made by %1$s (%2$s).', 'waitcast' ), $suggestion['label'], $suggestion['seen'] )
+								);
+								?>
+								<?php esc_html_e( 'Use its brand? The fields change here, and nothing is kept until you save.', 'waitcast' ); ?>
+							</p>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-suggest="<?php echo esc_attr( $suggestion['id'] ); ?>">
+								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<?php /* translators: %s: a printer brand. */ ?>
+								<span><?php echo esc_html( sprintf( __( 'Use %s', 'waitcast' ), $suggestion['label'] ) ); ?></span>
+							</button>
+						</div>
+					<?php endif; ?>
+					<div class="wc-admin-field">
+						<label for="waitcast-issuer-codepage-number"><?php esc_html_e( 'Table number', 'waitcast' ); ?></label>
+						<input id="waitcast-issuer-codepage-number" class="small-text" type="number" name="<?php echo esc_attr( Printing::CODEPAGE_NUMBER ); ?>" value="<?php echo esc_attr( $values['print_codepage_number'] ); ?>" min="0" max="<?php echo esc_attr( (string) Printing::CODEPAGE_NUMBER_MAX ); ?>" step="1" <?php echo $waitcast_invalid( Printing::CODEPAGE_NUMBER ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<p class="description"><?php esc_html_e( 'The number this printer\'s manual gives the table above. Leave it empty for the usual one: 3 for code page 860 and 2 for 850.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( Printing::CODEPAGE_NUMBER ); ?>
+					</div>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::COLUMNS ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Characters per line', 'waitcast' ); ?></legend>
+						<?php foreach ( Printing::COLUMN_COUNTS as $waitcast_columns ) : ?>
+							<label>
+								<input type="radio" name="<?php echo esc_attr( Printing::COLUMNS ); ?>" value="<?php echo esc_attr( (string) $waitcast_columns ); ?>" <?php checked( $values['print_columns'], $waitcast_columns ); ?>>
+								<?php
+								echo esc_html(
+									0 === $waitcast_columns
+										? __( 'The paper\'s (48 on 80 mm, 32 on 58 mm)', 'waitcast' )
+										/* translators: %d: how many characters a printed line holds. */
+										: sprintf( __( '%d characters', 'waitcast' ), $waitcast_columns )
+								);
+								?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'Some 80 mm printers hold 42. If the test print\'s lines break early or run past the edge, choose another.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::COLUMNS ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::QR ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'QR code', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::QR ); ?>" value="image" <?php checked( $values['print_qr'], 'image' ); ?>>
+							<?php esc_html_e( 'Printed as an image (works on almost every printer)', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::QR ); ?>" value="printer" <?php checked( $values['print_qr'], 'printer' ); ?>>
+							<?php esc_html_e( 'Drawn by the printer (faster, if the printer can)', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'If the test print has no QR code, or a garbled one, print it as an image.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::QR ); ?>
+					<p class="description"><?php esc_html_e( 'The text at the top of the paper is the location\'s Paper header, on its General tab.', 'waitcast' ); ?></p>
+					<div class="wc-printer-setup">
+						<?php if ( null !== $setup ) : ?>
+							<p class="wc-printer-code" role="status">
+								<span><?php esc_html_e( 'Setup code', 'waitcast' ); ?></span>
+								<strong><?php echo esc_html( $setup['code'] ); ?></strong>
+								<small>
+									<?php
+									/* translators: %s: a time of day. */
+									echo esc_html( sprintf( __( 'The issuer asks for it now. Valid until %s, once.', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $setup['until'] ) ) );
+									?>
+								</small>
+							</p>
+						<?php endif; ?>
+						<div class="wc-printer-actions">
+							<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
+								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
+							</button>
+							<?php
+							foreach ( array(
+								'ticket' => array( 'file-check', __( 'Print test', 'waitcast' ) ),
+								'tables' => array( 'grid', __( 'Test tables', 'waitcast' ) ),
+							) as $waitcast_paper => $waitcast_button ) :
+								$waitcast_busy = $print_test['waiting'] && $waitcast_paper === $print_test['paper'];
+								?>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-print-test-button="<?php echo esc_attr( $waitcast_paper ); ?>" data-wc-print-test-idle="<?php echo esc_attr( $waitcast_button[1] ); ?>" <?php disabled( ! $print_test['active'] ); ?>>
+								<?php echo $waitcast_icon( $waitcast_button[0] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span data-wc-print-test-label><?php echo esc_html( $waitcast_busy ? __( 'Printing…', 'waitcast' ) : $waitcast_button[1] ); ?></span>
+							</button>
+							<?php endforeach; ?>
+						</div>
+						<div
+							class="wc-print-test"
+							data-wc-print-test="<?php echo esc_attr( (string) $waitcast_id ); ?>"
+							data-wc-print-test-waiting="<?php echo $print_test['waiting'] ? '1' : '0'; ?>"
+							data-wc-print-test-paper="<?php echo esc_attr( $print_test['paper'] ); ?>"
+							data-wc-print-test-busy="<?php esc_attr_e( 'Printing…', 'waitcast' ); ?>"
+							data-wc-print-test-dirty="<?php esc_attr_e( 'Save the changes before testing: the test prints with the saved settings.', 'waitcast' ); ?>"
+							data-wc-print-test-failed="<?php esc_attr_e( 'The test could not be sent now. Reload the page and try again.', 'waitcast' ); ?>"
+						>
+							<p class="description" data-wc-print-test-reason <?php echo '' === $print_test['reason'] ? 'hidden' : ''; ?>><?php echo esc_html( $print_test['reason'] ); ?></p>
+							<p class="wc-print-test-result<?php echo '' === $print_test['status'] ? '' : esc_attr( ' is-' . $print_test['status'] ); ?>" role="status" data-wc-print-test-result><?php echo esc_html( $print_test['message'] ); ?></p>
+						</div>
+						<p class="description">
+							<?php
+							/* translators: %d: how many minutes a setup code is valid. */
+							echo esc_html( sprintf( __( 'Opens the printer panel on the issuer and shows a code here to type there, valid for %d minutes and once. The panel also opens by holding the logo on the issuer for five seconds; it asks for a code too.', 'waitcast' ), (int) ( Printing::CODE_TTL / MINUTE_IN_SECONDS ) ) );
+							?>
+						</p>
+						<p class="description"><?php esc_html_e( 'Print test asks the issuer to print the test paper with the saved settings, whatever the connection, and shows here what happened.', 'waitcast' ); ?></p>
+					</div>
+				</div>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-camera-title">
@@ -235,5 +447,10 @@ $waitcast_cameras = array(
 				</button>
 			</div>
 		</aside>
+	</form>
+	<form id="waitcast-printer-setup" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'issuer' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+		<input type="hidden" name="waitcast_action" value="printer">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	</form>
 </div>

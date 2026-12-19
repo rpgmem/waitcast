@@ -10,6 +10,8 @@
  *
  * The second file receives the paired panel's and issuer's tokens, which
  * capture.mjs reads; it holds nothing else and is not kept in the repository.
+ * With WAITCAST_SMOKE=1 it also pairs an issuer that prints through the local
+ * bridge, which only the browser smoke reads.
  *
  * Every name is invented, and every e-mail is on a domain reserved for
  * examples (RFC 2606), so no screenshot shows a real person. The site's
@@ -39,7 +41,9 @@ require_once ABSPATH . 'wp-admin/includes/user.php';
 
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
+use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
+use WaitCast\Issuer\Printing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
@@ -241,6 +245,21 @@ foreach ( array( 'panel' => 'Entrance TV', 'issuer' => 'Entrance totem' ) as $ki
 		exit( 1 );
 	}
 	$tokens[ $kind ] = $claimed['token'];
+}
+
+// For the browser smoke only (WAITCAST_SMOKE=1), an issuer on a computer
+// that prints through the local bridge (#605), which the smoke answers in
+// place of the real program. The screenshots never show it.
+if ( '1' === getenv( 'WAITCAST_SMOKE' ) ) {
+	$pairing = Pairing::create( 'issuer', $location, 'Desk computer', 1, $now );
+	$claimed = is_array( $pairing ) ? Pairing::claim( $pairing['code'], '192.0.2.30', $now ) : $pairing;
+	$device  = is_array( $claimed ) ? DeviceAuth::authenticate( $claimed['token'], $now ) : null;
+	if ( ! is_array( $device ) || true !== Printing::save( (int) $device['device']['id'], true, 'bridge', 80, 'cp860' ) ) {
+		fwrite( STDERR, "Could not pair the bridge issuer.\n" );
+		exit( 1 );
+	}
+	$tokens['bridge']    = $claimed['token'];
+	$tokens['bridge_id'] = (int) $device['device']['id'];
 }
 
 // The operators' page.

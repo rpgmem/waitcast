@@ -14,12 +14,15 @@ use WaitCast\Issuer\Display;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
+use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 
@@ -41,13 +44,23 @@ use WaitCast\Queue\TicketService;
  * has none (#518), as the issuer paints the ticket; `level`, `level_color`
  * and `level_mark` name a priority ticket's level as the console marks it.
  *
+ * Where more than one queue of the location serves (#591), `sector` and
+ * `place` name the ticket's queue and where it is, the code shows its
+ * sector as the panel calls it, and `from` names the queue a forwarded
+ * ticket left; '' for each elsewhere. While a carried ticket waits for its
+ * day, `reason` says why it moved (`closed`, or `forwarded` when it was
+ * forwarded after its new queue's day was over), `tomorrow` whether that
+ * day is the next one, `opens` the time its queue opens then, and `resume`
+ * that moment, from which the page asks again; '', false and 0 otherwise.
+ *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
  * another day look the same to the caller.
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string, reclassified: string, color: string, ink: string, level: string, level_color: string, level_mark: string}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string, reclassified: string, color: string, ink: string, level: string, level_color: string, level_mark: string, sector: string, place: string, from: string, reason: string, tomorrow: bool, opens: string, resume: int}
+ * @phpstan-type Where array{sector: string, place: string, from: string}
  */
 final class View {
 
@@ -156,8 +169,12 @@ final class View {
 		$desk  = self::STATE_CALLED === $state && null !== $ticket['desk_id'] ? Desks::find( $ticket['desk_id'] ) : null;
 		$color = self::color( $service );
 		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
+		$where = self::where( $ticket, self::STATE_WAITING === $state );
+		$at    = $early ? self::resume( $ticket ) : 0;
 		return array(
-			'code'         => $ticket['code'],
+			// The sector shows where several queues serve (#591), and on a
+			// ticket forwarded from another (#569).
+			'code'         => Codes::shown( $ticket, '' !== $where['sector'] ),
 			'service'      => null === $service ? '' : (string) $service['name'],
 			'type'         => $ticket['type'],
 			'status'       => $state,
@@ -167,7 +184,7 @@ final class View {
 			// Changes on every call and call again, so the page alerts once per call.
 			'key'          => self::STATE_CALLED === $state ? $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) : '',
 			'location'     => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
-			'calling'      => self::calling( $ticket['location_id'], $ticket['day'] ),
+			'calling'      => self::calling( $ticket['location_id'], $ticket['day'], '' !== $where['sector'] ),
 			'survey'       => Survey::state( $ticket ),
 			// So the page tells a figure turned off from one not known yet.
 			'display'      => array(
@@ -185,7 +202,56 @@ final class View {
 			'level'        => null === $level ? '' : $level['name'],
 			'level_color'  => null === $level ? '' : $level['color'],
 			'level_mark'   => null === $level ? '' : PriorityTiers::mark( $level ),
+			'sector'       => $where['sector'],
+			'place'        => $where['place'],
+			'from'         => $where['from'],
+			// Carried and forwarded while it waits for its day: forwarded
+			// after the new queue's day was over (#577).
+			'reason'       => $early ? ( $ticket['forwarded'] ? 'forwarded' : 'closed' ) : '',
+			'tomorrow'     => $early && LocationDay::shift( LocationDay::day( $ticket['location_id'], $now ), 1 ) === $ticket['day'],
+			'opens'        => 0 === $at ? '' : (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at ),
+			'resume'       => $at,
 		);
+	}
+
+	/**
+	 * The ticket's sector, where it is and the sector it was forwarded from,
+	 * where more than one queue of its location serves; '' for each
+	 * elsewhere (#591). `from` only while it waits, and only when it left
+	 * another queue.
+	 *
+	 * @param array<string, mixed> $ticket  The ticket.
+	 * @param bool                 $waiting Whether it waits.
+	 * @phpstan-param Ticket $ticket
+	 * @return Where
+	 */
+	private static function where( array $ticket, bool $waiting ): array {
+		if ( ! Sectors::several( $ticket['location_id'] ) ) {
+			return array(
+				'sector' => '',
+				'place'  => '',
+				'from'   => '',
+			);
+		}
+		$queue = Sectors::of( $ticket['queue_id'] );
+		$left  = $waiting && null !== $ticket['forwarded_from'] ? Services::find( $ticket['forwarded_from'] ) : null;
+		$from  = null === $left || (int) $left['queue_id'] === $ticket['queue_id'] ? '' : Sectors::of( (int) $left['queue_id'] )['name'];
+		return array(
+			'sector' => $queue['name'],
+			'place'  => $queue['place'],
+			'from'   => $from,
+		);
+	}
+
+	/**
+	 * When a carried ticket's day begins for it: its queue's opening that
+	 * day, or the start of the location's day when it keeps no hours.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @phpstan-param Ticket $ticket
+	 */
+	private static function resume( array $ticket ): int {
+		return OpeningHours::opensAt( $ticket['location_id'], $ticket['day'], $ticket['queue_id'] ) ?? LocationDay::start( $ticket['location_id'], $ticket['day'] );
 	}
 
 	/**
@@ -213,15 +279,19 @@ final class View {
 	 * changes today, as the panel's does, with the location's name, and with
 	 * the survey's state, which a manager turning it on or an answer moves,
 	 * and with what the issuing device lets the page show (#332), and with the
-	 * service's colour (#518).
+	 * service's colour (#518), with the sector and where it is (#591), and
+	 * with whether a carried ticket still waits for its day.
 	 *
 	 * A desk opening or closing moves the estimate without touching a ticket;
 	 * the next call or issue refreshes it, as it does on the issuer.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
+	 * @param int|null             $now    The moment, Unix UTC seconds.
 	 * @phpstan-param Ticket $ticket
 	 */
-	public static function etag( array $ticket ): string {
+	public static function etag( array $ticket, ?int $now = null ): string {
+		$now   = $now ?? time();
+		$early = self::before( $ticket, LocationDay::day( $ticket['location_id'], $now ) );
 		$parts = array(
 			$ticket['id'],
 			$ticket['day'],
@@ -230,6 +300,10 @@ final class View {
 			Survey::state( $ticket ),
 			(string) wp_json_encode( Display::forTicket( $ticket['device_id'] ) ),
 			self::color( Services::find( $ticket['service_id'] ) ),
+			// The sector, its place and the one left (#591), and whether a
+			// carried ticket still waits for its day, with when it resumes.
+			(string) wp_json_encode( self::where( $ticket, TicketService::STATUS_ISSUED === $ticket['status'] ) ),
+			$early ? self::resume( $ticket ) : 0,
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}
@@ -253,9 +327,10 @@ final class View {
 	 *
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d`.
+	 * @param bool   $sectors  Whether the codes show their sector (#591).
 	 * @return list<Calling>
 	 */
-	private static function calling( int $location, string $day ): array {
+	private static function calling( int $location, string $day, bool $sectors ): array {
 		$calls = array();
 		foreach ( Queues::where( array( 'location_id' => $location ) ) as $queue ) {
 			$last = Tickets::latestCalls( array( (int) $queue['id'] ), $day, 1 )[0] ?? null;
@@ -265,7 +340,7 @@ final class View {
 			$desk    = null === $last['desk_id'] ? null : Desks::find( $last['desk_id'] );
 			$calls[] = array(
 				'queue'   => (string) $queue['name'],
-				'code'    => $last['code'],
+				'code'    => Codes::shown( $last, $sectors ),
 				'counter' => null === $desk ? '' : (string) $desk['label'],
 			);
 		}

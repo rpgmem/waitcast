@@ -12,7 +12,7 @@ const STRINGS = {
 	priority: 'Priority',
 	noWait: 'No wait now',
 	waitAbout: 'About %d min',
-	aheadNone: 'You are next',
+	aheadNone: 'Your ticket is next',
 	aheadOne: '1 person ahead',
 	aheadMany: '%d people ahead',
 	estimate: 'about %d min',
@@ -30,6 +30,11 @@ const STRINGS = {
 	scanHint: 'Point the camera.',
 	cameraFailed: 'No camera.',
 	bookingFor: 'Booking: %s',
+	servicesOne: '1 service',
+	servicesMany: '%d services',
+	sectorWait: 'wait about %d min',
+	sectorOpens: 'Closed now · opens %s',
+	sectorClosed: 'Closed now',
 };
 
 const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', strings: STRINGS };
@@ -47,6 +52,11 @@ const MARKUP = `
 	<p data-wc-issuer="flow-error"></p>
 	<div data-wc-screen="loading">Loading</div>
 	<div data-wc-screen="offline" hidden>No connection</div>
+	<div data-wc-screen="sector" hidden>
+		<h1 data-wc-issuer="sector-title">Which queue will serve you?</h1>
+		<div data-wc-issuer="sectors"></div>
+		<template data-wc-issuer="sector-template"><button type="button"><span data-wc-field="name"></span><span data-wc-field="place"></span><span data-wc-field="note"></span></button></template>
+	</div>
 	<div data-wc-screen="type" hidden>
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
@@ -80,8 +90,10 @@ const MARKUP = `
 	</div>
 	<div data-wc-screen="issued" hidden>
 		<div data-wc-issuer="ticket"><span data-wc-issuer="priority-badge" hidden><span data-wc-issuer="priority-level">Priority</span></span>
-		<span data-wc-issuer="code"></span></div>
-		<span data-wc-issuer="ticket-service"></span>
+		<span data-wc-issuer="code"></span>
+		<span data-wc-issuer="sector" hidden></span>
+		<span data-wc-issuer="place-line" hidden><svg></svg><span data-wc-issuer="place"></span></span>
+		<span data-wc-issuer="ticket-service"></span></div>
 		<span data-wc-issuer="ahead"></span>
 		<p data-wc-issuer="wait-note"></p>
 		<figure data-wc-issuer="follow" hidden><div data-wc-issuer="follow-code"></div></figure>
@@ -203,7 +215,7 @@ describe( 'the words', () => {
 	} );
 
 	it( 'counts the people ahead', () => {
-		expect( aheadText( 0, STRINGS ) ).toBe( 'You are next' );
+		expect( aheadText( 0, STRINGS ) ).toBe( 'Your ticket is next' );
 		expect( aheadText( 1, STRINGS ) ).toBe( '1 person ahead' );
 		expect( aheadText( 4, STRINGS ) ).toBe( '4 people ahead' );
 		expect( aheadText( null, STRINGS ) ).toBe( '', 'the issuer does not show the people ahead (#332)' );
@@ -239,6 +251,17 @@ describe( 'the issuer', () => {
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
 		expect( el( 'back' ).hidden ).toBe( true );
 		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
+	} );
+
+	it( 'hands the printing block to the printer panel on every state, and null without one (#599)', async () => {
+		const heard = [];
+		const listen = ( event ) => heard.push( event.detail );
+		document.addEventListener( 'waitcast:issuer-state', listen );
+		const printing = { print: true, connection: 'bluetooth', width: 58 };
+		await started( [ () => ( { status: 200, data: { ...OPEN, printing } } ) ] );
+		await started();
+		document.removeEventListener( 'waitcast:issuer-state', listen );
+		expect( heard ).toEqual( [ printing, null ] );
 	} );
 
 	it( 'walks the steps and issues a ticket', async () => {
@@ -277,6 +300,8 @@ describe( 'the issuer', () => {
 		expect( el( 'code' ).textContent ).toBe( 'P015' );
 		expect( el( 'ticket-service' ).textContent ).toBe( 'Priority · Matrícula' );
 		expect( el( 'ahead' ).textContent ).toBe( '3 people ahead · about 15 min' );
+		expect( el( 'sector' ).hidden ).toBe( true, 'One queue: no sector.' );
+		expect( el( 'place-line' ).hidden ).toBe( true );
 		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED } s.` );
 		expect( issuer.state().name ).toBe( '' );
 
@@ -316,6 +341,34 @@ describe( 'the issuer', () => {
 		await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A002' ) );
 		expect( el( 'ahead' ).hidden ).toBe( false );
 		expect( el( 'ahead' ).textContent ).toBe( 'about 7 min' );
+	} );
+
+	it( 'names the sector and where it is on the ticket where several queues serve (#591)', async () => {
+		const { device } = await started();
+		const issue = async ( data, word ) => {
+			click( '[data-wc-type="general"]' );
+			click( '[data-wc-service="3"]' );
+			typeWord( 'ana' );
+			press( 'space' );
+			typeWord( word );
+			device.request.mockImplementationOnce( ( path, options ) => {
+				device.calls.push( { path, options } );
+				return Promise.resolve( { ok: true, status: 201, data: { type: 'general', service: 'Matrícula', ahead: 2, minutes: null, ...data } } );
+			} );
+			el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( data.code ) );
+		};
+		await issue( { code: 'RH 012', sector: 'Human resources', place: '2nd floor, room 204' }, 'lima' );
+		expect( el( 'sector' ).textContent ).toBe( 'Human resources' );
+		expect( el( 'sector' ).hidden ).toBe( false );
+		expect( el( 'place' ).textContent ).toBe( '2nd floor, room 204' );
+		expect( el( 'place-line' ).hidden ).toBe( false );
+		expect( el( 'ticket' ).contains( el( 'ahead' ) ) ).toBe( false, 'The people ahead sit below the colour.' );
+
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'RH 013', sector: 'Human resources', place: '' }, 'reis' );
+		expect( el( 'place-line' ).hidden ).toBe( true, 'No place, no pin.' );
+		expect( el( 'sector' ).hidden ).toBe( false );
 	} );
 
 	it( 'paints the issued ticket in its service\'s card colour and badges a priority one (#428)', async () => {
@@ -1276,6 +1329,15 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'types' ).hidden ).toBe( false );
 	} );
 
+	it( 'never asks for a sector in the bookings mode, whatever the state lists (#585)', async () => {
+		const sectors = [ { id: 10, name: 'HR', place: '', services: 1, open: true, opens: '' }, { id: 11, name: 'Desk', place: '', services: 1, open: true, opens: '' } ];
+		const device = fakeDevice( [ answer( 200, { ...OPEN, mode: 'bookings', sectors } ), answer( 200, [ CALENDAR ] ) ] );
+		device.now = () => Date.parse( '2026-12-01T15:00:00Z' );
+		await createIssuer( { window, config: BOOK_CONFIG, device, keyboard } ).start();
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'schedule-card' ).closest( '[data-wc-screen]' ).getAttribute( 'data-wc-screen' ) ).toBe( 'type' );
+	} );
+
 	it( 'shows only the booking in the bookings mode, and closes without a calendar', async () => {
 		await booking( 'bookings', [ CALENDAR ] );
 		expect( el( 'types' ).hidden ).toBe( true );
@@ -1819,5 +1881,185 @@ describe( 'the change signal (#520)', () => {
 		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
 		expect( device.request ).toHaveBeenCalledTimes( 4 );
 		issuer.stop();
+	} );
+} );
+
+describe( 'the sector step (#585)', () => {
+	const SECTORS = {
+		...OPEN,
+		bookings: true,
+		services: [
+			{ id: 3, name: 'Férias', queue: 10, waits: { general: { ahead: 4, minutes: 15 }, priority: { ahead: 0, minutes: 0 } } },
+			{ id: 4, name: 'Licenças', queue: 10, waits: { general: { ahead: 1, minutes: 8 }, priority: { ahead: 0, minutes: 0 } } },
+			{ id: 5, name: 'Posse', queue: 11, waits: { general: { ahead: 0, minutes: 0 }, priority: { ahead: 0, minutes: 0 } } },
+		],
+		sectors: [
+			{ id: 10, name: 'Recursos Humanos', place: '2º andar, sala 204', services: 2, open: true, opens: '' },
+			{ id: 11, name: 'Posse', place: '', services: 1, open: true, opens: '' },
+			{ id: 12, name: 'Biblioteca', place: 'Anexo', services: 1, open: false, opens: 'tomorrow at 08:00' },
+			{ id: 13, name: 'Arquivo', place: '', services: 3, open: false, opens: '' },
+		],
+		terms: { ask: 'Which sector will serve you?' },
+	};
+	const sector = ( id ) => document.querySelector( `[data-wc-sector="${ id }"]` );
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	it( 'starts at the sectors, named in the location\'s term, with the bookings\' card under them', async () => {
+		await started( [ () => ( { status: 200, data: SECTORS } ) ] );
+		expect( screen() ).toBe( 'sector' );
+		expect( el( 'sector-title' ).textContent ).toBe( 'Which sector will serve you?' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 4' );
+		expect( el( 'back' ).hidden ).toBe( true );
+		expect( el( 'schedule-card' ).closest( '[data-wc-screen]' ).getAttribute( 'data-wc-screen' ) ).toBe( 'sector' );
+		expect( el( 'schedule-card' ).hidden ).toBe( false );
+		const card = sector( 10 );
+		expect( card.querySelector( '[data-wc-field="name"]' ).textContent ).toBe( 'Recursos Humanos' );
+		expect( card.querySelector( '[data-wc-field="place"]' ).textContent ).toBe( '2º andar, sala 204' );
+		expect( card.querySelector( '[data-wc-field="note"]' ).textContent ).toBe( '2 services · wait about 8 min' );
+		expect( sector( 11 ).querySelector( '[data-wc-field="place"]' ).hidden ).toBe( true );
+		expect( sector( 11 ).querySelector( '[data-wc-field="note"]' ).textContent ).toBe( '1 service' );
+		expect( sector( 12 ).disabled ).toBe( true );
+		expect( sector( 12 ).classList.contains( 'is-closed' ) ).toBe( true );
+		expect( sector( 12 ).querySelector( '[data-wc-field="note"]' ).textContent ).toBe( 'Closed now · opens tomorrow at 08:00' );
+		expect( sector( 13 ).querySelector( '[data-wc-field="note"]' ).textContent ).toBe( 'Closed now' );
+		expect( sector( 10 ).disabled ).toBe( false );
+	} );
+
+	it( 'asks the kind, then only the sector\'s services, and goes back the same way', async () => {
+		const { device } = await started( [ () => ( { status: 200, data: SECTORS } ) ] );
+		click( '[data-wc-sector="10"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( 'Recursos Humanos · 2º andar, sala 204' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 2 of 4' );
+		expect( el( 'back' ).hidden ).toBe( false );
+		click( '[data-wc-type="general"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'chip' ).textContent ).toBe( 'General · Recursos Humanos · 2º andar, sala 204' );
+		expect( Array.from( document.querySelectorAll( '[data-wc-service]' ) ).map( ( n ) => n.getAttribute( 'data-wc-service' ) ) ).toEqual( [ '3', '4' ] );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( 'Recursos Humanos · 2º andar, sala 204' );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="4"]' );
+		expect( screen() ).toBe( 'name' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 4 of 4' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'service' );
+		click( '[data-wc-issuer="back"]' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'sector' );
+		expect( device.calls.filter( ( c ) => 'issuer/tickets' === c.path ) ).toEqual( [] );
+	} );
+
+	it( 'skips the service step for a sector with one service, and issues for it', async () => {
+		const { device } = await started( Array.from( { length: 5 }, () => () => ( { status: 200, data: SECTORS } ) ) );
+		click( '[data-wc-sector="11"]' );
+		click( '[data-wc-type="general"]' );
+		expect( screen() ).toBe( 'name' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 3 of 3' );
+		expect( el( 'chip' ).textContent ).toBe( 'General · Posse' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'PO001', type: 'general', service: 'Posse', ahead: 0, minutes: 0 } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( device.calls.find( ( c ) => 'issuer/tickets' === c.path ).options.body ).toEqual( { service: 5, type: 'general', name: 'Ana Lima' } );
+		click( '[data-wc-issuer="done"]' );
+		expect( screen() ).toBe( 'sector' );
+		click( '[data-wc-sector="11"]' );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( 'Posse' );
+	} );
+
+	it( 'does not open a closed sector, and returns to the sectors when left midway', async () => {
+		await started( [ () => ( { status: 200, data: SECTORS } ) ] );
+		sector( 12 ).disabled = false;
+		click( '[data-wc-sector="12"]' );
+		expect( screen() ).toBe( 'sector' );
+		click( '[data-wc-sector="10"]' );
+		vi.advanceTimersByTime( IDLE_STEPS );
+		expect( screen() ).toBe( 'sector' );
+		expect( el( 'chip' ).hidden ).toBe( true );
+	} );
+
+	it( 'follows the state: sectors that leave send the start back to the kinds, and back again', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: SECTORS } ),
+			() => ( { status: 200, data: { ...SECTORS, sectors: null } } ),
+			() => ( { status: 200, data: SECTORS } ),
+			() => ( { status: 200, data: { ...SECTORS, sectors: [ SECTORS.sectors[ 1 ], SECTORS.sectors[ 0 ] ] } } ),
+			() => ( { status: 200, data: { ...SECTORS, sectors: [ SECTORS.sectors[ 0 ] ] } } ),
+		] );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'schedule-card' ).closest( '[data-wc-screen]' ).getAttribute( 'data-wc-screen' ) ).toBe( 'type' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'sector' );
+		await issuer.refresh();
+		expect( document.querySelector( '[data-wc-issuer="sectors"] button' ).getAttribute( 'data-wc-sector' ) ).toBe( '11' );
+		click( '[data-wc-sector="10"]' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( 'Recursos Humanos · 2º andar, sala 204' );
+	} );
+
+	it( 'drops a sector that left or closed, and closes from the sectors with the location', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: SECTORS } ),
+			() => ( { status: 200, data: { ...SECTORS, sectors: [ SECTORS.sectors[ 1 ], SECTORS.sectors[ 2 ] ] } } ),
+			() => ( { status: 200, data: { ...SECTORS, issuing: false, sectors: null } } ),
+		] );
+		click( '[data-wc-sector="10"]' );
+		expect( screen() ).toBe( 'type' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'sector' );
+		expect( el( 'chip' ).hidden ).toBe( true );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'closed' );
+	} );
+
+	it( 'gives the sectors way to the offline screen when the site stops answering', async () => {
+		const { device } = await started( [ () => ( { status: 200, data: SECTORS } ) ] );
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY + RETRY_STEP * 3 );
+		expect( screen() ).toBe( 'sector' );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 3 );
+		expect( screen() ).toBe( 'offline' );
+	} );
+
+	it( 'loads a newer page at the sectors, and says a person holds it once a sector is chosen', async () => {
+		const { device, issuer } = await started( Array.from( { length: 3 }, () => () => ( { status: 200, data: SECTORS } ) ) );
+		device.outdated = vi.fn( () => true );
+		device.update = vi.fn( () => true );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [] } );
+		click( '[data-wc-sector="10"]' );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [ 'busy' ] } );
+	} );
+
+	it( 'reads a booking from the sectors\' start and comes back to it', async () => {
+		await started( [ () => ( { status: 200, data: SECTORS } ) ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'booking' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'sector' );
 	} );
 } );

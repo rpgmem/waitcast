@@ -44,6 +44,10 @@
 /CLAUDE.md
 /.claude
 
+# The local bridge (#605): its programs are release assets of their own,
+# downloaded from GitHub, never part of the plugin.
+/bridge
+
 
 # Editor/OS junk
 *.swp

@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 43;
+	public const REVISION = 51;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -38,6 +38,7 @@ final class Schema {
 	public const SERVICES       = 'waitcast_services';
 	public const DESKS          = 'waitcast_desks';
 	public const DESK_QUEUES    = 'waitcast_desk_queues';
+	public const DESK_SERVICES  = 'waitcast_desk_services';
 	public const SEQUENCES      = 'waitcast_sequences';
 	public const TICKETS        = 'waitcast_tickets';
 	public const DAILY_STATS    = 'waitcast_daily_stats';
@@ -51,7 +52,7 @@ final class Schema {
 	public const RATINGS        = 'waitcast_ratings';
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES );
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -92,6 +93,7 @@ music_order varchar(10) NOT NULL DEFAULT 'sequential',
 latitude varchar(12) NOT NULL DEFAULT '',
 longitude varchar(12) NOT NULL DEFAULT '',
 place varchar(150) NOT NULL DEFAULT '',
+paper_header varchar(100) NOT NULL DEFAULT '',
 absent_marking tinyint(1) NOT NULL DEFAULT 1,
 absent_full_names tinyint(1) NOT NULL DEFAULT 0,
 call_order longtext,
@@ -99,6 +101,8 @@ day_turnover time NOT NULL DEFAULT '00:00:00',
 close_by_operators tinyint(1) NOT NULL DEFAULT 0,
 close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
 numbering varchar(10) NOT NULL DEFAULT 'single',
+code_mode varchar(10) NOT NULL DEFAULT 'service',
+queue_term varchar(12) NOT NULL DEFAULT 'queue',
 closed_day date DEFAULT NULL,
 closing_at bigint(20) unsigned DEFAULT NULL,
 closing_mode varchar(10) NOT NULL DEFAULT '',
@@ -108,12 +112,13 @@ PRIMARY KEY  (id)
 			"CREATE TABLE {$t[self::HOURS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
+queue_id bigint(20) unsigned NOT NULL DEFAULT 0,
 weekday tinyint(1) unsigned NOT NULL,
 opens time NOT NULL,
 closes time NOT NULL,
 last_issue time NOT NULL,
 PRIMARY KEY  (id),
-UNIQUE KEY location_weekday (location_id,weekday)
+UNIQUE KEY location_queue_weekday (location_id,queue_id,weekday)
 ) $collate;",
 			"CREATE TABLE {$t[self::CLOSURES]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -127,7 +132,16 @@ UNIQUE KEY location_day (location_id,day)
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
 name varchar(100) NOT NULL DEFAULT '',
+code varchar(4) NOT NULL DEFAULT '',
+place varchar(40) NOT NULL DEFAULT '',
 position smallint(5) unsigned NOT NULL DEFAULT 0,
+own_hours tinyint(1) NOT NULL DEFAULT 0,
+leftover varchar(10) NOT NULL DEFAULT '',
+accept_forwarded_late tinyint(1) NOT NULL DEFAULT 0,
+closed_day date DEFAULT NULL,
+closing_at bigint(20) unsigned DEFAULT NULL,
+closing_mode varchar(10) NOT NULL DEFAULT '',
+closing_by bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
@@ -150,7 +164,6 @@ KEY queue_id (queue_id)
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
 label varchar(50) NOT NULL DEFAULT '',
-serves varchar(10) NOT NULL DEFAULT 'all',
 service_id bigint(20) unsigned DEFAULT NULL,
 is_open tinyint(1) NOT NULL DEFAULT 0,
 opened_by bigint(20) unsigned DEFAULT NULL,
@@ -165,6 +178,13 @@ desk_id bigint(20) unsigned NOT NULL,
 queue_id bigint(20) unsigned NOT NULL,
 PRIMARY KEY  (desk_id,queue_id),
 KEY queue_id (queue_id)
+) $collate;",
+			"CREATE TABLE {$t[self::DESK_SERVICES]} (
+desk_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+mode varchar(10) NOT NULL DEFAULT '',
+PRIMARY KEY  (desk_id,service_id),
+KEY service_id (service_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::SEQUENCES]} (
 location_id bigint(20) unsigned NOT NULL,
@@ -181,6 +201,7 @@ service_id bigint(20) unsigned NOT NULL,
 day date NOT NULL,
 number int(10) unsigned NOT NULL,
 code varchar(10) NOT NULL DEFAULT '',
+sector varchar(4) NOT NULL DEFAULT '',
 type varchar(10) NOT NULL DEFAULT 'general',
 tier varchar(10) NOT NULL DEFAULT '',
 status varchar(12) NOT NULL DEFAULT 'issued',
