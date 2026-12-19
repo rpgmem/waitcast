@@ -1,0 +1,277 @@
+<?php
+/**
+ * Whether an issuer prints its tickets, and the code that opens its printer
+ * panel.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Issuer;
+
+use WaitCast\Model\Devices;
+use WaitCast\Privacy\Encryption;
+use WP_Error;
+
+/**
+ * Printing per issuer (#599). The tablet prints by itself, over USB or
+ * Bluetooth, to a receipt printer; the site only keeps what it should do:
+ * whether it prints, how it connects and the paper's width, in the device's
+ * `settings` JSON beside its other switches. Off by default, so an issuer
+ * that never had a printer shows nothing of it.
+ *
+ * The printer panel on the tablet opens only with a setup code a manager
+ * makes on Devices: six digits, one at a time per issuer, spent once, valid
+ * for {@see self::CODE_TTL}, and locked after {@see self::MAX_TRIES} wrong
+ * tries. Only its keyed hash is stored, beside the time it ends and the
+ * tries, and every change to it is a conditional update of the settings
+ * string ({@see Devices::swapSettings()}), so two requests cannot both spend
+ * it or both count the same try. Making it marks the issuer's signal, which
+ * is how the tablet learns to open the panel.
+ *
+ * @phpstan-type Setup array{hash: string, until: int, tries: int}
+ * @phpstan-type Config array{print: bool, connection: string, width: int}
+ */
+final class Printing {
+
+	/**
+	 * Whether the issuer prints each ticket it issues.
+	 */
+	public const PRINT = 'print';
+
+	/**
+	 * How the tablet reaches the printer.
+	 */
+	public const CONNECTION = 'print_connection';
+
+	/**
+	 * USB first: the tablet needs OTG; Bluetooth is the fallback.
+	 */
+	public const CONNECTIONS = array( 'usb', 'bluetooth' );
+
+	/**
+	 * The paper's width in millimetres.
+	 */
+	public const WIDTH = 'print_width';
+
+	/**
+	 * The two receipt widths; 80 mm first, the common one.
+	 */
+	public const WIDTHS = array( 80, 58 );
+
+	/**
+	 * Where the setup code is kept in the settings.
+	 */
+	public const SETUP = 'printer_setup';
+
+	/**
+	 * How long a setup code is valid, in seconds.
+	 */
+	public const CODE_TTL = 600;
+
+	/**
+	 * How many digits a setup code has.
+	 */
+	public const CODE_LENGTH = 6;
+
+	/**
+	 * Wrong tries after which the code is spent.
+	 */
+	public const MAX_TRIES = 5;
+
+	/**
+	 * An issuer's configuration, read leniently: what is missing or
+	 * unreadable reads as its default.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @return Config
+	 */
+	public static function of( array $device ): array {
+		$stored     = self::settings( $device );
+		$connection = $stored[ self::CONNECTION ] ?? null;
+		$width      = $stored[ self::WIDTH ] ?? null;
+		return array(
+			'print'      => true === ( $stored[ self::PRINT ] ?? null ),
+			'connection' => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
+			'width'      => is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0],
+		);
+	}
+
+	/**
+	 * Save an issuer's configuration, keeping whatever else its settings hold.
+	 *
+	 * @param int    $id         The device's id.
+	 * @param bool   $prints     Whether it prints.
+	 * @param string $connection One of {@see self::CONNECTIONS}.
+	 * @param int    $width      One of {@see self::WIDTHS}.
+	 * @return true|WP_Error
+	 */
+	public static function save( int $id, bool $prints, string $connection, int $width ): true|WP_Error {
+		$device = self::issuer( $id );
+		if ( $device instanceof WP_Error ) {
+			return $device;
+		}
+		if ( ! in_array( $connection, self::CONNECTIONS, true ) ) {
+			return new WP_Error( 'waitcast_print_connection', __( 'Choose USB or Bluetooth.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( ! in_array( $width, self::WIDTHS, true ) ) {
+			return new WP_Error( 'waitcast_print_width', __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		$stored                     = self::settings( $device );
+		$stored[ self::PRINT ]      = $prints;
+		$stored[ self::CONNECTION ] = $connection;
+		$stored[ self::WIDTH ]      = $width;
+		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
+	}
+
+	/**
+	 * Make a setup code for an issuer, replacing one still waiting. The
+	 * code is returned once and never stored in clear.
+	 *
+	 * @param int $id  The device's id.
+	 * @param int $now Unix UTC seconds.
+	 * @return array{code: string, until: int}|WP_Error
+	 */
+	public static function setup( int $id, int $now ): array|WP_Error {
+		$device = self::issuer( $id );
+		if ( $device instanceof WP_Error ) {
+			return $device;
+		}
+		$code                  = str_pad( (string) random_int( 0, 10 ** self::CODE_LENGTH - 1 ), self::CODE_LENGTH, '0', STR_PAD_LEFT );
+		$stored                = self::settings( $device );
+		$stored[ self::SETUP ] = array(
+			'hash'  => self::hash( $id, $code ),
+			'until' => $now + self::CODE_TTL,
+			'tries' => 0,
+		);
+		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $stored ) ) ) {
+			return new WP_Error( 'waitcast_print_busy', __( 'The issuer changed in the meantime. Try again.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		return array(
+			'code'  => $code,
+			'until' => $now + self::CODE_TTL,
+		);
+	}
+
+	/**
+	 * When the waiting setup code ends, or null when none is waiting. The
+	 * issuer opens its code prompt while one waits.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param int                  $now    Unix UTC seconds.
+	 */
+	public static function until( array $device, int $now ): ?int {
+		$setup = self::waiting( $device, $now );
+		return null === $setup ? null : $setup['until'];
+	}
+
+	/**
+	 * Spend a setup code typed on the issuer. A wrong code counts a try, and
+	 * the last allowed try spends the code; the right one spends it too.
+	 *
+	 * @param int    $id   The device's id.
+	 * @param string $code What was typed.
+	 * @param int    $now  Unix UTC seconds.
+	 * @return true|WP_Error
+	 */
+	public static function claim( int $id, string $code, int $now ): true|WP_Error {
+		$device = self::issuer( $id );
+		if ( $device instanceof WP_Error ) {
+			return $device;
+		}
+		$setup = self::waiting( $device, $now );
+		if ( null === $setup ) {
+			return new WP_Error( 'waitcast_print_no_code', __( 'There is no setup code for this issuer. Make one on Devices, in this issuer\'s configuration.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$stored = self::settings( $device );
+		$right  = 1 === preg_match( '/^\d{' . self::CODE_LENGTH . '}$/', $code ) && hash_equals( $setup['hash'], self::hash( $id, $code ) );
+		$tries  = $setup['tries'] + 1;
+		if ( $right || $tries >= self::MAX_TRIES ) {
+			unset( $stored[ self::SETUP ] );
+		} else {
+			$stored[ self::SETUP ]['tries'] = $tries;
+		}
+		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $stored ) ) ) {
+			return new WP_Error( 'waitcast_print_busy', __( 'The code was used in the meantime. Make a new one on Devices.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		if ( $right ) {
+			return true;
+		}
+		return $tries >= self::MAX_TRIES
+			? new WP_Error( 'waitcast_print_locked', __( 'Too many wrong codes. Make a new one on Devices.', 'waitcast' ), array( 'status' => 403 ) )
+			: new WP_Error( 'waitcast_print_wrong', __( 'That is not the code. Check it and try again.', 'waitcast' ), array( 'status' => 403 ) );
+	}
+
+	/**
+	 * What the issuer's state carries of printing.
+	 *
+	 * @param array<string, mixed>      $device   The device's row.
+	 * @param array<string, mixed>|null $location Its location's row.
+	 * @param int                       $now      Unix UTC seconds.
+	 * @return array{print: bool, connection: string, width: int, header: list<string>, setup_until: int|null}
+	 */
+	public static function state( array $device, ?array $location, int $now ): array {
+		return self::of( $device ) + array(
+			'header'      => PaperHeader::lines( $location ),
+			'setup_until' => self::until( $device, $now ),
+		);
+	}
+
+	/**
+	 * The waiting setup code, or null when none is or it ended.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param int                  $now    Unix UTC seconds.
+	 * @return Setup|null
+	 */
+	private static function waiting( array $device, int $now ): ?array {
+		$setup = self::settings( $device )[ self::SETUP ] ?? null;
+		if ( ! is_array( $setup ) || ! is_string( $setup['hash'] ?? null ) || ! is_int( $setup['until'] ?? null ) || ! is_int( $setup['tries'] ?? null ) ) {
+			return null;
+		}
+		if ( $setup['until'] <= $now || $setup['tries'] >= self::MAX_TRIES ) {
+			return null;
+		}
+		return array(
+			'hash'  => $setup['hash'],
+			'until' => $setup['until'],
+			'tries' => $setup['tries'],
+		);
+	}
+
+	/**
+	 * An active issuer's row, or why it is not one.
+	 *
+	 * @param int $id The device's id.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private static function issuer( int $id ): array|WP_Error {
+		$device = Devices::find( $id );
+		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		return $device;
+	}
+
+	/**
+	 * A device's settings, decoded.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @return array<string, mixed>
+	 */
+	private static function settings( array $device ): array {
+		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
+		return is_array( $stored ) ? $stored : array();
+	}
+
+	/**
+	 * The keyed hash a code is kept as, bound to its issuer.
+	 *
+	 * @param int    $id   The device's id.
+	 * @param string $code The code.
+	 */
+	private static function hash( int $id, string $code ): string {
+		return Encryption::hash( $id . ':' . $code, 'printer-setup' );
+	}
+}

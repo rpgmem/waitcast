@@ -44,11 +44,18 @@ use WaitCast\Settings;
  * out from the seconds the device says passed since, so a device's wrong
  * clock never shows.
  *
+ * An issuer that prints (#599) reports its printer's state in `printer`
+ * ({@see self::PRINTER_STATES}) and the seconds since it last printed, kept
+ * as the instant `printed_at`, the server's too. Only the two states that
+ * stop tickets from printing are warnings; an issuer reports `disconnected`
+ * only once a printer was connected there, so one that never had a printer
+ * raises nothing.
+ *
  * A new requirement of a device gets a field in the report, typed by
  * {@see self::clean()}, and a warning here.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, update_hold: list<string>|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null}
  */
 final class DeviceHealth {
 
@@ -63,6 +70,22 @@ final class DeviceHealth {
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
 	public const WARN_CONTENT_STUCK  = 'content_stuck';
 	public const WARN_CLOCK_OFF      = 'clock_off';
+
+	/**
+	 * The issuer's printer has no paper (#599).
+	 */
+	public const WARN_PRINTER_PAPER = 'printer_paper';
+
+	/**
+	 * The issuer's printer was connected and no longer is (#599).
+	 */
+	public const WARN_PRINTER_GONE = 'printer_disconnected';
+
+	/**
+	 * What an issuer may say of its printer: none was ever connected, it is
+	 * ready, it has no paper, or it was connected and no longer is.
+	 */
+	public const PRINTER_STATES = array( 'none', 'ready', 'no_paper', 'disconnected' );
 
 	/**
 	 * How far a panel's clock may be from the site's, in seconds, before the
@@ -135,6 +158,8 @@ final class DeviceHealth {
 
 		$health['failed_at']     = self::lastAt( $health['failures'], $input['failure_ago'] ?? null, $previous['failed_at'] ?? null, $now );
 		$health['site_error_at'] = self::lastAt( $health['site_errors'], $input['site_error_ago'] ?? null, $previous['site_error_at'] ?? null, $now );
+		$printed                 = self::count( $input['printed_ago'] ?? null );
+		$health['printed_at']    = null === $printed ? ( $previous['printed_at'] ?? null ) : intdiv( max( 0, $now - $printed ), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
 
 		$json = (string) wp_json_encode( $health );
 		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
@@ -190,6 +215,8 @@ final class DeviceHealth {
 			'failed_at'      => self::count( $input['failed_at'] ?? null ),
 			'site_error_at'  => self::count( $input['site_error_at'] ?? null ),
 			'update_hold'    => self::holds( $input['update_hold'] ?? null ),
+			'printer'        => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
+			'printed_at'     => self::count( $input['printed_at'] ?? null ),
 		);
 	}
 
@@ -256,6 +283,14 @@ final class DeviceHealth {
 				}
 				if ( null !== $health['clock_offset'] && abs( $health['clock_offset'] ) > self::CLOCK_TOLERANCE ) {
 					$warnings[] = self::WARN_CLOCK_OFF;
+				}
+			}
+			if ( Devices::KIND_ISSUER === ( $device['kind'] ?? '' ) ) {
+				if ( 'no_paper' === $health['printer'] ) {
+					$warnings[] = self::WARN_PRINTER_PAPER;
+				}
+				if ( 'disconnected' === $health['printer'] ) {
+					$warnings[] = self::WARN_PRINTER_GONE;
 				}
 			}
 			if ( self::unstable( $health, $now ) ) {

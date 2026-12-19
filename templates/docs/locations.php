@@ -64,6 +64,8 @@ DocMarkup::items(
 		__( 'Open-Meteo receives the place typed in **Search a place** and the coordinates, and nothing else.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( '**Printed ticket**', 'waitcast' ) );
+DocMarkup::para( __( '**Paper header** is the text at the top of each ticket an issuer of this location prints: up to 3 lines of up to 32 characters, which fit both papers. Left empty, it prints the location\'s name. Saved with **Save changes**, like the rest of the tab.', 'waitcast' ) );
 DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
 DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** tab shows the location\'s, with the **Absent and returned** card below it; **Save changes** saves both.', 'waitcast' ) );
 DocMarkup::options(

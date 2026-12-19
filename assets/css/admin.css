@@ -1580,6 +1580,49 @@ p.wc-structure-none {
 	letter-spacing: 0.2em;
 }
 
+.wc-printer-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.wc-printer-settings .description {
+	margin: 0;
+}
+
+.wc-printer-setup {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.wc-printer-code {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	margin: 0;
+}
+
+.wc-printer-code strong {
+	padding: 4px 12px;
+	background: var(--wc-admin-code-bg);
+	font-family: monospace;
+	font-size: 1.8em;
+	letter-spacing: 0.2em;
+}
+
+.wc-printer-code small {
+	flex-basis: 100%;
+}
+
+.wc-paper-header {
+	width: calc(32ch + 24px);
+	max-width: 100%;
+	font-family: monospace;
+}
+
 .wc-pair-code-url code {
 	word-break: break-all;
 }

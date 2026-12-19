@@ -6,7 +6,8 @@
  * issuer's row), `$location` (its location's name), `$values` (what the form
  * shows), `$purposes` (what it may be for, purpose => label), `$modes` (what
  * it may offer, mode => label), `$labels` (the
- * switches in words, by screen), `$notice`, `$errors` and `$old`.
+ * switches in words, by screen), `$setup` (a printer setup code made by
+ * this post, or null), `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
  */
@@ -18,6 +19,7 @@ use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Issuer\Display;
+use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Icons;
@@ -31,7 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int} $values
+ * @var array{code: string, until: int}|null $setup
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var string $booking
@@ -218,6 +221,71 @@ $waitcast_cameras = array(
 				</div>
 			</section>
 
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-print-title">
+				<h2 id="waitcast-issuer-print-title">
+					<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Printing', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'A receipt printer attached to the tablet prints each ticket it issues. The tablet talks to the printer by itself; nothing about it shows on the issuer until a printer is connected there.', 'waitcast' ); ?></p>
+				<label class="wc-toggle">
+					<input type="checkbox" id="waitcast-issuer-print" name="<?php echo esc_attr( Printing::PRINT ); ?>" value="1" <?php checked( $values['print'] ); ?>>
+					<span class="wc-toggle-track" aria-hidden="true"></span>
+					<span class="wc-toggle-label"><?php esc_html_e( 'Print each ticket', 'waitcast' ); ?></span>
+				</label>
+				<div class="wc-printer-settings" data-wc-shown-by="waitcast-issuer-print" <?php echo $values['print'] ? '' : 'hidden'; ?>>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::CONNECTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Connection', 'waitcast' ); ?></legend>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="usb" <?php checked( $values['print_connection'], 'usb' ); ?>>
+							<?php esc_html_e( 'USB cable (the tablet needs USB OTG)', 'waitcast' ); ?>
+						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="bluetooth" <?php checked( $values['print_connection'], 'bluetooth' ); ?>>
+							<?php esc_html_e( 'Bluetooth', 'waitcast' ); ?>
+						</label>
+					</fieldset>
+					<?php $waitcast_reason( Printing::CONNECTION ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::WIDTH ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'Paper width', 'waitcast' ); ?></legend>
+						<?php foreach ( Printing::WIDTHS as $waitcast_width ) : ?>
+							<label>
+								<input type="radio" name="<?php echo esc_attr( Printing::WIDTH ); ?>" value="<?php echo esc_attr( (string) $waitcast_width ); ?>" <?php checked( $values['print_width'], $waitcast_width ); ?>>
+								<?php
+								/* translators: %d: a paper width in millimetres. */
+								echo esc_html( sprintf( __( '%d mm', 'waitcast' ), $waitcast_width ) );
+								?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+					<?php $waitcast_reason( Printing::WIDTH ); ?>
+					<p class="description"><?php esc_html_e( 'The text at the top of the paper is the location\'s Paper header, on its General tab.', 'waitcast' ); ?></p>
+					<div class="wc-printer-setup">
+						<?php if ( null !== $setup ) : ?>
+							<p class="wc-printer-code" role="status">
+								<span><?php esc_html_e( 'Setup code', 'waitcast' ); ?></span>
+								<strong><?php echo esc_html( $setup['code'] ); ?></strong>
+								<small>
+									<?php
+									/* translators: %s: a time of day. */
+									echo esc_html( sprintf( __( 'The issuer asks for it now. Valid until %s, once.', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $setup['until'] ) ) );
+									?>
+								</small>
+							</p>
+						<?php endif; ?>
+						<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
+							<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
+						</button>
+						<p class="description">
+							<?php
+							/* translators: %d: how many minutes a setup code is valid. */
+							echo esc_html( sprintf( __( 'Opens the printer panel on the issuer and shows a code here to type there, valid for %d minutes and once. The panel also opens by holding the logo on the issuer for five seconds; it asks for a code too.', 'waitcast' ), (int) ( Printing::CODE_TTL / MINUTE_IN_SECONDS ) ) );
+							?>
+						</p>
+					</div>
+				</div>
+			</section>
+
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-camera-title">
 				<h2 id="waitcast-issuer-camera-title">
 					<?php echo $waitcast_icon( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -250,5 +318,10 @@ $waitcast_cameras = array(
 				</button>
 			</div>
 		</aside>
+	</form>
+	<form id="waitcast-printer-setup" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'issuer' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+		<input type="hidden" name="waitcast_action" value="printer">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	</form>
 </div>
