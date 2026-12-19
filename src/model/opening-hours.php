@@ -241,6 +241,42 @@ final class OpeningHours extends TableRepository {
 	}
 
 	/**
+	 * Whether a location, or some of its queues, is attended at a moment
+	 * (#615): from a margin before an opening to the same margin after the
+	 * closing of that working day, so a device that went down overnight is
+	 * reported in time for someone to bring it back. A closed day, a holiday
+	 * and a day closed by hand (the location's or every queue's) have no
+	 * window; hours that never stop (a location with none) are attended on
+	 * every day that is not closed. The opening of the next date and the
+	 * closing of the previous one count across midnight.
+	 *
+	 * @param int            $location Location id.
+	 * @param int            $now      The moment, Unix UTC seconds.
+	 * @param int|int[]|null $queue    A queue of it, some of them, or null for any of them.
+	 * @param int            $margin   Seconds before opening and after closing.
+	 */
+	public static function attended( int $location, int $now, int|array|null $queue, int $margin ): bool {
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( self::shutAt( $location, $scope, $now ) ) {
+				continue;
+			}
+			if ( $scope['always'] ) {
+				if ( ! self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
+					return true;
+				}
+				continue;
+			}
+			foreach ( array( $now - $margin, $now, $now + $margin ) as $at ) {
+				$day = self::today( $location, $scope, $at );
+				if ( null !== $day && $day['opens'] - $margin <= $now && $now < $day['closes'] + $margin ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Whether a queue's day is over at a moment (#577): its location's day
 	 * was closed, the date is a closed day, its hours give no time that
 	 * weekday, or today's closing has passed. Hours that never stop (a

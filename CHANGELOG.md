@@ -36,6 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The ticket names its sector and where it is** (#591). Where several queues serve, the issuer and the follow page show the sector code, the sector and a pin with its place; a forwarded ticket says from which sector to which, and a carried one why, from what time, and pauses its page until then. Forward lists services by sector; the manual sheet has Sector and Where it is lines.
 - **Per sector, a service has no letter** (#593). The Queues and services tab no longer asks for one, the letter is not held unique, so a location may have more than 26 services, and Per service is refused while it has more. A carried ticket's sector count is now tested.
 - **Free Form Certificate's presence is read in one place** (#595). `Plugin::ffcActive()` answers it, through the new `waitcast_ffc_active` filter, for the admin's dark mode and the holidays; the tests check both cases in one process, so none runs in a process of its own.
+- **A device is watched from 30 minutes before opening to 30 minutes after closing** (#615). The not-answering notice used to stop at the last ticket and start only at opening; a panel now follows the queues it shows, an issuer its location, and a closed day, a holiday or a day closed by hand sends nothing.
 
 ### Fixed
 

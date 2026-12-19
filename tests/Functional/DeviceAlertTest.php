@@ -8,7 +8,10 @@ use WaitCast\Access\Roles;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Holidays;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
 use WaitCast\Push\DeviceAlert;
 use WaitCast\Settings;
 use WP_UnitTestCase;
@@ -18,10 +21,16 @@ use WP_UnitTestCase;
  * opening hours, and again when it answers once more (#162).
  *
  * @covers \WaitCast\Push\DeviceAlert
+ * @covers \WaitCast\Model\OpeningHours
  */
 final class DeviceAlertTest extends WP_UnitTestCase {
 
+	/**
+	 * Monday 2026-12-07, 10:00 in the site's timezone.
+	 */
 	private const NOW = 1796637600;
+
+	private const MINUTE = 60;
 
 	private int $location;
 
@@ -38,6 +47,7 @@ final class DeviceAlertTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		delete_option( DeviceAlert::OPTION );
+		delete_option( Holidays::OPTION );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		$this->manager  = self::factory()->user->create( array( 'role' => Roles::MANAGER ) );
 		$this->sent     = array();
@@ -76,6 +86,43 @@ final class DeviceAlertTest extends WP_UnitTestCase {
 		$id = (int) $claim['device']['id'];
 		Devices::seen( $id, $seen, 1 );
 		return $id;
+	}
+
+	/**
+	 * Store a weekday's hours.
+	 *
+	 * @param int    $queue   A queue, 0 for the location's own.
+	 * @param int    $weekday The weekday, `date( 'w' )`.
+	 * @param string $opens   Opens.
+	 * @param string $last    Last issue.
+	 * @param string $closes  Closes.
+	 */
+	private function hours( int $queue, int $weekday, string $opens, string $last, string $closes ): void {
+		self::assertIsInt(
+			OpeningHours::insert(
+				array(
+					'location_id' => $this->location,
+					'queue_id'    => $queue,
+					'weekday'     => $weekday,
+					'opens'       => $opens,
+					'last_issue'  => $last,
+					'closes'      => $closes,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Whether a device silent for longer than the limit at a moment is
+	 * reported then, from a clean record.
+	 *
+	 * @param int $device The device.
+	 * @param int $at     The moment.
+	 */
+	private function reportedAt( int $device, int $at ): bool {
+		delete_option( DeviceAlert::OPTION );
+		self::assertTrue( Devices::update( $device, array( 'last_seen_at' => $at - self::limit() - 1 ) ) );
+		return in_array( $device, DeviceAlert::run( $at )['down'], true );
 	}
 
 	/**
@@ -155,6 +202,72 @@ final class DeviceAlertTest extends WP_UnitTestCase {
 		);
 		Devices::seen( $panel, self::NOW + 600, 1 );
 		self::assertSame( array( $panel ), DeviceAlert::run( self::NOW + 600 )['back'] );
+	}
+
+	public function test_the_window_opens_half_an_hour_before_and_closes_half_an_hour_after(): void {
+		self::assertSame( 30 * self::MINUTE, DeviceAlert::MARGIN, 'The margin is the decision of #615.' );
+		$this->hours( 0, 1, '08:00', '16:30', '17:00' );
+		$panel = $this->device( Devices::KIND_PANEL, self::NOW );
+		$hour  = 60 * self::MINUTE;
+
+		self::assertFalse( $this->reportedAt( $panel, self::NOW - 2 * $hour - 31 * self::MINUTE ), '07:29: not yet.' );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW - 2 * $hour - 30 * self::MINUTE ), '07:30: before the doors open.' );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW + 6 * $hour + 45 * self::MINUTE ), '16:45: after the last ticket, still serving.' );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW + 7 * $hour + 29 * self::MINUTE ), '17:29: inside the margin.' );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW + 7 * $hour + 30 * self::MINUTE ), '17:30: over.' );
+	}
+
+	public function test_a_closing_before_midnight_keeps_its_margin_into_the_next_date(): void {
+		$this->hours( 0, 0, '18:00', '23:30', '23:45' );
+		$this->hours( 0, 2, '00:10', '01:00', '02:00' );
+		$panel = $this->device( Devices::KIND_PANEL, self::NOW );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW + 13 * 60 * self::MINUTE + 45 * self::MINUTE ), 'Monday 23:45, Tuesday opens at 00:10.' );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW + 13 * 60 * self::MINUTE + 30 * self::MINUTE ), 'Monday 23:30.' );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW - 9 * 60 * self::MINUTE - 50 * self::MINUTE ), 'Monday 00:10, Sunday closed at 23:45.' );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW - 9 * 60 * self::MINUTE - 40 * self::MINUTE ), 'Monday 00:20.' );
+	}
+
+	public function test_a_holiday_and_a_day_closed_by_hand_send_nothing(): void {
+		$this->hours( 0, 1, '08:00', '16:30', '17:00' );
+		$panel = $this->device( Devices::KIND_PANEL, self::NOW );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW ) );
+
+		self::assertTrue( Holidays::add( (string) wp_date( 'Y-m-d', self::NOW ), Holidays::KIND_HOLIDAY, 'Holiday' ) );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW ), 'A holiday.' );
+		delete_option( Holidays::OPTION );
+
+		self::assertTrue( Locations::beginClose( $this->location, (string) wp_date( 'Y-m-d', self::NOW ), Locations::LEFTOVER_MODES[0], $this->manager, self::NOW ) );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW ), 'Closed with Close the day.' );
+	}
+
+	public function test_a_location_without_hours_is_watched_at_night(): void {
+		$panel = $this->device( Devices::KIND_PANEL, self::NOW );
+		self::assertTrue( $this->reportedAt( $panel, self::NOW - 7 * 60 * self::MINUTE ), '03:00, no hours: always.' );
+
+		self::assertTrue( Holidays::add( (string) wp_date( 'Y-m-d', self::NOW ), Holidays::KIND_HOLIDAY, 'Holiday' ) );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW ), 'Not even a location without hours on a holiday.' );
+	}
+
+	public function test_a_panel_follows_the_queues_it_shows_and_an_issuer_its_location(): void {
+		$front   = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Front desk' ) );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		self::assertTrue( Queues::update( $finance, array( 'own_hours' => true ) ) );
+		$this->hours( 0, 1, '08:00', '16:30', '17:00' );
+		$this->hours( $finance, 1, '08:00', '09:00', '09:30' );
+		$panel  = $this->device( Devices::KIND_PANEL, self::NOW );
+		$issuer = $this->device( Devices::KIND_ISSUER, self::NOW, 'Totem' );
+		$whole  = $this->device( Devices::KIND_PANEL, self::NOW, 'Lobby' );
+		self::assertTrue( Devices::update( $panel, array( 'settings' => (string) wp_json_encode( array( 'queues' => array( $finance ) ) ) ) ) );
+		self::assertTrue( Devices::update( $issuer, array( 'settings' => (string) wp_json_encode( array( 'queues' => array( $finance ) ) ) ) ) );
+		self::assertTrue( Devices::update( $whole, array( 'settings' => (string) wp_json_encode( array( 'queues' => array( $front, $finance ) ) ) ) ) );
+
+		self::assertTrue( $this->reportedAt( $panel, self::NOW - 1 ), '09:59: Finance closed at 09:30.' );
+		self::assertFalse( $this->reportedAt( $panel, self::NOW ), '10:00: Finance is over.' );
+		self::assertTrue( $this->reportedAt( $issuer, self::NOW ), 'The issuer serves the location, whatever its settings carry.' );
+		self::assertTrue( $this->reportedAt( $whole, self::NOW ), 'A panel showing the front desk too.' );
+
+		self::assertTrue( Queues::beginClose( $front, (string) wp_date( 'Y-m-d', self::NOW ), Locations::LEFTOVER_MODES[0], $this->manager, self::NOW ) );
+		self::assertFalse( $this->reportedAt( $whole, self::NOW ), 'Both its queues are over: Front desk closed by hand.' );
 	}
 
 	public function test_nothing_is_sent_without_a_manager(): void {

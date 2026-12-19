@@ -14,6 +14,8 @@ use WaitCast\Admin\Menu;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Panel\Board;
+use WaitCast\Panel\Config;
 use WaitCast\Settings;
 
 /**
@@ -24,11 +26,15 @@ use WaitCast\Settings;
  * once it has not been seen for {@see self::FACTOR} times
  * {@see Settings::seenInterval()}: one interval more than the Devices screen
  * waits to call it offline, so a single slow write never raises a notice.
- * A device is only reported down while its location issues tickets
- * ({@see OpeningHours::issuing()}), so a panel switched off at closing time
- * says nothing; one that went down during the day and is still down when
- * the location closes was already reported, and its return is reported
- * whenever it comes.
+ * A device is only reported down while the queues it serves are attended
+ * (#615, {@see OpeningHours::attended()}): from {@see self::MARGIN} before
+ * they open to the same after they close, so a panel that went down
+ * overnight is reported before the doors open, and one switched off at
+ * closing time says nothing once the margin is past. A panel serves the
+ * queues it shows ({@see Board::queues()}), an issuer every queue of its
+ * location. A closed day, a holiday and a day closed by hand send nothing;
+ * a location without hours is always attended. A device reported down is
+ * reported back whenever it answers, and only then.
  *
  * Each device raises one notice when it goes down and one when it is back;
  * the devices reported down are kept in {@see self::OPTION}, not autoloaded.
@@ -72,6 +78,12 @@ final class DeviceAlert {
 	 * The devices reported down: device id => when the notice was sent.
 	 */
 	public const OPTION = 'waitcast_device_alerts';
+
+	/**
+	 * How long before opening and after closing a device is still watched,
+	 * in seconds (#615): time for someone to switch it back on.
+	 */
+	public const MARGIN = 30 * MINUTE_IN_SECONDS;
 
 	/**
 	 * Hook the check, its schedule and the kind. The schedule is added on
@@ -130,7 +142,7 @@ final class DeviceAlert {
 		}
 		$types[ self::KIND ] = array(
 			'label'       => __( 'A panel or issuer stopped answering', 'waitcast' ),
-			'description' => __( 'During opening hours, and again when it answers once more.', 'waitcast' ),
+			'description' => __( 'From 30 minutes before opening to 30 minutes after closing, and again when it answers once more.', 'waitcast' ),
 			'default'     => true,
 		);
 		return $types;
@@ -157,7 +169,6 @@ final class DeviceAlert {
 		$next     = array();
 		$down     = array();
 		$back     = array();
-		$issuing  = array();
 		$managers = null;
 
 		foreach ( Devices::where() as $device ) {
@@ -175,8 +186,7 @@ final class DeviceAlert {
 				}
 				$back[] = $id;
 			} elseif ( $silent ) {
-				$issuing[ $location ] ??= OpeningHours::issuing( $location, $now );
-				if ( ! $issuing[ $location ] ) {
+				if ( ! OpeningHours::attended( $location, $now, self::queues( $device ), self::MARGIN ) ) {
 					continue;
 				}
 				$next[ $id ] = $now;
@@ -199,6 +209,20 @@ final class DeviceAlert {
 			'down' => $down,
 			'back' => $back,
 		);
+	}
+
+	/**
+	 * The queues a device serves: a panel's shown queues, or null for an
+	 * issuer, which issues for every queue of its location.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @return int[]|null
+	 */
+	private static function queues( array $device ): ?array {
+		if ( Devices::KIND_PANEL !== $device['kind'] ) {
+			return null;
+		}
+		return Board::queues( Config::of( $device ), (int) $device['location_id'] );
 	}
 
 	/**
