@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.9.0] (2026-12-19)
+
 ### Added
 
 - **Each panel says where to take a ticket** (#560). Texts when nobody waits, in a panel's Configure, replaces Take a ticket and at the issuer nearby to be served on that panel; an empty field keeps the standard text, and Apply to other panels copies them.

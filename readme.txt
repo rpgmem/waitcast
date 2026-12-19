@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -49,5 +49,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Priority levels with one letter per service, one issuer card per level and a level mark on the console and panel. A served ticket can be reclassified. Panels and the console can alert the first ticket after an idle spell. Details in CHANGELOG.md.
+= 1.9.0 =
+Queues with their own hours, codes and day close, a sector step on the issuer, and ticket printing from a tablet or, through the local bridge, a computer. Desks serve each service their own way; operators close only a queue's day. Details in CHANGELOG.md.
