@@ -5,6 +5,8 @@ const require = createRequire( import.meta.url );
 const { createPrinter, paperTicket, paperTest, clock, HOLD, RING, MOVE, IDLE, LENGTH, STORE_KEY } = require( '../../assets/js/issuer-printer.js' );
 const escpos = require( '../../assets/js/escpos.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
+const { createLink } = require( '../../assets/js/printer-link.js' );
+import { fakeBridge } from './fake-bridge.js';
 
 const STRINGS = {
 	checking: 'Checking…',
@@ -528,7 +530,8 @@ describe( 'connecting and printing', () => {
 		start( { stored: 'usb' } );
 		state( ON );
 		await flush();
-		expect( reporter() ).toEqual( { printer: 'ready' } );
+		// The printer's name travels for the Devices list (#605).
+		expect( reporter() ).toEqual( { printer: 'ready', printer_name: 'Again' } );
 		link.writeAnswer = false;
 		expect( await printer.printTicket( { code: 'A001' } ) ).toBe( false );
 		expect( part( 'state' ).textContent ).toBe( 'Disconnected' );
@@ -550,10 +553,10 @@ describe( 'connecting and printing', () => {
 		state( ON );
 		await flush();
 		expect( link.restore ).toHaveBeenCalledTimes( 1 );
-		expect( reporter() ).toEqual( { printer: 'ready' } );
+		expect( reporter() ).toEqual( { printer: 'ready', printer_name: 'Again' } );
 		await printer.printTicket( { code: 'A001' } );
 		await vi.advanceTimersByTimeAsync( 5000 );
-		expect( reporter() ).toEqual( { printer: 'ready', printed_ago: 5 } );
+		expect( reporter() ).toEqual( { printer: 'ready', printed_ago: 5, printer_name: 'Again' } );
 	} );
 
 	it( 'keeps reporting a printer it could not reopen as disconnected, and ignores a stored value it does not know', async () => {
@@ -703,5 +706,279 @@ describe( 'a test asked from Devices', () => {
 		printer = createPrinter( { window, config: CONFIG, escpos, link } );
 		printer.update( SAMPLE );
 		expect( await printer.answerTest( { id: 'd2', until: Math.floor( Date.now() / 1000 ) + 600 } ) ).toBe( 'printed' );
+	} );
+} );
+
+describe( 'printing through the local bridge', () => {
+	const BRIDGE_STRINGS = Object.assign( {}, STRINGS, {
+		bridgeFound: 'Bridge %s found',
+		bridgeMissing: 'Bridge not found on this computer',
+		bridgeOld: 'Bridge %s is out of date.',
+		searching: 'Looking for the bridge…',
+		noPrinters: 'The bridge sees no printer.',
+		receipt: 'Receipt',
+		showAll: 'Show all printers',
+		showHidden: 'Show all printers (hidden: %d)',
+		showReceipt: 'Show receipt printers only',
+		chooseFailed: 'The bridge could not take that printer.',
+		ports: { usb: 'USB', network: 'Network', virtual: 'Virtual', other: 'Other' },
+	} );
+	const DOWNLOADS = {
+		windows: 'https://github.com/rpgmem/waitcast/releases/download/v1.9.0/waitcast-bridge-1.9.0-windows-amd64.exe',
+		linux: 'https://github.com/rpgmem/waitcast/releases/download/v1.9.0/waitcast-bridge-1.9.0-linux-amd64',
+		checksums: 'https://github.com/rpgmem/waitcast/releases/download/v1.9.0/waitcast-bridge-1.9.0.sha256',
+	};
+	const BRIDGE_MARKUP = MARKUP.replace( '<ul>', '<ul data-wc-printer="ways">' ).replace( '<p data-wc-printer="state"></p>', `
+			<div data-wc-printer="bridge" hidden>
+				<p data-wc-printer="bridge-state"></p>
+				<div data-wc-printer="bridge-found" hidden>
+					<ul data-wc-printer="bridge-list"></ul>
+					<p data-wc-printer="bridge-empty" hidden></p>
+					<button data-wc-printer="bridge-all" data-wc-printer-action="all" hidden></button>
+				</div>
+				<div data-wc-printer="bridge-missing" hidden>
+					<a data-wc-printer="bridge-windows" href="#">Windows</a>
+					<a data-wc-printer="bridge-linux" href="#">Linux</a>
+					<a data-wc-printer="bridge-checksums" href="#">SHA-256</a>
+				</div>
+				<button data-wc-printer-action="find">Search again</button>
+			</div>
+			<p data-wc-printer="state"></p>` );
+	const VIA = Object.assign( {}, ON, { connection: 'bridge', width: 80, codepage: 'cp860', sample: { prefix: 'A', sector: '', place: '', service: 'Protocolo' } } );
+
+	let bridge;
+	let printer;
+	let reporter;
+	let device;
+
+	function start( overrides, config ) {
+		document.body.innerHTML = BRIDGE_MARKUP;
+		window.localStorage.clear();
+		bridge = fakeBridge( overrides );
+		reporter = null;
+		device = {
+			request: vi.fn( () => Promise.resolve( { ok: true } ) ),
+			now: () => NOW,
+			report: ( fn ) => {
+				reporter = fn;
+			},
+		};
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		printer = createPrinter( { window, config: config || Object.assign( {}, CONFIG, { strings: BRIDGE_STRINGS, bridge: DOWNLOADS } ), device, keyboard, escpos, link } );
+		printer.bind();
+	}
+
+	function state( printing ) {
+		document.dispatchEvent( new window.CustomEvent( 'waitcast:issuer-state', { detail: printing } ) );
+	}
+
+	const flush = () => vi.advanceTimersByTimeAsync( 0 );
+	const names = () => Array.from( part( 'bridge-list' ).querySelectorAll( '[data-wc-printer-action="choose"]' ) ).map( ( button ) => button.getAttribute( 'data-wc-printer-name' ) );
+	const option = ( name ) => part( 'bridge-list' ).querySelector( '[data-wc-printer-name="' + name + '"]' );
+
+	async function openPanel() {
+		device.request.mockResolvedValueOnce( { ok: true } );
+		printer.open();
+		'123456'.split( '' ).forEach( ( key ) => printer.press( key ) );
+		await printer.confirm();
+		await flush();
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		window.localStorage.clear();
+	} );
+
+	it( 'shows the bridge in place of USB and Bluetooth, and lists its printers, receipt ones first', async () => {
+		start();
+		state( VIA );
+		await flush();
+		await openPanel();
+		expect( part( 'ways' ).hidden ).toBe( true );
+		expect( part( 'bridge' ).hidden ).toBe( false );
+		expect( part( 'bridge-state' ).textContent ).toBe( 'Bridge 1.9.0 found' );
+		expect( part( 'bridge-state' ).classList.contains( 'is-found' ) ).toBe( true );
+		expect( part( 'bridge-found' ).hidden ).toBe( false );
+		expect( part( 'bridge-missing' ).hidden ).toBe( true );
+		expect( names() ).toEqual( [ 'EPSON TM-T20X Receipt', 'HP LaserJet' ] );
+		expect( option( 'EPSON TM-T20X Receipt' ).querySelector( '.wc-printer-kind' ).textContent ).toBe( 'Receipt · USB' );
+		expect( option( 'HP LaserJet' ).querySelector( '.wc-printer-kind' ).textContent ).toBe( 'Network' );
+		expect( option( 'EPSON TM-T20X Receipt' ).getAttribute( 'aria-pressed' ) ).toBe( 'false' );
+		expect( part( 'bridge-all' ).hidden ).toBe( false );
+		expect( part( 'bridge-all' ).textContent ).toBe( 'Show all printers (hidden: 1)' );
+		expect( part( 'state' ).textContent ).toBe( 'No printer connected' );
+		expect( part( 'test' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows every printer on request, and only the physical ones again', async () => {
+		start();
+		state( VIA );
+		await openPanel();
+		part( 'bridge-all' ).click();
+		expect( names() ).toContain( 'Microsoft Print to PDF' );
+		expect( option( 'Microsoft Print to PDF' ).querySelector( '.wc-printer-kind' ).textContent ).toBe( 'Virtual' );
+		expect( part( 'bridge-all' ).textContent ).toBe( 'Show receipt printers only' );
+		part( 'bridge-all' ).click();
+		expect( names() ).not.toContain( 'Microsoft Print to PDF' );
+	} );
+
+	it( 'offers no toggle when nothing is hidden, and says when the bridge sees no printer', async () => {
+		start( { virtual: [] } );
+		state( VIA );
+		await openPanel();
+		expect( part( 'bridge-all' ).hidden ).toBe( true );
+		expect( part( 'bridge-empty' ).hidden ).toBe( true );
+
+		start( { printers: [], virtual: [ { name: 'PDF', port_kind: 'virtual' } ] } );
+		state( VIA );
+		await openPanel();
+		expect( names() ).toEqual( [] );
+		expect( part( 'bridge-empty' ).hidden ).toBe( false );
+		expect( part( 'bridge-empty' ).textContent ).toBe( 'The bridge sees no printer.' );
+		expect( part( 'bridge-all' ).textContent ).toBe( 'Show all printers (hidden: 1)' );
+		part( 'bridge-all' ).click();
+		expect( names() ).toEqual( [ 'PDF' ] );
+		expect( part( 'bridge-empty' ).hidden ).toBe( true );
+	} );
+
+	it( 'connects by choosing a printer, marks it, remembers the bridge and prints the test to it', async () => {
+		start();
+		state( VIA );
+		await openPanel();
+		option( 'EPSON TM-T20X Receipt' ).click();
+		expect( part( 'state' ).textContent ).toBe( 'Connecting…' );
+		expect( option( 'HP LaserJet' ).disabled ).toBe( true );
+		await flush();
+		expect( bridge.state.selected ).toBe( 'EPSON TM-T20X Receipt' );
+		expect( window.localStorage.getItem( STORE_KEY ) ).toBe( 'bridge' );
+		expect( option( 'EPSON TM-T20X Receipt' ).getAttribute( 'aria-pressed' ) ).toBe( 'true' );
+		expect( option( 'EPSON TM-T20X Receipt' ).classList.contains( 'is-chosen' ) ).toBe( true );
+		expect( option( 'HP LaserJet' ).disabled ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'Printer ready' );
+		expect( part( 'test' ).hidden ).toBe( false );
+
+		part( 'test' ).click();
+		await flush();
+		const job = bridge.calls.find( ( call ) => '/v1/print' === call.path );
+		expect( Array.from( job.body ) ).toEqual( Array.from( escpos.test( paperTest( VIA, NOW, { ...CONFIG, strings: BRIDGE_STRINGS }, escpos ), { width: 80, codepage: 'cp860' } ) ) );
+	} );
+
+	it( 'says when the bridge would not take the printer', async () => {
+		start();
+		state( VIA );
+		await openPanel();
+		bridge.state.printers = [];
+		bridge.state.virtual = [];
+		option( 'HP LaserJet' ).click();
+		await flush();
+		expect( part( 'state' ).textContent ).toBe( 'The bridge could not take that printer.' );
+		expect( printer.state().bridge.selected ).toBe( '' );
+		expect( window.localStorage.getItem( STORE_KEY ) ).toBeNull();
+		expect( await printer.choose( '' ) ).toBe( false );
+	} );
+
+	it( 'opens the printer the bridge already keeps, marked, without a tap', async () => {
+		start( { selected: 'HP LaserJet' } );
+		state( VIA );
+		await flush();
+		await openPanel();
+		expect( option( 'HP LaserJet' ).getAttribute( 'aria-pressed' ) ).toBe( 'true' );
+		expect( part( 'state' ).textContent ).toBe( 'Printer ready' );
+		expect( reporter() ).toMatchObject( { printer: 'ready', printer_name: 'HP LaserJet', bridge: 'found', bridge_version: '1.9.0' } );
+	} );
+
+	it( 'offers the bridge of this release when none answers, and finds it on Search again', async () => {
+		start( { down: true } );
+		state( VIA );
+		await openPanel();
+		expect( part( 'bridge-state' ).textContent ).toBe( 'Bridge not found on this computer' );
+		expect( part( 'bridge-state' ).classList.contains( 'is-missing' ) ).toBe( true );
+		expect( part( 'bridge-found' ).hidden ).toBe( true );
+		expect( part( 'bridge-missing' ).hidden ).toBe( false );
+		expect( part( 'bridge-windows' ).getAttribute( 'href' ) ).toBe( DOWNLOADS.windows );
+		expect( part( 'bridge-linux' ).getAttribute( 'href' ) ).toBe( DOWNLOADS.linux );
+		expect( part( 'bridge-checksums' ).getAttribute( 'href' ) ).toBe( DOWNLOADS.checksums );
+		expect( reporter() ).toEqual( { printer: 'none', bridge: 'missing' } );
+
+		bridge.state.down = false;
+		document.querySelector( '[data-wc-printer-action="find"]' ).click();
+		expect( part( 'bridge-state' ).textContent ).toBe( 'Looking for the bridge…' );
+		await flush();
+		expect( part( 'bridge-state' ).textContent ).toBe( 'Bridge 1.9.0 found' );
+		expect( part( 'bridge-missing' ).hidden ).toBe( true );
+		expect( names() ).toHaveLength( 2 );
+	} );
+
+	it( 'calls a bridge of another API out of date and lists nothing from it', async () => {
+		start( { api: 'v0', version: '0.9.0' } );
+		state( VIA );
+		await openPanel();
+		expect( part( 'bridge-state' ).textContent ).toBe( 'Bridge 0.9.0 is out of date.' );
+		expect( part( 'bridge-missing' ).hidden ).toBe( false );
+		expect( bridge.calls.some( ( call ) => call.path.startsWith( '/v1/printers' ) ) ).toBe( false );
+		expect( reporter() ).toEqual( { printer: 'none', bridge: 'outdated', bridge_version: '0.9.0' } );
+	} );
+
+	it( 'reports nothing of the bridge before it was looked for, and keeps links it was not given', async () => {
+		start( { down: true }, Object.assign( {}, CONFIG, { strings: BRIDGE_STRINGS } ) );
+		expect( reporter() ).toEqual( {} );
+		state( Object.assign( {}, VIA, { connection: 'usb' } ) );
+		await flush();
+		expect( reporter() ).toEqual( { printer: 'none' } );
+		expect( bridge.calls ).toHaveLength( 0 );
+		state( VIA );
+		await openPanel();
+		expect( part( 'bridge-windows' ).getAttribute( 'href' ) ).toBe( '#' );
+	} );
+
+	it( 'shows USB and Bluetooth again on an issuer that stopped printing through the bridge', async () => {
+		start();
+		state( VIA );
+		await openPanel();
+		state( Object.assign( {}, VIA, { connection: 'usb' } ) );
+		printer.close();
+		await openPanel();
+		expect( part( 'ways' ).hidden ).toBe( false );
+		expect( part( 'bridge' ).hidden ).toBe( true );
+	} );
+
+	it( 'reconnects through the bridge at the next report, once the bridge or its printer is back', async () => {
+		start( { down: true, selected: 'EPSON TM-T20X Receipt' } );
+		window.localStorage.setItem( STORE_KEY, 'bridge' );
+		state( VIA );
+		await flush();
+		expect( reporter() ).toEqual( { printer: 'disconnected', bridge: 'missing' } );
+		await flush();
+		bridge.state.down = false;
+		// Each report looks again while no printer is open.
+		reporter();
+		await flush();
+		expect( reporter() ).toMatchObject( { printer: 'ready', printer_name: 'EPSON TM-T20X Receipt', bridge: 'found' } );
+
+		// The printer goes offline: a report's paper check loses it, and a
+		// later report finds it again once it is back.
+		bridge.state.connected = false;
+		reporter();
+		await flush();
+		expect( reporter() ).toMatchObject( { printer: 'disconnected', bridge: 'found' } );
+		await flush();
+		bridge.state.connected = true;
+		reporter();
+		await flush();
+		expect( reporter() ).toMatchObject( { printer: 'ready' } );
+	} );
+
+	it( 'does nothing of the bridge without a link', () => {
+		document.body.innerHTML = BRIDGE_MARKUP;
+		const lone = createPrinter( { window, config: CONFIG, device: { request: vi.fn() }, keyboard, escpos, link: null } );
+		lone.bind();
+		lone.update( VIA );
+		return Promise.all( [ lone.findBridge(), lone.choose( 'X' ) ] ).then( ( answers ) => {
+			expect( answers[ 1 ] ).toBe( false );
+		} );
 	} );
 } );

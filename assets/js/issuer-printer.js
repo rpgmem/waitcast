@@ -26,6 +26,12 @@
  * health report says the printer's state and asks it for its paper again,
  * for the next report.
  *
+ * Through the local bridge (#605) the panel lists the printers the bridge
+ * sees, receipt printers first, and choosing one is the connection: the
+ * bridge keeps it, so a reload only asks the bridge again. Where no bridge
+ * answers, it offers the bridge's programs of this very release. Every
+ * health report then says whether the bridge was found and its version.
+ *
  * A test a manager asks from Devices (#605) arrives in the state as `test`;
  * it prints once, after the printer reopened, and the result goes back to
  * the site (`POST issuer/printer/test`), whatever it was.
@@ -161,6 +167,8 @@
 		var sending = false;
 		var seen = null;
 		var hold = null;
+		var showAll = false;
+		var bridgeList = null;
 		var timers = { ring: null, hold: null, idle: null };
 
 		function part( key ) {
@@ -187,6 +195,10 @@
 
 		function enabled() {
 			return !! ( printing && true === printing.print );
+		}
+
+		function viaBridge() {
+			return enabled() && 'bridge' === printing.connection;
 		}
 
 		function armIdle() {
@@ -279,7 +291,7 @@
 		function remembered() {
 			try {
 				var kind = win.localStorage.getItem( STORE_KEY );
-				return 'usb' === kind || 'bluetooth' === kind ? kind : null;
+				return 'usb' === kind || 'bluetooth' === kind || 'bridge' === kind ? kind : null;
 			} catch {
 				return null;
 			}
@@ -344,6 +356,14 @@
 				}
 				text( kind + '-state', reach[ kind ] ? ( on ? current.name || strings.connected : '' ) : strings.unavailable );
 			} );
+			var ways = part( 'ways' );
+			var bridge = part( 'bridge' );
+			if ( ways ) {
+				ways.hidden = viaBridge();
+			}
+			if ( bridge ) {
+				bridge.hidden = ! viaBridge();
+			}
 			var state = strings.none;
 			if ( current ) {
 				state = 'no_paper' === paperNow ? strings.noPaper : strings.ready;
@@ -361,6 +381,166 @@
 		function showPrinter() {
 			drawPrinter();
 			show( 'printer' );
+			if ( viaBridge() ) {
+				findBridge();
+			}
+		}
+
+		function format( template, value ) {
+			return String( template || '' ).replace( '%s', value ).replace( '%d', value );
+		}
+
+		/**
+		 * Draw the bridge's block: what the last look found, its printers,
+		 * and where to download it when it was not found or is out of date.
+		 */
+		function drawBridge() {
+			var found = link && link.bridge ? link.bridge.last() : null;
+			var ok = !! found && found.found && ! found.outdated;
+			var stateEl = part( 'bridge-state' );
+			if ( stateEl ) {
+				stateEl.classList.toggle( 'is-found', ok );
+				stateEl.classList.toggle( 'is-missing', !! found && ! ok );
+			}
+			if ( ! found ) {
+				text( 'bridge-state', strings.searching );
+			} else if ( ! found.found ) {
+				text( 'bridge-state', strings.bridgeMissing );
+			} else if ( found.outdated ) {
+				text( 'bridge-state', format( strings.bridgeOld, found.version ) );
+			} else {
+				text( 'bridge-state', format( strings.bridgeFound, found.version ) );
+			}
+			var foundEl = part( 'bridge-found' );
+			var missingEl = part( 'bridge-missing' );
+			if ( foundEl ) {
+				foundEl.hidden = ! ok;
+			}
+			if ( missingEl ) {
+				missingEl.hidden = ! found || ok;
+			}
+			var downloads = config.bridge || {};
+			[ 'windows', 'linux', 'checksums' ].forEach( function ( key ) {
+				var anchor = part( 'bridge-' + key );
+				if ( anchor && 'string' === typeof downloads[ key ] ) {
+					anchor.setAttribute( 'href', downloads[ key ] );
+				}
+			} );
+			drawBridgeList();
+		}
+
+		/**
+		 * Draw the printers the bridge listed, the one it keeps marked.
+		 */
+		function drawBridgeList() {
+			var list = part( 'bridge-list' );
+			var empty = part( 'bridge-empty' );
+			var more = part( 'bridge-all' );
+			if ( ! list ) {
+				return;
+			}
+			list.textContent = '';
+			var data = bridgeList;
+			var shownList = data ? ( showAll ? data.all : data.physical ) : [];
+			// The bridge keeps the chosen printer, and choose() records it in the list.
+			var kept = data ? data.selected : '';
+			shownList.forEach( function ( printer ) {
+				var item = doc.createElement( 'li' );
+				var button = doc.createElement( 'button' );
+				button.type = 'button';
+				button.className = 'wc-printer-option';
+				button.setAttribute( 'data-wc-printer-action', 'choose' );
+				button.setAttribute( 'data-wc-printer-name', printer.name );
+				button.setAttribute( 'aria-pressed', printer.name === kept ? 'true' : 'false' );
+				button.classList.toggle( 'is-chosen', printer.name === kept );
+				button.disabled = connecting;
+				var mark = doc.createElement( 'span' );
+				mark.className = 'wc-printer-pick';
+				mark.setAttribute( 'aria-hidden', 'true' );
+				var name = doc.createElement( 'span' );
+				name.className = 'wc-printer-name';
+				name.textContent = printer.name;
+				var kind = doc.createElement( 'span' );
+				kind.className = 'wc-printer-kind' + ( printer.receipt ? ' is-receipt' : '' );
+				var port = ( strings.ports || {} )[ printer.port_kind ] || ( strings.ports || {} ).other || '';
+				kind.textContent = printer.receipt ? [ strings.receipt, port ].filter( Boolean ).join( ' · ' ) : port;
+				button.appendChild( mark );
+				button.appendChild( name );
+				button.appendChild( kind );
+				item.appendChild( button );
+				list.appendChild( item );
+			} );
+			if ( empty ) {
+				empty.hidden = !! data && shownList.length > 0;
+				empty.textContent = data ? strings.noPrinters : '';
+			}
+			if ( more ) {
+				var hidden = data ? data.all.length - data.physical.length : 0;
+				more.hidden = ! data || ( ! showAll && hidden <= 0 );
+				more.textContent = showAll ? strings.showReceipt : ( hidden > 0 ? format( strings.showHidden, hidden ) : strings.showAll );
+			}
+		}
+
+		/**
+		 * Look for the bridge and, when it answers, for its printers: the
+		 * physical ones and every one, so the panel can say how many hide.
+		 *
+		 * @return {Promise<void>} Settles once drawn.
+		 */
+		function findBridge() {
+			if ( ! link || ! link.bridge ) {
+				return Promise.resolve();
+			}
+			bridgeList = null;
+			text( 'bridge-state', strings.searching );
+			return link.bridge.find().then( function ( found ) {
+				if ( ! found.found || found.outdated ) {
+					drawBridge();
+					return null;
+				}
+				return Promise.all( [ link.bridge.printers( false ), link.bridge.printers( true ) ] ).then( function ( lists ) {
+					bridgeList = lists[ 0 ] && lists[ 1 ] ? { physical: lists[ 0 ].printers, all: lists[ 1 ].printers, selected: lists[ 0 ].selected } : null;
+					// A printer the bridge keeps opens without a tap.
+					return link.current() ? null : link.restore( 'bridge' );
+				} ).then( function () {
+					drawBridge();
+					drawPrinter();
+				} );
+			} );
+		}
+
+		/**
+		 * Have the bridge keep a printer: the connection through the bridge.
+		 *
+		 * @param {string} name The printer's name.
+		 * @return {Promise<boolean>} Whether it is connected.
+		 */
+		function choose( name ) {
+			if ( ! link || ! link.bridge || connecting || ! name ) {
+				return Promise.resolve( false );
+			}
+			connecting = true;
+			armIdle();
+			drawBridgeList();
+			text( 'state', strings.connecting );
+			return link.bridge.choose( name ).then( function ( answer ) {
+				connecting = false;
+				if ( answer.ok ) {
+					remember( 'bridge' );
+					paperNow = null;
+					if ( bridgeList ) {
+						bridgeList.selected = name;
+					}
+					drawBridgeList();
+					drawPrinter();
+					checkPaper();
+					return true;
+				}
+				drawBridgeList();
+				drawPrinter();
+				text( 'state', strings.chooseFailed );
+				return false;
+			} );
 		}
 
 		/**
@@ -448,7 +628,10 @@
 		 * Reopen the printer connected here before, without a tap.
 		 */
 		function restore() {
-			var kind = remembered();
+			var kind = viaBridge() ? 'bridge' : remembered();
+			if ( 'bridge' === kind && ! viaBridge() ) {
+				kind = null;
+			}
 			if ( ! link || restoring || ! kind || link.current() ) {
 				return;
 			}
@@ -521,6 +704,23 @@
 			var fields = { printer: printerState() };
 			if ( null !== printedAt ) {
 				fields.printed_ago = Math.max( 0, Math.round( ( Date.now() - printedAt ) / 1000 ) );
+			}
+			var current = link ? link.current() : null;
+			if ( current && current.name ) {
+				fields.printer_name = current.name;
+			}
+			if ( viaBridge() && link && link.bridge ) {
+				var found = link.bridge.last();
+				if ( found ) {
+					fields.bridge = ! found.found ? 'missing' : ( found.outdated ? 'outdated' : 'found' );
+					if ( found.version ) {
+						fields.bridge_version = found.version;
+					}
+				}
+				// The bridge started, or its printer came back, since the last look.
+				if ( ! current ) {
+					restore();
+				}
 			}
 			checkPaper();
 			return fields;
@@ -655,6 +855,13 @@
 						connect( button.getAttribute( 'data-wc-printer-kind' ) );
 					} else if ( 'test' === action ) {
 						printTest();
+					} else if ( 'choose' === action ) {
+						choose( button.getAttribute( 'data-wc-printer-name' ) );
+					} else if ( 'all' === action ) {
+						showAll = ! showAll;
+						drawBridgeList();
+					} else if ( 'find' === action ) {
+						findBridge();
 					}
 				} );
 			}
@@ -690,9 +897,11 @@
 			printTest: printTest,
 			printTicket: printTicket,
 			answerTest: answerTest,
+			findBridge: findBridge,
+			choose: choose,
 			health: health,
 			state: function () {
-				return { shown: shown, digits: digits, sending: sending, holding: !! hold, printing: printing, paper: paperNow };
+				return { shown: shown, digits: digits, sending: sending, holding: !! hold, printing: printing, paper: paperNow, bridge: bridgeList, showAll: showAll };
 			},
 		};
 	}

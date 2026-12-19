@@ -1,6 +1,7 @@
 /**
  * The way from the issuer's tablet to its receipt printer (#599): Web USB or
- * Web Bluetooth, whichever the issuer's printer panel asks for.
+ * Web Bluetooth, whichever the issuer's printer panel asks for, or, on a
+ * computer, the local bridge (#605) at {@see BRIDGE}.
  *
  * It knows no printer by name. Over USB it asks the browser for any device
  * of the printer class (7) and writes to the first bulk OUT endpoint it
@@ -51,6 +52,31 @@
 
 	// DLE EOT 4: the paper sensor's status.
 	var PAPER_STATUS = [ 0x10, 0x04, 0x04 ];
+
+	// The local bridge (#605): always on the computer's own loopback, at a
+	// fixed port, so there is nothing to type. `bridge/README.md` is its API.
+	var BRIDGE = 'http://127.0.0.1:17901';
+	// The API this issuer speaks. A bridge that answers another one is out
+	// of date, whatever its release.
+	var BRIDGE_API = 'v1';
+	// How long the bridge is waited for, in ms; a print is longer, because
+	// the spooler takes the whole job before it answers.
+	var BRIDGE_WAIT = 3000;
+	var BRIDGE_PRINT_WAIT = 15000;
+
+	/**
+	 * What the bridge's status says of the paper.
+	 *
+	 * @param {?Object} status `GET /v1/status`'s answer.
+	 * @return {?string} `ready`, `no_paper`, or null when it cannot say.
+	 */
+	function bridgePaper( status ) {
+		var paper = status && status.paper;
+		if ( 'out' === paper ) {
+			return 'no_paper';
+		}
+		return 'ok' === paper || 'near_end' === paper ? 'ready' : null;
+	}
 
 	/**
 	 * What a DLE EOT 4 answer says of the paper.
@@ -273,6 +299,73 @@
 	}
 
 	/**
+	 * A call to the local bridge (#605).
+	 *
+	 * @param {Object}  win     The window (timers).
+	 * @param {Function} fetchFn The fetch to use.
+	 * @param {string}  path    The route, from `/v1/`.
+	 * @param {Object}  [init]  The request: method, body, json.
+	 * @return {Promise<{ok: boolean, status: number, data: ?Object}>} The answer; status 0 when none came.
+	 */
+	function bridgeCall( win, fetchFn, path, init ) {
+		init = init || {};
+		var options = { method: init.method || 'GET', cache: 'no-store' };
+		if ( init.json ) {
+			options.headers = { 'Content-Type': 'application/json' };
+			options.body = JSON.stringify( init.json );
+		} else if ( init.body ) {
+			options.headers = { 'Content-Type': 'application/octet-stream' };
+			options.body = init.body;
+		}
+		var none = { ok: false, status: 0, data: null };
+		var request;
+		try {
+			request = Promise.resolve( fetchFn( BRIDGE + path, options ) ).then( function ( response ) {
+				return Promise.resolve( response.json() ).then( function ( data ) {
+					return data;
+				}, function () {
+					return null;
+				} ).then( function ( data ) {
+					return { ok: !! response.ok, status: response.status, data: data && 'object' === typeof data ? data : null };
+				} );
+			} );
+		} catch {
+			return Promise.resolve( none );
+		}
+		return within( win, request.catch( function () {
+			return none;
+		} ), init.wait || BRIDGE_WAIT, none );
+	}
+
+	/**
+	 * The way through the local bridge to the printer it keeps.
+	 *
+	 * @param {Object}   win     The window (timers).
+	 * @param {Function} fetchFn The fetch to use.
+	 * @param {string}   name    The printer the bridge keeps.
+	 * @return {Object} The open way: write(), status(), close().
+	 */
+	function bridgeWay( win, fetchFn, name ) {
+		return {
+			kind: 'bridge',
+			name: name,
+			device: null,
+			read: null,
+			write: function ( bytes ) {
+				return bridgeCall( win, fetchFn, '/v1/print', { method: 'POST', body: bytes, wait: BRIDGE_PRINT_WAIT } ).then( function ( answer ) {
+					if ( ! answer.ok ) {
+						throw new Error( answer.data && answer.data.error ? answer.data.error : 'bridge' );
+					}
+				} );
+			},
+			status: function () {
+				return bridgeCall( win, fetchFn, '/v1/status' );
+			},
+			close: function () {},
+		};
+	}
+
+	/**
 	 * A failure in one of the four words the issuer's panel shows.
 	 *
 	 * @param {*} error What the browser threw.
@@ -300,6 +393,8 @@
 	function createLink( env ) {
 		var win = env.window;
 		var nav = env.navigator || {};
+		var fetchFn = env.fetch || ( win && win.fetch ? win.fetch.bind( win ) : null );
+		var found = null;
 		var open = null;
 		var wanted = null;
 		var silent = false;
@@ -391,6 +486,9 @@
 			if ( open ) {
 				return Promise.resolve( open.kind === kind );
 			}
+			if ( 'bridge' === kind ) {
+				return restoreBridge();
+			}
 			var api = 'usb' === kind ? nav.usb : nav.bluetooth;
 			if ( ! api || 'function' !== typeof api.getDevices ) {
 				return Promise.resolve( false );
@@ -443,6 +541,19 @@
 		 */
 		function paper() {
 			var way = open;
+			if ( way && way.status ) {
+				return way.status().then( function ( answer ) {
+					if ( open !== way ) {
+						return null;
+					}
+					// The bridge gone, or its printer offline, loses the printer.
+					if ( ! answer.ok || ! answer.data || false === answer.data.connected || answer.data.printer !== way.name ) {
+						lost();
+						return null;
+					}
+					return bridgePaper( answer.data );
+				} );
+			}
 			if ( ! way || ! way.read || silent ) {
 				return Promise.resolve( null );
 			}
@@ -460,9 +571,110 @@
 			} );
 		}
 
+		/**
+		 * Look for the local bridge (#605).
+		 *
+		 * @return {Promise<{found: boolean, version: string, outdated: boolean}>} What answered.
+		 */
+		function findBridge() {
+			if ( ! fetchFn ) {
+				found = { found: false, version: '', outdated: false };
+				return Promise.resolve( found );
+			}
+			return bridgeCall( win, fetchFn, '/v1/version' ).then( function ( answer ) {
+				var data = answer.ok && answer.data ? answer.data : null;
+				found = data && 'string' === typeof data.api ? {
+					found: true,
+					version: 'string' === typeof data.version ? data.version : '',
+					outdated: BRIDGE_API !== data.api,
+				} : { found: false, version: '', outdated: false };
+				return found;
+			} );
+		}
+
+		/**
+		 * Reopen the printer the bridge keeps, without a tap: the bridge
+		 * remembers it, so a reload only asks.
+		 *
+		 * @return {Promise<boolean>} Whether one is open now.
+		 */
+		function restoreBridge() {
+			return findBridge().then( function ( bridge ) {
+				if ( ! bridge.found || bridge.outdated ) {
+					return false;
+				}
+				return bridgeCall( win, fetchFn, '/v1/status' ).then( function ( answer ) {
+					var data = answer.ok ? answer.data : null;
+					if ( ! data || 'string' !== typeof data.printer || '' === data.printer || false === data.connected || open ) {
+						return !! open && 'bridge' === open.kind;
+					}
+					adopt( bridgeWay( win, fetchFn, data.printer ) );
+					return true;
+				} );
+			} );
+		}
+
+		/**
+		 * The printers the bridge offers.
+		 *
+		 * @param {boolean} all Every printer, not only the physical ones.
+		 * @return {Promise<?{printers: Array<Object>, selected: string}>} The list, or null when the bridge did not answer.
+		 */
+		function bridgePrinters( all ) {
+			if ( ! fetchFn ) {
+				return Promise.resolve( null );
+			}
+			return bridgeCall( win, fetchFn, '/v1/printers' + ( all ? '?all=1' : '' ) ).then( function ( answer ) {
+				var data = answer.ok ? answer.data : null;
+				if ( ! data || ! Array.isArray( data.printers ) ) {
+					return null;
+				}
+				return {
+					printers: data.printers.filter( function ( printer ) {
+						return printer && 'string' === typeof printer.name && '' !== printer.name;
+					} ),
+					selected: 'string' === typeof data.selected ? data.selected : '',
+				};
+			} );
+		}
+
+		/**
+		 * Have the bridge keep a printer and open it. A tap is not needed:
+		 * the browser shows no list of its own here.
+		 *
+		 * @param {string} name The printer's name, as the bridge listed it.
+		 * @return {Promise<{ok: boolean, error?: string}>} The answer.
+		 */
+		function chooseBridge( name ) {
+			wanted = 'bridge';
+			if ( ! fetchFn ) {
+				return Promise.resolve( { ok: false, error: 'unsupported' } );
+			}
+			return bridgeCall( win, fetchFn, '/v1/printer', { method: 'POST', json: { name: name } } ).then( function ( answer ) {
+				if ( ! answer.ok ) {
+					return { ok: false, error: 0 === answer.status ? 'missing' : 'failed' };
+				}
+				adopt( bridgeWay( win, fetchFn, name ) );
+				return { ok: true };
+			} );
+		}
+
 		return {
 			connect: connect,
 			restore: restore,
+			bridge: {
+				find: findBridge,
+				printers: bridgePrinters,
+				choose: chooseBridge,
+				/**
+				 * What the last look found, or null before one.
+				 *
+				 * @return {?{found: boolean, version: string, outdated: boolean}} It.
+				 */
+				last: function () {
+					return found;
+				},
+			},
 			write: write,
 			paper: paper,
 			/**
@@ -487,6 +699,11 @@
 	var api = {
 		createLink: createLink,
 		paperState: paperState,
+		bridgePaper: bridgePaper,
+		BRIDGE: BRIDGE,
+		BRIDGE_API: BRIDGE_API,
+		BRIDGE_WAIT: BRIDGE_WAIT,
+		BRIDGE_PRINT_WAIT: BRIDGE_PRINT_WAIT,
 		usbEndpoints: usbEndpoints,
 		SERVICES: SERVICES,
 		CHUNK: CHUNK,

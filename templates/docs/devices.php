@@ -85,7 +85,7 @@ DocMarkup::options(
 		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
 		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
 		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
-		__( 'Printer', 'waitcast' )                  => __( 'For an issuer set to print, a line under its state says **Printer ready**, with the time of the last print, or **No printer connected**, which is not a warning. Only a printer out of paper, or one that was connected and no longer is, needs a look: the issuer still issues the ticket on its screen.', 'waitcast' ),
+		__( 'Printer', 'waitcast' )                  => __( 'For an issuer set to print, a line under its state says **Printer ready**, with the time of the last print, or **No printer connected**, which is not a warning. Only a printer out of paper, or one that was connected and no longer is, needs a look: the issuer still issues the ticket on its screen. Through the local bridge the line also names the printer and the bridge\'s version, and a bridge not found, out of date or without a printer is its own warning.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
@@ -146,7 +146,7 @@ DocMarkup::para( __( 'A receipt printer attached to the tablet prints each ticke
 DocMarkup::options(
 	array(
 		__( 'Print each ticket', 'waitcast' ) => __( 'Off by default. On, the issuer prints the ticket it shows: the location\'s **Paper header**, the date and time, the code, the sector, where it is, the service and the QR code of the follow page. Never the name, and never how many people are ahead.', 'waitcast' ),
-		__( 'Connection', 'waitcast' )        => __( 'A USB cable first, which needs a tablet with USB OTG; Bluetooth where it has none.', 'waitcast' ),
+		__( 'Connection', 'waitcast' )        => __( 'A USB cable first, which needs a tablet with USB OTG; Bluetooth where it has none; **Local bridge** for an issuer that runs on a computer with Windows or Linux, printing to a printer installed on that computer.', 'waitcast' ),
 		__( 'Paper width', 'waitcast' )       => __( '80 mm, the common receipt, or 58 mm.', 'waitcast' ),
 		__( 'Accents table', 'waitcast' )     => __( 'The character table the printer uses for accents: Portuguese (code page 860), the default, or Latin (code page 850). If the test print shows wrong letters in place of accents, switch to the other table.', 'waitcast' ),
 		__( 'Configure printer', 'waitcast' ) => __( 'Shows a six-digit setup code here and opens the printer panel on the issuer, which asks for it. The code is valid for 10 minutes and once, a new one replaces it, and five wrong codes spend it. The panel also opens by holding the issuer\'s logo for five seconds; it asks for a code all the same.', 'waitcast' ),
@@ -154,6 +154,26 @@ DocMarkup::options(
 	)
 );
 DocMarkup::para( __( 'On the printer panel, **Connect** beside USB or Bluetooth opens the browser\'s list of printers; a way the tablet does not have says so. Once connected, **Print test** prints a made-up ticket between two banners and issues nothing. The tablet remembers the printer and reopens it by itself after a reload or when the cable is plugged in again; a Bluetooth printer that was turned off is connected again from the panel.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Printing from a computer: the local bridge', 'waitcast' ) );
+DocMarkup::para( __( 'A browser cannot reach a printer whose driver the computer already owns. The WaitCast Bridge is a small program that carries the ticket from the issuer to that printer. It has no window, listens only on the computer itself, and trusts the first site that uses it.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Install the printer on the computer with its own driver, and print a page from the system to check it. On Windows, the vendor\'s driver (such as Epson\'s Advanced Printer Driver) reports a printer out of paper; the generic text driver prints but never says so.', 'waitcast' ),
+		__( 'On Devices, set the issuer\'s **Connection** to **Local bridge** and save. Then open the issuer on that computer and open its printer panel with **Configure printer**.', 'waitcast' ),
+		__( 'The panel says **Bridge not found on this computer** and offers the bridge for Windows and for Linux, from this version\'s release on GitHub, with the SHA-256 of both files. Download the one for the computer and open it with a double click.', 'waitcast' ),
+		__( 'Windows may stop an unknown program with **Windows protected your PC**: choose **More info**, then **Run anyway**. The bridge copies itself to the user\'s folder, starts with every sign-in of that user and says once that it is running. Nothing needs an administrator.', 'waitcast' ),
+		__( 'Back on the issuer, choose **Search again**. The first time, Chrome may ask to let the site reach devices on the local network: allow it. On a managed computer the policy **LocalNetworkAccessAllowedForUrls** can allow the site beforehand.', 'waitcast' ),
+		__( 'Choose the ticket printer from the list, receipt printers first, and print a test. **Show all printers** lists the ones the bridge hides, such as a printer to PDF.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'The bridge starts with the session of the user who installed it. A computer that signs in with another account needs it installed there too.', 'waitcast' ),
+		__( 'To move the bridge to another site, open the program again: it forgets the site it trusted, and the next issuer that opens on that computer becomes the trusted one.', 'waitcast' ),
+		__( 'On Linux the bridge runs as a service of the user\'s session and prints to a USB printer the system lists, or to a printer of the print system that takes raw jobs.', 'waitcast' ),
+		__( 'Devices warns **Bridge not found**, **Bridge without a printer** and **Bridge out of date**. Out of date compares what the bridge speaks with what this version needs, not the version number, so a release that did not change the bridge never raises it.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
 DocMarkup::items(
 	array(

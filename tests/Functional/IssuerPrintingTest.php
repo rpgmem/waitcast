@@ -381,6 +381,105 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertSame( 'No printer connected', $row['printer'] );
 	}
 
+	public function test_the_local_bridge_is_a_connection_and_its_download_is_this_release_s(): void {
+		$id = $this->deviceId( $this->token() );
+		self::assertTrue( Printing::save( $id, true, 'bridge', 80, 'cp860' ) );
+		self::assertSame( 'bridge', Printing::of( (array) Devices::find( $id ) )['connection'] );
+		self::assertSame( 'bridge', Issuer::state( (array) Devices::find( $id ), time() )['printing']['connection'] );
+
+		$version = \WaitCast\Plugin::VERSION;
+		$base    = 'https://github.com/rpgmem/waitcast/releases/download/v' . $version . '/';
+		self::assertSame(
+			array(
+				'windows'   => $base . 'waitcast-bridge-' . $version . '-windows-amd64.exe',
+				'linux'     => $base . 'waitcast-bridge-' . $version . '-linux-amd64',
+				'checksums' => $base . 'waitcast-bridge-' . $version . '.sha256',
+			),
+			Printing::bridgeDownloads(),
+			'the bridge of the running version, never releases/latest'
+		);
+		// The names bin/build-bridge.sh gives the release assets.
+		$script = (string) file_get_contents( dirname( __DIR__, 2 ) . '/bin/build-bridge.sh' );
+		foreach ( Printing::BRIDGE_ASSETS as $asset ) {
+			self::assertStringContainsString( str_replace( '%s', '$version', $asset ), $script );
+		}
+	}
+
+	public function test_the_bridge_s_health_raises_one_warning_per_cause_only_while_printing_through_it(): void {
+		$id  = $this->deviceId( $this->token() );
+		$now = time();
+		Printing::save( $id, true, 'bridge', 80, 'cp860' );
+		$warnings = function ( array $report ) use ( $id, $now ): array {
+			DeviceHealth::report( (array) Devices::find( $id ), $report, $now );
+			return array_values(
+				array_intersect(
+					DeviceHealth::describe( (array) Devices::find( $id ), $now )['warnings'],
+					array( DeviceHealth::WARN_BRIDGE_MISSING, DeviceHealth::WARN_BRIDGE_NO_PRINTER, DeviceHealth::WARN_BRIDGE_OUTDATED, DeviceHealth::WARN_PRINTER_GONE, DeviceHealth::WARN_PRINTER_PAPER )
+				)
+			);
+		};
+
+		self::assertSame( array(), $warnings( array( 'printer' => 'ready', 'bridge' => 'found', 'bridge_version' => '1.9.0' ) ) );
+		self::assertSame( array( DeviceHealth::WARN_BRIDGE_NO_PRINTER ), $warnings( array( 'printer' => 'none', 'bridge' => 'found' ) ) );
+		self::assertSame( array( DeviceHealth::WARN_BRIDGE_MISSING ), $warnings( array( 'printer' => 'none', 'bridge' => 'missing' ) ) );
+		self::assertSame( array( DeviceHealth::WARN_BRIDGE_MISSING ), $warnings( array( 'printer' => 'disconnected', 'bridge' => 'missing' ) ), 'a bridge gone loses its printer too: one warning' );
+		self::assertSame( array( DeviceHealth::WARN_BRIDGE_OUTDATED ), $warnings( array( 'printer' => 'none', 'bridge' => 'outdated', 'bridge_version' => '0.9.0' ) ) );
+		self::assertSame( array( DeviceHealth::WARN_PRINTER_GONE ), $warnings( array( 'printer' => 'disconnected', 'bridge' => 'found' ) ), 'the printer offline behind a bridge that answers' );
+		self::assertSame( array( DeviceHealth::WARN_PRINTER_PAPER ), $warnings( array( 'printer' => 'no_paper', 'bridge' => 'found' ) ) );
+		self::assertSame( array(), $warnings( array( 'printer' => 'none' ) ), 'nothing before the issuer looked for the bridge' );
+
+		Printing::save( $id, true, 'usb', 80, 'cp860' );
+		self::assertSame( array(), $warnings( array( 'printer' => 'ready', 'bridge' => 'missing' ) ), 'an older report of the bridge says nothing once the issuer prints by USB' );
+		Printing::save( $id, false, 'bridge', 80, 'cp860' );
+		self::assertSame( array(), $warnings( array( 'printer' => 'none', 'bridge' => 'missing' ) ), 'nothing while printing is off' );
+	}
+
+	public function test_the_bridge_s_fields_are_kept_only_in_their_shape(): void {
+		$clean = DeviceHealth::clean(
+			array(
+				'bridge'         => 'found',
+				'bridge_version' => '1.9.0-rc.1+abc',
+				'printer_name'   => "  EPSON TM-T20X\nReceipt\x07  ",
+			)
+		);
+		self::assertSame( 'found', $clean['bridge'] );
+		self::assertSame( '1.9.0-rc.1+abc', $clean['bridge_version'] );
+		self::assertSame( 'EPSON TM-T20X Receipt', $clean['printer_name'] );
+
+		$odd = DeviceHealth::clean(
+			array(
+				'bridge'         => 'lost',
+				'bridge_version' => '<script>',
+				'printer_name'   => str_repeat( 'x', 200 ),
+			)
+		);
+		self::assertNull( $odd['bridge'] );
+		self::assertNull( $odd['bridge_version'] );
+		self::assertSame( DeviceHealth::PRINTER_NAME_MAX, mb_strlen( (string) $odd['printer_name'] ) );
+		self::assertNull( DeviceHealth::clean( array( 'printer_name' => " \t " ) )['printer_name'] );
+		self::assertNull( DeviceHealth::clean( array( 'printer_name' => 42 ) )['printer_name'] );
+		self::assertNull( DeviceHealth::clean( array( 'bridge_version' => str_repeat( '1', 33 ) ) )['bridge_version'] );
+	}
+
+	public function test_the_devices_list_names_the_bridge_s_printer_and_says_what_the_bridge_needs(): void {
+		$id = $this->deviceId( $this->token() );
+		Printing::save( $id, true, 'bridge', 80, 'cp860' );
+		$device = (array) Devices::find( $id );
+
+		self::assertSame( 'Printer ready · EPSON TM-T20X Receipt · Bridge 1.9.0', DevicesPage::printer( $device, array( 'printer' => 'ready', 'printer_name' => 'EPSON TM-T20X Receipt', 'bridge' => 'found', 'bridge_version' => '1.9.0' ) ) );
+		self::assertSame( 'Printer ready · Bridge 1.9.0', DevicesPage::printer( $device, array( 'printer' => 'ready', 'printer_name' => '', 'bridge' => 'found', 'bridge_version' => '1.9.0' ) ) );
+		self::assertSame( '', DevicesPage::printer( $device, array( 'printer' => 'none', 'bridge' => 'found' ) ), 'the warning says that one' );
+		self::assertSame( '', DevicesPage::printer( $device, array( 'printer' => 'none', 'bridge' => 'missing' ) ) );
+
+		Printing::save( $id, true, 'usb', 80, 'cp860' );
+		self::assertSame( 'Printer ready · TM-T20X', DevicesPage::printer( (array) Devices::find( $id ), array( 'printer' => 'ready', 'printer_name' => 'TM-T20X', 'bridge_version' => '1.9.0' ) ), 'no bridge for a USB printer' );
+
+		self::assertStringStartsWith( 'Bridge not found', DevicesPage::warning( DeviceHealth::WARN_BRIDGE_MISSING ) );
+		self::assertStringStartsWith( 'Bridge without a printer', DevicesPage::warning( DeviceHealth::WARN_BRIDGE_NO_PRINTER ) );
+		self::assertStringStartsWith( 'Bridge out of date (0.9.0)', DevicesPage::warning( DeviceHealth::WARN_BRIDGE_OUTDATED, array( 'bridge_version' => '0.9.0' ) ) );
+		self::assertStringStartsWith( 'Bridge out of date:', DevicesPage::warning( DeviceHealth::WARN_BRIDGE_OUTDATED ) );
+	}
+
 	public function test_the_issuer_screen_saves_printing_and_shows_a_setup_code_once(): void {
 		$id = $this->deviceId( $this->token() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );

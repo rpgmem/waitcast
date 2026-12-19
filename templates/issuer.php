@@ -489,7 +489,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<p class="wc-muted"><?php esc_html_e( 'The code is valid for 10 minutes, once, and for this issuer only. After 5 wrong codes it stops working; make a new one on Devices.', 'waitcast' ); ?></p>
 			</div>
 			<div class="wc-printer-step" data-wc-printer="printer" hidden>
-				<ul class="wc-printer-ways">
+				<ul class="wc-printer-ways" data-wc-printer="ways">
 					<li data-wc-printer="usb">
 						<div class="wc-printer-way">
 							<strong><?php esc_html_e( 'USB', 'waitcast' ); ?></strong>
@@ -513,6 +513,46 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</button>
 					</li>
 				</ul>
+				<?php // The local bridge (#605): shown in place of USB and Bluetooth when the issuer prints through it. ?>
+				<div class="wc-printer-bridge" data-wc-printer="bridge" hidden>
+					<p class="wc-printer-bridge-state" data-wc-printer="bridge-state" role="status"></p>
+					<div data-wc-printer="bridge-found" hidden>
+						<p class="wc-muted"><?php esc_html_e( 'Choose the ticket printer. Receipt printers come first.', 'waitcast' ); ?></p>
+						<ul class="wc-printer-list" data-wc-printer="bridge-list"></ul>
+						<p class="wc-muted" data-wc-printer="bridge-empty" hidden></p>
+						<button type="button" class="wc-printer-more" data-wc-printer="bridge-all" data-wc-printer-action="all" hidden></button>
+					</div>
+					<div data-wc-printer="bridge-missing" hidden>
+						<p class="wc-muted"><?php esc_html_e( 'Install the WaitCast Bridge on this computer, then search again. A double click on the downloaded file installs it.', 'waitcast' ); ?></p>
+						<ul class="wc-printer-downloads">
+							<li>
+								<a data-wc-printer="bridge-windows" href="#" rel="noopener">
+									<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'Download from GitHub for Windows', 'waitcast' ); ?></span>
+								</a>
+							</li>
+							<li>
+								<a data-wc-printer="bridge-linux" href="#" rel="noopener">
+									<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'Download from GitHub for Linux', 'waitcast' ); ?></span>
+								</a>
+							</li>
+							<li>
+								<a data-wc-printer="bridge-checksums" href="#" rel="noopener">
+									<?php echo Icons::svg( 'file-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php esc_html_e( 'SHA-256 of both files', 'waitcast' ); ?></span>
+								</a>
+							</li>
+						</ul>
+						<p class="wc-muted"><?php esc_html_e( 'Already installed? The bridge starts with the computer\'s session. The first time, the browser may ask to reach this computer\'s local network: allow it.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-printer-actions">
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer="bridge-find" data-wc-printer-action="find">
+							<?php echo Icons::svg( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Search again', 'waitcast' ); ?></span>
+						</button>
+					</div>
+				</div>
 				<p class="wc-printer-state" data-wc-printer="state" role="status"></p>
 				<div class="wc-printer-actions">
 					<button type="button" class="wc-btn wc-btn-primary" data-wc-printer="test" data-wc-printer-action="test" hidden>
