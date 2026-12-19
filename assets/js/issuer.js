@@ -2159,6 +2159,9 @@
 		 */
 		function apply( state ) {
 			data = state;
+			// The printer panel (#599) takes the printing block on its own; an
+			// absent block arrives as null, as a CustomEvent's detail does.
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:issuer-state', { detail: state.printing } ) );
 			text( 'location', state.location ? state.location.name : '' );
 			var mode = state.mode || 'tickets';
 			// An access-only issuer (#377) gives no ticket: it records entries,

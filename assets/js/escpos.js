@@ -1,0 +1,319 @@
+/**
+ * The bytes a receipt printer prints a ticket from (#599), in ESC/POS.
+ *
+ * `window.WaitCast.escpos` builds the paper and nothing else: which printer
+ * the bytes reach, and how, is the issuer's printer panel's business. Every
+ * builder is pure, so the tests read the bytes themselves.
+ *
+ * A ticket prints the location's paper header, the date and time, the
+ * priority level as text, the code in large type, the sector, where it is
+ * and the service, the follow QR drawn by the printer and one line of advice,
+ * then cuts. Never a name, never the wait: both would be stale or private on
+ * a paper that stays in a pocket. A test print is the same paper with a code
+ * made from the clock, a QR that opens nothing, and a banner at the top and
+ * the bottom; it creates no ticket.
+ *
+ * Text goes out in code page 860 (Portuguese), which holds every accented
+ * letter the language uses; `ascii` drops the accents instead, for a printer
+ * without it. A character neither can draw prints as `?`.
+ */
+( function ( root ) {
+	'use strict';
+
+	var ESC = 0x1b;
+	var GS = 0x1d;
+	var LF = 0x0a;
+
+	// Characters per line in the printer's standard font, by paper width.
+	var COLUMNS = { 80: 48, 58: 32 };
+
+	// The QR's module, in dots: as large as the paper leaves room for.
+	var QR_MODULE = { 80: 6, 58: 5 };
+
+	// What the test print's QR holds, repeated: plain letters, no link.
+	var TEST_QR = 'TESTE DE IMPRESSAO - SENHA INVALIDA';
+
+	// ESC t n: the code page's number in the ESC/POS table.
+	var CODE_PAGES = { cp860: 3 };
+
+	// Code page 860's upper half, from 0x80, as the characters it draws.
+	var CP860 = 'ÇüéâãàÁçêÊèÍÔìÃÂÉÀÈôõòÚùÌÕÜ¢£Ù₧ÓáíóúñÑªº¿Ò¬½¼¡«»';
+
+	/**
+	 * The bytes of a text in a code page.
+	 *
+	 * @param {string} text     The text.
+	 * @param {string} codepage `cp860` or `ascii`.
+	 * @return {number[]} The bytes.
+	 */
+	function encode( text, codepage ) {
+		var bytes = [];
+		var chars = Array.from( String( text ) );
+		for ( var i = 0; i < chars.length; i++ ) {
+			var ch = chars[ i ];
+			var code = ch.codePointAt( 0 );
+			if ( code < 0x20 || 0x7f === code ) {
+				continue;
+			}
+			if ( code < 0x7f ) {
+				bytes.push( code );
+				continue;
+			}
+			var at = 'cp860' === codepage ? CP860.indexOf( ch ) : -1;
+			if ( -1 !== at ) {
+				bytes.push( 0x80 + at );
+				continue;
+			}
+			var bare = ch.normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' );
+			bytes.push( 1 === bare.length && bare.charCodeAt( 0 ) < 0x7f ? bare.charCodeAt( 0 ) : 0x3f );
+		}
+		return bytes;
+	}
+
+	/**
+	 * A text cut into lines of a width, at spaces where it can.
+	 *
+	 * @param {string} text  The text.
+	 * @param {number} width The characters a line holds.
+	 * @return {string[]} The lines; none for an empty text.
+	 */
+	function wrap( text, width ) {
+		var words = String( text ).trim().split( /\s+/ ).filter( Boolean );
+		var lines = [];
+		var line = '';
+		words.forEach( function ( word ) {
+			var chars = Array.from( word );
+			while ( chars.length > width ) {
+				if ( line ) {
+					lines.push( line );
+					line = '';
+				}
+				lines.push( chars.splice( 0, width ).join( '' ) );
+			}
+			word = chars.join( '' );
+			if ( ! word ) {
+				return;
+			}
+			if ( ! line ) {
+				line = word;
+			} else if ( Array.from( line ).length + 1 + chars.length <= width ) {
+				line += ' ' + word;
+			} else {
+				lines.push( line );
+				line = word;
+			}
+		} );
+		if ( line ) {
+			lines.push( line );
+		}
+		return lines;
+	}
+
+	/**
+	 * A paper being written: commands and text, in order.
+	 *
+	 * @param {Object} options          The paper.
+	 * @param {number} options.width    80 or 58 (mm).
+	 * @param {string} options.codepage `cp860` or `ascii`.
+	 * @return {Object} The writer.
+	 */
+	function paper( options ) {
+		var width = 58 === options.width ? 58 : 80;
+		var codepage = 'ascii' === options.codepage ? 'ascii' : 'cp860';
+		var bytes = [ ESC, 0x40 ];
+		if ( CODE_PAGES[ codepage ] ) {
+			bytes.push( ESC, 0x74, CODE_PAGES[ codepage ] );
+		}
+		var writer = {
+			columns: COLUMNS[ width ],
+			align: function ( where ) {
+				bytes.push( ESC, 0x61, { left: 0, center: 1, right: 2 }[ where ] || 0 );
+				return writer;
+			},
+			bold: function ( on ) {
+				bytes.push( ESC, 0x45, on ? 1 : 0 );
+				return writer;
+			},
+			// GS ! n: the width and the height multipliers, 1 to 8.
+			size: function ( times ) {
+				var n = Math.max( 1, Math.min( 8, times ) ) - 1;
+				bytes.push( GS, 0x21, ( n << 4 ) | n );
+				return writer;
+			},
+			// Lines of text, wrapped to what the paper holds at a size.
+			text: function ( value, times ) {
+				wrap( value, Math.floor( COLUMNS[ width ] / ( times || 1 ) ) ).forEach( function ( line ) {
+					bytes.push.apply( bytes, encode( line, codepage ) );
+					bytes.push( LF );
+				} );
+				return writer;
+			},
+			feed: function ( lines ) {
+				bytes.push( ESC, 0x64, lines );
+				return writer;
+			},
+			// A QR the printer draws (GS ( k): model 2, error correction M.
+			qr: function ( value ) {
+				var data = encode( value, 'ascii' );
+				var length = data.length + 3;
+				bytes.push( GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00 );
+				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, QR_MODULE[ width ] );
+				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31 );
+				bytes.push( GS, 0x28, 0x6b, length & 0xff, length >> 8, 0x31, 0x50, 0x30 );
+				bytes.push.apply( bytes, data );
+				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30 );
+				bytes.push( LF );
+				return writer;
+			},
+			// Feed past the cutter, then a partial cut (GS V 66).
+			cut: function () {
+				bytes.push( GS, 0x56, 0x42, 0x03 );
+				return writer;
+			},
+			bytes: function () {
+				return Uint8Array.from( bytes );
+			},
+		};
+		return writer;
+	}
+
+	/**
+	 * The size the code prints at: three times, or twice when it would not
+	 * fit the paper's line.
+	 *
+	 * @param {string} code    The code.
+	 * @param {number} columns The characters a line holds.
+	 * @return {number} The multiplier.
+	 */
+	function codeSize( code, columns ) {
+		return Array.from( String( code ) ).length * 3 <= columns ? 3 : 2;
+	}
+
+	/**
+	 * The body every paper shares, between the header and the cut.
+	 *
+	 * @param {Object} out    The writer.
+	 * @param {Object} ticket What it prints.
+	 * @param {string} qr     What the QR holds.
+	 */
+	function body( out, ticket, qr ) {
+		out.align( 'center' ).bold( true );
+		( ticket.header || [] ).forEach( function ( line ) {
+			out.text( line );
+		} );
+		out.bold( false );
+		if ( ticket.when ) {
+			out.text( ticket.when );
+		}
+		out.feed( 1 );
+		if ( ticket.level ) {
+			out.text( ticket.level );
+		}
+		var times = codeSize( ticket.code, out.columns );
+		out.bold( true ).size( times ).text( ticket.code, times ).size( 1 ).bold( false );
+		[ ticket.sector, ticket.place, ticket.service ].forEach( function ( line ) {
+			if ( line ) {
+				out.text( line );
+			}
+		} );
+		if ( qr ) {
+			out.feed( 1 ).qr( qr );
+		}
+		if ( ticket.advice ) {
+			out.text( ticket.advice );
+		}
+	}
+
+	/**
+	 * The paper of a ticket.
+	 *
+	 * @param {Object}   ticket         What it prints.
+	 * @param {string[]} ticket.header  The paper header's lines.
+	 * @param {string}   ticket.when    The date and time, already written.
+	 * @param {string}   ticket.level   The priority level, or ''.
+	 * @param {string}   ticket.code    The code, as the issuer shows it.
+	 * @param {string}   ticket.sector  The sector, or ''.
+	 * @param {string}   ticket.place   Where it is, or ''.
+	 * @param {string}   ticket.service The service.
+	 * @param {string}   ticket.follow  The follow address, or '' for no QR.
+	 * @param {string}   ticket.advice  The line under the QR.
+	 * @param {Object}   options        The paper ({ width, codepage }).
+	 * @return {Uint8Array} The bytes.
+	 */
+	function ticketPaper( ticket, options ) {
+		var out = paper( options || {} );
+		body( out, ticket, ticket.follow );
+		return out.feed( 3 ).cut().bytes();
+	}
+
+	/**
+	 * The code a test print shows: the prefix of a real ticket, then the
+	 * last digit of the hour and the minutes (14:32 → 432).
+	 *
+	 * @param {string} prefix The prefix, as the issuer shows it.
+	 * @param {number} hour   The hour on the site's clock, 0 to 23.
+	 * @param {number} minute The minute, 0 to 59.
+	 * @return {string} The code.
+	 */
+	function testCode( prefix, hour, minute ) {
+		return String( prefix || '' ) + ( hour % 10 ) + ( minute < 10 ? '0' : '' ) + minute;
+	}
+
+	/**
+	 * What a test print's QR holds: the fixed text, repeated to the length
+	 * of a follow address, so it prints at a real ticket's size and density.
+	 *
+	 * @param {number} length The characters of a follow address.
+	 * @return {string} The text; one whole copy at least.
+	 */
+	function testQr( length ) {
+		var text = TEST_QR;
+		while ( text.length < length ) {
+			text += ' ' + TEST_QR;
+		}
+		return text.slice( 0, Math.max( TEST_QR.length, length ) );
+	}
+
+	/**
+	 * The paper of a test print: a ticket's, between two banners.
+	 *
+	 * @param {Object}   test        What it prints: a ticket's fields, without `follow`.
+	 * @param {string[]} test.banner The banner's lines.
+	 * @param {number}   test.length The characters of a follow address.
+	 * @param {Object}   options     The paper ({ width, codepage }).
+	 * @return {Uint8Array} The bytes.
+	 */
+	function testPaper( test, options ) {
+		var out = paper( options || {} );
+		function banner() {
+			out.align( 'center' ).bold( true );
+			( test.banner || [] ).forEach( function ( line ) {
+				out.text( line );
+			} );
+			out.bold( false ).feed( 1 );
+		}
+		banner();
+		body( out, test, testQr( test.length || 0 ) );
+		out.feed( 1 );
+		banner();
+		return out.feed( 2 ).cut().bytes();
+	}
+
+	var api = {
+		encode: encode,
+		wrap: wrap,
+		ticket: ticketPaper,
+		test: testPaper,
+		testCode: testCode,
+		testQr: testQr,
+		COLUMNS: COLUMNS,
+		TEST_QR: TEST_QR,
+	};
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = api;
+		return;
+	}
+	root.WaitCast = root.WaitCast || {};
+	root.WaitCast.escpos = api;
+}( typeof window !== 'undefined' ? window : this ) );

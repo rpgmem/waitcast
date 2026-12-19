@@ -253,6 +253,17 @@ describe( 'the issuer', () => {
 		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
 	} );
 
+	it( 'hands the printing block to the printer panel on every state, and null without one (#599)', async () => {
+		const heard = [];
+		const listen = ( event ) => heard.push( event.detail );
+		document.addEventListener( 'waitcast:issuer-state', listen );
+		const printing = { print: true, connection: 'bluetooth', width: 58 };
+		await started( [ () => ( { status: 200, data: { ...OPEN, printing } } ) ] );
+		await started();
+		document.removeEventListener( 'waitcast:issuer-state', listen );
+		expect( heard ).toEqual( [ printing, null ] );
+	} );
+
 	it( 'walks the steps and issues a ticket', async () => {
 		const { device, issuer } = await started();
 		click( '[data-wc-type="priority"]' );

@@ -10,8 +10,13 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
+use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Queue\Sectors;
 use WP_Error;
 
 /**
@@ -32,8 +37,14 @@ use WP_Error;
  *
  * @phpstan-type Setup array{hash: string, until: int, tries: int}
  * @phpstan-type Config array{print: bool, connection: string, width: int}
+ * @phpstan-type Sample array{prefix: string, sector: string, place: string, service: string}
  */
 final class Printing {
+
+	/**
+	 * The characters of a follow token: 32 random bytes in URL-safe base64.
+	 */
+	private const TOKEN_LENGTH = 43;
 
 	/**
 	 * Whether the issuer prints each ticket it issues.
@@ -209,12 +220,55 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, header: list<string>, setup_until: int|null}
+	 * @return array{print: bool, connection: string, width: int, header: list<string>, setup_until: int|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(
-			'header'      => PaperHeader::lines( $location ),
-			'setup_until' => self::until( $device, $now ),
+			'header'        => PaperHeader::lines( $location ),
+			'setup_until'   => self::until( $device, $now ),
+			'sample'        => null === $location ? null : self::sample( $location ),
+			// The test print's QR is as long as a follow address, so it is
+			// drawn at the same size and density as a real ticket's.
+			'follow_length' => mb_strlen( FollowPage::url( str_repeat( 'x', self::TOKEN_LENGTH ) ) ),
+		);
+	}
+
+	/**
+	 * What the test print shows of a ticket: the code a general ticket of
+	 * the location's first active service would open with, as the issuer
+	 * shows it, and that service's sector, place and name. Null when the
+	 * location has no active service.
+	 *
+	 * @param array<string, mixed> $location The location's row.
+	 * @return Sample|null
+	 */
+	public static function sample( array $location ): ?array {
+		$id  = (int) $location['id'];
+		$row = Services::where(
+			array(
+				'location_id' => $id,
+				'active'      => true,
+			),
+			'position'
+		)[0] ?? null;
+		if ( null === $row ) {
+			return null;
+		}
+		// As TicketService numbers it and Codes::shown() draws it: by sector
+		// the queue's code opens it, set apart where several sectors meet
+		// and left out where one does; by service the general letter does.
+		$queue   = Locations::bySector( $location ) ? Queues::find( (int) $row['queue_id'] ) : null;
+		$code    = null === $queue ? '' : (string) $queue['code'];
+		$several = Sectors::several( $id );
+		$sector  = $several ? Sectors::of( (int) $row['queue_id'] ) : array(
+			'name'  => '',
+			'place' => '',
+		);
+		return array(
+			'prefix'  => '' === $code ? (string) $row['prefix_general'] : ( $several ? $code . ' ' : '' ),
+			'sector'  => $sector['name'],
+			'place'   => $sector['place'],
+			'service' => (string) $row['name'],
 		);
 	}
 

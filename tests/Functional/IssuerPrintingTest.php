@@ -10,11 +10,14 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Pairing;
+use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\PaperHeader;
 use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
 use WaitCast\Panel\Signal;
 use WaitCast\Rest\DevicesController;
 use WP_Error;
@@ -436,5 +439,46 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'This device is not an active issuer.', $html );
 		unset( $_REQUEST['_wpnonce'] );
 		$_GET = array();
+	}
+
+	public function test_the_test_print_samples_the_first_active_service_as_the_issuer_shows_it(): void {
+		$location = fn(): array => (array) Locations::find( $this->location );
+		self::assertNull( Printing::sample( $location() ), 'nothing to sample without an active service' );
+
+		$hr      = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Recursos Humanos', 'code' => 'RH', 'place' => 'Sala 3' ) );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Financeiro', 'code' => 'FN' ) );
+		Services::insert( array( 'location_id' => $this->location, 'queue_id' => $hr, 'name' => 'Closed desk', 'prefix_general' => 'Z', 'active' => false, 'position' => 0 ) );
+		Services::insert( array( 'location_id' => $this->location, 'queue_id' => $hr, 'name' => 'Protocolo', 'prefix_general' => 'P', 'position' => 1 ) );
+		self::assertSame(
+			array( 'prefix' => 'P', 'sector' => '', 'place' => '', 'service' => 'Protocolo' ),
+			Printing::sample( $location() ),
+			'by service, one sector: the general letter, and no sector'
+		);
+
+		Services::insert( array( 'location_id' => $this->location, 'queue_id' => $finance, 'name' => 'Payment', 'prefix_general' => 'F', 'position' => 2 ) );
+		self::assertSame(
+			array( 'prefix' => 'P', 'sector' => 'Recursos Humanos', 'place' => 'Sala 3', 'service' => 'Protocolo' ),
+			Printing::sample( $location() ),
+			'by service, several sectors: the letter, and the sector where it is'
+		);
+
+		self::assertTrue( Locations::update( $this->location, array( 'code_mode' => Locations::CODE_SECTOR ) ) );
+		self::assertSame(
+			array( 'prefix' => 'RH ', 'sector' => 'Recursos Humanos', 'place' => 'Sala 3', 'service' => 'Protocolo' ),
+			Printing::sample( $location() ),
+			'by sector, several sectors: the queue code, set apart'
+		);
+
+		Services::update( (int) Services::where( array( 'location_id' => $this->location, 'name' => 'Payment' ) )[0]['id'], array( 'active' => false ) );
+		self::assertSame(
+			array( 'prefix' => '', 'sector' => '', 'place' => '', 'service' => 'Protocolo' ),
+			Printing::sample( $location() ),
+			'by sector, one sector: the number alone'
+		);
+
+		$state = Printing::state( (array) Devices::find( $this->deviceId( $this->token() ) ), $location(), time() );
+		self::assertSame( $state['sample'], Printing::sample( $location() ) );
+		self::assertSame( mb_strlen( FollowPage::url( str_repeat( 'x', 43 ) ) ), $state['follow_length'], 'a follow address holds a 43-character token' );
+		self::assertNull( Printing::state( (array) Devices::find( $this->deviceId( $this->token() ) ), null, time() )['sample'] );
 	}
 }

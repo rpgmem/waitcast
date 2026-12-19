@@ -456,4 +456,54 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<h1 data-wc-issuer="closed-title" data-wc-default="<?php echo esc_attr( $waitcast_closed ); ?>"><?php echo esc_html( $waitcast_closed ); ?></h1>
 		<p class="wc-muted" data-wc-issuer="closed-text"></p>
 	</div>
+	<?php // The printer panel (#599): hidden until a setup code opens it; assets/js/issuer-printer.js fills it. ?>
+	<div class="wc-printer" data-wc-printer="panel" role="dialog" aria-modal="true" aria-labelledby="wc-printer-title" hidden>
+		<div class="wc-printer-card">
+			<header class="wc-printer-head">
+				<h2 id="wc-printer-title">
+					<?php echo Icons::svg( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Printer', 'waitcast' ); ?></span>
+				</h2>
+				<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="close">
+					<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Close', 'waitcast' ); ?></span>
+				</button>
+			</header>
+			<div class="wc-printer-step" data-wc-printer="code">
+				<p><?php esc_html_e( 'Type the code shown on Devices, on this issuer\'s row.', 'waitcast' ); ?></p>
+				<div class="wc-printer-digits" data-wc-printer="digits" aria-live="polite">
+					<span></span><span></span><span></span><span></span><span></span><span></span>
+				</div>
+				<div class="wc-keyboard wc-printer-keys" data-wc-printer="keys"></div>
+				<div class="wc-printer-actions">
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-printer-action="erase">
+						<?php echo Icons::svg( 'backspace' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Erase', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-primary" data-wc-printer="confirm" data-wc-printer-action="confirm" disabled>
+						<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Confirm', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<p class="wc-printer-error" data-wc-printer="error" role="alert"></p>
+				<p class="wc-muted"><?php esc_html_e( 'The code is valid for 10 minutes, once, and for this issuer only. After 5 wrong codes it stops working; make a new one on Devices.', 'waitcast' ); ?></p>
+			</div>
+			<div class="wc-printer-step" data-wc-printer="printer" hidden>
+				<ul class="wc-printer-ways">
+					<li data-wc-printer="usb">
+						<strong><?php esc_html_e( 'USB', 'waitcast' ); ?></strong>
+						<span class="wc-muted"><?php esc_html_e( 'A cable to the tablet (it needs USB OTG)', 'waitcast' ); ?></span>
+						<small data-wc-printer="usb-state"></small>
+					</li>
+					<li data-wc-printer="bluetooth">
+						<strong><?php esc_html_e( 'Bluetooth', 'waitcast' ); ?></strong>
+						<span class="wc-muted"><?php esc_html_e( 'A Bluetooth LE printer, switched on', 'waitcast' ); ?></span>
+						<small data-wc-printer="bluetooth-state"></small>
+					</li>
+				</ul>
+				<p class="wc-printer-state" data-wc-printer="state" role="status"></p>
+				<p class="wc-muted"><?php esc_html_e( 'This panel closes by itself after 60 seconds without a touch.', 'waitcast' ); ?></p>
+			</div>
+		</div>
+	</div>
 </section>
