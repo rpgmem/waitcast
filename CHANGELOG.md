@@ -39,6 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A list inside a sentence reads in the site's language** (#566). The call order's summary and the letter-clash notice joined their names with WordPress's "and", which stays English on a site without WordPress's own language pack; WaitCast now joins them with its own translated words.
 - **The console's action bar fits an upright phone** (#597). Its buttons sit two by two instead of four in a row, so a label no longer wraps onto three lines or runs past its button, and every button in a row has the same height; an upright tablet keeps one row.
 - **A panel whose voice falls silent says so** (#602). A call the browser took and could not say, with only the chime heard, used to pass unseen; the panel now counts them, Devices warns for an hour with how many and when, and the diagnostic card shows Calls not said, last hour.
+- **The admin's dark theme keeps each text's own colour** (#607). Notes, menu group labels, empty lists and error lines were repainted in the body ink, because the rule that recolours core's text outweighed every class of ours; it now weighs none.
 
 ## [1.8.0] (2026-12-16) — `c404741`
 

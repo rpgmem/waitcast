@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Unit;
 
 use WaitCast\Tests\Support\CssPalette;
+use WaitCast\Tests\Support\CssSelectors;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,6 +49,13 @@ final class DarkModeCssTest extends TestCase {
 	);
 
 	private const MIN_RATIO = 4.5;
+
+	/**
+	 * The text elements a class of ours colours. Form controls are left out:
+	 * core colours them under `.wp-core-ui`, so the dark rule that recolours
+	 * them needs a class of weight, and no class of ours gives them a colour.
+	 */
+	private const TEXT_TAGS = array( 'h1', 'h2', 'h3', 'h4', 'p', 'label', 'legend', 'th', 'td', 'dt', 'dd', 'li', 'span', 'strong', 'small' );
 
 	/**
 	 * Measure every rule that paints a text colour on a ground, and every
@@ -209,5 +217,73 @@ final class DarkModeCssTest extends TestCase {
 		$levels = '.l.is-x { --wc-level-bg: #ffd400; --wc-level-ink: #fff; }';
 		list( , $failing ) = self::measure( $levels, array() );
 		self::assertCount( 1, $failing, 'A token pair below 4.5:1 must fail.' );
+	}
+
+	/**
+	 * A dark rule that recolours bare elements (`p`, `li`, `td`) weighs no
+	 * class of ours: its theme part sits inside `:where()`. Otherwise it
+	 * outweighs every class that sets its own colour token, and the dark
+	 * theme repaints a muted note, an error or a status line in the body ink
+	 * (#607).
+	 */
+	public function test_a_dark_rule_on_bare_elements_weighs_no_class(): void {
+		$css     = CssPalette::css( 'admin.css' );
+		$checked = 0;
+		$heavy   = array();
+		foreach ( CssSelectors::rules( $css ) as $rule ) {
+			if ( false === strpos( $rule['selector'], 'wc-admin-dark' ) || ! self::paintsText( $rule['body'] ) ) {
+				continue;
+			}
+			foreach ( CssSelectors::split_list( $rule['selector'] ) as $selector ) {
+				if ( ! self::bareSubject( $selector ) ) {
+					continue;
+				}
+				++$checked;
+				if ( ! self::weightless( $selector ) ) {
+					$heavy[] = $selector;
+				}
+			}
+		}
+		self::assertGreaterThan( 0, $checked, 'The scan found no dark rule on bare elements; the repaint moved or the scan broke.' );
+		self::assertSame( array(), $heavy, 'A dark rule on bare elements outweighs the classes that set their own colour.' );
+
+		self::assertFalse( self::weightless( ':root.wc-admin-dark .waitcast-admin p' ), 'A class-weighted repaint must fail.' );
+		self::assertTrue( self::weightless( ':where(:root.wc-admin-dark .waitcast-admin) :is(p, li)' ) );
+		self::assertTrue( self::bareSubject( ':root.wc-admin-dark .waitcast-admin :is(p, li)' ) );
+		self::assertFalse( self::bareSubject( ':root.wc-admin-dark .waitcast-admin .description' ) );
+	}
+
+	/**
+	 * Whether a rule body declares `color`.
+	 *
+	 * @param string $body A rule's body.
+	 */
+	private static function paintsText( string $body ): bool {
+		foreach ( CssSelectors::declarations( $body ) as $declaration ) {
+			if ( 'color' === $declaration[0] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a selector's subject is text element names alone: `p`, or `:is(p, li)`.
+	 *
+	 * @param string $selector One selector.
+	 */
+	private static function bareSubject( string $selector ): bool {
+		$subject = (string) preg_replace( '/^.*[\s>+~](?![^(]*\))/', '', trim( $selector ) );
+		$tag     = '(?:' . implode( '|', self::TEXT_TAGS ) . ')';
+		return 1 === preg_match( '/^(?:' . $tag . '|:is\(\s*' . $tag . '(?:\s*,\s*' . $tag . ')*\s*\))$/', $subject );
+	}
+
+	/**
+	 * Whether everything before the subject sits inside `:where()`.
+	 *
+	 * @param string $selector One selector.
+	 */
+	private static function weightless( string $selector ): bool {
+		return 1 === preg_match( '/^:where\([^()]*(?:\([^()]*\)[^()]*)*\)\s+[^.#\[]*$/', trim( $selector ) );
 	}
 }

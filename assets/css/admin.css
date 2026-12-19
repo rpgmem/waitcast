@@ -1618,17 +1618,16 @@ p.wc-structure-none {
 	display: none;
 }
 
-/* Four classes, so the dark theme's rule for every `p` does not repaint it. */
-.waitcast-admin .wc-print-test > .wc-print-test-result.is-waiting {
+.wc-print-test-result.is-waiting {
 	color: var(--wc-admin-accent);
 }
 
-.waitcast-admin .wc-print-test > .wc-print-test-result.is-printed {
+.wc-print-test-result.is-printed {
 	color: var(--wc-admin-success);
 }
 
-.waitcast-admin .wc-print-test > .wc-print-test-result.is-failed,
-.waitcast-admin .wc-print-test > .wc-print-test-result.is-expired {
+.wc-print-test-result.is-failed,
+.wc-print-test-result.is-expired {
 	color: var(--wc-admin-danger);
 }
 
@@ -2748,17 +2747,14 @@ p.wc-structure-none {
 }
 
 /* What core styles inside the page, recoloured with the tokens. */
-:root.wc-admin-dark .waitcast-admin h1,
-:root.wc-admin-dark .waitcast-admin h2,
-:root.wc-admin-dark .waitcast-admin h3,
-:root.wc-admin-dark .waitcast-admin p,
-:root.wc-admin-dark .waitcast-admin label,
-:root.wc-admin-dark .waitcast-admin legend,
-:root.wc-admin-dark .waitcast-admin th,
-:root.wc-admin-dark .waitcast-admin td,
-:root.wc-admin-dark .waitcast-admin dt,
-:root.wc-admin-dark .waitcast-admin dd,
-:root.wc-admin-dark .waitcast-admin li {
+/* Zero classes of weight (:where), so a class of ours that sets its own
+   colour token still wins in the dark theme (#607). */
+:where(:root.wc-admin-dark .waitcast-admin) :is(h1, h2, h3, p, label, legend, th, td, dt, dd, li) {
+	color: var(--wc-admin-ink);
+}
+
+/* Core's table cells name `.widefat`, so they need one class to match it. */
+:where(:root.wc-admin-dark .waitcast-admin) .widefat :is(th, td, thead tr th, thead tr td, tfoot tr th, tfoot tr td) {
 	color: var(--wc-admin-ink);
 }
 
