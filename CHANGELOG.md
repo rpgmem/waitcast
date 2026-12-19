@@ -34,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The priority level cards line up** (#556). On Call order, a level's Letter and Colour sat lower than its Name, the letter field was as wide as the name, and each group's icon sat above its checkbox and text in bold.
 - **The copy card asks before Replace, and only then** (#558). On Content, Copy to other locations showed its replace warning all the time and Cancel did nothing; an element the admin hides now stays hidden. The card's controls sit one per row, and Copy steps aside while the question is open.
 - **A list inside a sentence reads in the site's language** (#566). The call order's summary and the letter-clash notice joined their names with WordPress's "and", which stays English on a site without WordPress's own language pack; WaitCast now joins them with its own translated words.
+- **The console's action bar fits an upright phone** (#597). Its buttons sit two by two instead of four in a row, so a label no longer wraps onto three lines or runs past its button, and every button in a row has the same height; an upright tablet keeps one row.
 
 ## [1.8.0] (2026-12-16) — `c404741`
 
