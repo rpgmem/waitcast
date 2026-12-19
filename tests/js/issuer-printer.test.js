@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const { createPrinter, paperTicket, paperTest, clock, HOLD, RING, MOVE, IDLE, LENGTH, STORE_KEY } = require( '../../assets/js/issuer-printer.js' );
@@ -7,6 +9,11 @@ const escpos = require( '../../assets/js/escpos.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 const { createLink } = require( '../../assets/js/printer-link.js' );
 import { fakeBridge } from './fake-bridge.js';
+
+// The vendored encoder, as the browser runs it: a script that declares one global.
+const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.js' );
+const sandbox = {};
+vm.runInNewContext( readFileSync( LIB, 'utf8' ), sandbox, { filename: LIB } );
 
 const STRINGS = {
 	checking: 'Checking…',
@@ -396,6 +403,8 @@ describe( 'connecting and printing', () => {
 	function start( options ) {
 		document.body.innerHTML = MARKUP;
 		window.localStorage.clear();
+		// The encoder only where a test puts it, so the QR prints as before.
+		delete window.qrcodegen;
 		if ( options && options.stored ) {
 			window.localStorage.setItem( STORE_KEY, options.stored );
 		}
@@ -501,6 +510,24 @@ describe( 'connecting and printing', () => {
 		expect( await printer.printTest() ).toBe( false );
 		expect( part( 'state' ).textContent ).toBe( 'Nothing to print' );
 		expect( link.written ).toHaveLength( 1 );
+	} );
+
+	it( 'prints in the columns, the table number and the QR the issuer\'s settings name (#610)', async () => {
+		// The page's encoder, so the default would print the QR as an image.
+		start();
+		window.qrcodegen = sandbox.qrcodegen;
+		const set = Object.assign( {}, SAMPLE, { width: 80, columns: 42, codepage_number: 16, qr: 'printer' } );
+		const ticket = { code: 'A012', service: 'Atendimento de protocolo geral da unidade escola central', type: 'general', follow: 'https://x.test/f#t' };
+		state( set );
+		await printer.connect( 'usb' );
+		await printer.printTest();
+		await printer.printTicket( ticket );
+		const options = { width: 80, codepage: 'cp860', number: 16, columns: 42, qr: 'printer' };
+		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( escpos.test( paperTest( set, NOW, CONFIG, escpos ), options ) ) );
+		expect( Array.from( link.written[ 1 ] ) ).toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), options ) ) );
+		expect( Array.from( link.written[ 1 ].slice( 0, 5 ) ) ).toEqual( [ 0x1b, 0x40, 0x1b, 0x74, 16 ] );
+		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { columns: 48 } ) ) ) );
+		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { qr: 'image' } ) ) ) );
 	} );
 
 	it( 'prints every ticket the issuer shows, once, and only with a printer and printing on', async () => {

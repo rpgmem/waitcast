@@ -358,9 +358,10 @@ final class Page {
 		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
 		// The follow QR (#40) on the ticket screen.
 		Qr::register();
-		// The printer panel (#599) and the paper it prints; it loads before
-		// the issuer, so it hears the first state the issuer applies.
-		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array(), Plugin::assetVersion( 'js/escpos.js' ), true );
+		// The printer panel (#599) and the paper it prints, whose QR image
+		// is drawn by the encoder (#610); it loads before the issuer, so it
+		// hears the first state the issuer applies.
+		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER ), Plugin::assetVersion( 'js/escpos.js' ), true );
 		wp_register_script( 'waitcast-printer-link', Plugin::asset( 'js/printer-link.js' ), array(), Plugin::assetVersion( 'js/printer-link.js' ), true );
 		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
 		wp_localize_script(
