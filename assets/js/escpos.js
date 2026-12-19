@@ -13,9 +13,10 @@
  * made from the clock, a QR that opens nothing, and a banner at the top and
  * the bottom; it creates no ticket.
  *
- * Text goes out in code page 860 (Portuguese), which holds every accented
- * letter the language uses; `ascii` drops the accents instead, for a printer
- * without it. A character neither can draw prints as `?`.
+ * Text goes out in code page 860 (Portuguese) or 850 (Latin-1), the one the
+ * issuer's settings name: both hold every accented letter the language uses,
+ * and a printer has at least one of them. `ascii` drops the accents instead.
+ * A character the code page cannot draw loses its accent, or prints as `?`.
  */
 ( function ( root ) {
 	'use strict';
@@ -34,16 +35,29 @@
 	var TEST_QR = 'TESTE DE IMPRESSAO - SENHA INVALIDA';
 
 	// ESC t n: the code page's number in the ESC/POS table.
-	var CODE_PAGES = { cp860: 3 };
+	var CODE_PAGES = { cp860: 3, cp850: 2 };
 
-	// Code page 860's upper half, from 0x80, as the characters it draws.
-	var CP860 = 'ÇüéâãàÁçêÊèÍÔìÃÂÉÀÈôõòÚùÌÕÜ¢£Ù₧ÓáíóúñÑªº¿Ò¬½¼¡«»';
+	// Each code page's upper half, from 0x80, as the characters it draws.
+	var TABLES = {
+		cp860: 'ÇüéâãàÁçêÊèÍÔìÃÂÉÀÈôõòÚùÌÕÜ¢£Ù₧ÓáíóúñÑªº¿Ò¬½¼¡«»',
+		cp850: 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0',
+	};
+
+	/**
+	 * A code page's upper half, or '' for one this file does not know.
+	 *
+	 * @param {string} codepage The code page's name.
+	 * @return {string} The characters, from 0x80.
+	 */
+	function table( codepage ) {
+		return Object.prototype.hasOwnProperty.call( TABLES, codepage ) ? TABLES[ codepage ] : '';
+	}
 
 	/**
 	 * The bytes of a text in a code page.
 	 *
 	 * @param {string} text     The text.
-	 * @param {string} codepage `cp860` or `ascii`.
+	 * @param {string} codepage `cp860`, `cp850` or `ascii`.
 	 * @return {number[]} The bytes.
 	 */
 	function encode( text, codepage ) {
@@ -59,7 +73,7 @@
 				bytes.push( code );
 				continue;
 			}
-			var at = 'cp860' === codepage ? CP860.indexOf( ch ) : -1;
+			var at = table( codepage ).indexOf( ch );
 			if ( -1 !== at ) {
 				bytes.push( 0x80 + at );
 				continue;
@@ -114,12 +128,12 @@
 	 *
 	 * @param {Object} options          The paper.
 	 * @param {number} options.width    80 or 58 (mm).
-	 * @param {string} options.codepage `cp860` or `ascii`.
+	 * @param {string} options.codepage `cp860`, `cp850` or `ascii`.
 	 * @return {Object} The writer.
 	 */
 	function paper( options ) {
 		var width = 58 === options.width ? 58 : 80;
-		var codepage = 'ascii' === options.codepage ? 'ascii' : 'cp860';
+		var codepage = 'ascii' === options.codepage || table( options.codepage ) ? options.codepage : 'cp860';
 		var bytes = [ ESC, 0x40 ];
 		if ( CODE_PAGES[ codepage ] ) {
 			bytes.push( ESC, 0x74, CODE_PAGES[ codepage ] );

@@ -401,8 +401,10 @@ final class QueueCloseTest extends WP_UnitTestCase {
 				)
 			)
 		);
-		DayClose::settleDue( $now + DayClose::UNDO_SECONDS );
-		$rows = LocationsPage::closing( $this->location, $this->manager, $now + DayClose::UNDO_SECONDS );
+		// The close stamps its own clock, which may have turned a second past $now.
+		$due = time() + DayClose::UNDO_SECONDS;
+		DayClose::settleDue( $due );
+		$rows = LocationsPage::closing( $this->location, $this->manager, $due );
 		self::assertSame( array( 0 ), array_column( $rows, 'queue' ) );
 		self::assertTrue( $rows[0]['closed'] );
 	}

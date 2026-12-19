@@ -14,9 +14,9 @@ export default defineConfig( {
 			reporter: [ 'text-summary' ],
 			// The floor rule of CLAUDE.md ("Quality gates"): the highest of 90%, the
 			// measured figure minus 5 points, and its current value. Raised to 92.2
-			// after #310 measured 97.28% of lines, and to 92.8 after #539 measured
-			// 97.89%.
-			thresholds: { lines: 92.8 },
+			// after #310 measured 97.28% of lines, to 92.8 after #539 measured
+			// 97.89%, and to 93 after #599 measured 98.09%.
+			thresholds: { lines: 93 },
 		},
 	},
 } );

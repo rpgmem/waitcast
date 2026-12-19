@@ -17,8 +17,14 @@
  * the issuer's controller.
  *
  * `paperTicket()` and `paperTest()` turn a ticket, or the state's sample,
- * into what `WaitCast.escpos` prints; connecting to a printer is still to
- * come, so the panel's Connect and Print test stay hidden until it does.
+ * into what `WaitCast.escpos` prints, and `WaitCast.printerLink` carries the
+ * bytes. The panel connects a printer on a tap and prints a test; every
+ * ticket the issuer shows afterwards (the `waitcast:ticket-issued` event)
+ * prints by itself, and nothing reprints. The kind last connected is kept
+ * in the browser under {@see STORE_KEY}, so a reload reopens the printer
+ * and a printer that went away reports `disconnected`, never `none`. Every
+ * health report says the printer's state and asks it for its paper again,
+ * for the next report.
  */
 ( function ( root ) {
 	'use strict';
@@ -33,6 +39,8 @@
 	var IDLE = 60000;
 	// The setup code's digits.
 	var LENGTH = 6;
+	// Where the kind of the printer last connected here is kept.
+	var STORE_KEY = 'waitcast-printer';
 	// The on-screen keypad.
 	var KEYS = [ [ '1', '2', '3' ], [ '4', '5', '6' ], [ '7', '8', '9' ], [ '0' ] ];
 
@@ -127,12 +135,20 @@
 	 * @param {Object}   env.config   The page's data (strings).
 	 * @param {Object}   env.device   The device controller (request(), now()).
 	 * @param {Function} env.keyboard The device page's keyboard builder.
+	 * @param {Object}   env.link     `WaitCast.printerLink.createLink()`'s link.
+	 * @param {Object}   env.escpos   `WaitCast.escpos`.
 	 * @return {Object} The controller.
 	 */
 	function createPrinter( env ) {
 		var win = env.window;
 		var doc = win.document;
-		var strings = ( env.config || {} ).strings || {};
+		var config = env.config || {};
+		var strings = config.strings || {};
+		var link = env.link || null;
+		var paperNow = null;
+		var printedAt = null;
+		var restoring = false;
+		var connecting = false;
 		var printing = null;
 		var shown = null;
 		var digits = '';
@@ -254,23 +270,206 @@
 			draw();
 		}
 
+		function remembered() {
+			try {
+				var kind = win.localStorage.getItem( STORE_KEY );
+				return 'usb' === kind || 'bluetooth' === kind ? kind : null;
+			} catch {
+				return null;
+			}
+		}
+
+		function remember( kind ) {
+			try {
+				win.localStorage.setItem( STORE_KEY, kind );
+			} catch {
+				// Without storage a reload starts with no printer.
+			}
+		}
+
 		/**
-		 * Show the printer: how this tablet can reach one. Connecting is
-		 * still to come, so the state says none is connected.
+		 * What the site is told of the printer.
+		 *
+		 * @return {string} One of `DeviceHealth::PRINTER_STATES`.
 		 */
-		function showPrinter() {
+		function printerState() {
+			if ( link && link.current() ) {
+				return 'no_paper' === paperNow ? 'no_paper' : 'ready';
+			}
+			return remembered() ? 'disconnected' : 'none';
+		}
+
+		/**
+		 * Ask the printer for its paper, for the next report and the panel.
+		 *
+		 * @return {Promise<void>} Settles once it answered or gave up.
+		 */
+		function checkPaper() {
+			if ( ! link || ! link.current() ) {
+				return Promise.resolve();
+			}
+			return link.paper().then( function ( state ) {
+				if ( null !== state ) {
+					paperNow = state;
+					drawPrinter();
+				}
+			} );
+		}
+
+		/**
+		 * Draw the printer step: which ways this tablet has, which one is
+		 * connected, and whether a test can print.
+		 */
+		function drawPrinter() {
 			var nav = win.navigator || {};
 			var reach = { usb: !! nav.usb, bluetooth: !! nav.bluetooth };
+			var current = link ? link.current() : null;
 			[ 'usb', 'bluetooth' ].forEach( function ( kind ) {
 				var row = part( kind );
+				var on = !! current && kind === current.kind;
 				if ( row ) {
 					row.classList.toggle( 'is-unavailable', ! reach[ kind ] );
-					row.classList.toggle( 'is-preferred', printing && kind === printing.connection );
+					row.classList.toggle( 'is-preferred', !! printing && kind === printing.connection );
+					row.classList.toggle( 'is-connected', on );
+					var button = row.querySelector( '[data-wc-printer-action="connect"]' );
+					if ( button ) {
+						button.disabled = connecting || ! reach[ kind ] || ! link;
+					}
 				}
-				text( kind + '-state', reach[ kind ] ? '' : strings.unavailable );
+				text( kind + '-state', reach[ kind ] ? ( on ? current.name || strings.connected : '' ) : strings.unavailable );
 			} );
-			text( 'state', strings.none );
+			var state = strings.none;
+			if ( current ) {
+				state = 'no_paper' === paperNow ? strings.noPaper : strings.ready;
+			} else if ( remembered() ) {
+				state = strings.lost;
+			}
+			text( 'state', state );
+			var test = part( 'test' );
+			if ( test ) {
+				test.hidden = ! current;
+				test.disabled = connecting;
+			}
+		}
+
+		function showPrinter() {
+			drawPrinter();
 			show( 'printer' );
+		}
+
+		/**
+		 * Connect a printer the person picks. Called from a tap, which the
+		 * browser needs to show its list.
+		 *
+		 * @param {string} kind `usb` or `bluetooth`.
+		 * @return {Promise<boolean>} Whether one is connected.
+		 */
+		function connect( kind ) {
+			if ( ! link || connecting ) {
+				return Promise.resolve( false );
+			}
+			connecting = true;
+			armIdle();
+			drawPrinter();
+			text( 'state', strings.connecting );
+			return link.connect( kind ).then( function ( answer ) {
+				connecting = false;
+				if ( answer.ok ) {
+					remember( kind );
+					paperNow = null;
+					drawPrinter();
+					checkPaper();
+					return true;
+				}
+				drawPrinter();
+				if ( 'cancelled' !== answer.error ) {
+					text( 'state', strings.connectFailed );
+				}
+				return false;
+			} );
+		}
+
+		/**
+		 * The paper's options, from the issuer's settings.
+		 *
+		 * @return {{width: number, codepage: string}} The options.
+		 */
+		function options() {
+			return { width: printing.width, codepage: printing.codepage };
+		}
+
+		/**
+		 * Print the test paper.
+		 *
+		 * @return {Promise<boolean>} Whether it reached the printer.
+		 */
+		function printTest() {
+			var escpos = env.escpos;
+			var fields = enabled() && escpos ? paperTest( printing, now(), config, escpos ) : null;
+			if ( ! fields || ! link ) {
+				text( 'state', strings.noSample );
+				return Promise.resolve( false );
+			}
+			armIdle();
+			return send( escpos.test( fields, options() ) );
+		}
+
+		/**
+		 * Print a ticket the issuer has just shown.
+		 *
+		 * @param {Object} ticket The issued ticket.
+		 * @return {Promise<boolean>} Whether it reached the printer.
+		 */
+		function printTicket( ticket ) {
+			if ( ! enabled() || ! link || ! link.current() || ! env.escpos || ! ticket ) {
+				return Promise.resolve( false );
+			}
+			return send( env.escpos.ticket( paperTicket( ticket, printing, now(), config ), options() ) );
+		}
+
+		function send( bytes ) {
+			return link.write( bytes ).then( function ( written ) {
+				if ( written ) {
+					printedAt = Date.now();
+					checkPaper();
+				}
+				drawPrinter();
+				return written;
+			} );
+		}
+
+		/**
+		 * Reopen the printer connected here before, without a tap.
+		 */
+		function restore() {
+			var kind = remembered();
+			if ( ! link || restoring || ! kind || link.current() ) {
+				return;
+			}
+			restoring = true;
+			link.restore( kind ).then( function () {
+				restoring = false;
+				// Asks nothing of a printer that did not reopen.
+				checkPaper();
+				drawPrinter();
+			} );
+		}
+
+		/**
+		 * The fields every health report carries while the issuer prints.
+		 *
+		 * @return {Object} `printer` and, after a print, `printed_ago`.
+		 */
+		function health() {
+			if ( ! enabled() ) {
+				return {};
+			}
+			var fields = { printer: printerState() };
+			if ( null !== printedAt ) {
+				fields.printed_ago = Math.max( 0, Math.round( ( Date.now() - printedAt ) / 1000 ) );
+			}
+			checkPaper();
+			return fields;
 		}
 
 		/**
@@ -324,6 +523,7 @@
 				}
 				return;
 			}
+			restore();
 			var until = 'number' === typeof printing.setup_until ? printing.setup_until : null;
 			if ( null !== until && until !== seen && until * 1000 > now() ) {
 				seen = until;
@@ -396,6 +596,10 @@
 						press( 'erase' );
 					} else if ( 'confirm' === action ) {
 						confirm();
+					} else if ( 'connect' === action ) {
+						connect( button.getAttribute( 'data-wc-printer-kind' ) );
+					} else if ( 'test' === action ) {
+						printTest();
 					}
 				} );
 			}
@@ -406,6 +610,18 @@
 			doc.addEventListener( 'waitcast:issuer-state', function ( event ) {
 				update( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:ticket-issued', function ( event ) {
+				printTicket( event.detail );
+			} );
+			if ( link ) {
+				link.onChange( function () {
+					paperNow = null;
+					drawPrinter();
+				} );
+			}
+			if ( env.device && 'function' === typeof env.device.report ) {
+				env.device.report( health );
+			}
 		}
 
 		return {
@@ -415,8 +631,12 @@
 			close: close,
 			press: press,
 			confirm: confirm,
+			connect: connect,
+			printTest: printTest,
+			printTicket: printTicket,
+			health: health,
 			state: function () {
-				return { shown: shown, digits: digits, sending: sending, holding: !! hold, printing: printing };
+				return { shown: shown, digits: digits, sending: sending, holding: !! hold, printing: printing, paper: paperNow };
 			},
 		};
 	}
@@ -431,6 +651,7 @@
 		MOVE: MOVE,
 		IDLE: IDLE,
 		LENGTH: LENGTH,
+		STORE_KEY: STORE_KEY,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
@@ -444,6 +665,8 @@
 		config: root.waitcastPrinter || {},
 		device: waitcast.device,
 		keyboard: waitcast.keyboard,
+		escpos: waitcast.escpos,
+		link: waitcast.printerLink ? waitcast.printerLink.createLink( { window: root, navigator: root.navigator } ) : null,
 	} );
 	printer.bind();
 	waitcast.printer = api;

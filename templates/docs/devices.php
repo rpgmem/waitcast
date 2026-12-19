@@ -148,9 +148,11 @@ DocMarkup::options(
 		__( 'Print each ticket', 'waitcast' ) => __( 'Off by default. On, the issuer prints the ticket it shows: the location\'s **Paper header**, the date and time, the code, the sector, where it is, the service and the QR code of the follow page. Never the name, and never how many people are ahead.', 'waitcast' ),
 		__( 'Connection', 'waitcast' )        => __( 'A USB cable first, which needs a tablet with USB OTG; Bluetooth where it has none.', 'waitcast' ),
 		__( 'Paper width', 'waitcast' )       => __( '80 mm, the common receipt, or 58 mm.', 'waitcast' ),
+		__( 'Accents table', 'waitcast' )     => __( 'The character table the printer uses for accents: Portuguese (code page 860), the default, or Latin (code page 850). If the test print shows wrong letters in place of accents, switch to the other table.', 'waitcast' ),
 		__( 'Configure printer', 'waitcast' ) => __( 'Shows a six-digit setup code here and opens the printer panel on the issuer, which asks for it. The code is valid for 10 minutes and once, a new one replaces it, and five wrong codes spend it. The panel also opens by holding the issuer\'s logo for five seconds; it asks for a code all the same.', 'waitcast' ),
 	)
 );
+DocMarkup::para( __( 'On the printer panel, **Connect** beside USB or Bluetooth opens the browser\'s list of printers; a way the tablet does not have says so. Once connected, **Print test** prints a made-up ticket between two banners and issues nothing. The tablet remembers the printer and reopens it by itself after a reload or when the cable is plugged in again; a Bluetooth printer that was turned off is connected again from the panel.', 'waitcast' ) );
 DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
 DocMarkup::items(
 	array(

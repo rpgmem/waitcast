@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The issuer asks for the sector first** (#585). A location coded per sector with more than one queue offering services starts at its sectors, each with where it is, its services and the shortest wait; a closed one is greyed with its next opening, and a one-service sector skips the service step. Queues gain **Where it is**.
 - **A panel of several queues says where each sector is, and the voice names it** (#589). The call shows the queue's Where it is beside a pin (Where it is, on by default), never spoken; the voice says the sector's name first, or where `{{sector}}` stands. Service name is a new switch: off for a new panel, kept on for the panels that existed.
 - **An issuer can be set to print its tickets** (#599). Devices → an issuer → Printing turns it on, with the connection and the paper width, and makes a one-time code that opens the printer panel on the tablet; a location's General tab sets the paper header. Devices names the printer, and warns only when it is out of paper or lost. On the tablet, holding the logo for five seconds or a new code opens the printer panel, which takes the code on its own keypad.
+- **The issuer connects its printer and prints each ticket** (#599). The printer panel connects a USB or Bluetooth receipt printer from the tablet, prints a test paper, then prints every ticket issued and reopens the printer by itself; an Accents table setting picks code page 860 or 850.
 
 ### Changed
 

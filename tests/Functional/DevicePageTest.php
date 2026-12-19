@@ -173,9 +173,16 @@ final class DevicePageTest extends WP_UnitTestCase {
 		$config = json_decode( $json[1], true );
 		self::assertSame( 'America/Sao_Paulo', $config['timezone'] );
 		self::assertSame( 'en-US', $config['locale'] );
-		self::assertSame( array( 'checking', 'failed', 'none', 'unavailable', 'priority', 'advice', 'testBanner', 'testInvalid' ), array_keys( $config['strings'] ) );
+		// Exactly the words the script reads, no more and no fewer.
+		preg_match_all( '/\\bstrings\\.([a-zA-Z]+)/', (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/js/issuer-printer.js' ), $read );
+		$keys = array_keys( $config['strings'] );
+		sort( $keys );
+		$wanted = array_values( array_unique( $read[1] ) );
+		sort( $wanted );
+		self::assertCount( 15, $wanted, 'The scan reads the script.' );
+		self::assertSame( $wanted, $keys );
 		self::assertNotContains( '', $config['strings'] );
-		self::assertSame( array( 'waitcast-device', 'waitcast-escpos' ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {

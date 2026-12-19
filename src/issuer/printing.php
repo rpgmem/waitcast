@@ -36,7 +36,7 @@ use WP_Error;
  * is how the tablet learns to open the panel.
  *
  * @phpstan-type Setup array{hash: string, until: int, tries: int}
- * @phpstan-type Config array{print: bool, connection: string, width: int}
+ * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string}
  * @phpstan-type Sample array{prefix: string, sector: string, place: string, service: string}
  */
 final class Printing {
@@ -72,6 +72,17 @@ final class Printing {
 	public const WIDTHS = array( 80, 58 );
 
 	/**
+	 * The table the printer draws accented letters from.
+	 */
+	public const CODEPAGE = 'print_codepage';
+
+	/**
+	 * Code page 860 (Portuguese) first; 850 (Latin-1) for a printer
+	 * without it. Both hold every accented letter Portuguese uses.
+	 */
+	public const CODEPAGES = array( 'cp860', 'cp850' );
+
+	/**
 	 * Where the setup code is kept in the settings.
 	 */
 	public const SETUP = 'printer_setup';
@@ -102,10 +113,12 @@ final class Printing {
 		$stored     = self::settings( $device );
 		$connection = $stored[ self::CONNECTION ] ?? null;
 		$width      = $stored[ self::WIDTH ] ?? null;
+		$codepage   = $stored[ self::CODEPAGE ] ?? null;
 		return array(
 			'print'      => true === ( $stored[ self::PRINT ] ?? null ),
 			'connection' => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
 			'width'      => is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0],
+			'codepage'   => is_string( $codepage ) && in_array( $codepage, self::CODEPAGES, true ) ? $codepage : self::CODEPAGES[0],
 		);
 	}
 
@@ -116,9 +129,10 @@ final class Printing {
 	 * @param bool   $prints     Whether it prints.
 	 * @param string $connection One of {@see self::CONNECTIONS}.
 	 * @param int    $width      One of {@see self::WIDTHS}.
+	 * @param string $codepage   One of {@see self::CODEPAGES}.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, bool $prints, string $connection, int $width ): true|WP_Error {
+	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage ): true|WP_Error {
 		$device = self::issuer( $id );
 		if ( $device instanceof WP_Error ) {
 			return $device;
@@ -129,10 +143,14 @@ final class Printing {
 		if ( ! in_array( $width, self::WIDTHS, true ) ) {
 			return new WP_Error( 'waitcast_print_width', __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' ), array( 'status' => 400 ) );
 		}
+		if ( ! in_array( $codepage, self::CODEPAGES, true ) ) {
+			return new WP_Error( 'waitcast_print_codepage', __( 'Choose the accents table the printer has.', 'waitcast' ), array( 'status' => 400 ) );
+		}
 		$stored                     = self::settings( $device );
 		$stored[ self::PRINT ]      = $prints;
 		$stored[ self::CONNECTION ] = $connection;
 		$stored[ self::WIDTH ]      = $width;
+		$stored[ self::CODEPAGE ]   = $codepage;
 		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
 	}
 
@@ -220,7 +238,7 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, header: list<string>, setup_until: int|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, header: list<string>, setup_until: int|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(

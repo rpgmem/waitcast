@@ -60,6 +60,10 @@ describe( 'encode', () => {
 		expect( escpos.encode( 'çÇãÃõéêáúóº', 'cp860' ) ).toEqual( [ 0x87, 0x80, 0x84, 0x8e, 0x94, 0x82, 0x88, 0xa0, 0xa3, 0xa2, 0xa7 ] );
 	} );
 
+	it( 'draws the same letters in code page 850, where they sit elsewhere', () => {
+		expect( escpos.encode( 'çÇãÃõéêáúóºÊ', 'cp850' ) ).toEqual( [ 0x87, 0x80, 0xc6, 0xc7, 0xe4, 0x82, 0x88, 0xa0, 0xa3, 0xa2, 0xa7, 0xd2 ] );
+	} );
+
 	it( 'drops the accents without code page 860, and prints ? for what neither draws', () => {
 		expect( escpos.encode( 'Ação', 'ascii' ) ).toEqual( ascii( 'Acao' ) );
 		expect( escpos.encode( '€', 'cp860' ) ).toEqual( [ 0x3f ] );
@@ -135,6 +139,12 @@ describe( 'ticket', () => {
 		expect( find( bytes, [ GS, 0x21, 0x11 ] ) ).not.toBe( -1 );
 		expect( find( bytes, [ GS, 0x21, 0x22 ] ) ).toBe( -1 );
 		expect( escpos.COLUMNS[ 58 ] ).toBe( 32 );
+	} );
+
+	it( 'selects code page 850 when the issuer names it, and 860 for a name it does not know', () => {
+		expect( Array.from( escpos.ticket( TICKET, { codepage: 'cp850' } ).slice( 0, 5 ) ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 2 ] );
+		expect( find( escpos.ticket( TICKET, { codepage: 'cp850' } ), [ 0x45, 0x44, 0x55, 0x43, 0x41, 0x80, 0xc7, 0x4f ] ) ).not.toBe( -1 );
+		expect( Array.from( escpos.ticket( TICKET, { codepage: 'toString' } ).slice( 0, 5 ) ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 3 ] );
 	} );
 
 	it( 'selects no code page for a printer without 860, and drops the accents', () => {
