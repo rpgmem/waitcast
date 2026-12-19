@@ -305,10 +305,8 @@
 		var silent = false;
 		var listeners = [];
 
+		// Every caller checks that the printer it lost is still the open one.
 		function lost() {
-			if ( ! open ) {
-				return;
-			}
 			open = null;
 			listeners.forEach( function ( listener ) {
 				listener();
@@ -316,7 +314,7 @@
 		}
 
 		function adopt( way ) {
-			if ( open && open !== way ) {
+			if ( open ) {
 				try {
 					open.close();
 				} catch {

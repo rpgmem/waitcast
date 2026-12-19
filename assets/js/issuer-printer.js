@@ -370,6 +370,7 @@
 			}
 			connecting = true;
 			armIdle();
+			drawPrinter();
 			text( 'state', strings.connecting );
 			return link.connect( kind ).then( function ( answer ) {
 				connecting = false;
@@ -446,11 +447,10 @@
 				return;
 			}
 			restoring = true;
-			link.restore( kind ).then( function ( open ) {
+			link.restore( kind ).then( function () {
 				restoring = false;
-				if ( open ) {
-					checkPaper();
-				}
+				// Asks nothing of a printer that did not reopen.
+				checkPaper();
 				drawPrinter();
 			} );
 		}

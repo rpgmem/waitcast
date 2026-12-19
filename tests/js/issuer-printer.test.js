@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPrinter, paperTicket, paperTest, clock, HOLD, RING, MOVE, IDLE, LENGTH } = require( '../../assets/js/issuer-printer.js' );
+const { createPrinter, paperTicket, paperTest, clock, HOLD, RING, MOVE, IDLE, LENGTH, STORE_KEY } = require( '../../assets/js/issuer-printer.js' );
 const escpos = require( '../../assets/js/escpos.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 
@@ -15,6 +15,13 @@ const STRINGS = {
 	advice: 'Watch the panel.',
 	testBanner: '*** TEST PRINT ***',
 	testInvalid: 'Not a valid ticket',
+	connected: 'Connected',
+	ready: 'Printer ready',
+	noPaper: 'Out of paper',
+	lost: 'Disconnected',
+	connecting: 'Connecting…',
+	connectFailed: 'Could not connect',
+	noSample: 'Nothing to print',
 };
 const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', strings: STRINGS };
 // 2026-12-19 14:32 in São Paulo (UTC-3).
@@ -36,10 +43,11 @@ const MARKUP = `
 		</div>
 		<div data-wc-printer="printer" hidden>
 			<ul>
-				<li data-wc-printer="usb"><small data-wc-printer="usb-state"></small></li>
-				<li data-wc-printer="bluetooth"><small data-wc-printer="bluetooth-state"></small></li>
+				<li data-wc-printer="usb"><small data-wc-printer="usb-state"></small><button data-wc-printer-action="connect" data-wc-printer-kind="usb">Connect</button></li>
+				<li data-wc-printer="bluetooth"><small data-wc-printer="bluetooth-state"></small><button data-wc-printer-action="connect" data-wc-printer-kind="bluetooth">Connect</button></li>
 			</ul>
 			<p data-wc-printer="state"></p>
+			<button data-wc-printer="test" data-wc-printer-action="test" hidden>Print a test</button>
 		</div>
 	</div>`;
 
@@ -58,6 +66,21 @@ function pointer( el, type, x = 10, y = 10 ) {
 	el.dispatchEvent( event );
 	return event;
 }
+
+// Each test binds a new panel to the one document; the listeners a panel
+// left there are taken off after its test, so no old panel hears the next.
+const bound = [];
+const listen = document.addEventListener.bind( document );
+beforeEach( () => {
+	document.addEventListener = ( type, fn, opts ) => {
+		bound.push( [ type, fn, opts ] );
+		listen( type, fn, opts );
+	};
+} );
+afterEach( () => {
+	bound.splice( 0 ).forEach( ( [ type, fn, opts ] ) => document.removeEventListener( type, fn, opts ) );
+	document.addEventListener = listen;
+} );
 
 describe( 'the timings agreed for the panel', () => {
 	it( 'holds for five seconds, rings from the second, and closes after a minute idle', () => {
@@ -318,5 +341,270 @@ describe( 'the printer panel', () => {
 		expect( await bare.confirm() ).toBe( false );
 		bare.close();
 		expect( bare.state().digits ).toBe( '' );
+	} );
+} );
+
+/** A printer link the test drives: what connect() answers, what is written. */
+function fakeLink( options ) {
+	const opts = options || {};
+	const listeners = [];
+	const link = {
+		open: null,
+		written: [],
+		paperAnswer: 'paperAnswer' in opts ? opts.paperAnswer : 'ready',
+		connectAnswer: opts.connectAnswer || { ok: true },
+		restoreAnswer: 'restoreAnswer' in opts ? opts.restoreAnswer : true,
+		writeAnswer: true,
+		connect: vi.fn( ( kind ) => {
+			if ( link.connectAnswer.ok ) {
+				link.open = { kind, name: opts.name || '' };
+			}
+			return Promise.resolve( link.connectAnswer );
+		} ),
+		// As the real link does: the printer is open only once it answers.
+		restore: vi.fn( ( kind ) => Promise.resolve().then( () => {
+			if ( link.restoreAnswer ) {
+				link.open = { kind, name: 'Again' };
+			}
+			return link.restoreAnswer;
+		} ) ),
+		write: vi.fn( ( bytes ) => {
+			link.written.push( bytes );
+			if ( ! link.writeAnswer ) {
+				// As the real link does: a failed write lost the printer.
+				link.open = null;
+				link.change();
+			}
+			return Promise.resolve( link.writeAnswer );
+		} ),
+		paper: vi.fn( () => Promise.resolve( link.paperAnswer ) ),
+		current: () => link.open,
+		onChange: ( fn ) => listeners.push( fn ),
+		change: () => listeners.forEach( ( fn ) => fn() ),
+	};
+	return link;
+}
+
+describe( 'connecting and printing', () => {
+	let device;
+	let link;
+	let printer;
+	let reporter;
+
+	function start( options ) {
+		document.body.innerHTML = MARKUP;
+		window.localStorage.clear();
+		if ( options && options.stored ) {
+			window.localStorage.setItem( STORE_KEY, options.stored );
+		}
+		window.navigator.usb = {};
+		window.navigator.bluetooth = {};
+		link = fakeLink( options );
+		reporter = null;
+		device = { request: vi.fn(), now: () => NOW, report: ( fn ) => {
+			reporter = fn;
+		} };
+		printer = createPrinter( { window, config: CONFIG, device, keyboard, escpos, link: options && options.noLink ? null : link } );
+		printer.bind();
+	}
+
+	function state( printing ) {
+		document.dispatchEvent( new window.CustomEvent( 'waitcast:issuer-state', { detail: printing } ) );
+	}
+
+	const flush = () => vi.advanceTimersByTimeAsync( 0 );
+	const SAMPLE = Object.assign( {}, ON, { codepage: 'cp850', sample: { prefix: 'A', sector: '', place: '', service: 'Protocolo' } } );
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		delete window.navigator.usb;
+		delete window.navigator.bluetooth;
+		window.localStorage.clear();
+	} );
+
+	it( 'connects the printer picked on a tap, keeps its kind and shows it ready', async () => {
+		start( { name: 'TM-T20X', paperAnswer: null } );
+		state( ON );
+		await flush();
+		expect( link.restore ).not.toHaveBeenCalled();
+		document.querySelector( '[data-wc-printer-kind="usb"]' ).click();
+		expect( part( 'state' ).textContent ).toBe( 'Connecting…' );
+		expect( document.querySelector( '[data-wc-printer-kind="bluetooth"]' ).disabled ).toBe( true );
+		expect( part( 'test' ).disabled ).toBe( true );
+		expect( await printer.connect( 'usb' ) ).toBe( false );
+		await flush();
+		expect( link.connect ).toHaveBeenCalledTimes( 1 );
+		expect( link.connect ).toHaveBeenCalledWith( 'usb' );
+		expect( window.localStorage.getItem( STORE_KEY ) ).toBe( 'usb' );
+		expect( part( 'usb' ).classList.contains( 'is-connected' ) ).toBe( true );
+		expect( part( 'bluetooth' ).classList.contains( 'is-connected' ) ).toBe( false );
+		expect( part( 'usb-state' ).textContent ).toBe( 'TM-T20X' );
+		expect( part( 'bluetooth-state' ).textContent ).toBe( '' );
+		expect( part( 'state' ).textContent ).toBe( 'Printer ready' );
+		expect( part( 'test' ).hidden ).toBe( false );
+		expect( part( 'test' ).disabled ).toBe( false );
+		expect( link.paper ).toHaveBeenCalled();
+		expect( printer.state().paper ).toBeNull();
+	} );
+
+	it( 'names a printer with no name as connected, and says when it is out of paper', async () => {
+		start( { paperAnswer: 'no_paper' } );
+		state( ON );
+		await printer.connect( 'bluetooth' );
+		await flush();
+		expect( part( 'bluetooth-state' ).textContent ).toBe( 'Connected' );
+		expect( part( 'state' ).textContent ).toBe( 'Out of paper' );
+		expect( reporter() ).toEqual( { printer: 'no_paper' } );
+	} );
+
+	it( 'says nothing of a cancelled pick, and that a failed one failed', async () => {
+		start( { connectAnswer: { ok: false, error: 'cancelled' } } );
+		state( ON );
+		expect( await printer.connect( 'usb' ) ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'No printer connected' );
+		expect( window.localStorage.getItem( STORE_KEY ) ).toBeNull();
+		link.connectAnswer = { ok: false, error: 'failed' };
+		await printer.connect( 'usb' );
+		expect( part( 'state' ).textContent ).toBe( 'Could not connect' );
+		expect( part( 'test' ).hidden ).toBe( true );
+	} );
+
+	it( 'connects nothing without a link', async () => {
+		start( { noLink: true } );
+		state( SAMPLE );
+		expect( await printer.connect( 'usb' ) ).toBe( false );
+		expect( await printer.printTest() ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'Nothing to print' );
+		expect( await printer.printTicket( { code: 'A001' } ) ).toBe( false );
+		expect( reporter() ).toEqual( { printer: 'none' } );
+	} );
+
+	it( 'prints the test paper from the sample in the issuer\'s accents table, and nothing without a sample', async () => {
+		start();
+		state( SAMPLE );
+		await printer.connect( 'usb' );
+		document.querySelector( '[data-wc-printer-action="test"]' ).click();
+		await flush();
+		expect( link.written ).toHaveLength( 1 );
+		const fields = paperTest( SAMPLE, NOW, CONFIG, escpos );
+		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( escpos.test( fields, { width: 58, codepage: 'cp850' } ) ) );
+		expect( reporter() ).toEqual( { printer: 'ready', printed_ago: 0 } );
+		await flush();
+
+		state( ON );
+		expect( await printer.printTest() ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'Nothing to print' );
+		expect( link.written ).toHaveLength( 1 );
+	} );
+
+	it( 'prints every ticket the issuer shows, once, and only with a printer and printing on', async () => {
+		start();
+		const ticket = { code: 'A012', service: 'Protocolo', type: 'general', follow: 'https://x.test/f#t' };
+		const issued = () => document.dispatchEvent( new window.CustomEvent( 'waitcast:ticket-issued', { detail: ticket } ) );
+		state( ON );
+		issued();
+		await flush();
+		expect( link.written ).toHaveLength( 0 );
+		await printer.connect( 'bluetooth' );
+		issued();
+		await flush();
+		expect( link.written ).toHaveLength( 1 );
+		const expected = escpos.ticket( paperTicket( ticket, ON, NOW, CONFIG ), { width: 58, codepage: undefined } );
+		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( expected ) );
+		expect( await printer.printTicket( null ) ).toBe( false );
+
+		state( Object.assign( {}, ON, { print: false } ) );
+		issued();
+		await flush();
+		expect( link.written ).toHaveLength( 1 );
+		expect( reporter() ).toEqual( {} );
+	} );
+
+	it( 'reports a write that failed as a lost printer, without a print time', async () => {
+		start( { stored: 'usb' } );
+		state( ON );
+		await flush();
+		expect( reporter() ).toEqual( { printer: 'ready' } );
+		link.writeAnswer = false;
+		expect( await printer.printTicket( { code: 'A001' } ) ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'Disconnected' );
+		expect( reporter() ).toEqual( { printer: 'disconnected' } );
+		// No printer, nothing written.
+		expect( await printer.printTicket( { code: 'A001' } ) ).toBe( false );
+		expect( link.written ).toHaveLength( 1 );
+	} );
+
+	it( 'reopens the printer kept here on the first state, once at a time', async () => {
+		start( { stored: 'bluetooth' } );
+		state( ON );
+		state( ON );
+		await flush();
+		expect( link.restore ).toHaveBeenCalledTimes( 1 );
+		expect( link.restore ).toHaveBeenCalledWith( 'bluetooth' );
+		expect( link.current().kind ).toBe( 'bluetooth' );
+		expect( link.paper ).toHaveBeenCalled();
+		state( ON );
+		await flush();
+		expect( link.restore ).toHaveBeenCalledTimes( 1 );
+		expect( reporter() ).toEqual( { printer: 'ready' } );
+		await printer.printTicket( { code: 'A001' } );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( reporter() ).toEqual( { printer: 'ready', printed_ago: 5 } );
+	} );
+
+	it( 'keeps reporting a printer it could not reopen as disconnected, and ignores a stored value it does not know', async () => {
+		start( { stored: 'usb', restoreAnswer: false } );
+		state( ON );
+		await flush();
+		expect( link.paper ).not.toHaveBeenCalled();
+		expect( reporter() ).toEqual( { printer: 'disconnected' } );
+
+		start( { stored: 'serial' } );
+		state( ON );
+		await flush();
+		expect( link.restore ).not.toHaveBeenCalled();
+		expect( reporter() ).toEqual( { printer: 'none' } );
+	} );
+
+	it( 'forgets the paper when the printer changes, and keeps the last answer when the printer says nothing', async () => {
+		start( { paperAnswer: 'no_paper' } );
+		state( ON );
+		await printer.connect( 'usb' );
+		await flush();
+		expect( printer.state().paper ).toBe( 'no_paper' );
+		link.paperAnswer = null;
+		reporter();
+		await flush();
+		expect( printer.state().paper ).toBe( 'no_paper' );
+		link.change();
+		expect( printer.state().paper ).toBeNull();
+
+		// Connecting again starts with no answer.
+		link.paperAnswer = 'no_paper';
+		reporter();
+		await flush();
+		link.paperAnswer = null;
+		await printer.connect( 'usb' );
+		await flush();
+		expect( printer.state().paper ).toBeNull();
+	} );
+
+	it( 'works without storage', async () => {
+		start();
+		const getItem = vi.spyOn( window.Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'blocked' );
+		} );
+		const setItem = vi.spyOn( window.Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'blocked' );
+		} );
+		state( ON );
+		expect( await printer.connect( 'usb' ) ).toBe( true );
+		expect( reporter().printer ).toBe( 'ready' );
+		getItem.mockRestore();
+		setItem.mockRestore();
 	} );
 } );

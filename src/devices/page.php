@@ -360,7 +360,8 @@ final class Page {
 		// The printer panel (#599) and the paper it prints; it loads before
 		// the issuer, so it hears the first state the issuer applies.
 		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array(), Plugin::assetVersion( 'js/escpos.js' ), true );
-		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
+		wp_register_script( 'waitcast-printer-link', Plugin::asset( 'js/printer-link.js' ), array(), Plugin::assetVersion( 'js/printer-link.js' ), true );
+		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer-printer',
 			'waitcastPrinter',
@@ -368,14 +369,21 @@ final class Page {
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
 				'strings'  => array(
-					'checking'    => __( 'Checking the code…', 'waitcast' ),
-					'failed'      => __( 'The code could not be checked. Try again.', 'waitcast' ),
-					'none'        => __( 'No printer connected', 'waitcast' ),
-					'unavailable' => __( 'Not available on this tablet', 'waitcast' ),
-					'priority'    => _x( 'Priority', "a ticket's kind on a panel", 'waitcast' ),
-					'advice'      => __( 'Watch the panel and listen for your call.', 'waitcast' ),
-					'testBanner'  => __( '*** TEST PRINT ***', 'waitcast' ),
-					'testInvalid' => __( 'Not a valid ticket', 'waitcast' ),
+					'checking'      => __( 'Checking the code…', 'waitcast' ),
+					'failed'        => __( 'The code could not be checked. Try again.', 'waitcast' ),
+					'none'          => __( 'No printer connected', 'waitcast' ),
+					'unavailable'   => __( 'Not available on this tablet', 'waitcast' ),
+					'priority'      => _x( 'Priority', "a ticket's kind on a panel", 'waitcast' ),
+					'advice'        => __( 'Watch the panel and listen for your call.', 'waitcast' ),
+					'testBanner'    => __( '*** TEST PRINT ***', 'waitcast' ),
+					'testInvalid'   => __( 'Not a valid ticket', 'waitcast' ),
+					'connected'     => __( 'Connected', 'waitcast' ),
+					'ready'         => __( 'Printer ready', 'waitcast' ),
+					'noPaper'       => __( 'The printer is out of paper', 'waitcast' ),
+					'lost'          => __( 'The printer was disconnected. Connect it again.', 'waitcast' ),
+					'connecting'    => __( 'Connecting…', 'waitcast' ),
+					'connectFailed' => __( 'The printer could not be connected. Check that it is on and try again.', 'waitcast' ),
+					'noSample'      => __( 'Nothing to print: this location has no active service.', 'waitcast' ),
 				),
 			)
 		);
