@@ -162,7 +162,20 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
 		}
-		self::assertSame( array( 'waitcast-device', 'waitcast-qr' ), wp_scripts()->registered['waitcast-issuer']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer' ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
+	}
+
+	public function test_the_printer_panel_receives_its_words_the_site_clock_and_its_paper(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		Page::document();
+		$data = (string) wp_scripts()->get_data( 'waitcast-issuer-printer', 'data' );
+		self::assertSame( 1, preg_match( '/var waitcastPrinter = (\{.*\});/s', $data, $json ) );
+		$config = json_decode( $json[1], true );
+		self::assertSame( 'America/Sao_Paulo', $config['timezone'] );
+		self::assertSame( 'en-US', $config['locale'] );
+		self::assertSame( array( 'checking', 'failed', 'none', 'unavailable', 'priority', 'advice', 'testBanner', 'testInvalid' ), array_keys( $config['strings'] ) );
+		self::assertNotContains( '', $config['strings'] );
+		self::assertSame( array( 'waitcast-device', 'waitcast-escpos' ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {
