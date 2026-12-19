@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer can be set to print its tickets** (#599). Devices → an issuer → Printing turns it on, with the connection and the paper width, and makes a one-time code that opens the printer panel on the tablet; a location's General tab sets the paper header. Devices names the printer, and warns only when it is out of paper or lost. On the tablet, holding the logo for five seconds or a new code opens the printer panel, which takes the code on its own keypad.
 - **The issuer connects its printer and prints each ticket** (#599). The printer panel connects a USB or Bluetooth receipt printer from the tablet, prints a test paper, then prints every ticket issued and reopens the printer by itself; an Accents table setting picks code page 860 or 850.
 - **Print test from Devices** (#605). Beside Configure printer, it has the issuer print its test paper with the saved settings and shows the outcome; it stays off, saying why, while printing is off, no printer was configured, the issuer is offline or changes are unsaved.
+- **A local bridge carries receipts to a computer's printer** (#605). `waitcast-bridge`, attached to each release for Windows and Linux, takes the issuer's ticket to a USB printer the browser cannot reach; it trusts the first site that uses it and offers only real printers. Connecting the issuer to it comes next.
 
 ### Changed
 

@@ -6,7 +6,7 @@ Project conventions for Claude (Anthropic CLI / agent sessions) working on this 
 
 ## What this repository ships
 
-**WaitCast** runs a reception's service tickets and its screens from WordPress: a paired **issuer** (a tablet or totem) issues the ticket, a paired **panel** calls it between scheduled media, and a signed-in operator calls the next one from a **console** placed with a shortcode. A panel can also run content only. Every GitHub release attaches one asset, the plugin zip (`waitcast-X.Y.Z.zip`).
+**WaitCast** runs a reception's service tickets and its screens from WordPress: a paired **issuer** (a tablet or totem) issues the ticket, a paired **panel** calls it between scheduled media, and a signed-in operator calls the next one from a **console** placed with a shortcode. A panel can also run content only. Every GitHub release attaches the plugin zip (`waitcast-X.Y.Z.zip`) and the local printer bridge's programs for Windows and Linux with their SHA-256 list (`waitcast-bridge-X.Y.Z-…`, #605), which never ship in the zip.
 
 **The design record and the roadmap are issue #1.** Each decision there was closed with the maintainer; a change to one is reopened there before it reaches the code, and the mockups it links are the reference for every screen.
 
@@ -132,7 +132,8 @@ These run in CI on every PR and on pushes to `main` and `develop`:
 - **Verify minified assets are up to date**: CI runs `npm run build` and fails when an `assets/**/*.min.*` file changes or appears. Run `npm run build` after editing any file under `assets/css` or `assets/js`, and commit the `.min` and `.map` beside it.
 - Vitest over `tests/js`; the JS floor counts every script under `assets/js`.
 - `composer validate --strict` and `composer audit --locked`.
-- CodeQL over the workflows and the JavaScript.
+- CodeQL over the workflows, the JavaScript and the bridge's Go.
+- **`Bridge (Go)`** (#605): gofmt, `go vet` for Linux and Windows, `go test -race` and the floor `BRIDGE_COVERAGE_FLOOR` (the same rule as the others), and the release build of the bridge's programs.
 - Coverage floors. The PHP floor is `COVERAGE_FLOOR_LINES` in `tests.yml`, checked against the merged line coverage of the unit and functional suites (`bin/coverage-merge.php`). The JS floor is `thresholds.lines` in `vitest.config.mjs`, which counts every file in `assets/js`. The rule is the same in the sibling plugins and here: **a floor is the highest of 90%, the measured figure minus 5 points, and its current value.** So it is never below 90%, never more than 5 points behind what is measured, and never lowered — the one exception is an honest re-measure after deleting covered product code, recorded beside the floor. Raise it in the PR that delivers the gain, and only once the measured figure is above it.
 
 **A test is seen to fail before it is trusted.** A new test is checked against the code it covers: break that line (drop the guard, flip the comparison, change the constant), run the test and see it fail, then restore the code and see it pass. The PR's Tests section says what was broken and which test caught it. When a change touches existing code, break the changed lines the same way, and a test that stays green is fixed in the same PR; the rest of the suite is not rewritten for its own sake. Two judgements keep this honest: a change that alters no behaviour (an equivalent mutant) is not a gap, and a value is pinned as a literal only when the number is a decision someone made (a 5-minute window, a 25-second timeout), never to freeze an incidental one.
@@ -217,4 +218,5 @@ Each module's rules load by themselves when a session reads or edits a file of t
 - `.claude/rules/access.md` — Access entries, visitors, photos, the audit screen and its report.
 - `.claude/rules/panel.md` — The panel's poll, screen, voice, content player, messages, emergencies, diagnostics, sound tests and weather.
 - `.claude/rules/queue-and-console.md` — Closing the day, the daily job, the estimate, desks and shifts, the console, the follow page, the survey and pushes.
+- `.claude/rules/bridge.md` — The local printer bridge in `bridge/` (Go), its API, CI job and release assets.
 - `.claude/rules/admin.md` — The admin page and its sections, the post-back pattern, ordering, call order, devices, panel settings, content and reports.

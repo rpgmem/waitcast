@@ -25,6 +25,9 @@ jobs:
             build-mode: none
           - language: javascript-typescript
             build-mode: none
+          # The local bridge (#605), a Go program that listens on 127.0.0.1.
+          - language: go
+            build-mode: autobuild
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
