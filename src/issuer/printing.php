@@ -238,12 +238,14 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, codepage: string, header: list<string>, setup_until: int|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int}|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(
 			'header'        => PaperHeader::lines( $location ),
 			'setup_until'   => self::until( $device, $now ),
+			// A test a manager asked from Devices (#605), printed once.
+			'test'          => PrintTest::pending( $device, $now ),
 			'sample'        => null === $location ? null : self::sample( $location ),
 			// The test print's QR is as long as a follow address, so it is
 			// drawn at the same size and density as a real ticket's.
@@ -327,12 +329,12 @@ final class Printing {
 	}
 
 	/**
-	 * A device's settings, decoded.
+	 * A device's settings, decoded; {@see PrintTest} keeps its request there.
 	 *
 	 * @param array<string, mixed> $device The device's row.
 	 * @return array<string, mixed>
 	 */
-	private static function settings( array $device ): array {
+	public static function settings( array $device ): array {
 		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
 		return is_array( $stored ) ? $stored : array();
 	}

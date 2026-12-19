@@ -25,6 +25,10 @@
  * and a printer that went away reports `disconnected`, never `none`. Every
  * health report says the printer's state and asks it for its paper again,
  * for the next report.
+ *
+ * A test a manager asks from Devices (#605) arrives in the state as `test`;
+ * it prints once, after the printer reopened, and the result goes back to
+ * the site (`POST issuer/printer/test`), whatever it was.
  */
 ( function ( root ) {
 	'use strict';
@@ -148,6 +152,8 @@
 		var paperNow = null;
 		var printedAt = null;
 		var restoring = false;
+		var reopening = Promise.resolve();
+		var tested = null;
 		var connecting = false;
 		var printing = null;
 		var shown = null;
@@ -447,11 +453,59 @@
 				return;
 			}
 			restoring = true;
-			link.restore( kind ).then( function () {
+			reopening = link.restore( kind ).then( function () {
 				restoring = false;
 				// Asks nothing of a printer that did not reopen.
 				checkPaper();
 				drawPrinter();
+			} );
+		}
+
+		/**
+		 * Print the test paper a manager asked from Devices, and say what
+		 * happened: `PrintTest::RESULTS`.
+		 *
+		 * @return {Promise<string>} The result.
+		 */
+		function testResult() {
+			if ( ! link || ! link.current() ) {
+				return Promise.resolve( remembered() ? 'disconnected' : 'none' );
+			}
+			var escpos = env.escpos;
+			var fields = escpos ? paperTest( printing, now(), config, escpos ) : null;
+			if ( ! fields ) {
+				return Promise.resolve( 'no_sample' );
+			}
+			return checkPaper().then( function () {
+				if ( 'no_paper' === paperNow ) {
+					return 'no_paper';
+				}
+				return send( escpos.test( fields, options() ) ).then( function ( written ) {
+					return written ? 'printed' : 'failed';
+				} );
+			} );
+		}
+
+		/**
+		 * Answer a test request (#605) once: after the printer reopened, so a
+		 * request read at start does not find it still closed.
+		 *
+		 * @param {?Object} test The state's `test`: `{id, until}`.
+		 * @return {Promise<?string>} The result reported, or null when there was nothing to answer.
+		 */
+		function answerTest( test ) {
+			if ( ! test || 'string' !== typeof test.id || test.id === tested || 'number' !== typeof test.until || test.until * 1000 <= now() ) {
+				return Promise.resolve( null );
+			}
+			tested = test.id;
+			return reopening.then( testResult ).then( function ( result ) {
+				if ( ! env.device || 'function' !== typeof env.device.request ) {
+					return result;
+				}
+				var told = function () {
+					return result;
+				};
+				return env.device.request( 'issuer/printer/test', { method: 'POST', body: { request: test.id, result: result } } ).then( told, told );
 			} );
 		}
 
@@ -524,6 +578,7 @@
 				return;
 			}
 			restore();
+			answerTest( printing.test );
 			var until = 'number' === typeof printing.setup_until ? printing.setup_until : null;
 			if ( null !== until && until !== seen && until * 1000 > now() ) {
 				seen = until;
@@ -634,6 +689,7 @@
 			connect: connect,
 			printTest: printTest,
 			printTicket: printTicket,
+			answerTest: answerTest,
 			health: health,
 			state: function () {
 				return { shown: shown, digits: digits, sending: sending, holding: !! hold, printing: printing, paper: paperNow };

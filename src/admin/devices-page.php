@@ -16,6 +16,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\Printing;
+use WaitCast\Issuer\PrintTest;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -78,6 +79,16 @@ final class DevicesPage {
 		Qr::register();
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
+		// An issuer's Print test asks and then reads its outcome (#605).
+		wp_enqueue_script( 'waitcast-admin-print-test', Plugin::asset( 'js/admin-print-test.js' ), array(), Plugin::assetVersion( 'js/admin-print-test.js' ), true );
+		wp_localize_script(
+			'waitcast-admin-print-test',
+			'waitcastPrintTest',
+			array(
+				'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
+				'nonce' => wp_create_nonce( 'wp_rest' ),
+			)
+		);
 	}
 
 	/**
@@ -183,6 +194,8 @@ final class DevicesPage {
 				$purposes = Purpose::offered();
 				$labels   = IssuerSettings::labels();
 				$setup    = IssuerSettings::madeCode();
+				// The Print test button and the last test's outcome (#605).
+				$print_test = PrintTest::view( $device, time() );
 				require Plugin::dir() . 'templates/admin/issuer.php';
 				return;
 			}
