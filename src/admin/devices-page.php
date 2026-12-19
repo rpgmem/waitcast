@@ -313,14 +313,39 @@ final class DevicesPage {
 		if ( Devices::KIND_ISSUER !== ( $device['kind'] ?? '' ) || ! Printing::of( $device )['print'] ) {
 			return '';
 		}
+		// What the bridge needs a look for (#605) is its own warning.
+		if ( array() !== DeviceHealth::bridgeWarnings( $device, DeviceHealth::clean( $health ) ) ) {
+			return '';
+		}
 		$state = $health['printer'] ?? null;
 		if ( 'ready' === $state ) {
-			return is_int( $health['printed_at'] ?? null )
+			$text = is_int( $health['printed_at'] ?? null )
 				/* translators: %s: a time of day. */
 				? sprintf( __( 'Printer ready, last print at %s', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $health['printed_at'] ) )
 				: __( 'Printer ready', 'waitcast' );
+			return implode( ' · ', array_merge( array( $text ), self::printerParts( $device, $health ) ) );
 		}
 		return in_array( $state, array( 'no_paper', 'disconnected' ), true ) ? '' : __( 'No printer connected', 'waitcast' );
+	}
+
+	/**
+	 * The printer's name and, through the local bridge (#605), the bridge's
+	 * version, for the line under a ready printer.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param array<string, mixed> $health The device's cleaned report.
+	 * @return list<string>
+	 */
+	private static function printerParts( array $device, array $health ): array {
+		$parts = array();
+		if ( is_string( $health['printer_name'] ?? null ) && '' !== $health['printer_name'] ) {
+			$parts[] = $health['printer_name'];
+		}
+		if ( 'bridge' === Printing::of( $device )['connection'] && is_string( $health['bridge_version'] ?? null ) ) {
+			/* translators: %s: the local bridge's version, such as "1.8.0". */
+			$parts[] = sprintf( __( 'Bridge %s', 'waitcast' ), $health['bridge_version'] );
+		}
+		return $parts;
 	}
 
 	/**
@@ -359,6 +384,13 @@ final class DevicesPage {
 			/* translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture". */
 			return '' === $where ? $text : sprintf( __( '%1$s (%2$s)', 'waitcast' ), $text, $where );
 		}
+		if ( DeviceHealth::WARN_BRIDGE_OUTDATED === $warning ) {
+			$version = is_string( $health['bridge_version'] ?? null ) ? $health['bridge_version'] : '';
+			return '' === $version
+				? __( 'Bridge out of date: download the new bridge from the issuer\'s printer panel and open it to update', 'waitcast' )
+				/* translators: %s: the local bridge's version, such as "1.8.0". */
+				: sprintf( __( 'Bridge out of date (%s): download the new bridge from the issuer\'s printer panel and open it to update', 'waitcast' ), $version );
+		}
 		if ( DeviceHealth::WARN_OUTDATED === $warning ) {
 			return self::outdated( $health );
 		}
@@ -385,6 +417,8 @@ final class DevicesPage {
 		return match ( $warning ) {
 			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),
 			DeviceHealth::WARN_PRINTER_GONE   => __( 'The printer is disconnected: tickets are issued but not printed', 'waitcast' ),
+			DeviceHealth::WARN_BRIDGE_MISSING => __( 'Bridge not found: the issuer is set to print through the local bridge, but did not find it on its computer', 'waitcast' ),
+			DeviceHealth::WARN_BRIDGE_NO_PRINTER => __( 'Bridge without a printer: choose the printer on the issuer\'s printer panel', 'waitcast' ),
 			DeviceHealth::WARN_OFFLINE        => __( 'Offline', 'waitcast' ),
 			DeviceHealth::WARN_NOT_FULLSCREEN => __( 'Not in fullscreen', 'waitcast' ),
 			DeviceHealth::WARN_NO_VOICE       => __( 'No voice to call tickets', 'waitcast' ),

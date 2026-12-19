@@ -15,13 +15,16 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Queue\Sectors;
+use WaitCast\Update\GithubUpdater;
 use WP_Error;
 
 /**
  * Printing per issuer (#599). The tablet prints by itself, over USB or
- * Bluetooth, to a receipt printer; the site only keeps what it should do:
+ * Bluetooth, to a receipt printer, or, on a computer, through the local
+ * bridge (#605); the site only keeps what it should do:
  * whether it prints, how it connects and the paper's width, in the device's
  * `settings` JSON beside its other switches. Off by default, so an issuer
  * that never had a printer shows nothing of it.
@@ -57,9 +60,21 @@ final class Printing {
 	public const CONNECTION = 'print_connection';
 
 	/**
-	 * USB first: the tablet needs OTG; Bluetooth is the fallback.
+	 * USB first: the tablet needs OTG; Bluetooth is the fallback; the local
+	 * bridge (#605) is a computer's printer, reached through the program in
+	 * `bridge/`, which the release attaches beside the zip.
 	 */
-	public const CONNECTIONS = array( 'usb', 'bluetooth' );
+	public const CONNECTIONS = array( 'usb', 'bluetooth', 'bridge' );
+
+	/**
+	 * The release assets of the local bridge (#605), by what the issuer's
+	 * panel offers: `%s` is the running version.
+	 */
+	public const BRIDGE_ASSETS = array(
+		'windows'   => 'waitcast-bridge-%s-windows-amd64.exe',
+		'linux'     => 'waitcast-bridge-%s-linux-amd64',
+		'checksums' => 'waitcast-bridge-%s.sha256',
+	);
 
 	/**
 	 * The paper's width in millimetres.
@@ -138,7 +153,7 @@ final class Printing {
 			return $device;
 		}
 		if ( ! in_array( $connection, self::CONNECTIONS, true ) ) {
-			return new WP_Error( 'waitcast_print_connection', __( 'Choose USB or Bluetooth.', 'waitcast' ), array( 'status' => 400 ) );
+			return new WP_Error( 'waitcast_print_connection', __( 'Choose USB, Bluetooth or the local bridge.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		if ( ! in_array( $width, self::WIDTHS, true ) ) {
 			return new WP_Error( 'waitcast_print_width', __( 'Choose a paper of 80 mm or 58 mm.', 'waitcast' ), array( 'status' => 400 ) );
@@ -180,6 +195,23 @@ final class Printing {
 		return array(
 			'code'  => $code,
 			'until' => $now + self::CODE_TTL,
+		);
+	}
+
+	/**
+	 * Where the issuer's panel downloads the local bridge (#605): the
+	 * release of the version running, never `releases/latest`, so the bridge
+	 * offered is the one this version was built and tested with. A version
+	 * not released yet (develop on testes) has no such release.
+	 *
+	 * @return array{windows: string, linux: string, checksums: string}
+	 */
+	public static function bridgeDownloads(): array {
+		$base = 'https://github.com/' . GithubUpdater::REPO . '/releases/download/v' . Plugin::VERSION . '/';
+		return array(
+			'windows'   => $base . sprintf( self::BRIDGE_ASSETS['windows'], Plugin::VERSION ),
+			'linux'     => $base . sprintf( self::BRIDGE_ASSETS['linux'], Plugin::VERSION ),
+			'checksums' => $base . sprintf( self::BRIDGE_ASSETS['checksums'], Plugin::VERSION ),
 		);
 	}
 

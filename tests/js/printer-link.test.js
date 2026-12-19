@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+import { fakeBridge } from './fake-bridge.js';
 
 const require = createRequire( import.meta.url );
-const { createLink, paperState, usbEndpoints, SERVICES, CHUNK, STATUS_WAIT, CONNECT_WAIT, PRINTER_CLASS } = require( '../../assets/js/printer-link.js' );
+const { createLink, paperState, bridgePaper, usbEndpoints, SERVICES, CHUNK, STATUS_WAIT, CONNECT_WAIT, PRINTER_CLASS, BRIDGE, BRIDGE_API, BRIDGE_WAIT, BRIDGE_PRINT_WAIT } = require( '../../assets/js/printer-link.js' );
 
 /** A DataView over one byte, as a printer's answer arrives. */
 const byte = ( value ) => new DataView( Uint8Array.from( [ value ] ).buffer );
@@ -436,5 +437,202 @@ describe( 'Bluetooth', () => {
 		expect( await link.restore( 'usb' ) ).toBe( false );
 		expect( await createLink( { window, navigator: { bluetooth: bleApi( device ) } } ).restore( 'bluetooth' ) ).toBe( false );
 		expect( await createLink( { window, navigator: { bluetooth: bleApi( device, [] ) } } ).restore( 'bluetooth' ) ).toBe( false );
+	} );
+} );
+
+describe( 'the local bridge', () => {
+	it( 'reads the bridge\'s paper as the panel words it', () => {
+		expect( bridgePaper( { paper: 'ok' } ) ).toBe( 'ready' );
+		expect( bridgePaper( { paper: 'near_end' } ) ).toBe( 'ready' );
+		expect( bridgePaper( { paper: 'out' } ) ).toBe( 'no_paper' );
+		expect( bridgePaper( { paper: 'unknown' } ) ).toBeNull();
+		expect( bridgePaper( null ) ).toBeNull();
+		// The bridge's own address and API, which bridge/README.md fixes.
+		expect( BRIDGE ).toBe( 'http://127.0.0.1:17901' );
+		expect( BRIDGE_API ).toBe( 'v1' );
+	} );
+
+	it( 'finds the bridge, and calls one of another API out of date', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		expect( link.bridge.last() ).toBeNull();
+		expect( await link.bridge.find() ).toEqual( { found: true, version: '1.9.0', outdated: false } );
+		bridge.state.api = 'v2';
+		expect( await link.bridge.find() ).toEqual( { found: true, version: '1.9.0', outdated: true } );
+		bridge.state.down = true;
+		expect( await link.bridge.find() ).toEqual( { found: false, version: '', outdated: false } );
+		expect( link.bridge.last().found ).toBe( false );
+		expect( bridge.calls[ 0 ] ).toMatchObject( { path: '/v1/version', method: 'GET' } );
+	} );
+
+	it( 'reads no bridge from an answer out of shape, or with no fetch at all', async () => {
+		const odd = vi.fn( () => Promise.resolve( { ok: true, status: 200, json: () => Promise.resolve( [ 'v1' ] ) } ) );
+		expect( ( await createLink( { window, navigator: {}, fetch: odd } ).bridge.find() ).found ).toBe( false );
+		const noBody = vi.fn( () => Promise.resolve( { ok: true, status: 200, json: () => Promise.reject( new Error( 'html' ) ) } ) );
+		expect( ( await createLink( { window, navigator: {}, fetch: noBody } ).bridge.find() ).found ).toBe( false );
+		const throws = vi.fn( () => {
+			throw new TypeError( 'blocked' );
+		} );
+		expect( ( await createLink( { window, navigator: {}, fetch: throws } ).bridge.find() ).found ).toBe( false );
+		const bare = createLink( { window: { setTimeout, clearTimeout }, navigator: {} } );
+		expect( ( await bare.bridge.find() ).found ).toBe( false );
+		expect( await bare.bridge.printers( false ) ).toBeNull();
+		expect( await bare.bridge.choose( 'X' ) ).toEqual( { ok: false, error: 'unsupported' } );
+	} );
+
+	it( 'gives up a bridge that never answers', async () => {
+		const bridge = fakeBridge( { hang: '/v1/version' } );
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		const finding = link.bridge.find();
+		await vi.advanceTimersByTimeAsync( BRIDGE_WAIT - 1 );
+		expect( link.bridge.last() ).toBeNull();
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( ( await finding ).found ).toBe( false );
+	} );
+
+	it( 'lists the physical printers, or every one, and drops a nameless entry', async () => {
+		const bridge = fakeBridge();
+		bridge.state.printers.push( { name: '' }, null );
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		const physical = await link.bridge.printers( false );
+		expect( physical.printers.map( ( printer ) => printer.name ) ).toEqual( [ 'EPSON TM-T20X Receipt', 'HP LaserJet' ] );
+		expect( physical.selected ).toBe( '' );
+		const all = await link.bridge.printers( true );
+		expect( all.printers.map( ( printer ) => printer.name ) ).toContain( 'Microsoft Print to PDF' );
+		bridge.state.down = true;
+		expect( await link.bridge.printers( false ) ).toBeNull();
+	} );
+
+	it( 'connects by having the bridge keep a printer, and prints the bytes to it', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		const changed = vi.fn();
+		link.onChange( changed );
+		expect( await link.bridge.choose( 'Nope' ) ).toEqual( { ok: false, error: 'failed' } );
+		expect( link.current() ).toBeNull();
+		expect( await link.bridge.choose( 'EPSON TM-T20X Receipt' ) ).toEqual( { ok: true } );
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt' } );
+		const choice = bridge.calls.find( ( call ) => '/v1/printer' === call.path && call.body.includes( 'EPSON' ) );
+		expect( choice ).toMatchObject( { method: 'POST', headers: { 'Content-Type': 'application/json' } } );
+		expect( JSON.parse( choice.body ) ).toEqual( { name: 'EPSON TM-T20X Receipt' } );
+
+		const bytes = Uint8Array.from( [ 0x1b, 0x40, 0x41 ] );
+		expect( await link.write( bytes ) ).toBe( true );
+		const job = bridge.calls.find( ( call ) => '/v1/print' === call.path );
+		expect( job ).toMatchObject( { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' } } );
+		expect( job.body ).toBe( bytes );
+
+		// A job the bridge refuses loses the printer, as a failed USB write does.
+		bridge.state.print = 502;
+		expect( await link.write( bytes ) ).toBe( false );
+		expect( link.current() ).toBeNull();
+		expect( changed ).toHaveBeenCalledTimes( 1 );
+		// connect() has nothing to offer for the bridge: the panel chooses.
+		expect( await link.connect( 'bridge' ) ).toEqual( { ok: false, error: 'unsupported' } );
+	} );
+
+	it( 'tells a bridge gone from one that refused the printer', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		bridge.state.down = true;
+		expect( await link.bridge.choose( 'EPSON TM-T20X Receipt' ) ).toEqual( { ok: false, error: 'missing' } );
+	} );
+
+	it( 'waits longer for a print than for a question', async () => {
+		const bridge = fakeBridge( { hang: '/v1/print' } );
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		const writing = link.write( Uint8Array.from( [ 1 ] ) );
+		await vi.advanceTimersByTimeAsync( BRIDGE_PRINT_WAIT - 1 );
+		expect( link.current() ).not.toBeNull();
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( await writing ).toBe( false );
+		expect( BRIDGE_PRINT_WAIT ).toBeGreaterThan( BRIDGE_WAIT );
+	} );
+
+	it( 'reads the paper from the bridge, and loses a printer offline, changed or gone', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		expect( await link.paper() ).toBe( 'ready' );
+		bridge.state.paper = 'out';
+		expect( await link.paper() ).toBe( 'no_paper' );
+		bridge.state.paper = 'unknown';
+		expect( await link.paper() ).toBeNull();
+		expect( link.current() ).not.toBeNull();
+
+		bridge.state.connected = false;
+		expect( await link.paper() ).toBeNull();
+		expect( link.current() ).toBeNull();
+
+		bridge.state.connected = null;
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		bridge.state.selected = 'HP LaserJet';
+		expect( await link.paper() ).toBeNull();
+		expect( link.current() ).toBeNull();
+
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		bridge.state.down = true;
+		expect( await link.paper() ).toBeNull();
+		expect( link.current() ).toBeNull();
+	} );
+
+	it( 'does not lose a printer chosen again while the paper was asked', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		bridge.state.connected = false;
+		const asking = link.paper();
+		await link.bridge.choose( 'HP LaserJet' );
+		expect( await asking ).toBeNull();
+		expect( link.current().name ).toBe( 'HP LaserJet' );
+	} );
+
+	it( 'reopens the printer the bridge keeps without a tap, and nothing otherwise', async () => {
+		const bridge = fakeBridge();
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		// No printer kept yet.
+		expect( await link.restore( 'bridge' ) ).toBe( false );
+		bridge.state.selected = 'EPSON TM-T20X Receipt';
+		bridge.state.connected = false;
+		expect( await link.restore( 'bridge' ) ).toBe( false );
+		bridge.state.connected = null;
+		expect( await link.restore( 'bridge' ) ).toBe( true );
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'EPSON TM-T20X Receipt' } );
+		expect( await link.restore( 'bridge' ) ).toBe( true );
+
+		const old = fakeBridge( { api: 'v0', selected: 'EPSON TM-T20X Receipt' } );
+		const stale = createLink( { window, navigator: {}, fetch: old.fetch } );
+		expect( await stale.restore( 'bridge' ) ).toBe( false );
+		expect( old.calls.some( ( call ) => '/v1/status' === call.path ) ).toBe( false );
+
+		const gone = fakeBridge( { down: true } );
+		expect( await createLink( { window, navigator: {}, fetch: gone.fetch } ).restore( 'bridge' ) ).toBe( false );
+	} );
+
+	it( 'keeps a printer opened while the bridge was being asked', async () => {
+		const bridge = fakeBridge( { selected: 'EPSON TM-T20X Receipt' } );
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		const restoring = link.restore( 'bridge' );
+		await link.bridge.choose( 'HP LaserJet' );
+		expect( await restoring ).toBe( true );
+		expect( link.current().name ).toBe( 'HP LaserJet' );
+	} );
+
+	it( 'ignores the paper of a printer chosen away while the bridge answered', async () => {
+		const bridge = fakeBridge( { selected: 'EPSON TM-T20X Receipt' } );
+		let release;
+		const held = new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		// The status answer waits until another printer has been chosen.
+		const fetch = ( url, options ) => ( url.endsWith( '/v1/status' ) ? held.then( () => bridge.fetch( url, options ) ) : bridge.fetch( url, options ) );
+		const link = createLink( { window, navigator: {}, fetch } );
+		await link.bridge.choose( 'EPSON TM-T20X Receipt' );
+		const asking = link.paper();
+		await link.bridge.choose( 'HP LaserJet' );
+		release();
+		expect( await asking ).toBeNull();
+		expect( link.current() ).toEqual( { kind: 'bridge', name: 'HP LaserJet' } );
 	} );
 } );

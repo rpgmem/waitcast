@@ -100,7 +100,7 @@ final class IssuerSettings {
 		}
 		$connection = LocationsPage::text( $post[ Printing::CONNECTION ] ?? Printing::CONNECTIONS[0] );
 		if ( ! in_array( $connection, Printing::CONNECTIONS, true ) ) {
-			$errors[ Printing::CONNECTION ] = __( 'Choose USB or Bluetooth.', 'waitcast' );
+			$errors[ Printing::CONNECTION ] = __( 'Choose USB, Bluetooth or the local bridge.', 'waitcast' );
 		}
 		$width = LocationsPage::int( $post[ Printing::WIDTH ] ?? Printing::WIDTHS[0] );
 		if ( ! in_array( $width, Printing::WIDTHS, true ) ) {

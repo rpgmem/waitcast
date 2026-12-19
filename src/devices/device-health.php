@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
 use WaitCast\Plugin;
 use WaitCast\Settings;
@@ -56,11 +57,17 @@ use WaitCast\Settings;
  * only once a printer was connected there, so one that never had a printer
  * raises nothing.
  *
+ * An issuer that prints through the local bridge (#605) also says whether
+ * it found the bridge (`bridge`, {@see self::BRIDGE_STATES}) and its version;
+ * `outdated` is the issuer's verdict on the bridge's API, never its release,
+ * so a release that did not change the bridge never raises it. The name of
+ * the printer open there travels in `printer_name`, for the list.
+ *
  * A new requirement of a device gets a field in the report, typed by
  * {@see self::clean()}, and a warning here.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, bridge: string|null, bridge_version: string|null}
  */
 final class DeviceHealth {
 
@@ -92,6 +99,32 @@ final class DeviceHealth {
 	 * ready, it has no paper, or it was connected and no longer is.
 	 */
 	public const PRINTER_STATES = array( 'none', 'ready', 'no_paper', 'disconnected' );
+
+	/**
+	 * The issuer did not find the local bridge on its computer (#605).
+	 */
+	public const WARN_BRIDGE_MISSING = 'bridge_missing';
+
+	/**
+	 * The bridge answers, but no printer was chosen on it (#605).
+	 */
+	public const WARN_BRIDGE_NO_PRINTER = 'bridge_no_printer';
+
+	/**
+	 * The bridge speaks an API this version of the issuer does not (#605).
+	 */
+	public const WARN_BRIDGE_OUTDATED = 'bridge_outdated';
+
+	/**
+	 * What an issuer may say of the local bridge: found, not found, or found
+	 * speaking another API.
+	 */
+	public const BRIDGE_STATES = array( 'found', 'missing', 'outdated' );
+
+	/**
+	 * The longest printer name kept, in characters.
+	 */
+	public const PRINTER_NAME_MAX = 80;
 
 	/**
 	 * How far a panel's clock may be from the site's, in seconds, before the
@@ -226,7 +259,24 @@ final class DeviceHealth {
 			'update_hold'      => self::holds( $input['update_hold'] ?? null ),
 			'printer'          => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
 			'printed_at'       => self::count( $input['printed_at'] ?? null ),
+			'printer_name'     => self::name( $input['printer_name'] ?? null ),
+			'bridge'           => in_array( $input['bridge'] ?? null, self::BRIDGE_STATES, true ) ? $input['bridge'] : null,
+			'bridge_version'   => is_string( $input['bridge_version'] ?? null ) && 1 === preg_match( '/^[0-9A-Za-z.\-+]{1,32}$/', $input['bridge_version'] ) ? $input['bridge_version'] : null,
 		);
+	}
+
+	/**
+	 * A printer's name as a device reports it: plain text on one line, cut
+	 * at {@see self::PRINTER_NAME_MAX}; null when there is none.
+	 *
+	 * @param mixed $value The value sent.
+	 */
+	private static function name( mixed $value ): ?string {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$name = trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', $value ) );
+		return '' === $name ? null : mb_substr( $name, 0, self::PRINTER_NAME_MAX );
 	}
 
 	/**
@@ -301,9 +351,12 @@ final class DeviceHealth {
 				if ( 'no_paper' === $health['printer'] ) {
 					$warnings[] = self::WARN_PRINTER_PAPER;
 				}
-				if ( 'disconnected' === $health['printer'] ) {
+				$bridge = self::bridgeWarnings( $device, $health );
+				// A bridge not found loses its printer too: one warning says it.
+				if ( 'disconnected' === $health['printer'] && array() === $bridge ) {
 					$warnings[] = self::WARN_PRINTER_GONE;
 				}
+				array_push( $warnings, ...$bridge );
 			}
 			if ( self::unstable( $health, $now ) ) {
 				$warnings[] = self::WARN_UNSTABLE;
@@ -319,6 +372,30 @@ final class DeviceHealth {
 			'health'       => $health,
 			'warnings'     => $warnings,
 		);
+	}
+
+	/**
+	 * What the local bridge needs a look for (#605), for an issuer that
+	 * prints through it: not found, out of date, or found with no printer
+	 * chosen. Nothing while it prints another way, whatever an older report
+	 * said.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param array<string, mixed> $health A cleaned report.
+	 * @phpstan-param Health $health
+	 * @return list<string>
+	 */
+	public static function bridgeWarnings( array $device, array $health ): array {
+		$printing = Printing::of( $device );
+		if ( ! $printing['print'] || 'bridge' !== $printing['connection'] ) {
+			return array();
+		}
+		return match ( true ) {
+			'missing' === $health['bridge']                                => array( self::WARN_BRIDGE_MISSING ),
+			'outdated' === $health['bridge']                               => array( self::WARN_BRIDGE_OUTDATED ),
+			'found' === $health['bridge'] && 'none' === $health['printer'] => array( self::WARN_BRIDGE_NO_PRINTER ),
+			default                                                        => array(),
+		};
 	}
 
 	/**

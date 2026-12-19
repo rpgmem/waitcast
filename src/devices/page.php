@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Devices;
 
 use WaitCast\Follow\Qr;
+use WaitCast\Issuer\Printing;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
@@ -368,6 +369,8 @@ final class Page {
 			array(
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
+				// Where the local bridge is downloaded from (#605).
+				'bridge'   => Printing::bridgeDownloads(),
 				'strings'  => array(
 					'checking'      => __( 'Checking the code…', 'waitcast' ),
 					'failed'        => __( 'The code could not be checked. Try again.', 'waitcast' ),
@@ -384,6 +387,27 @@ final class Page {
 					'connecting'    => __( 'Connecting…', 'waitcast' ),
 					'connectFailed' => __( 'The printer could not be connected. Check that it is on and try again.', 'waitcast' ),
 					'noSample'      => __( 'Nothing to print: this location has no active service.', 'waitcast' ),
+					/* translators: %s: the local bridge's version, such as "1.8.0". */
+					'bridgeFound'   => __( 'Bridge %s found', 'waitcast' ),
+					'bridgeMissing' => __( 'Bridge not found on this computer', 'waitcast' ),
+					/* translators: %s: the local bridge's version, such as "1.8.0". */
+					'bridgeOld'     => __( 'Bridge %s is out of date. Download the new one below and open it to update.', 'waitcast' ),
+					'searching'     => __( 'Looking for the bridge…', 'waitcast' ),
+					'noPrinters'    => __( 'The bridge sees no printer. Install the printer on this computer first.', 'waitcast' ),
+					'receipt'       => __( 'Receipt', 'waitcast' ),
+					'showAll'       => __( 'Show all printers', 'waitcast' ),
+					/* translators: %d: how many printers are hidden, one or more. */
+					'showHidden'    => __( 'Show all printers (hidden: %d)', 'waitcast' ),
+					'showReceipt'   => __( 'Show receipt printers only', 'waitcast' ),
+					'chooseFailed'  => __( 'The bridge could not take that printer. Search again and choose it once more.', 'waitcast' ),
+					'ports'         => array(
+						'usb'      => __( 'USB', 'waitcast' ),
+						'network'  => __( 'Network', 'waitcast' ),
+						'serial'   => __( 'Serial', 'waitcast' ),
+						'parallel' => __( 'Parallel', 'waitcast' ),
+						'virtual'  => __( 'Virtual', 'waitcast' ),
+						'other'    => __( 'Other', 'waitcast' ),
+					),
 				),
 			)
 		);

@@ -244,6 +244,10 @@ $waitcast_cameras = array(
 							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="bluetooth" <?php checked( $values['print_connection'], 'bluetooth' ); ?>>
 							<?php esc_html_e( 'Bluetooth', 'waitcast' ); ?>
 						</label>
+						<label>
+							<input type="radio" name="<?php echo esc_attr( Printing::CONNECTION ); ?>" value="bridge" <?php checked( $values['print_connection'], 'bridge' ); ?>>
+							<?php esc_html_e( 'Local bridge (a computer with Windows or Linux, the printer installed on it)', 'waitcast' ); ?>
+						</label>
 					</fieldset>
 					<?php $waitcast_reason( Printing::CONNECTION ); ?>
 					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::WIDTH ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
