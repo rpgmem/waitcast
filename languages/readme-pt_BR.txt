@@ -41,5 +41,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Níveis de prioridade com uma letra por serviço, um card por nível no emissor e a marca do nível no controle e no painel. A senha em atendimento pode ser reclassificada. Painéis e controle avisam a primeira senha após a ociosidade. Detalhes no CHANGELOG.md.
+= 1.9.0 =
+Filas com horário, código e encerramento próprios, escolha do setor no emissor e impressão da senha pelo tablet ou, pela ponte local, por um computador. Cada guichê atende cada serviço a seu modo; operadores encerram só o dia de uma fila. Detalhes no CHANGELOG.md.
