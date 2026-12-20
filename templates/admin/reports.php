@@ -3,7 +3,8 @@
  * WaitCast → Reports.
  *
  * Printed by Admin\ReportsPage::render(), which hands it the checked
- * `$filter`, the grouping's `$table` (ReportsPage::table()), the
+ * `$filter`, the page of the grouping's `$table` (ReportsPage::page()) with
+ * the `$page` shown and the `$pages` it fills, the
  * `$locations` and `$services` to filter by and the `$csv` address of the
  * download.
  *
@@ -16,6 +17,7 @@ use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Follow\Survey;
 use WaitCast\Icons;
+use WaitCast\Reports\Plays;
 use WaitCast\Reports\Report;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,6 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array{from: string, to: string, location: int, service: int, group: string} $filter
+ * @var int $page
+ * @var int $pages
  * @var array{head: list<array{0: string, 1: string, 2: string}>, rows: list<list<array{0: string, 1: string|int|float|null}>>, total: list<array{0: string, 1: string|int|float|null}>} $table
  * @var list<array<string, mixed>> $locations
  * @var list<array<string, mixed>> $services
@@ -46,6 +50,8 @@ $waitcast_groups = array(
 	Report::GROUP_PAUSES   => __( 'Pauses by reason', 'waitcast' ),
 	Report::GROUP_SCORES   => __( 'Satisfaction scores', 'waitcast' ),
 	Report::GROUP_COMMENTS => __( 'Satisfaction comments', 'waitcast' ),
+	Report::GROUP_PLAYS    => __( 'Plays by content', 'waitcast' ),
+	Report::GROUP_PANELS   => __( 'Plays by content and panel', 'waitcast' ),
 );
 // The leading text columns are the row's label; the total spans them.
 $waitcast_labels = count( array_filter( $table['head'], static fn( array $column ): bool => ReportsPage::TEXT === $column[2] ) );
@@ -166,7 +172,30 @@ $waitcast_cell   = static function ( array $cell ): void {
 					<?php endif; ?>
 				</table>
 			</div>
-			<?php if ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
+			<?php if ( $pages > 1 ) : ?>
+				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+					<input type="hidden" name="page" value="<?php echo esc_attr( Menu::SLUG ); ?>">
+					<input type="hidden" name="section" value="<?php echo esc_attr( Menu::REPORTS ); ?>">
+					<?php foreach ( $filter as $waitcast_key => $waitcast_value ) : ?>
+						<input type="hidden" name="<?php echo esc_attr( $waitcast_key ); ?>" value="<?php echo esc_attr( (string) $waitcast_value ); ?>">
+					<?php endforeach; ?>
+					<?php
+					$waitcast_field = 'paged';
+					$waitcast_page  = $page;
+					$waitcast_pages = $pages;
+					require __DIR__ . '/partials/pages.php';
+					?>
+				</form>
+			<?php endif; ?>
+			<?php if ( in_array( $filter['group'], Report::PLAY_GROUPS, true ) ) : ?>
+				<p class="description">
+					<?php
+					/* translators: %d: how many days a panel may still send a day's plays. */
+					echo esc_html( sprintf( __( 'What the panels showed, as each panel counted it: a play each time an item was placed on the screen, music by the time it played, a ticker and an agenda by time alone. A panel left offline sends a day\'s plays for up to %d days, so a recent day may still grow. The service filter does not narrow plays.', 'waitcast' ), Plays::LATE_DAYS ) );
+					?>
+				</p>
+				<p class="description"><?php esc_html_e( 'A message and an emergency notice show their first and last time on a screen; a panel missing from a notice\'s rows never showed it.', 'waitcast' ); ?></p>
+			<?php elseif ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
 				<p class="description">
 					<?php
 					/* translators: %d: how many days a survey comment is kept. */

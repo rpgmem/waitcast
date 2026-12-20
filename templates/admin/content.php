@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Media;
@@ -37,21 +38,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var bool $can_save   Whether this account may change it (`options.php` asks `manage_options`).
  * @var array{schedules: list<array{id: int, name: string, spaces: list<array{id: int, name: string}>}>, audiences: list<array{id: int, name: string, parent_id: int}>}|null $agenda
  */
-$waitcast_icon             = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_kinds            = array(
-	ContentItems::KIND_IMAGE     => array( 'logo', __( 'Image', 'waitcast' ) ),
-	ContentItems::KIND_VIDEO     => array( 'monitor', __( 'Video', 'waitcast' ) ),
-	ContentItems::KIND_PAGE      => array( 'globe', __( 'Web page', 'waitcast' ) ),
-	ContentItems::KIND_MUSIC     => array( 'music-track', __( 'Music', 'waitcast' ) ),
-	ContentItems::KIND_POST      => array( 'file', __( 'Posts', 'waitcast' ) ),
-	ContentItems::KIND_LINK      => array( 'qr', __( 'Link card', 'waitcast' ) ),
-	ContentItems::KIND_FIGURES   => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
-	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
-	ContentItems::KIND_TEXT      => array( 'text', __( 'Text only', 'waitcast' ) ),
-	ContentItems::KIND_TICKER    => array( 'news', __( 'Headlines ticker', 'waitcast' ) ),
-	ContentItems::KIND_AGENDA    => array( 'calendar-check', __( 'Agenda', 'waitcast' ) ),
+$waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_icons = array(
+	ContentItems::KIND_IMAGE     => 'logo',
+	ContentItems::KIND_VIDEO     => 'monitor',
+	ContentItems::KIND_PAGE      => 'globe',
+	ContentItems::KIND_MUSIC     => 'music-track',
+	ContentItems::KIND_POST      => 'file',
+	ContentItems::KIND_LINK      => 'qr',
+	ContentItems::KIND_FIGURES   => 'gauge',
+	ContentItems::KIND_COUNTDOWN => 'clock',
+	ContentItems::KIND_TEXT      => 'text',
+	ContentItems::KIND_TICKER    => 'news',
+	ContentItems::KIND_AGENDA    => 'calendar-check',
 );
-$waitcast_countdown_shows  = array(
+$waitcast_kinds = array();
+foreach ( Kinds::titles() as $waitcast_kind => $waitcast_title ) {
+	$waitcast_kinds[ $waitcast_kind ] = array( $waitcast_icons[ $waitcast_kind ] ?? 'file', $waitcast_title );
+}$waitcast_countdown_shows = array(
 	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
 	ContentItems::COUNTDOWN_HOURS   => __( 'Days and hours', 'waitcast' ),
 	ContentItems::COUNTDOWN_MINUTES => __( 'Days, hours and minutes', 'waitcast' ),

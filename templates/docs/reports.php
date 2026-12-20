@@ -14,14 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use WaitCast\Admin\DocMarkup;
+use WaitCast\Admin\ReportsPage;
 use WaitCast\Follow\Survey;
 use WaitCast\Reports\FigureRetention;
+use WaitCast\Reports\Plays;
 use WaitCast\Reports\Report;
 
 $waitcast_sections = array(
 	'filters' => __( 'Filters and groups', 'waitcast' ),
 	'figures' => __( 'What the figures count', 'waitcast' ),
 	'survey'  => __( 'Satisfaction', 'waitcast' ),
+	'plays'   => __( 'What the panels showed', 'waitcast' ),
 	'csv'     => __( 'The CSV', 'waitcast' ),
 );
 
@@ -41,7 +44,7 @@ DocMarkup::items(
 			__( 'Without dates, the report covers the last %d days, ending yesterday.', 'waitcast' ),
 			Report::DEFAULT_DAYS
 		),
-		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments.', 'waitcast' ),
+		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, the satisfaction scores and comments, or what the panels showed.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ), 'tip' );
@@ -79,9 +82,34 @@ DocMarkup::options(
 );
 DocMarkup::para( __( 'Both read the answers as they are given, so today appears once the period holds it; neither carries a name.', 'waitcast' ) );
 
+DocMarkup::heading( 'reports', 'plays', 'monitor', $waitcast_sections['plays'] );
+DocMarkup::options(
+	array(
+		__( 'Plays by content', 'waitcast' )           => __( 'Each content item, post, message and emergency notice the panels showed, with how many panels showed it, its plays, its time on screen and the first and last time it was shown.', 'waitcast' ),
+		__( 'Plays by content and panel', 'waitcast' ) => __( 'The same, one row per panel, with the panel\'s location. A panel missing from an emergency notice\'s rows never showed it.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'An image, a video, a page, a card or a post counts a play each time it is placed on the screen; music counts the time it plays; a ticker and an agenda count time alone.', 'waitcast' ),
+		__( 'Each panel counts on its own and sends its figures with its health report. Today never shows; the figures of a day appear once the day is over.', 'waitcast' ),
+		sprintf(
+			/* translators: %d: how many days a panel may still send a day's plays. */
+			__( 'A panel left offline sends a day\'s plays for up to %d days, so a recent day may still grow.', 'waitcast' ),
+			Plays::LATE_DAYS
+		),
+		__( 'The service filter does not narrow plays. No person, address or device detail is kept, only the panel.', 'waitcast' ),
+	)
+);
+
 DocMarkup::heading( 'reports', 'csv', 'download', $waitcast_sections['csv'] );
 DocMarkup::items(
 	array(
+		sprintf(
+			/* translators: %d: how many rows a page of the screen shows. */
+			__( 'The screen shows %d rows a page, with Previous and Next under the table; the Total row and the CSV cover the whole period.', 'waitcast' ),
+			ReportsPage::PER_PAGE
+		),
 		__( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right.', 'waitcast' ),
 		__( 'A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it.', 'waitcast' ),
 		__( 'The means are in seconds and the shares in percent.', 'waitcast' ),

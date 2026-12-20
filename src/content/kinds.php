@@ -420,6 +420,28 @@ final class Kinds {
 	}
 
 	/**
+	 * What each kind is called on the screens, in the order of {@see names()}:
+	 * the content screen's Add menu and the plays report read it (#649).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function titles(): array {
+		return array(
+			ContentItems::KIND_IMAGE     => __( 'Image', 'waitcast' ),
+			ContentItems::KIND_VIDEO     => __( 'Video', 'waitcast' ),
+			ContentItems::KIND_PAGE      => __( 'Web page', 'waitcast' ),
+			ContentItems::KIND_MUSIC     => __( 'Music', 'waitcast' ),
+			ContentItems::KIND_POST      => __( 'Posts', 'waitcast' ),
+			ContentItems::KIND_LINK      => __( 'Link card', 'waitcast' ),
+			ContentItems::KIND_FIGURES   => __( 'Today\'s figures', 'waitcast' ),
+			ContentItems::KIND_COUNTDOWN => __( 'Countdown', 'waitcast' ),
+			ContentItems::KIND_TEXT      => __( 'Text only', 'waitcast' ),
+			ContentItems::KIND_TICKER    => __( 'Headlines ticker', 'waitcast' ),
+			ContentItems::KIND_AGENDA    => __( 'Agenda', 'waitcast' ),
+		);
+	}
+
+	/**
 	 * A kind, or null for a name that is none.
 	 *
 	 * @param string $kind A kind's name.
