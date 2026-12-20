@@ -86,7 +86,9 @@ jobs:
 
       - name: Run the unit suite in random order
         shell: bash
-        run: vendor/bin/phpunit --testsuite=unit --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }} 2>&1 | tee -a phpunit-random.log
+        # The log goes outside the checkout: DistributionRootTest reads the
+        # repository root, so a file written there fails it (#638).
+        run: vendor/bin/phpunit --testsuite=unit --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }} 2>&1 | tee -a "$RUNNER_TEMP/phpunit-random.log"
 
       - name: Wait for MySQL
         run: |
@@ -104,7 +106,7 @@ jobs:
 
       - name: Run the functional suite in random order
         shell: bash
-        run: vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }} 2>&1 | tee -a phpunit-random.log
+        run: vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }} 2>&1 | tee -a "$RUNNER_TEMP/phpunit-random.log"
 
       - name: Open or update the failure's issue
         if: failure() && steps.seed.outputs.seed != ''
@@ -115,4 +117,5 @@ jobs:
           REPLAY: |
             vendor/bin/phpunit --testsuite=unit --order-by=random --random-order-seed=<seed>
             vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=random --random-order-seed=<seed>
+          LOG: ${{ runner.temp }}/phpunit-random.log
         run: bash .github/scripts/suite-order-issue.sh
