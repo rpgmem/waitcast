@@ -138,4 +138,33 @@ final class OperatorLocations {
 		}
 		return $names;
 	}
+
+	/**
+	 * The accounts that serve every queue of a location (#621): the
+	 * operators who manage locations, and WordPress administrators, who hold
+	 * every WaitCast capability through `user_has_cap` and so are not found
+	 * by a query on the capability. Those allowed at the location, by name.
+	 *
+	 * @param int $location Location id.
+	 * @return array<int, string> Account id => display name.
+	 */
+	public static function servingAll( int $location ): array {
+		$names = array();
+		foreach ( self::operators() as $id => $name ) {
+			if ( OperatorQueues::unlimited( $id ) ) {
+				$names[ $id ] = $name;
+			}
+		}
+		foreach ( get_users(
+			array(
+				'capability' => 'manage_options',
+				'fields'     => array( 'ID', 'display_name' ),
+			)
+		) as $user ) {
+			$names[ (int) $user->ID ] = (string) $user->display_name;
+		}
+		$names = array_filter( $names, static fn( int $id ): bool => self::allows( $id, $location ), ARRAY_FILTER_USE_KEY );
+		asort( $names, SORT_NATURAL | SORT_FLAG_CASE );
+		return $names;
+	}
 }

@@ -728,10 +728,10 @@ final class LocationStructure {
 	/**
 	 * Save who serves each queue (#363, #575), posted per queue as
 	 * `queue_operators[<queue>][]` and stored per operator: an operator
-	 * ticked on every queue of the location serves every queue, which is
+	 * posted on every queue of the location serves every queue, which is
 	 * stored as none so a queue added later is theirs too. An operator
-	 * ticked on none is refused, because none means every queue; to stop
-	 * them working here they are unticked on the Desks tab.
+	 * posted on none is refused, because none means every queue; to stop
+	 * them working here they leave the location on the Desks tab.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The post.
@@ -754,7 +754,7 @@ final class LocationStructure {
 			$mine = $ticked[ $user ] ?? array();
 			if ( array() === $mine ) {
 				/* translators: %s: an operator's display name. */
-				$errors[ 'operator.' . $user ] = sprintf( __( '%s is ticked on no queue. Tick the queues they serve, or untick them under Operators of this location on the Desks tab so they stop working here.', 'waitcast' ), $name );
+				$errors[ 'operator.' . $user ] = sprintf( __( '%s serves no queue. Move them under Serving on the queues they serve, or back to Available under Operators of this location on the Desks tab so they stop working here.', 'waitcast' ), $name );
 				continue;
 			}
 			OperatorQueues::set( $user, $location, array() === array_diff( $queues, $mine ) ? array() : $mine );

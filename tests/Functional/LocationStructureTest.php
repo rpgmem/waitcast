@@ -661,7 +661,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertSame( 'Enrol now', Services::find( $this->service )['name'], 'The model strips tags on write.' );
 	}
 
-	public function test_the_operators_of_a_location_are_ticked_on_its_desks_tab(): void {
+	public function test_the_operators_of_a_location_are_chosen_on_its_desks_tab(): void {
 		$ana    = self::factory()->user->create(
 			array(
 				'role'         => Roles::OPERATOR,
@@ -674,8 +674,8 @@ final class LocationStructureTest extends WP_UnitTestCase {
 
 		$html = $this->render( LocationsPage::TAB_DESKS );
 		self::assertStringContainsString( 'Operators of this location', $html );
-		self::assertStringContainsString( '<span>Ana</span>', $html );
-		self::assertStringContainsString( 'Works at another location', $html, 'Ana works at the branch only (#363).' );
+		self::assertStringContainsString( '<span class="wc-transfer-name">Ana</span>', $html );
+		self::assertStringContainsString( 'At another location', $html, 'Ana works at the branch only (#363).' );
 		self::assertStringNotContainsString( 'Not an operator', $html, 'Only accounts that may call tickets are listed.' );
 
 		self::assertStringContainsString( 'done=desks', (string) $this->post( 'save_desks', array( 'operators_posted' => '1', 'operators' => array( (string) $ana, (string) $reader ) ) ) );
