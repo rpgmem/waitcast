@@ -11,6 +11,7 @@ namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
+use WaitCast\Model\SyncGroups;
 
 /**
  * A panel's content manifest (#32): the items of its location that play on a
@@ -37,7 +38,8 @@ use WaitCast\Model\Locations;
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
+ * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
  */
 final class Schedule {
 
@@ -64,7 +66,11 @@ final class Schedule {
 		$music   = array();
 		$tickers = array();
 		$bytes   = 0;
+		$sync    = SyncGroups::of( $device );
 		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		if ( null !== $sync ) {
+			$items = self::common( $items, $sync['members'] );
+		}
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
 			$list = Kinds::value( $item['kind'], 'list' );
@@ -112,6 +118,40 @@ final class Schedule {
 			// How each kind counts what the panel showed (#649), so the
 			// player never keeps its own copy of the rule.
 			'counts'      => self::counts(),
+			// The panel's sync group (#651), or null when it plays alone.
+			'sync'        => null === $sync ? null : array(
+				'group' => $sync['group'],
+				'mode'  => $sync['mode'],
+				'index' => $sync['index'],
+				'count' => $sync['count'],
+				// In sync one panel plays a video's sound, so the hall hears no echo.
+				'sound' => SyncGroups::MODE_SYNC !== $sync['mode'] || 0 === $sync['index'],
+			),
+		);
+	}
+
+	/**
+	 * A grouped panel's items (#651): its screen list keeps only the items
+	 * every member of its group plays, so the members build one list; the
+	 * music and the tickers stay its own.
+	 *
+	 * @param array<int, array<string, mixed>> $items   The panel's items.
+	 * @param int[]                            $members The group's panel ids.
+	 * @phpstan-param list<Item> $items
+	 * @phpstan-param list<int> $members
+	 * @return list<Item>
+	 */
+	public static function common( array $items, array $members ): array {
+		return array_values(
+			array_filter(
+				$items,
+				static function ( array $item ) use ( $members ): bool {
+					$panels = ContentItems::panelIds( $item );
+					return Kinds::LIST_SCREEN !== Kinds::value( $item['kind'], 'list' )
+						|| array() === $panels
+						|| array() === array_diff( $members, $panels );
+				}
+			)
 		);
 	}
 

@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A PDF in the Media Library becomes its pages, played in a row** (#650). Saving a PDF item draws each page, 20 at most, as a 1920 px JPEG kept as a hidden image of the PDF; a changed file is drawn again in the background, and the pages go panels only and are deleted with their PDF. It needs Imagick with Ghostscript allowed to read PDF.
 - **A panel plays a PDF's pages in a row, under one dot** (#650). Each page shows for the item's seconds, a corner says "2 / 4", and the run counts as one play; a shuffled or more-often list never splits it.
 - **The content screen adds a PDF and shows its pages** (#650). **Images, videos or PDFs** takes a PDF; its rules show each page numbered, its fit and how long the whole PDF stays, the list shows that total, and a server that cannot convert says so under the list.
+- **Panels can join a sync group** (#651). A group's members share one screen list, the items every member plays, and read the status of all their queues together, so their rules decide alike; in sync only the first member plays a video's sound. The player and the admin screen follow.
 
 ### Changed
 

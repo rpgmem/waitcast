@@ -140,6 +140,7 @@ final class Signal {
 		Schema::DESKS,
 		Schema::HOURS,
 		Schema::CLOSURES,
+		Schema::SYNC_GROUPS,
 	);
 
 	/**
@@ -359,8 +360,9 @@ final class Signal {
 				self::markAll();
 			}
 		}
-		// A location holds the play orders; the items are the manifest.
-		foreach ( array( Schema::LOCATIONS, Schema::CONTENT ) as $table ) {
+		// A location holds the play orders; the items are the manifest; a
+		// sync group decides what its panels share (#651).
+		foreach ( array( Schema::LOCATIONS, Schema::CONTENT, Schema::SYNC_GROUPS ) as $table ) {
 			if ( TableRepository::CACHE_GROUP . ':' . $table === $group ) {
 				self::markAll( self::CONTENT );
 			}
