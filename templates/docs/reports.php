@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use WaitCast\Admin\DocMarkup;
+use WaitCast\Admin\ReportsPage;
 use WaitCast\Follow\Survey;
 use WaitCast\Reports\FigureRetention;
 use WaitCast\Reports\Plays;
@@ -104,6 +105,11 @@ DocMarkup::items(
 DocMarkup::heading( 'reports', 'csv', 'download', $waitcast_sections['csv'] );
 DocMarkup::items(
 	array(
+		sprintf(
+			/* translators: %d: how many rows a page of the screen shows. */
+			__( 'The screen shows %d rows a page, with Previous and Next under the table; the Total row and the CSV cover the whole period.', 'waitcast' ),
+			ReportsPage::PER_PAGE
+		),
 		__( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right.', 'waitcast' ),
 		__( 'A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it.', 'waitcast' ),
 		__( 'The means are in seconds and the shares in percent.', 'waitcast' ),

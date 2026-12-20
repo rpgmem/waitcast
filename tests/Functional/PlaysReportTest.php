@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Content\Kinds;
 use WaitCast\Database\Schema;
@@ -217,5 +218,72 @@ final class PlaysReportTest extends WP_UnitTestCase {
 		self::assertSame( Kinds::names(), array_keys( $titles ) );
 		self::assertNotContains( '', $titles, 'A new kind names itself here.' );
 		self::assertSame( Report::PLAY_GROUPS, array_values( array_intersect( Report::GROUPS, Report::PLAY_GROUPS ) ) );
+	}
+	/**
+	 * The screen shows a page of rows, the total over all of them; a page out
+	 * of range shows the nearest one.
+	 */
+	public function test_the_screen_shows_a_page_of_rows_and_the_total_of_all(): void {
+		self::assertSame( 15, ReportsPage::PER_PAGE );
+		$rows  = array_map( static fn( int $n ): array => array( array( ReportsPage::COUNT, $n ) ), range( 1, 31 ) );
+		$table = array(
+			'head'  => array( array( 'Plays', 'Plays', ReportsPage::COUNT ) ),
+			'rows'  => $rows,
+			'total' => array( array( ReportsPage::COUNT, 496 ) ),
+		);
+
+		$first = ReportsPage::page( $table, 1 );
+		self::assertSame( 3, $first['pages'] );
+		self::assertSame( 1, $first['page'] );
+		self::assertSame( array_slice( $rows, 0, 15 ), $first['table']['rows'] );
+		self::assertSame( $table['total'], $first['table']['total'] );
+
+		$second = ReportsPage::page( $table, 2 );
+		self::assertSame( array( array( ReportsPage::COUNT, 16 ) ), $second['table']['rows'][0] );
+
+		$last = ReportsPage::page( $table, 99 );
+		self::assertSame( 3, $last['page'] );
+		self::assertSame( array( array( array( ReportsPage::COUNT, 31 ) ) ), $last['table']['rows'] );
+
+		self::assertSame( 1, ReportsPage::page( $table, 0 )['page'] );
+		$exact = ReportsPage::page( array_merge( $table, array( 'rows' => array_slice( $rows, 0, 15 ) ) ), 1 );
+		self::assertSame( 1, $exact['pages'] );
+		self::assertSame( 1, ReportsPage::page( array_merge( $table, array( 'rows' => array() ) ), 1 )['pages'] );
+	}
+	/**
+	 * The screen reads the page from `paged` and posts it back with the filter.
+	 */
+	public function test_the_screen_turns_the_page_with_the_filter(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		foreach ( range( 1, 17 ) as $n ) {
+			$this->play(
+				array(
+					'ref'   => (string) $n,
+					'title' => sprintf( 'Item %02d', $n ),
+				)
+			);
+		}
+		$_GET = array(
+			'page'    => Menu::SLUG,
+			'section' => Menu::REPORTS,
+			'from'    => '2026-12-01',
+			'to'      => '2026-12-07',
+			'group'   => Report::GROUP_PLAYS,
+			'paged'   => '2',
+		);
+		ob_start();
+		ReportsPage::render();
+		$html = (string) ob_get_clean();
+		$_GET = array();
+
+		self::assertStringContainsString( 'Page 2 of 2', $html );
+		self::assertStringContainsString( '<td>Item 16</td>', $html );
+		self::assertStringContainsString( '<td>Item 17</td>', $html );
+		self::assertStringNotContainsString( '<td>Item 15</td>', $html );
+		self::assertStringContainsString( '<td class="wc-reports-number">170</td>', $html, 'The total covers every page.' );
+		self::assertMatchesRegularExpression( '/name="paged" value="1"\s*>/', $html, 'Previous is enabled.' );
+		self::assertMatchesRegularExpression( '/name="paged" value="3"\s+disabled/', $html, 'Next is disabled on the last page.' );
+		self::assertStringContainsString( '<input type="hidden" name="group" value="' . Report::GROUP_PLAYS . '">', $html );
+		self::assertStringContainsString( '<input type="hidden" name="from" value="2026-12-01">', $html );
 	}
 }

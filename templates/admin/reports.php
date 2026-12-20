@@ -3,7 +3,8 @@
  * WaitCast → Reports.
  *
  * Printed by Admin\ReportsPage::render(), which hands it the checked
- * `$filter`, the grouping's `$table` (ReportsPage::table()), the
+ * `$filter`, the page of the grouping's `$table` (ReportsPage::page()) with
+ * the `$page` shown and the `$pages` it fills, the
  * `$locations` and `$services` to filter by and the `$csv` address of the
  * download.
  *
@@ -27,6 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array{from: string, to: string, location: int, service: int, group: string} $filter
+ * @var int $page
+ * @var int $pages
  * @var array{head: list<array{0: string, 1: string, 2: string}>, rows: list<list<array{0: string, 1: string|int|float|null}>>, total: list<array{0: string, 1: string|int|float|null}>} $table
  * @var list<array<string, mixed>> $locations
  * @var list<array<string, mixed>> $services
@@ -169,6 +172,21 @@ $waitcast_cell   = static function ( array $cell ): void {
 					<?php endif; ?>
 				</table>
 			</div>
+			<?php if ( $pages > 1 ) : ?>
+				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+					<input type="hidden" name="page" value="<?php echo esc_attr( Menu::SLUG ); ?>">
+					<input type="hidden" name="section" value="<?php echo esc_attr( Menu::REPORTS ); ?>">
+					<?php foreach ( $filter as $waitcast_key => $waitcast_value ) : ?>
+						<input type="hidden" name="<?php echo esc_attr( $waitcast_key ); ?>" value="<?php echo esc_attr( (string) $waitcast_value ); ?>">
+					<?php endforeach; ?>
+					<?php
+					$waitcast_field = 'paged';
+					$waitcast_page  = $page;
+					$waitcast_pages = $pages;
+					require __DIR__ . '/partials/pages.php';
+					?>
+				</form>
+			<?php endif; ?>
 			<?php if ( in_array( $filter['group'], Report::PLAY_GROUPS, true ) ) : ?>
 				<p class="description">
 					<?php

@@ -58,6 +58,11 @@ final class ReportsPage {
 	public const CSV_SEPARATOR = ';';
 
 	/**
+	 * Rows a page of the screen; the CSV carries them all.
+	 */
+	public const PER_PAGE = 15;
+
+	/**
 	 * The kinds of a cell.
 	 */
 	public const TEXT    = 'text';
@@ -83,11 +88,34 @@ final class ReportsPage {
 			wp_die( esc_html__( 'You do not have permission to view reports.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
 		$filter    = self::requested();
-		$table     = self::table( $filter );
+		$shown     = self::page( self::table( $filter ), self::requestedPage() );
+		$table     = $shown['table'];
+		$page      = $shown['page'];
+		$pages     = $shown['pages'];
 		$locations = Locations::where( array(), 'name' );
 		$services  = Services::where( array(), 'name' );
 		$csv       = self::csvUrl( $filter );
 		require Plugin::dir() . 'templates/admin/reports.php';
+	}
+
+	/**
+	 * One page of a table for the screen: at most {@see PER_PAGE} rows, the
+	 * total still over the whole period. A page past the last shows the last.
+	 *
+	 * @param array<string, mixed> $table     A table from table().
+	 * @param int                  $requested The page asked for, from 1.
+	 * @phpstan-param Table $table
+	 * @return array{table: Table, page: int, pages: int}
+	 */
+	public static function page( array $table, int $requested ): array {
+		$pages         = max( 1, (int) ceil( count( $table['rows'] ) / self::PER_PAGE ) );
+		$page          = min( max( 1, $requested ), $pages );
+		$table['rows'] = array_slice( $table['rows'], ( $page - 1 ) * self::PER_PAGE, self::PER_PAGE );
+		return array(
+			'table' => $table,
+			'page'  => $page,
+			'pages' => $pages,
+		);
 	}
 
 	/**
@@ -600,11 +628,11 @@ final class ReportsPage {
 	 * @param string $kind A kind of `waitcast_plays`.
 	 */
 	public static function kindTitle( string $kind ): string {
-		return match ( $kind ) {
+		$titles = Kinds::titles() + array(
 			Plays::KIND_MESSAGE   => __( 'Panel message', 'waitcast' ),
 			Plays::KIND_EMERGENCY => __( 'Emergency notice', 'waitcast' ),
-			default               => '' !== ( Kinds::titles()[ $kind ] ?? '' ) ? Kinds::titles()[ $kind ] : $kind,
-		};
+		);
+		return $titles[ $kind ] ?? $kind;
 	}
 
 	/**
@@ -764,6 +792,14 @@ final class ReportsPage {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only filter; Report::filter() checks every value, and the download checks its nonce before calling this.
 		$input = wp_unslash( $_GET );
 		return Report::filter( is_array( $input ) ? $input : array(), time() );
+	}
+
+	/**
+	 * The page the request asks for; `paged`, because `page` names the screen.
+	 */
+	private static function requestedPage(): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only page number, checked by page().
+		return isset( $_GET['paged'] ) && is_scalar( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
 	}
 
 	/**
