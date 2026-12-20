@@ -1235,10 +1235,10 @@
 				OWN[ item.kind ].watch( form, q( 'template[data-wc-feed-row]' ), choices() );
 			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
-				move( item, -1 );
+				move( item, -1, this );
 			} );
 			li.querySelector( '[data-wc-move="1"]' ).addEventListener( 'click', function () {
-				move( item, 1 );
+				move( item, 1, this );
 			} );
 			var toggle = li.querySelector( '[data-wc-toggle]' );
 			toggle.addEventListener( 'click', function () {
@@ -1737,35 +1737,105 @@
 		}
 
 		/**
-		 * Move an item one place within its list.
+		 * Move an item one place within its list, as the locations' lists do
+		 * (#683): the row moves at once and keeps focus, the list is busy
+		 * until the site answers, a refusal puts it back. The order sent is
+		 * the one on screen, so a click while a move saves is ignored rather
+		 * than sending an order read before it.
 		 *
-		 * @param {Object} item The item.
-		 * @param {number} step -1 or 1.
-		 * @return {Promise<void>} Settles when redrawn.
+		 * @param {Object}   item     The item.
+		 * @param {number}   step     -1 or 1.
+		 * @param {?Element} [button] The button pressed, to keep focus on.
+		 * @return {Promise<boolean>} Whether the move was saved.
 		 */
-		function move( item, step ) {
+		function move( item, step, button ) {
 			var mine = listOf( item, config.kinds );
-			var lists = {};
-			[ 'screen', 'ticker', 'music' ].forEach( function ( name ) {
-				lists[ name ] = items.filter( function ( entry ) {
-					return listOf( entry, config.kinds ) === name;
-				} );
+			var el = q( '[data-wc-list="' + mine + '"]' );
+			if ( el && el.getAttribute( 'aria-busy' ) === 'true' ) {
+				return Promise.resolve( false );
+			}
+			var list = items.filter( function ( entry ) {
+				return listOf( entry, config.kinds ) === mine;
 			} );
-			var list = lists[ mine ];
 			var at = list.indexOf( item );
 			var to = at + step;
 			if ( at < 0 || to < 0 || to >= list.length ) {
-				return Promise.resolve();
+				return Promise.resolve( false );
 			}
-			list.splice( to, 0, list.splice( at, 1 )[ 0 ] );
-			var ids = lists.screen.concat( lists.ticker, lists.music ).map( function ( entry ) {
+			var before = items;
+			var other = list[ to ];
+			// A new array: the one read may be shared with whoever answered.
+			items = items.slice();
+			items.splice( items.indexOf( item ), 1 );
+			items.splice( items.indexOf( other ) + ( step > 0 ? 1 : 0 ), 0, item );
+			place( el, mine );
+			if ( button ) {
+				focusMove( el, item, step );
+			}
+			var ids = [ 'screen', 'ticker', 'music' ].reduce( function ( all, name ) {
+				return all.concat( items.filter( function ( entry ) {
+					return listOf( entry, config.kinds ) === name;
+				} ) );
+			}, [] ).map( function ( entry ) {
 				return entry.id;
 			} );
 			error( '' );
+			if ( el ) {
+				el.setAttribute( 'aria-busy', 'true' );
+			}
 			return api( 'content/order', { method: 'POST', body: { location_id: location, ids: ids } } ).then( function ( answer ) {
-				refused( answer, null );
-				return load();
+				if ( el ) {
+					el.removeAttribute( 'aria-busy' );
+				}
+				if ( refused( answer, null ) ) {
+					items = before;
+					place( el, mine );
+					return false;
+				}
+				return true;
 			} );
+		}
+
+		/**
+		 * Put a list's rows in the order of `items` and set its ends.
+		 *
+		 * @param {?Element} el   The list.
+		 * @param {string}   name Its name.
+		 */
+		function place( el, name ) {
+			if ( ! el ) {
+				return;
+			}
+			var mine = items.filter( function ( entry ) {
+				return listOf( entry, config.kinds ) === name;
+			} );
+			mine.forEach( function ( entry, index ) {
+				var li = el.querySelector( ':scope > [data-wc-id="' + entry.id + '"]' );
+				if ( ! li ) {
+					return;
+				}
+				el.appendChild( li );
+				li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
+				li.querySelector( '[data-wc-move="1"]' ).disabled = index === mine.length - 1;
+			} );
+		}
+
+		/**
+		 * Keep focus on the moved row's button, or its other one when the
+		 * row reached an end.
+		 *
+		 * @param {?Element} el   The list.
+		 * @param {Object}   item The item moved.
+		 * @param {number}   step -1 or 1.
+		 */
+		function focusMove( el, item, step ) {
+			var li = el ? el.querySelector( ':scope > [data-wc-id="' + item.id + '"]' ) : null;
+			if ( ! li ) {
+				return;
+			}
+			var same = li.querySelector( '[data-wc-move="' + step + '"]' );
+			var back = li.querySelector( '[data-wc-move="' + -step + '"]' );
+			( same.disabled ? back : same ).focus();
 		}
 
 		function save( item, form ) {
