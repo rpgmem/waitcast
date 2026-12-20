@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WaitCast
  * Plugin URI:        https://github.com/rpgmem/waitcast
- * Description:       Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one.
+ * Description:       Digital signage for any room, corridor or lift, on the screens you already have. Add service tickets when a reception needs them.
  * Version:           1.9.0
  * Requires at least: 6.8
  * Requires PHP:      8.3

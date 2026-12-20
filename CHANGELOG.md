@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The functional tests hold at any day and hour** (#624). Eleven tests that read the real clock failed in the first two minutes or the last seconds of a day; they now move the site's offset to about noon (`SiteClockAtNoon`), and a probe of the whole suite under a faked clock at each day, turnover and DST boundary found no other.
 - **Mutation testing runs weekly as an alarm** (#626). `mutation.yml` runs Infection over the functional suite and Stryker over `assets/js` on Saturday mornings and on demand, never on a pull request, and opens an issue with each score and the files with the most surviving mutants; no threshold fails it.
 - **The testes deploy checks the Free Form Certificate contract** (#642). After the smoke, that plugin's `waitcast-integration-check.php` runs `--read-only` on the testes site; it writes nothing, says SKIPPED without Free Form Certificate, and a timeout only warns.
+- **The readme presents WaitCast as digital signage first** (#646). Both readmes and the README open with what a panel plays, when, its limits and what it does not do, with service tickets as an addition; new pictures and animations come from `signage.php` and `capture.mjs` on invented data.
 
 ### Fixed
 

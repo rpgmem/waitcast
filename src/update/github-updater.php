@@ -60,12 +60,16 @@ final class GithubUpdater {
 	 * the number of captions.
 	 */
 	public const SCREENSHOTS = array(
-		'1-panel.png',
-		'2-issuer.png',
-		'3-console.png',
-		'4-overview.png',
-		'5-content.png',
-		'6-reports.png',
+		'1-signage.png',
+		'2-portrait.png',
+		'3-alerts.png',
+		'4-tickets.png',
+		'5-issuer.png',
+		'6-console.png',
+		'7-content.png',
+		'8-rules.png',
+		'9-devices.png',
+		'10-reports.png',
 	);
 
 	/**

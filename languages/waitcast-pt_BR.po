@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-19 23:54+0000\n"
+"POT-Creation-Date: 2026-12-20 13:12+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1207,129 +1207,129 @@ msgstr "Você não tem permissão para gerenciar locais."
 msgid "This location no longer exists."
 msgstr "Este local não existe mais."
 
-#: src/admin/locations-page.php:272
+#: src/admin/locations-page.php:270
 msgid "Administrator"
 msgstr "Administrador"
 
-#: src/admin/locations-page.php:274
+#: src/admin/locations-page.php:272
 msgid "Manager"
 msgstr "Gestor"
 
-#: src/admin/locations-page.php:429
+#: src/admin/locations-page.php:427
 msgid "Optional holiday"
 msgstr "Ponto facultativo"
 
-#: src/admin/locations-page.php:430
+#: src/admin/locations-page.php:428
 msgid "Holiday"
 msgstr "Feriado"
 
-#: src/admin/locations-page.php:576 src/admin/locations-page.php:623
+#: src/admin/locations-page.php:574 src/admin/locations-page.php:621
 msgid "Give the location a name, up to 100 characters."
 msgstr "Dê um nome ao local, com até 100 caracteres."
 
-#: src/admin/locations-page.php:583
+#: src/admin/locations-page.php:581
 msgid "Main queue"
 msgstr "Fila principal"
 
-#: src/admin/locations-page.php:614
+#: src/admin/locations-page.php:612
 msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
 msgstr "Digite uma latitude entre -90 e 90, com ponto nas casas decimais, junto com uma longitude."
 
-#: src/admin/locations-page.php:616
+#: src/admin/locations-page.php:614
 msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
 msgstr "Digite uma longitude entre -180 e 180, com ponto nas casas decimais, junto com uma latitude."
 
-#: src/admin/locations-page.php:618
+#: src/admin/locations-page.php:616
 msgid "Name the place in up to 150 characters."
 msgstr "Dê um nome ao lugar em até 150 caracteres."
 
 #. translators: 1: the most lines, 2: the most characters per line.
-#: src/admin/locations-page.php:621
+#: src/admin/locations-page.php:619
 #, php-format
 msgid "Write the paper header in up to %1$d lines of up to %2$d characters."
 msgstr "Escreva o cabeçalho do papel em até %1$d linhas de até %2$d caracteres."
 
-#: src/admin/locations-page.php:665
+#: src/admin/locations-page.php:663
 msgid "Choose from which desk an operator may close the day."
 msgstr "Escolha de qual guichê um operador pode encerrar o dia."
 
-#: src/admin/locations-page.php:667
+#: src/admin/locations-page.php:665
 msgid "Choose a time from 00:00 to 12:00, in steps of 15 minutes."
 msgstr "Escolha um horário de 00:00 a 12:00, em intervalos de 15 minutos."
 
-#: src/admin/locations-page.php:806
+#: src/admin/locations-page.php:804
 msgid "This day is already closed."
 msgstr "Este dia já está fechado."
 
-#: src/admin/locations-page.php:819 src/admin/locations-page.php:860
+#: src/admin/locations-page.php:817 src/admin/locations-page.php:858
 msgid "Use up to 100 characters."
 msgstr "Use até 100 caracteres."
 
-#: src/admin/locations-page.php:821 src/admin/locations-page.php:861
+#: src/admin/locations-page.php:819 src/admin/locations-page.php:859
 msgid "Choose a date."
 msgstr "Escolha uma data."
 
-#: src/admin/locations-page.php:857 src/admin/locations-page.php:875
+#: src/admin/locations-page.php:855 src/admin/locations-page.php:873
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr "Os feriados ficam no Free Form Certificate enquanto ele estiver ativo."
 
-#: src/admin/locations-page.php:858
+#: src/admin/locations-page.php:856
 msgid "This day is already a holiday."
 msgstr "Este dia já é feriado."
 
-#: src/admin/locations-page.php:859
+#: src/admin/locations-page.php:857
 msgid "Choose a holiday or an optional holiday."
 msgstr "Escolha feriado ou ponto facultativo."
 
-#: src/admin/locations-page.php:891
+#: src/admin/locations-page.php:889
 msgid "The last issue must come after opening and no later than closing."
 msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
 
-#: src/admin/locations-page.php:892
+#: src/admin/locations-page.php:890
 msgid "Use times such as 08:00."
 msgstr "Use horários como 08:00."
 
-#: src/admin/locations-page.php:903
+#: src/admin/locations-page.php:901
 msgid "Location added, with one queue. Set its hours next."
 msgstr "Local adicionado, com uma fila. Agora defina o horário."
 
-#: src/admin/locations-page.php:904
+#: src/admin/locations-page.php:902
 msgid "Location saved."
 msgstr "Local salvo."
 
-#: src/admin/locations-page.php:905
+#: src/admin/locations-page.php:903
 msgid "Location deleted. Its figures stay in the reports."
 msgstr "Local excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:906
+#: src/admin/locations-page.php:904
 msgid "Opening hours saved."
 msgstr "Horário de funcionamento salvo."
 
-#: src/admin/locations-page.php:907
+#: src/admin/locations-page.php:905
 msgid "Closed day added."
 msgstr "Dia fechado adicionado."
 
-#: src/admin/locations-page.php:908
+#: src/admin/locations-page.php:906
 msgid "Closed day removed."
 msgstr "Dia fechado removido."
 
-#: src/admin/locations-page.php:909
+#: src/admin/locations-page.php:907
 msgid "Holiday added. Every location is closed that day."
 msgstr "Feriado adicionado. Todos os locais ficam fechados nesse dia."
 
-#: src/admin/locations-page.php:910
+#: src/admin/locations-page.php:908
 msgid "Holiday removed."
 msgstr "Feriado removido."
 
-#: src/admin/locations-page.php:912
+#: src/admin/locations-page.php:910
 msgid "Desks saved."
 msgstr "Guichês salvos."
 
-#: src/admin/locations-page.php:913
+#: src/admin/locations-page.php:911
 msgid "Day closed. Issuing and calling stopped; you can still undo it for a few seconds."
 msgstr "Dia encerrado. A emissão e as chamadas pararam; ainda dá para desfazer por alguns segundos."
 
-#: src/admin/locations-page.php:914
+#: src/admin/locations-page.php:912
 msgid "Close undone. The day goes on."
 msgstr "Encerramento desfeito. O dia continua."
 
@@ -4318,7 +4318,7 @@ msgstr "Reunião"
 msgid "Training"
 msgstr "Treinamento"
 
-#: src/update/github-updater.php:333
+#: src/update/github-updater.php:337
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
@@ -13167,8 +13167,8 @@ msgid "Now playing:"
 msgstr "Tocando agora:"
 
 #. Plugin header: Description
-msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
-msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+msgid "Digital signage for any room, corridor or lift, on the screens you already have. Add service tickets when a reception needs them."
+msgstr "Sinalização digital para qualquer sala, corredor ou elevador, nas telas que você já tem. Acrescente senhas de atendimento quando uma recepção precisar."
 
 #, php-format
 #~ msgid "%s is ticked on no queue. Tick the queues they serve, or untick them under Operators of this location on the Desks tab so they stop working here."
