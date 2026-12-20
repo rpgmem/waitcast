@@ -168,6 +168,62 @@ $waitcast_agenda_fields = static function ( string $title ) use ( $agenda ): voi
 	</fieldset>
 	<?php
 };
+/**
+ * A ticker's source fields (#648), for the add form and an item's rules:
+ * where the headlines come from, up to five feeds (each row is cloned from
+ * `template[data-wc-feed-row]`), how often the site reads them, the name the
+ * site's posts go by and what each headline shows. The categories and the
+ * site's name matter only with posts (`data-wc-ticker-posts`), the feeds only
+ * with feeds (`data-wc-ticker-feeds`).
+ */
+$waitcast_ticker_fields = static function (): void {
+	$waitcast_site = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+	?>
+	<div class="wc-content-setting">
+		<span class="wc-content-label"><?php esc_html_e( 'Headlines from', 'waitcast' ); ?></span>
+		<div class="wc-segmented" data-wc-ticker-source>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_POSTS ); ?>" checked><span class="wc-segmented-label"><?php esc_html_e( 'This site\'s posts', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_FEEDS ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Feeds', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_BOTH ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Both', 'waitcast' ); ?></span></label>
+		</div>
+	</div>
+	<fieldset class="wc-content-choices wc-content-feeds" data-wc-ticker-feeds hidden>
+		<legend><?php esc_html_e( 'Feeds (RSS or Atom)', 'waitcast' ); ?></legend>
+		<ol class="wc-content-feed-list" data-wc-feeds></ol>
+		<button type="button" class="wc-btn wc-btn-create wc-btn-inline" data-wc-feed-add data-max="<?php echo esc_attr( (string) ContentItems::FEEDS_MAX ); ?>">
+			<?php echo Icons::svg( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Add a feed', 'waitcast' ); ?></span>
+		</button>
+		<label class="wc-content-every">
+			<span><?php esc_html_e( 'Read the feeds every (minutes, 30 to 240)', 'waitcast' ); ?></span>
+			<input type="number" class="small-text" name="ticker_every" required min="<?php echo esc_attr( (string) ContentItems::FEED_EVERY_RANGE[0] ); ?>" max="<?php echo esc_attr( (string) ContentItems::FEED_EVERY_RANGE[1] ); ?>" step="1" value="<?php echo esc_attr( (string) ContentItems::FEED_EVERY ); ?>">
+		</label>
+		<p class="description">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %d: how many feeds a ticker reads at most. */
+					__( 'Up to %d feeds. The site reads them and keeps their headlines, so the panels never reach the feeds; a feed that fails keeps its last headlines on the panels and shows in Needs a look. Without a name, a feed goes by its own title.', 'waitcast' ),
+					ContentItems::FEEDS_MAX
+				)
+			);
+			?>
+		</p>
+	</fieldset>
+	<div class="wc-content-grid" data-wc-ticker-posts>
+		<label class="wc-content-wide">
+			<span><?php esc_html_e( 'Name for this site\'s posts', 'waitcast' ); ?></span>
+			<input type="text" class="regular-text" name="ticker_site" maxlength="<?php echo esc_attr( (string) ContentItems::FEED_NAME_MAX ); ?>" placeholder="<?php echo esc_attr( $waitcast_site ); ?>">
+		</label>
+	</div>
+	<fieldset class="wc-content-choices">
+		<legend><?php esc_html_e( 'Each headline shows', 'waitcast' ); ?></legend>
+		<label class="wc-toggle"><input type="checkbox" name="ticker_show" value="<?php echo esc_attr( (string) ContentItems::TICKER_SOURCE ); ?>"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Where it comes from', 'waitcast' ); ?></span></label>
+		<label class="wc-toggle"><input type="checkbox" name="ticker_show" value="<?php echo esc_attr( (string) ContentItems::TICKER_AGE ); ?>"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'How long ago it was published', 'waitcast' ); ?></span></label>
+		<p class="description"><?php esc_html_e( 'How long ago is counted by the panel, in its language, so it stays right between readings. A headline with no date shows none.', 'waitcast' ); ?></p>
+	</fieldset>
+	<?php
+};
 $waitcast_shows = array(
 	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
 	ContentItems::SHOW_DATE     => __( 'Date', 'waitcast' ),
@@ -337,7 +393,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Headlines ticker', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the titles of the latest posts, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. When several tickers can play, the first in this list shows.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. When several tickers can play, the first in this list shows.', 'waitcast' ); ?></p>
 				<ol class="wc-content-list" data-wc-list="ticker"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-ticker-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="ticker"><?php esc_html_e( 'No headlines ticker.', 'waitcast' ); ?></p>
@@ -591,6 +647,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<strong><?php esc_html_e( 'New headlines ticker', 'waitcast' ); ?></strong>
 				</p>
+				<?php $waitcast_ticker_fields(); ?>
 				<div class="wc-content-grid">
 					<label>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
@@ -606,7 +663,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices">
+					<fieldset class="wc-content-choices" data-wc-ticker-posts>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
@@ -772,6 +829,24 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</button>
 				</div>
 			</form>
+		</li>
+	</template>
+
+	<template data-wc-feed-row>
+		<li class="wc-content-feed">
+			<label>
+				<span><?php esc_html_e( 'Feed address', 'waitcast' ); ?></span>
+				<input type="url" class="regular-text" name="ticker_feed_url" required maxlength="<?php echo esc_attr( (string) ContentItems::FEED_URL_MAX ); ?>" placeholder="https://">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Name (optional)', 'waitcast' ); ?></span>
+				<input type="text" class="regular-text" name="ticker_feed_name" maxlength="<?php echo esc_attr( (string) ContentItems::FEED_NAME_MAX ); ?>">
+			</label>
+			<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-feed-remove>
+				<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>
+			</button>
+			<p class="description" data-wc-feed-status hidden></p>
 		</li>
 	</template>
 
@@ -1062,6 +1137,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 				</fieldset>
+				<div class="wc-content-ticker" data-wc-for="ticker" data-wc-ticker-rules>
+					<?php $waitcast_ticker_fields(); ?>
+				</div>
 				<?php if ( null !== $agenda ) : ?>
 					<div class="wc-content-agenda" data-wc-for="agenda" data-wc-agenda-rules>
 						<?php $waitcast_agenda_fields( 'agenda_title' ); ?>
@@ -1151,7 +1229,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'The page itself plays unchanged; the style is for the card shown when it refuses the panel\'s frame.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices" data-wc-for="post ticker" data-wc-latest>
+					<fieldset class="wc-content-choices" data-wc-for="post ticker" data-wc-latest data-wc-ticker-posts>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>

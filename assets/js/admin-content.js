@@ -255,6 +255,162 @@
 	}
 
 	/**
+	 * Where a ticker's headlines come from (#648): `posts`, `feeds` or `both`.
+	 *
+	 * @param {Element} form The form.
+	 * @return {string} The source ticked.
+	 */
+	function tickerSource( form ) {
+		var picked = form.querySelector( 'input[name="ticker_source"]:checked' );
+		return picked ? picked.value : 'posts';
+	}
+
+	/**
+	 * What a ticker's fields say (#648), as the REST route takes them: the
+	 * feeds and how often they are read only with feeds, the categories and
+	 * the site's name only with posts.
+	 *
+	 * @param {Element} form The form.
+	 * @return {Object} The post fields and the ticker's columns.
+	 */
+	function tickerFields( form ) {
+		var data = postFields( form );
+		delete data.post_show;
+		var source = tickerSource( form );
+		var feeds = [];
+		form.querySelectorAll( '[data-wc-feeds] > li' ).forEach( function ( li ) {
+			var url = String( li.querySelector( 'input[name="ticker_feed_url"]' ).value ).trim();
+			if ( '' !== url ) {
+				feeds.push( { url: url, name: String( li.querySelector( 'input[name="ticker_feed_name"]' ).value ).trim() } );
+			}
+		} );
+		var every = form.querySelector( 'input[name="ticker_every"]' );
+		var site = form.querySelector( 'input[name="ticker_site"]' );
+		data.ticker_source = source;
+		data.ticker_feeds = 'posts' === source ? [] : feeds;
+		data.ticker_every = 'posts' === source || ! every ? 0 : Number( every.value ) || 0;
+		data.ticker_site = 'feeds' === source || ! site ? '' : String( site.value ).trim();
+		if ( 'feeds' === source ) {
+			data.post_categories = [];
+		}
+		data.ticker_show = ticked( form, 'ticker_show' ).reduce( function ( sum, bit ) {
+			return sum + bit;
+		}, 0 );
+		return data;
+	}
+
+	/**
+	 * Show a ticker's feeds only with feeds, and its categories and site's
+	 * name only with posts (#648); a hidden field is disabled, so it neither
+	 * posts nor blocks the form. A new list of feeds opens with one row, and
+	 * Add a feed stops at the most a ticker reads.
+	 *
+	 * @param {Element} form The form.
+	 */
+	function tickerParts( form ) {
+		var source = tickerSource( form );
+		var parts = [ [ '[data-wc-ticker-feeds]', 'posts' !== source ], [ '[data-wc-ticker-posts]', 'feeds' !== source ] ];
+		parts.forEach( function ( pair ) {
+			form.querySelectorAll( pair[ 0 ] ).forEach( function ( el ) {
+				el.hidden = ! pair[ 1 ];
+				el.querySelectorAll( 'input' ).forEach( function ( input ) {
+					input.disabled = ! pair[ 1 ];
+				} );
+			} );
+		} );
+		var list = form.querySelector( '[data-wc-feeds]' );
+		if ( ! list ) {
+			return;
+		}
+		if ( 'posts' !== source && 0 === list.children.length ) {
+			feedRow( form, { url: '', name: '' }, null );
+		}
+		var add = form.querySelector( '[data-wc-feed-add]' );
+		add.disabled = list.children.length >= ( Number( add.getAttribute( 'data-max' ) ) || 1 );
+	}
+
+	/**
+	 * Add a feed's row to a ticker's form (#648), with what the site last
+	 * read of it when there is a reading.
+	 *
+	 * @param {Element}  form   The form.
+	 * @param {Object}   feed   `url` and `name`.
+	 * @param {?Object}  status `ok` and `text`, or null.
+	 * @return {Element} The row.
+	 */
+	function feedRow( form, feed, status ) {
+		var template = form.ownerDocument.querySelector( 'template[data-wc-feed-row]' );
+		var li = template.content.firstElementChild.cloneNode( true );
+		li.querySelector( 'input[name="ticker_feed_url"]' ).value = feed.url || '';
+		li.querySelector( 'input[name="ticker_feed_name"]' ).value = feed.name || '';
+		var note = li.querySelector( '[data-wc-feed-status]' );
+		if ( status ) {
+			note.textContent = status.text;
+			note.hidden = false;
+			note.classList.toggle( 'is-failing', ! status.ok );
+		}
+		li.querySelector( '[data-wc-feed-remove]' ).addEventListener( 'click', function () {
+			li.remove();
+			tickerParts( form );
+		} );
+		form.querySelector( '[data-wc-feeds]' ).appendChild( li );
+		return li;
+	}
+
+	/**
+	 * Fill a ticker's stored source in its rules form (#648).
+	 *
+	 * @param {Element} form The form.
+	 * @param {Object}  item The item.
+	 */
+	function fillTicker( form, item ) {
+		var source = item.ticker_source || 'posts';
+		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === source;
+		} );
+		var list = form.querySelector( '[data-wc-feeds]' );
+		list.replaceChildren();
+		var feeds = [];
+		try {
+			feeds = JSON.parse( item.ticker_feeds || '[]' ) || [];
+		} catch {
+			feeds = [];
+		}
+		var statuses = Array.isArray( item.feeds_status ) ? item.feeds_status : [];
+		feeds.forEach( function ( feed ) {
+			var status = statuses.filter( function ( entry ) {
+				return entry.url === feed.url;
+			} )[ 0 ] || null;
+			feedRow( form, feed, status );
+		} );
+		form.querySelector( 'input[name="ticker_every"]' ).value = String( Number( item.ticker_every ) || 60 );
+		form.querySelector( 'input[name="ticker_site"]' ).value = item.ticker_site || '';
+		var show = Number( item.ticker_show ) || 0;
+		form.querySelectorAll( 'input[name="ticker_show"]' ).forEach( function ( box ) {
+			box.checked = 0 !== ( show & Number( box.value ) );
+		} );
+	}
+
+	/**
+	 * Follow a ticker's source and its Add a feed (#648).
+	 *
+	 * @param {Element} form The form.
+	 */
+	function watchTicker( form ) {
+		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
+			radio.addEventListener( 'change', function () {
+				tickerParts( form );
+			} );
+		} );
+		form.querySelector( '[data-wc-feed-add]' ).addEventListener( 'click', function () {
+			var li = feedRow( form, { url: '', name: '' }, null );
+			tickerParts( form );
+			li.querySelector( 'input' ).focus();
+		} );
+		tickerParts( form );
+	}
+
+	/**
 	 * The list an item sits in on the screen: the music, the headlines
 	 * ticker (#476) or the screen list.
 	 *
@@ -433,10 +589,9 @@
 			Object.assign( data, postFields( form ) );
 		}
 		if ( 'ticker' === kind ) {
-			// The latest posts' titles (#476); a ticker shows no card.
-			var posts = postFields( form );
-			delete posts.post_show;
-			Object.assign( data, posts );
+			// The headlines of the latest posts (#476) and of feeds (#648); a
+			// ticker shows no card.
+			Object.assign( data, tickerFields( form ) );
 		}
 		if ( 'music' === kind ) {
 			// Saved to the file in the Media Library (#121).
@@ -675,6 +830,10 @@
 			} );
 			if ( 'agenda' === item.kind ) {
 				watchAgenda( form );
+			}
+			if ( 'ticker' === item.kind ) {
+				fillTicker( form, item );
+				watchTicker( form );
 			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
@@ -1400,6 +1559,9 @@
 			if ( 'agenda' === type ) {
 				watchAgenda( form );
 			}
+			if ( 'ticker' === type ) {
+				watchTicker( form );
+			}
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
 				submitDraft( form );
@@ -1459,9 +1621,7 @@
 			} else if ( 'agenda' === kind ) {
 				sent = add( [ Object.assign( { kind: kind }, agendaFields( form, 'caption_title' ) ) ], form );
 			} else if ( 'ticker' === kind ) {
-				var posts = postFields( form );
-				delete posts.post_show;
-				sent = add( [ Object.assign( { kind: kind }, posts ) ], form );
+				sent = add( [ Object.assign( { kind: kind }, tickerFields( form ) ) ], form );
 			} else {
 				sent = addPosts( form );
 			}

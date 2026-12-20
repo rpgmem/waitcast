@@ -597,6 +597,8 @@
 		var offline = false;
 		// The headlines ticker on screen (#476), by id and version.
 		var tickerKey = '';
+		// The browser's relative time formatter, made on first use (#648).
+		var relativeFormat;
 		var figures = null;
 		var status = null;
 		var running = false;
@@ -2648,18 +2650,34 @@
 			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
 			stage.style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
 			var key = chosen.id + '|' + chosen.version;
+			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
 			if ( key === tickerKey ) {
+				// The same headlines: only how long ago each was published
+				// moves on (#648), in place, so the scroll goes on.
+				ages( track );
 				return;
 			}
 			tickerKey = key;
-			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
+			var lines = chosen.headlines.map( headline );
 			var pass = function () {
 				var part = doc.createElement( 'span' );
 				part.className = 'wc-panel-ticker-pass';
-				chosen.headlines.forEach( function ( headline ) {
+				lines.forEach( function ( line ) {
 					var item = doc.createElement( 'span' );
 					item.className = 'wc-panel-ticker-item';
-					item.textContent = String( headline );
+					if ( line.source ) {
+						var from = doc.createElement( 'span' );
+						from.className = 'wc-panel-ticker-source';
+						from.textContent = line.source;
+						item.appendChild( from );
+					}
+					item.appendChild( doc.createTextNode( line.text ) );
+					if ( null !== line.at ) {
+						var when = doc.createElement( 'span' );
+						when.className = 'wc-panel-ticker-age';
+						when.setAttribute( 'data-at', String( line.at ) );
+						item.appendChild( when );
+					}
 					part.appendChild( item );
 				} );
 				return part;
@@ -2668,8 +2686,84 @@
 			var second = pass();
 			second.setAttribute( 'aria-hidden', 'true' );
 			track.replaceChildren( pass(), second );
-			var chars = chosen.headlines.join( '' ).length;
+			ages( track );
+			var chars = lines.reduce( function ( sum, line ) {
+				return sum + line.text.length + line.source.length;
+			}, 0 );
 			track.style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) ) + 's' );
+		}
+
+		/**
+		 * A headline of the manifest (#648): an object with its source and
+		 * when it was published, or a plain title from a manifest before it.
+		 *
+		 * @param {*} entry The manifest's headline.
+		 * @return {{text: string, source: string, at: ?number}} The headline.
+		 */
+		function headline( entry ) {
+			if ( entry && 'object' === typeof entry ) {
+				var at = Number( entry.at );
+				return {
+					text: String( entry.text || '' ),
+					source: String( entry.source || '' ),
+					at: null !== entry.at && undefined !== entry.at && isFinite( at ) && at > 0 ? at : null,
+				};
+			}
+			return { text: String( entry ), source: '', at: null };
+		}
+
+		/**
+		 * Write how long ago each headline was published (#648), counted on
+		 * the site's clock and said in the panel's language by the browser,
+		 * so no string travels for it; a browser without the formatter, or a
+		 * date ahead of the clock, shows none.
+		 *
+		 * @param {Element} track The ticker's track.
+		 */
+		function ages( track ) {
+			var spans = track.querySelectorAll( '[data-at]' );
+			if ( 0 === spans.length ) {
+				return;
+			}
+			var format = relative();
+			var seconds = Math.floor( siteNow() / 1000 );
+			spans.forEach( function ( span ) {
+				var gone = seconds - Number( span.getAttribute( 'data-at' ) );
+				var said = '';
+				if ( format && gone >= 0 ) {
+					var minutes = Math.max( 1, Math.floor( gone / 60 ) );
+					if ( minutes < 60 ) {
+						said = format.format( -minutes, 'minute' );
+					} else if ( minutes < 1440 ) {
+						said = format.format( -Math.floor( minutes / 60 ), 'hour' );
+					} else {
+						said = format.format( -Math.floor( minutes / 1440 ), 'day' );
+					}
+				}
+				span.textContent = said;
+				span.hidden = '' === said;
+			} );
+		}
+
+		/**
+		 * The browser's relative time formatter in the panel's language, made
+		 * once (#648), or null where the browser has none.
+		 *
+		 * @return {?Object} The formatter.
+		 */
+		function relative() {
+			if ( undefined === relativeFormat ) {
+				relativeFormat = null;
+				var Format = win.Intl && win.Intl.RelativeTimeFormat;
+				if ( Format ) {
+					try {
+						relativeFormat = new Format( doc.documentElement.lang || undefined, { numeric: 'always', style: 'short' } );
+					} catch {
+						relativeFormat = null;
+					}
+				}
+			}
+			return relativeFormat;
 		}
 
 		function place( el, url ) {
