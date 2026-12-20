@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 19:38+0000\n"
+"POT-Creation-Date: 2026-12-20 20:21+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -765,124 +765,132 @@ msgid_plural "The voice did not say %1$d calls in the last hour, the last at %2$
 msgstr[0] "A voz não falou %1$d chamada na última hora, a última às %2$s: só tocou o sinal sonoro. Reinicie o navegador no painel"
 msgstr[1] "A voz não falou %1$d chamadas na última hora, a última às %2$s: só tocou o sinal sonoro. Reinicie o navegador no painel"
 
-#: src/admin/devices-page.php:424
+#. translators: 1: a number of times an online video would not play, 2: a time of day.
+#: src/admin/devices-page.php:425
+#, php-format
+msgid "An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video's address, and that the video or stream is still on"
+msgid_plural "An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video's address, and that the video or stream is still on"
+msgstr[0] "Um vídeo online não reproduziu %1$d vez na última hora, a última às %2$s: o painel passou para o próximo item. Confira o endereço do vídeo e se o vídeo ou a transmissão ainda está no ar"
+msgstr[1] "Um vídeo online não reproduziu %1$d vezes na última hora, a última às %2$s: o painel passou para o próximo item. Confira o endereço do vídeo e se o vídeo ou a transmissão ainda está no ar"
+
+#: src/admin/devices-page.php:428
 msgid "The printer is out of paper: tickets are issued but not printed"
 msgstr "A impressora está sem papel: as senhas são emitidas, mas não impressas"
 
-#: src/admin/devices-page.php:425
+#: src/admin/devices-page.php:429
 msgid "The printer is disconnected: tickets are issued but not printed"
 msgstr "A impressora está desconectada: as senhas são emitidas, mas não impressas"
 
-#: src/admin/devices-page.php:426
+#: src/admin/devices-page.php:430
 msgid "Bridge not found: the issuer is set to print through the local bridge, but did not find it on its computer"
 msgstr "Ponte não encontrada: o emissor está configurado para imprimir pela ponte local, mas não a encontrou no computador"
 
-#: src/admin/devices-page.php:427
+#: src/admin/devices-page.php:431
 msgid "Bridge without a printer: choose the printer on the issuer's printer panel"
 msgstr "Ponte sem impressora: escolha a impressora no painel da impressora do emissor"
 
-#: src/admin/devices-page.php:428 templates/admin/devices.php:181
+#: src/admin/devices-page.php:432 templates/admin/devices.php:181
 #: templates/admin/devices.php:317
 msgid "Offline"
 msgstr "Desconectado"
 
-#: src/admin/devices-page.php:429
+#: src/admin/devices-page.php:433
 msgid "Not in fullscreen"
 msgstr "Fora da tela cheia"
 
-#: src/admin/devices-page.php:430
+#: src/admin/devices-page.php:434
 msgid "No voice to call tickets"
 msgstr "Sem voz para chamar senhas"
 
-#: src/admin/devices-page.php:431
+#: src/admin/devices-page.php:435
 msgid "Media still downloading"
 msgstr "Mídia ainda baixando"
 
 #. translators: 1: the version the device runs, 2: the version the site has.
-#: src/admin/devices-page.php:447
+#: src/admin/devices-page.php:451
 #, php-format
 msgid "Runs version %1$s; the site has %2$s."
 msgstr "Roda a versão %1$s; o site tem a %2$s."
 
-#: src/admin/devices-page.php:450
+#: src/admin/devices-page.php:454
 msgid "It updates by itself at a quiet moment, if its sound plays without a tap; otherwise reload it by hand."
 msgstr "Atualiza sozinho num momento tranquilo, se o som tocar sem um toque; caso contrário, recarregue-o manualmente."
 
-#: src/admin/devices-page.php:452
+#: src/admin/devices-page.php:456
 msgid "It cannot update by itself: the browser keeps no storage for the site. Reload it by hand."
 msgstr "Não consegue atualizar sozinho: o navegador não guarda dados do site. Recarregue-o manualmente."
 
-#: src/admin/devices-page.php:454
+#: src/admin/devices-page.php:458
 msgid "It already reloaded for this version and still runs the old page, so a cache is likely serving it. Clear the site's cache, then reload it by hand."
 msgstr "Já recarregou para esta versão e continua com a página antiga, então provavelmente um cache a está servindo. Limpe o cache do site e recarregue-o manualmente."
 
-#: src/admin/devices-page.php:456
+#: src/admin/devices-page.php:460
 msgid "It cannot update by itself: its sound needed a tap at the last start. Reload it and tap Sound, or let the site play sound without a tap (see Documentation, Devices)."
 msgstr "Não consegue atualizar sozinho: o som precisou de um toque na última inicialização. Recarregue-o e toque em Som, ou permita que o site toque som sem toque (veja Documentação, Aparelhos)."
 
-#: src/admin/devices-page.php:458
+#: src/admin/devices-page.php:462
 msgid "It updates by itself at its next check."
 msgstr "Atualiza sozinho na próxima verificação."
 
-#: src/admin/devices-page.php:462
+#: src/admin/devices-page.php:466
 msgid "a message or emergency notice is on screen"
 msgstr "há uma mensagem ou alerta de emergência na tela"
 
-#: src/admin/devices-page.php:463
+#: src/admin/devices-page.php:467
 msgid "a call is on screen"
 msgstr "há uma chamada na tela"
 
-#: src/admin/devices-page.php:464
+#: src/admin/devices-page.php:468
 msgid "people are waiting"
 msgstr "há pessoas aguardando"
 
-#: src/admin/devices-page.php:465
+#: src/admin/devices-page.php:469
 msgid "someone is taking a ticket"
 msgstr "alguém está tirando uma senha"
 
-#: src/admin/devices-page.php:466
+#: src/admin/devices-page.php:470
 msgid "it waits for the next item on screen or the closing"
 msgstr "aguarda o próximo item na tela ou o fechamento"
 
 #. translators: %s: what keeps the device from updating, such as "people are waiting".
-#: src/admin/devices-page.php:471
+#: src/admin/devices-page.php:475
 #, php-format
 msgid "It updates by itself once nothing holds it; now %s."
 msgstr "Atualiza sozinho quando nada o segurar; agora %s."
 
-#: src/admin/devices-page.php:482 src/admin/tickets-page.php:390
+#: src/admin/devices-page.php:486 src/admin/tickets-page.php:390
 #: templates/docs/how-it-works.php:21
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:482 src/admin/reports-page.php:595
+#: src/admin/devices-page.php:486 src/admin/reports-page.php:595
 #: src/devices/page.php:274 templates/device.php:119
 #: templates/docs/how-it-works.php:22
 msgid "Panel"
 msgstr "Painel"
 
-#: src/admin/devices-page.php:496
+#: src/admin/devices-page.php:500
 msgid "Choose an issuer or a panel."
 msgstr "Escolha um emissor ou um painel."
 
-#: src/admin/devices-page.php:499 src/admin/sync-groups-page.php:285
+#: src/admin/devices-page.php:503 src/admin/sync-groups-page.php:287
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:502 src/admin/location-structure.php:363
-#: src/admin/sync-groups-page.php:282
+#: src/admin/devices-page.php:506 src/admin/location-structure.php:363
+#: src/admin/sync-groups-page.php:284
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
-#: src/admin/devices-page.php:580
+#: src/admin/devices-page.php:584
 msgid "The panel shows its diagnostics from its next request, and sends a health report when it opens them."
 msgstr "O painel mostra o diagnóstico a partir da próxima requisição e envia um relatório de saúde ao abri-lo."
 
-#: src/admin/devices-page.php:581
+#: src/admin/devices-page.php:585
 msgid "The panel hides its diagnostics at its next request."
 msgstr "O painel esconde o diagnóstico na próxima requisição."
 
-#: src/admin/devices-page.php:594 src/devices/pairing.php:117
+#: src/admin/devices-page.php:598 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr "Este aparelho não existe mais."
 
@@ -1845,8 +1853,8 @@ msgstr "Configurada"
 msgid "Not configured"
 msgstr "Não configurada"
 
-#: src/admin/sync-groups-page.php:121 src/admin/sync-groups-page.php:278
-#: src/admin/sync-groups-page.php:331
+#: src/admin/sync-groups-page.php:121 src/admin/sync-groups-page.php:280
+#: src/admin/sync-groups-page.php:333
 msgid "This group no longer exists."
 msgstr "Este grupo não existe mais."
 
@@ -1867,21 +1875,21 @@ msgid "Spread"
 msgstr "Espalhado"
 
 #. translators: 1: a sync group's name, 2: the panel's place in the group, 3: how many panels the group has.
-#: src/admin/sync-groups-page.php:222
+#: src/admin/sync-groups-page.php:224
 #, php-format
 msgid "Group %1$s · panel %2$d of %3$d"
 msgstr "Grupo %1$s · painel %2$d de %3$d"
 
-#: src/admin/sync-groups-page.php:288
+#: src/admin/sync-groups-page.php:290
 msgid "Choose how the panels play."
 msgstr "Escolha como os painéis tocam."
 
-#: src/admin/sync-groups-page.php:293
+#: src/admin/sync-groups-page.php:295
 msgid "Choose only active panels of the group's location."
 msgstr "Escolha só painéis ativos do local do grupo."
 
 #. translators: %s: a panel's name.
-#: src/admin/sync-groups-page.php:299
+#: src/admin/sync-groups-page.php:301
 #, php-format
 msgid "%s is already in another group: a panel is in one group only."
 msgstr "%s já está em outro grupo: um painel fica em um grupo só."
@@ -2500,57 +2508,57 @@ msgstr "Captura de página"
 msgid "Capture of %s"
 msgstr "Captura de %s"
 
-#: src/content/kinds.php:460
+#: src/content/kinds.php:489
 msgid "Image"
 msgstr "Imagem"
 
-#: src/content/kinds.php:461
+#: src/content/kinds.php:490
 msgid "Video"
 msgstr "Vídeo"
 
-#: src/content/kinds.php:462
+#: src/content/kinds.php:491
 msgid "PDF"
 msgstr "PDF"
 
-#: src/content/kinds.php:463 templates/admin/content.php:328
+#: src/content/kinds.php:492 templates/admin/content.php:328
 msgid "Web page"
 msgstr "Página da web"
 
-#: src/content/kinds.php:464 templates/admin/content.php:420
+#: src/content/kinds.php:493 templates/admin/content.php:420
 #: templates/admin/content.php:444
 msgid "Music"
 msgstr "Música"
 
-#: src/content/kinds.php:465 templates/docs/content.php:28
+#: src/content/kinds.php:494 templates/docs/content.php:28
 msgid "Posts"
 msgstr "Posts"
 
-#: src/content/kinds.php:466 templates/admin/content.php:340
-#: templates/docs/content.php:211
+#: src/content/kinds.php:495 templates/admin/content.php:340
+#: templates/docs/content.php:212
 msgid "Link card"
 msgstr "Cartão de link"
 
-#: src/content/kinds.php:467 src/rest/content-controller.php:690
-#: templates/admin/content.php:344 templates/docs/content.php:212
+#: src/content/kinds.php:496 src/rest/content-controller.php:690
+#: templates/admin/content.php:344 templates/docs/content.php:213
 msgid "Today's figures"
 msgstr "Números do dia"
 
-#: src/content/kinds.php:468 templates/admin/content.php:348
-#: templates/docs/content.php:213
+#: src/content/kinds.php:497 templates/admin/content.php:348
+#: templates/docs/content.php:214
 msgid "Countdown"
 msgstr "Contagem regressiva"
 
-#: src/content/kinds.php:469 templates/admin/content.php:352
-#: templates/docs/content.php:214
+#: src/content/kinds.php:498 templates/admin/content.php:352
+#: templates/docs/content.php:215
 msgid "Text only"
 msgstr "Só texto"
 
-#: src/content/kinds.php:470 templates/admin/content.php:403
+#: src/content/kinds.php:499 templates/admin/content.php:403
 #: templates/docs/content.php:30
 msgid "Headlines ticker"
 msgstr "Faixa de manchetes"
 
-#: src/content/kinds.php:471 templates/admin/content.php:357
+#: src/content/kinds.php:500 templates/admin/content.php:357
 #: templates/docs/content.php:31
 msgid "Agenda"
 msgstr "Agenda"
@@ -2579,58 +2587,58 @@ msgstr "Um dos locais de destino não existe mais."
 msgid "This location has no content to copy."
 msgstr "Este local não tem conteúdo para copiar."
 
-#: src/content/media.php:104
+#: src/content/media.php:110
 msgid "The file is not in the Media Library."
 msgstr "O arquivo não está na Biblioteca de Mídia."
 
-#: src/content/media.php:110
+#: src/content/media.php:116
 msgid "An image must be a JPG, PNG or WebP file."
 msgstr "Uma imagem precisa ser um arquivo JPG, PNG ou WebP."
 
-#: src/content/media.php:111
+#: src/content/media.php:117
 msgid "A video must be an MP4 file."
 msgstr "Um vídeo precisa ser um arquivo MP4."
 
-#: src/content/media.php:112
+#: src/content/media.php:118
 msgid "A PDF item must be a PDF file."
 msgstr "Um item PDF precisa ser um arquivo PDF."
 
-#: src/content/media.php:113
+#: src/content/media.php:119
 msgid "Music must be an MP3 or M4A file."
 msgstr "A música precisa ser um arquivo MP3 ou M4A."
 
 #. translators: %s: the largest size allowed, such as "2 MB".
 #. translators: %s: the largest size allowed, such as "15 MB".
-#: src/content/media.php:129 src/content/media.php:343
+#: src/content/media.php:135 src/content/media.php:349
 #, php-format
 msgid "The file is larger than %s."
 msgstr "O arquivo é maior que %s."
 
-#: src/content/media.php:262
+#: src/content/media.php:268
 msgid "Give the track a name of up to 200 characters; the artist and the album take up to 200 too."
 msgstr "Dê à faixa um nome de até 200 caracteres; o artista e o álbum também aceitam até 200."
 
 #. translators: %s: the largest size a panel downloads, such as "2 MB".
-#: src/content/media.php:349
+#: src/content/media.php:355
 #, php-format
 msgid "No version of this image is %s or smaller, so a panel could not download it. Save it at a lower quality, or let WordPress make its smaller sizes."
 msgstr "Nenhuma versão desta imagem tem %s ou menos, então um painel não conseguiria baixá-la. Salve-a com qualidade menor ou deixe o WordPress gerar os tamanhos menores."
 
-#: src/content/media.php:375
+#: src/content/media.php:381
 msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
 msgstr "Este vídeo é HEVC (H.265), que muitos painéis não reproduzem. Exporte-o como MP4 com H.264."
 
-#: src/content/media.php:378
+#: src/content/media.php:384
 msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
 msgstr "Não foi possível ler este vídeo como H.264. Exporte-o como MP4 com H.264 e AAC."
 
 #. translators: %d: the longest video allowed, in seconds.
-#: src/content/media.php:383
+#: src/content/media.php:389
 #, php-format
 msgid "A video can last up to %d seconds."
 msgstr "Um vídeo pode durar até %d segundos."
 
-#: src/content/media.php:387
+#: src/content/media.php:393
 msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
 
@@ -2686,9 +2694,39 @@ msgstr "Não foi possível mover o arquivo; nada mudou."
 msgid "Invalid post ID."
 msgstr "ID de post inválido."
 
+#: src/content/streams.php:161
+msgid "Paste the address of a YouTube or Vimeo video, or of an HLS stream (an address ending in .m3u8)."
+msgstr "Cole o endereço de um vídeo do YouTube ou do Vimeo, ou de uma transmissão HLS (um endereço que termina em .m3u8)."
+
+#: src/content/streams.php:167
+msgid "The panels open the site over HTTPS, so the browser blocks a stream over HTTP: give the stream an HTTPS address."
+msgstr "Os painéis abrem o site por HTTPS, então o navegador bloqueia uma transmissão por HTTP: informe um endereço HTTPS para a transmissão."
+
+#. translators: %s: why the request failed, as WordPress says it.
+#: src/content/streams.php:350
+#, php-format
+msgid "The site could not reach the stream (%s). Check the address and that the stream is on. A stream on the school's network is saved without this check when its address is a local IP address (such as 192.168.0.10)."
+msgstr "O site não conseguiu acessar a transmissão (%s). Confira o endereço e se a transmissão está no ar. Uma transmissão na rede da escola é salva sem esta verificação quando o endereço é um IP local (como 192.168.0.10)."
+
+#. translators: %d: an HTTP status code, such as 404.
+#: src/content/streams.php:355
+#, php-format
+msgid "The stream answered with the error %d. Check the address."
+msgstr "A transmissão respondeu com o erro %d. Confira o endereço."
+
+#: src/content/streams.php:359
+msgid "This address does not answer with an HLS playlist. Check the address of the stream (an address ending in .m3u8)."
+msgstr "Este endereço não responde com uma playlist HLS. Confira o endereço da transmissão (um endereço que termina em .m3u8)."
+
+#. translators: %s: this site's address, such as https://example.org.
+#: src/content/streams.php:365
+#, php-format
+msgid "The stream does not let other sites play it: its server must send the header Access-Control-Allow-Origin with * or %s."
+msgstr "A transmissão não permite que outros sites a reproduzam: o servidor dela precisa enviar o cabeçalho Access-Control-Allow-Origin com * ou %s."
+
 #. translators: %s: the largest size, such as 512 KB.
 #. translators: %s: the largest subtitle file, such as "512 KB".
-#: src/content/subtitles.php:80 templates/docs/content.php:313
+#: src/content/subtitles.php:80 templates/docs/content.php:314
 #, php-format
 msgid "A subtitle file can be up to %s."
 msgstr "Um arquivo de legenda pode ter até %s."
@@ -3363,6 +3401,10 @@ msgstr "O controle de acesso precisa do Free Form Certificate, ativo e numa vers
 #: src/issuer/purpose.php:153
 msgid "This issuer does not give queue tickets."
 msgstr "Este emissor não dá senhas da fila."
+
+#: src/model/content-items.php:870
+msgid "This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page."
+msgstr "Este é o endereço de um vídeo (YouTube, Vimeo ou transmissão HLS): adicione-o como Vídeo online, que termina junto com o vídeo, em vez de Página da web."
 
 #: src/model/desks.php:255 templates/admin/location/desks.php:171
 msgid "The desk must serve at least one service."
@@ -4725,7 +4767,7 @@ msgstr "Ouvir"
 #: templates/admin/alerts.php:221 templates/admin/content.php:70
 #: templates/admin/content.php:94 templates/admin/content.php:130
 #: templates/admin/content.php:759 templates/admin/content.php:1124
-#: templates/admin/panel.php:241 templates/docs/content.php:247
+#: templates/admin/panel.php:241 templates/docs/content.php:248
 msgid "Title"
 msgstr "Título"
 
@@ -4995,15 +5037,15 @@ msgstr "Texto abaixo da contagem (opcional)"
 msgid "Text (optional)"
 msgstr "Texto (opcional)"
 
-#: templates/admin/content.php:134 templates/docs/content.php:248
+#: templates/admin/content.php:134 templates/docs/content.php:249
 msgid "Days ahead, today included"
 msgstr "Dias à frente, contando hoje"
 
-#: templates/admin/content.php:138 templates/docs/content.php:249
+#: templates/admin/content.php:138 templates/docs/content.php:250
 msgid "Events at most"
 msgstr "Eventos no máximo"
 
-#: templates/admin/content.php:143 templates/docs/content.php:250
+#: templates/admin/content.php:143 templates/docs/content.php:251
 msgid "Calendars"
 msgstr "Calendários"
 
@@ -5015,7 +5057,7 @@ msgstr "O Free Form Certificate ainda não tem calendário público."
 msgid "Tick at least one. Only public calendars are offered."
 msgstr "Marque pelo menos um. Só os calendários públicos aparecem."
 
-#: templates/admin/content.php:153 templates/docs/content.php:251
+#: templates/admin/content.php:153 templates/docs/content.php:252
 msgid "Spaces"
 msgstr "Espaços"
 
@@ -5024,15 +5066,15 @@ msgid "The spaces of the ticked calendars. None ticked: every space."
 msgstr "Os espaços dos calendários marcados. Nenhum marcado: todos os espaços."
 
 #: templates/admin/content.php:163 templates/admin/content.php:173
-#: templates/docs/content.php:252
+#: templates/docs/content.php:253
 msgid "Audiences"
 msgstr "Públicos"
 
-#: templates/admin/content.php:167 templates/docs/content.php:252
+#: templates/admin/content.php:167 templates/docs/content.php:253
 msgid "An audience includes the ones under it. None ticked: every audience."
 msgstr "Um público inclui os que estão abaixo dele. Nenhum marcado: todos os públicos."
 
-#: templates/admin/content.php:171 templates/docs/content.php:253
+#: templates/admin/content.php:171 templates/docs/content.php:254
 msgid "Each event shows"
 msgstr "Cada evento mostra"
 
@@ -5136,12 +5178,12 @@ msgid "Play order"
 msgstr "Ordem de reprodução"
 
 #: templates/admin/content.php:305 templates/admin/content.php:437
-#: templates/docs/content.php:392
+#: templates/docs/content.php:393
 msgid "In order"
 msgstr "Em ordem"
 
 #: templates/admin/content.php:306 templates/admin/content.php:438
-#: templates/docs/content.php:393
+#: templates/docs/content.php:394
 msgid "Shuffled"
 msgstr "Aleatória"
 
@@ -5173,11 +5215,11 @@ msgstr "Imagens, vídeos e PDFs para a tela"
 msgid "Images, videos or PDFs"
 msgstr "Imagens, vídeos ou PDFs"
 
-#: templates/admin/content.php:332 templates/docs/content.php:175
+#: templates/admin/content.php:332 templates/docs/content.php:176
 msgid "The latest posts"
 msgstr "Os posts mais recentes"
 
-#: templates/admin/content.php:336 templates/docs/content.php:178
+#: templates/admin/content.php:336 templates/docs/content.php:179
 msgid "One post or page"
 msgstr "Um post ou página"
 
@@ -5276,7 +5318,7 @@ msgid "Use this image"
 msgstr "Usar esta imagem"
 
 #: templates/admin/content.php:478 templates/admin/content.php:1226
-#: templates/admin/settings.php:155 templates/docs/content.php:164
+#: templates/admin/settings.php:155 templates/docs/content.php:165
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
@@ -5418,7 +5460,7 @@ msgid "How many"
 msgstr "Quantos"
 
 #: templates/admin/content.php:666 templates/admin/content.php:800
-#: templates/admin/content.php:1054 templates/docs/content.php:176
+#: templates/admin/content.php:1054 templates/docs/content.php:177
 msgid "Skip the newest"
 msgstr "Pular os mais recentes"
 
@@ -5474,7 +5516,7 @@ msgid "Nothing found."
 msgstr "Nada encontrado."
 
 #: templates/admin/content.php:827 templates/admin/content.php:1270
-#: templates/docs/content.php:179
+#: templates/docs/content.php:180
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -5580,7 +5622,7 @@ msgid "Saved in the Media Library, so the file shows the corrected details where
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
 #: templates/admin/content.php:950 templates/admin/settings.php:293
-#: templates/docs/content.php:268 templates/docs/devices.php:35
+#: templates/docs/content.php:269 templates/docs/devices.php:35
 #: templates/docs/devices.php:397
 msgid "Sound"
 msgstr "Som"
@@ -5595,7 +5637,7 @@ msgstr "A música pausa enquanto o vídeo toca e continua depois dele. Uma chama
 
 #: templates/admin/content.php:958 templates/admin/content.php:1166
 #: templates/admin/content.php:1206 templates/docs/content.php:97
-#: templates/docs/content.php:127 templates/docs/content.php:277
+#: templates/docs/content.php:127 templates/docs/content.php:278
 msgid "Fit"
 msgstr "Encaixe"
 
@@ -5613,16 +5655,16 @@ msgid "Blurred background"
 msgstr "Fundo desfocado"
 
 #: templates/admin/content.php:967 templates/admin/locations.php:81
-#: templates/admin/settings.php:77 templates/docs/content.php:284
+#: templates/admin/settings.php:77 templates/docs/content.php:285
 #: templates/docs/locations.php:82
 msgid "Off"
 msgstr "Desligado"
 
-#: templates/admin/content.php:968 templates/docs/content.php:283
+#: templates/admin/content.php:968 templates/docs/content.php:284
 msgid "Light"
 msgstr "Leve"
 
-#: templates/admin/content.php:969 templates/docs/content.php:282
+#: templates/admin/content.php:969 templates/docs/content.php:283
 msgid "In motion"
 msgstr "Em movimento"
 
@@ -5630,15 +5672,15 @@ msgstr "Em movimento"
 msgid "Show the text"
 msgstr "Mostrar o texto"
 
-#: templates/admin/content.php:975 templates/docs/content.php:299
+#: templates/admin/content.php:975 templates/docs/content.php:300
 msgid "First seconds"
 msgstr "Primeiros segundos"
 
-#: templates/admin/content.php:976 templates/docs/content.php:300
+#: templates/admin/content.php:976 templates/docs/content.php:301
 msgid "Whole video"
 msgstr "Vídeo inteiro"
 
-#: templates/admin/content.php:977 templates/docs/content.php:301
+#: templates/admin/content.php:977 templates/docs/content.php:302
 msgid "Opening card"
 msgstr "Cartão de abertura"
 
@@ -5671,7 +5713,7 @@ msgstr "Vazio para nenhum. Primeiros segundos mostra o texto embaixo por 8 segun
 msgid "For a video shaped unlike the screen, such as one recorded upright on a phone: Show it whole keeps all of it and Fill the screen crops it. Shown whole, the room left around it takes a blurred background: In motion plays a blurred copy of the video, Light shows a blurred still of it renewed every second, lighter for a weak panel, and Off leaves bars in the panel's background colour. A video shaped like the screen fills it either way."
 msgstr "Para um vídeo em formato diferente da tela, como um gravado em pé no celular: Mostrar inteiro mantém o vídeo todo e Preencher a tela corta as bordas. Mostrado inteiro, o espaço que sobra em volta recebe um fundo desfocado: Em movimento toca uma cópia desfocada do vídeo, Leve mostra uma imagem desfocada dele renovada a cada segundo, mais leve para um painel fraco, e Desligado deixa faixas na cor de fundo do painel. Um vídeo no formato da tela a preenche em qualquer opção."
 
-#: templates/admin/content.php:1000 templates/docs/content.php:305
+#: templates/admin/content.php:1000 templates/docs/content.php:306
 msgid "Subtitles"
 msgstr "Legendas"
 
@@ -5691,7 +5733,7 @@ msgstr "Escolher um arquivo de legenda"
 msgid "Remove the subtitles"
 msgstr "Remover as legendas"
 
-#: templates/admin/content.php:1017 templates/docs/content.php:321
+#: templates/admin/content.php:1017 templates/docs/content.php:322
 msgid "Colour"
 msgstr "Cor"
 
@@ -5699,7 +5741,7 @@ msgstr "Cor"
 msgid "White"
 msgstr "Branco"
 
-#: templates/admin/content.php:1024 templates/docs/content.php:322
+#: templates/admin/content.php:1024 templates/docs/content.php:323
 msgid "Size"
 msgstr "Tamanho"
 
@@ -5711,7 +5753,7 @@ msgstr "Normal"
 msgid "Large"
 msgstr "Grande"
 
-#: templates/admin/content.php:1031 templates/docs/content.php:323
+#: templates/admin/content.php:1031 templates/docs/content.php:324
 msgid "Show them"
 msgstr "Mostrar"
 
@@ -5791,19 +5833,19 @@ msgstr "Fora do horário, os itens marcados antes de abrir ou depois de fechar s
 msgid "Frequency"
 msgstr "Frequência"
 
-#: templates/admin/content.php:1099 templates/docs/content.php:361
+#: templates/admin/content.php:1099 templates/docs/content.php:362
 msgid "Plays"
 msgstr "Toca"
 
-#: templates/admin/content.php:1101 templates/docs/content.php:382
+#: templates/admin/content.php:1101 templates/docs/content.php:383
 msgid "Once a round (normal)"
 msgstr "Uma vez por volta (normal)"
 
-#: templates/admin/content.php:1102 templates/docs/content.php:383
+#: templates/admin/content.php:1102 templates/docs/content.php:384
 msgid "More often, every N items"
 msgstr "Mais vezes, a cada N itens"
 
-#: templates/admin/content.php:1103 templates/docs/content.php:384
+#: templates/admin/content.php:1103 templates/docs/content.php:385
 msgid "Less often, once every N rounds"
 msgstr "Menos vezes, uma volta a cada N"
 
@@ -5910,11 +5952,11 @@ msgstr "Sem fundo: a contagem fica sobre as cores do painel."
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:1230 templates/docs/content.php:165
+#: templates/admin/content.php:1230 templates/docs/content.php:166
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:1234 templates/docs/content.php:166
+#: templates/admin/content.php:1234 templates/docs/content.php:167
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
@@ -5926,15 +5968,15 @@ msgstr "Remover a imagem"
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:1241 templates/docs/content.php:189
+#: templates/admin/content.php:1241 templates/docs/content.php:190
 msgid "Card style"
 msgstr "Estilo do cartão"
 
-#: templates/admin/content.php:1246 templates/docs/content.php:193
+#: templates/admin/content.php:1246 templates/docs/content.php:194
 msgid "Beside the image"
 msgstr "Ao lado da imagem"
 
-#: templates/admin/content.php:1247 templates/docs/content.php:194
+#: templates/admin/content.php:1247 templates/docs/content.php:195
 msgid "Over the image"
 msgstr "Sobre a imagem"
 
@@ -10037,609 +10079,613 @@ msgstr "**Recarregar a cada** recarrega uma página que fica muito tempo na tela
 msgid "A panel offline skips a page shown as itself, which needs the connection, and keeps playing a page's card."
 msgstr "Um painel offline pula uma página mostrada como ela mesma, que precisa da conexão, e continua exibindo o cartão de uma página."
 
-#: templates/docs/content.php:158
+#: templates/docs/content.php:156
+msgid "The address of a YouTube or Vimeo video, or of an HLS stream (ending in `.m3u8`), is refused here: it is an **Online video**, which ends with the video instead of after the item's seconds."
+msgstr "O endereço de um vídeo do YouTube ou do Vimeo, ou de uma transmissão HLS (terminado em `.m3u8`), é recusado aqui: ele é um **Vídeo online**, que termina junto com o vídeo, e não depois dos segundos do item."
+
+#: templates/docs/content.php:159
 msgid "A page of this site"
 msgstr "Uma página deste site"
 
-#: templates/docs/content.php:159
+#: templates/docs/content.php:160
 msgid "It shows even when a security setting refuses framing: the panel asks for it with a signature of the day, and the plugin then allows framing by this site only. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
 msgstr "Ela aparece mesmo quando uma configuração de segurança recusa quadros: o painel a pede com uma assinatura do dia, e o plugin então permite o quadro só para este site. Uma página deste site roda separada do painel, então não lê o que o painel guarda."
 
-#: templates/docs/content.php:160
+#: templates/docs/content.php:161
 msgid "A refusal sent by the web server or a CDN is out of the plugin's reach. **Save** then warns, and panels show the page's card until framing by this site (`SAMEORIGIN`) is allowed there."
 msgstr "Uma recusa enviada pelo servidor web ou por uma CDN está fora do alcance do plugin. **Salvar** então avisa, e os painéis mostram o cartão da página até que o quadro por este site (`SAMEORIGIN`) seja permitido ali."
 
-#: templates/docs/content.php:161
+#: templates/docs/content.php:162
 msgid "The card's picture"
 msgstr "A imagem do cartão"
 
-#: templates/docs/content.php:164
+#: templates/docs/content.php:165
 msgid "Takes one from the Media Library."
 msgstr "Pega uma da Biblioteca de Mídia."
 
-#: templates/docs/content.php:165
+#: templates/docs/content.php:166
 msgid "Open the page in another tab, press this button and pick that tab when the browser asks what to share. One frame is kept in the Media Library; nothing outside this site draws it. Most phones do not offer it, and then only **Choose an image** shows."
 msgstr "Abra a página em outra aba, aperte este botão e escolha essa aba quando o navegador perguntar o que compartilhar. Um quadro fica na Biblioteca de Mídia; nada fora deste site o desenha. A maioria dos celulares não oferece isso, e então só aparece **Escolher imagem**."
 
-#: templates/docs/content.php:166
+#: templates/docs/content.php:167
 msgid "Goes back to the picture the page declares."
 msgstr "Volta para a imagem que a página declara."
 
-#: templates/docs/content.php:169
+#: templates/docs/content.php:170
 msgid "The picture is used once the rules are saved. A capture is deleted from the Media Library once nothing shows it: captured again before saving, saved with another picture or none, or its item or location removed. A chosen image is never deleted, and a capture still used elsewhere (the logo, the posts' picture) is kept."
 msgstr "A imagem passa a valer quando as regras são salvas. Uma captura é apagada da Biblioteca de Mídia quando nada mais a mostra: capturada de novo antes de salvar, salva com outra imagem ou nenhuma, ou com o item ou o local removido. Uma imagem escolhida nunca é apagada, e uma captura ainda usada em outro lugar (o logo, a imagem dos posts) é mantida."
 
-#: templates/docs/content.php:172
+#: templates/docs/content.php:173
 msgid "A post of this site plays as a card: the featured image, the title and a QR code of its short link, which a person reads with a phone to take the post along."
 msgstr "Um post deste site toca como cartão: a imagem destacada, o título e um QR code do link curto, que a pessoa lê com o celular para levar o post consigo."
 
-#: templates/docs/content.php:175
+#: templates/docs/content.php:176
 msgid "Set **How many** (up to 10) and the **Categories** (none ticked is every category)."
 msgstr "Defina **Quantos** (até 10) e as **Categorias** (nenhuma marcada é todas)."
 
-#: templates/docs/content.php:176
+#: templates/docs/content.php:177
 msgid "From 0 to 30. Starts further down: with 2 the item plays from the third post, so a second latest-posts item later in the list follows on from the first instead of repeating it."
 msgstr "De 0 a 30. Começa mais abaixo: com 2 o item exibe a partir do terceiro post, de modo que um segundo item de posts recentes mais adiante na lista continua de onde o primeiro parou em vez de repeti-lo."
 
-#: templates/docs/content.php:177
+#: templates/docs/content.php:178
 msgid "Only the last days"
 msgstr "Só os últimos dias"
 
-#: templates/docs/content.php:177
+#: templates/docs/content.php:178
 msgid "Up to 365. With 30, only posts of the last 30 days play; when none is that recent the item plays nothing and the panel moves on. 0 is any age."
 msgstr "Até 365. Com 30, só os posts dos últimos 30 dias são exibidos; quando nenhum é tão recente, o item não exibe nada e o painel segue adiante. 0 é qualquer idade."
 
-#: templates/docs/content.php:178
+#: templates/docs/content.php:179
 msgid "Found with **Search posts and pages**."
 msgstr "Encontrado em **Buscar posts e páginas**."
 
-#: templates/docs/content.php:179
+#: templates/docs/content.php:180
 msgid "The excerpt is on by default; the date and the category are off."
 msgstr "O resumo vem ligado; a data e a categoria vêm desligadas."
 
-#: templates/docs/content.php:184
+#: templates/docs/content.php:185
 msgid "A post without a featured image shows the **Default post image**, at the end of this screen: **Choose an image** picks a JPG, PNG or WebP from the Media Library, and **Use the built-in image** goes back to the plugin's own. Only an administrator changes it, and the change reaches the panels when it is saved. An image deleted from the Media Library is replaced by the built-in one."
 msgstr "Um post sem imagem destacada mostra a **Imagem padrão dos posts**, no fim desta tela: **Escolher imagem** escolhe um JPG, PNG ou WebP da Biblioteca de mídia, e **Usar a imagem do plugin** volta à do próprio plugin. Só um administrador a altera, e a mudança chega aos painéis quando é salva. Uma imagem apagada da Biblioteca de mídia é substituída pela do plugin."
 
-#: templates/docs/content.php:185
+#: templates/docs/content.php:186
 msgid "Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll."
 msgstr "Só toca um post publicado e sem senha; um post despublicado ou apagado sai dos painéis na próxima consulta deles."
 
-#: templates/docs/content.php:186
+#: templates/docs/content.php:187
 msgid "Each post plays for 15 seconds unless its rules say otherwise. A posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories."
 msgstr "Cada post toca por 15 segundos, a menos que as regras digam outra coisa. As regras de um item de posts também mudam o que o cartão mostra e, nos posts recentes, quantos, quantos pular, de quando e quais categorias."
 
-#: templates/docs/content.php:190
+#: templates/docs/content.php:191
 msgid "A post, a **Link card** and a page's card have a **Card style** in their rules:"
 msgstr "Um post, um **Cartão de link** e o cartão de uma página têm um **Estilo do cartão** nas regras:"
 
-#: templates/docs/content.php:193
+#: templates/docs/content.php:194
 msgid "The default: the picture beside the text, or above it on a screen standing up."
 msgstr "O padrão: a imagem ao lado do texto, ou acima dele numa tela em pé."
 
-#: templates/docs/content.php:194
+#: templates/docs/content.php:195
 msgid "The picture fills the card, with the title, the text and the QR code on a dark gradient at its foot."
 msgstr "A imagem ocupa o cartão, com o título, o texto e o QR code sobre um degradê escuro na parte de baixo."
 
-#: templates/docs/content.php:197
+#: templates/docs/content.php:198
 msgid "**Without an image of its own**, a card keeps its **Plain card** look, or lies over the **Default image**, the default post image chosen in Settings. On a short strip, such as layout C lying down, every card keeps only the title, the QR code and the address; over the image, the gradient then runs from the side."
 msgstr "**Sem imagem própria**, um cartão mantém o visual de **Cartão sem imagem**, ou fica sobre a **Imagem padrão**, a imagem padrão de posts escolhida nas Configurações. Numa faixa estreita, como o layout C deitado, todo cartão mantém só o título, o QR code e o endereço; sobre a imagem, o degradê passa a vir da lateral."
 
-#: templates/docs/content.php:198
+#: templates/docs/content.php:199
 msgid "A post plays once"
 msgstr "Um post toca uma vez"
 
-#: templates/docs/content.php:201
+#: templates/docs/content.php:202
 msgid "A post that two latest-posts items would both show (two categories, say) plays from the first of them in the list; the later one skips it and takes its next post, so it still shows its count while there are enough."
 msgstr "Um post que dois itens de posts recentes mostrariam (por estar em duas categorias, por exemplo) toca pelo primeiro deles na lista; o seguinte o pula e pega o próximo post, então continua mostrando a sua quantidade enquanto houver posts."
 
-#: templates/docs/content.php:202
+#: templates/docs/content.php:203
 msgid "A post chosen with **One post or page** always plays from its own item, and latest-posts items skip it wherever it sits."
 msgstr "Um post escolhido em **Um post ou página** sempre toca pelo seu próprio item, e os itens de posts recentes o pulam onde quer que ele esteja."
 
-#: templates/docs/content.php:203
+#: templates/docs/content.php:204
 msgid "Items kept to different panels never skip each other's posts, and neither do items whose time windows do not overlap (an item without one plays all day, so it overlaps every other)."
 msgstr "Itens restritos a painéis diferentes nunca pulam os posts um do outro, nem itens cujos horários não se sobrepõem (um item sem horário toca o dia todo, então se sobrepõe a todos)."
 
-#: templates/docs/content.php:204
+#: templates/docs/content.php:205
 msgid "**Skip the newest** counts each item's own posts, before any is skipped."
 msgstr "**Pular os mais recentes** conta os posts de cada item antes de qualquer um ser pulado."
 
-#: templates/docs/content.php:211
+#: templates/docs/content.php:212
 msgid "Points people to any address (a survey, a form, the Wi-Fi page): an **Address for the QR code**, a **Title** and an optional short **Text**, drawn like a post's card. Its rules add a **Card picture**; without one it shows the text and the QR code alone."
 msgstr "Leva as pessoas a qualquer endereço (uma pesquisa, um formulário, a página do Wi-Fi): um **Endereço do QR code**, um **Título** e um **Texto** curto opcional, desenhados como o cartão de um post. As regras acrescentam uma **Imagem do cartão**; sem ela, aparecem só o texto e o QR code."
 
-#: templates/docs/content.php:212
+#: templates/docs/content.php:213
 msgid "The tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". Live with the calls, never a name. The average shows once three tickets were called; the item is skipped until the first is served, or while the panel is offline. Its **Title** defaults to \"Today at this reception\"."
 msgstr "As senhas atendidas hoje no local do painel e a espera média, da emissão à chamada, como \"cerca de N min\". Atualiza com as chamadas, nunca com um nome. A média aparece depois de três senhas chamadas; o item é pulado até a primeira ser atendida, ou enquanto o painel está offline. O **Título** padrão é \"Hoje nesta recepção\"."
 
-#: templates/docs/content.php:213
+#: templates/docs/content.php:214
 msgid "Its **Title**, the time left until **Count down to** (on the site's clock) and an optional **Text under the count**, over a **Background image** veiled in the panel's colour when one is chosen."
 msgstr "Seu **Título**, o tempo que falta até **Contar até** (no relógio do site) e um **Texto abaixo da contagem** opcional, sobre uma **Imagem de fundo** velada na cor do painel quando uma é escolhida."
 
-#: templates/docs/content.php:214
+#: templates/docs/content.php:215
 msgid "A **Title** and an optional **Text** on the panel's colours, centred and sized to the screen. No file to download, so it plays offline too. On a wide strip only the title shows."
 msgstr "Um **Título** e um **Texto** opcional nas cores do painel, centralizados e no tamanho da tela. Não há arquivo para baixar, então toca offline também. Numa faixa larga só aparece o título."
 
-#: templates/docs/content.php:217
+#: templates/docs/content.php:218
 msgid "A link card and today's figures play for 15 seconds unless their rules say otherwise."
 msgstr "Um cartão de link e os números do dia tocam por 15 segundos, a menos que as regras digam outra coisa."
 
-#: templates/docs/content.php:218
+#: templates/docs/content.php:219
 msgid "The countdown's **Show**"
 msgstr "O **Mostrar** da contagem regressiva"
 
-#: templates/docs/content.php:221
+#: templates/docs/content.php:222
 msgid "**Days**, **Days and hours**, **Days, hours and minutes** or **Days, hours, minutes and seconds**: each switches to hours, minutes and seconds once less than a day is left."
 msgstr "**Dias**, **Dias e horas**, **Dias, horas e minutos** ou **Dias, horas, minutos e segundos**: cada um passa a horas, minutos e segundos quando falta menos de um dia."
 
-#: templates/docs/content.php:222
+#: templates/docs/content.php:223
 msgid "**Hours, minutes and seconds** turns the days into hours."
 msgstr "**Horas, minutos e segundos** transforma os dias em horas."
 
-#: templates/docs/content.php:223
+#: templates/docs/content.php:224
 msgid "The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
 msgstr "O painel conta sozinho, inclusive offline, segue em frente quando a contagem chega a zero e deixa o item de fora depois que o momento passou."
 
-#: templates/docs/content.php:228
+#: templates/docs/content.php:229
 msgid "Runs the latest headlines along the bottom of the panel, under the label **Latest**, whatever plays, during a call too: the titles of this site's posts, of up to five outside feeds, or both. It has its own card under **On screen**."
 msgstr "Corre as últimas manchetes na parte de baixo do painel, sob o rótulo **Últimas**, seja o que for que toque, inclusive durante uma chamada: os títulos dos posts deste site, de até cinco feeds externos, ou ambos. Tem seu próprio cartão em **Na tela**."
 
-#: templates/docs/content.php:231
+#: templates/docs/content.php:232
 msgid "**Headlines from** picks **This site's posts**, **Feeds** or **Both**. **How many** (up to 10), **Skip the newest** and **Only the last days** count per source: for the posts as for the latest posts, and for each feed on its own titles. The **Categories** narrow the posts only."
 msgstr "**Manchetes de** escolhe **Posts deste site**, **Feeds** ou **Ambos**. **Quantos** (até 10), **Pular os mais recentes** e **Só os últimos dias** valem por fonte: para os posts como nos últimos posts, e para cada feed sobre os próprios títulos. As **Categorias** filtram só os posts."
 
-#: templates/docs/content.php:232
+#: templates/docs/content.php:233
 msgid "A feed is an RSS or Atom address with an optional **Name (optional)**; without one it goes by the feed's own title. **Add a feed** takes up to five."
 msgstr "Um feed é um endereço RSS ou Atom com um **Nome (opcional)**; sem ele, usa o próprio título do feed. **Adicionar um feed** aceita até cinco."
 
-#: templates/docs/content.php:233
+#: templates/docs/content.php:234
 msgid "The site reads the feeds every **Read the feeds every** minutes (30 to 240) and keeps their headlines, so a panel never reaches an outside site: it gets them with the rest of its content, and only when they change. Below each feed the rules show when it was last read, or since when it fails."
 msgstr "O site lê os feeds a cada **Ler os feeds a cada** minutos (30 a 240) e guarda as manchetes, então o painel nunca acessa um site externo: recebe-as junto com o resto do conteúdo, e só quando mudam. Abaixo de cada feed, as regras mostram quando ele foi lido por último, ou desde quando falha."
 
-#: templates/docs/content.php:234
+#: templates/docs/content.php:235
 msgid "A feed that cannot be read keeps its last headlines on the panels, is tried again after 10 minutes, and shows in **Needs a look** on the Overview to whoever manages content. An address of the local network is never read."
 msgstr "Um feed que não pode ser lido mantém as últimas manchetes nos painéis, é tentado de novo após 10 minutos e aparece em **Precisa de atenção** na Visão geral para quem gerencia o conteúdo. Um endereço da rede local nunca é lido."
 
-#: templates/docs/content.php:235
+#: templates/docs/content.php:236
 msgid "**Name for this site's posts** is what the posts go by; empty, the site's name. **Each headline shows** adds **Where it comes from** and **How long ago it was published**, which the panel counts on its own clock and says in its own language."
 msgstr "**Nome para os posts deste site** é como os posts aparecem; vazio, o nome do site. **Cada manchete mostra** acrescenta **De onde vem** e **Há quanto tempo foi publicada**, que o painel conta no próprio relógio e diz no próprio idioma."
 
-#: templates/docs/content.php:236
+#: templates/docs/content.php:237
 msgid "Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list."
 msgstr "As regras a limitam por data, dia da semana, horário, **Tocar quando** e painel, como qualquer item. Não tem segundos na tela nem **Frequência**, porque corre ao lado da lista."
 
-#: templates/docs/content.php:237
+#: templates/docs/content.php:238
 msgid "It steps aside while a post, a link card or a page's card plays (the card shows its own title) and stays off when no post matches."
 msgstr "Ela sai de cena enquanto um post, um cartão de link ou o cartão de uma página é exibido (o cartão mostra o próprio título) e fica desligada quando nenhum post corresponde."
 
-#: templates/docs/content.php:238
+#: templates/docs/content.php:239
 msgid "When several tickers can play, the first in their list shows: order them with ↑ and ↓."
 msgstr "Quando várias faixas podem tocar, aparece a primeira da lista delas: ordene com ↑ e ↓."
 
-#: templates/docs/content.php:239
+#: templates/docs/content.php:240
 msgid "On layout C it runs above the band, and the content above it leaves it room."
 msgstr "No layout C ela corre acima da faixa, e o conteúdo acima deixa espaço para ela."
 
-#: templates/docs/content.php:244
+#: templates/docs/content.php:245
 msgid "Shows the coming events of Free Form Certificate's public audience calendars, by day. **Agenda** appears in **Add** only while Free Form Certificate is active and answers its audience contract."
 msgstr "Mostra os próximos eventos dos calendários públicos de públicos do Free Form Certificate, por dia. **Agenda** aparece em **Adicionar** só enquanto o Free Form Certificate está ativo e responde ao seu contrato de públicos."
 
-#: templates/docs/content.php:247
+#: templates/docs/content.php:248
 msgid "The heading on the panel, such as \"This week's agenda\"."
 msgstr "O título no painel, como \"Agenda da semana\"."
 
-#: templates/docs/content.php:248
+#: templates/docs/content.php:249
 msgid "From 1 to 14 days, starting today."
 msgstr "De 1 a 14 dias, a partir de hoje."
 
-#: templates/docs/content.php:249
+#: templates/docs/content.php:250
 msgid "Up to 10 events on screen; the ones that do not fit are left out whole, never cut."
 msgstr "Até 10 eventos na tela; os que não cabem ficam de fora inteiros, nunca cortados."
 
-#: templates/docs/content.php:250
+#: templates/docs/content.php:251
 msgid "At least one public calendar."
 msgstr "Pelo menos um calendário público."
 
-#: templates/docs/content.php:251
+#: templates/docs/content.php:252
 msgid "Only the spaces of the ticked calendars are offered. None ticked: every space."
 msgstr "Só aparecem os espaços dos calendários marcados. Nenhum marcado: todos os espaços."
 
-#: templates/docs/content.php:253
+#: templates/docs/content.php:254
 msgid "Its **Space** and its **Audiences**. An event for several audiences shows how many, such as \"3 audiences\"."
 msgstr "O **Espaço** e os **Públicos**. Um evento de vários públicos mostra quantos são, como \"3 públicos\"."
 
-#: templates/docs/content.php:258
+#: templates/docs/content.php:259
 msgid "An event on now carries the **Now** badge; one that is over leaves the screen by the panel's own clock, offline too."
 msgstr "Um evento em andamento leva o selo **Agora**; um que já terminou sai da tela pelo relógio do próprio painel, mesmo sem conexão."
 
-#: templates/docs/content.php:259
+#: templates/docs/content.php:260
 msgid "An event over several days shows once, on its first day in the range, with the day it ends."
 msgstr "Um evento de vários dias aparece uma vez, no primeiro dia do período, com o dia em que termina."
 
-#: templates/docs/content.php:260
+#: templates/docs/content.php:261
 msgid "On a wide strip, such as layout C lying down, up to three events show side by side, each under the line that says when it is."
 msgstr "Numa faixa larga, como o layout C deitado, até três eventos aparecem lado a lado, cada um abaixo da linha que diz quando é."
 
-#: templates/docs/content.php:261
+#: templates/docs/content.php:262
 msgid "The events are read again at most once an hour, and at once when a booking is made, changed or cancelled in Free Form Certificate."
 msgstr "Os eventos são lidos de novo no máximo uma vez por hora, e na hora quando um agendamento é feito, alterado ou cancelado no Free Form Certificate."
 
-#: templates/docs/content.php:262
+#: templates/docs/content.php:263
 msgid "With no event left to show, the agenda steps aside and the list goes on."
 msgstr "Sem evento para mostrar, a agenda sai da vez e a lista segue."
 
-#: templates/docs/content.php:265
+#: templates/docs/content.php:266
 msgid "Without Free Form Certificate an agenda already in the list stays, keeps its filters and plays nothing until the plugin is back."
 msgstr "Sem o Free Form Certificate, uma agenda que já está na lista continua lá, guarda os filtros e não mostra nada até o plugin voltar."
 
-#: templates/docs/content.php:271
+#: templates/docs/content.php:272
 msgid "A video plays muted under the music unless **Play the video's sound** is on in its rules."
 msgstr "Um vídeo toca sem som por baixo da música, a menos que **Tocar o áudio do vídeo** esteja ligado nas regras."
 
-#: templates/docs/content.php:272
+#: templates/docs/content.php:273
 msgid "With its sound on, the music pauses where it is and goes on from the same point when the video ends, is skipped or fails."
 msgstr "Com o som ligado, a música pausa onde está e continua do mesmo ponto quando o vídeo termina, é pulado ou falha."
 
-#: templates/docs/content.php:273
+#: templates/docs/content.php:274
 msgid "A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call."
 msgstr "Uma chamada pausa esse vídeo e a música para a voz, e os dois continuam depois; um vídeo sem som segue tocando durante a chamada."
 
-#: templates/docs/content.php:274
+#: templates/docs/content.php:275
 msgid "Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
 msgstr "Onde o navegador ainda não pode tocar som, o vídeo toca sem som e a música continua."
 
-#: templates/docs/content.php:278
+#: templates/docs/content.php:279
 msgid "A video shaped unlike the screen, such as one recorded upright on a phone, plays as **Fit** says, under **On screen**: **Show it whole** keeps all of it, and **Fill the screen** fills the screen and crops its edges."
 msgstr "Um vídeo em formato diferente da tela, como um gravado em pé no celular, toca como diz **Encaixe**, em **Na tela**: **Mostrar inteiro** mantém o vídeo todo, e **Preencher a tela** preenche a tela e corta as bordas."
 
-#: templates/docs/content.php:279
+#: templates/docs/content.php:280
 msgid "Shown whole, the room the video leaves takes the **Blurred background** chosen for that video:"
 msgstr "Mostrado inteiro, o espaço que o vídeo deixa recebe o **Fundo desfocado** escolhido para esse vídeo:"
 
-#: templates/docs/content.php:282
+#: templates/docs/content.php:283
 msgid "The default. A blurred and darkened copy of the video fills the screen and plays in step with it, never heard. The panel decodes the video twice."
 msgstr "O padrão. Uma cópia desfocada e escurecida do vídeo preenche a tela e toca junto com ele, sem som. O painel decodifica o vídeo duas vezes."
 
-#: templates/docs/content.php:283
+#: templates/docs/content.php:284
 msgid "A blurred still of the video fills the screen and is renewed about once a second. The panel decodes the video once: choose it for a weak panel, or where In motion stutters."
 msgstr "Uma imagem desfocada do vídeo preenche a tela e é renovada mais ou menos a cada segundo. O painel decodifica o vídeo uma vez só: escolha para um painel fraco, ou onde Em movimento engasga."
 
-#: templates/docs/content.php:284
+#: templates/docs/content.php:285
 msgid "Bars in the panel's background colour."
 msgstr "Faixas na cor de fundo do painel."
 
-#: templates/docs/content.php:289
+#: templates/docs/content.php:290
 msgid "A video shaped like the screen fills it either way, and the panel then leaves the blurred background out."
 msgstr "Um vídeo no formato da tela a preenche em qualquer opção, e o painel então deixa o fundo desfocado de fora."
 
-#: templates/docs/content.php:290
+#: templates/docs/content.php:291
 msgid "Shown whole, the video keeps its title, text and subtitles on its own picture; filling the screen, on the screen's edges."
 msgstr "Exibido inteiro, o vídeo mantém o título, o texto e as legendas sobre a própria imagem; preenchendo a tela, junto às bordas da tela."
 
-#: templates/docs/content.php:291
+#: templates/docs/content.php:292
 msgid "Where the device asks for less motion, or shows forced colours, a blurred background is left out and the bars show instead."
 msgstr "Onde o aparelho pede menos movimento, ou usa cores forçadas, o fundo desfocado fica de fora e aparecem as faixas."
 
-#: templates/docs/content.php:292
+#: templates/docs/content.php:293
 msgid "The videos saved before the blurred background existed moved to **In motion** on the update; set it **Off** where the bars were wanted."
 msgstr "Os vídeos salvos antes de existir o fundo desfocado passaram para **Em movimento** na atualização; deixe **Desligado** onde as faixas eram desejadas."
 
-#: templates/docs/content.php:295
+#: templates/docs/content.php:296
 msgid "Title and text"
 msgstr "Título e texto"
 
-#: templates/docs/content.php:296
+#: templates/docs/content.php:297
 msgid "A video can carry a title and a text under **On screen**, both empty for none. **Show the text** says when:"
 msgstr "Um vídeo pode ter um título e um texto em **Na tela**, ambos vazios para nenhum. **Mostrar o texto** diz quando:"
 
-#: templates/docs/content.php:299
+#: templates/docs/content.php:300
 msgid "At the bottom for the first 8 seconds, then they fade."
 msgstr "Embaixo nos primeiros 8 segundos, depois somem aos poucos."
 
-#: templates/docs/content.php:300
+#: templates/docs/content.php:301
 msgid "At the bottom to the end."
 msgstr "Embaixo até o fim."
 
-#: templates/docs/content.php:301
+#: templates/docs/content.php:302
 msgid "For 5 seconds over the video's first frame, still and darkened, and then the video plays, so those seconds add to its time."
 msgstr "Por 5 segundos sobre o primeiro quadro do vídeo, parado e escurecido, e depois o vídeo toca, então esses segundos somam ao tempo dele."
 
-#: templates/docs/content.php:304
+#: templates/docs/content.php:305
 msgid "For the first two, **Text background** chooses the band in the panel's colours or a dark gradient."
 msgstr "Nos dois primeiros, **Fundo do texto** escolhe a faixa nas cores do painel ou um degradê escuro."
 
-#: templates/docs/content.php:308
+#: templates/docs/content.php:309
 msgid "From an `.srt` or `.vtt` file uploaded to the Media Library; an `.srt`, or a file saved in Latin-1, is kept as UTF-8 WebVTT."
 msgstr "Vêm de um arquivo `.srt` ou `.vtt` enviado à Biblioteca de Mídia; um `.srt`, ou um arquivo salvo em Latin-1, é guardado como WebVTT em UTF-8."
 
-#: templates/docs/content.php:309
+#: templates/docs/content.php:310
 msgid "When a video is added, the subtitle file named as it is (`class.srt` for `class.mp4`) is chosen by itself, and its rules say it was found by the name. **Choose a subtitle file** and **Remove the subtitles** change it by hand."
 msgstr "Quando um vídeo é adicionado, o arquivo de legenda com o mesmo nome (`aula.srt` para `aula.mp4`) é escolhido sozinho, e as regras dizem que ele foi achado pelo nome. **Escolher um arquivo de legenda** e **Remover as legendas** mudam isso à mão."
 
-#: templates/docs/content.php:310
+#: templates/docs/content.php:311
 msgid "A panels-only video has a random name, so its subtitles are chosen by hand."
 msgstr "Um vídeo só para painéis tem nome aleatório, então as legendas dele são escolhidas à mão."
 
-#: templates/docs/content.php:316
+#: templates/docs/content.php:317
 msgid "A cue shows at most two lines, at the bottom, or at the top while the video's title and text are on screen. The panel keeps them for when it is offline."
 msgstr "Cada legenda mostra no máximo duas linhas, embaixo, ou em cima enquanto o título e o texto do vídeo estão na tela. O painel as guarda para quando estiver offline."
 
-#: templates/docs/content.php:321
+#: templates/docs/content.php:322
 msgid "White or yellow."
 msgstr "Branca ou amarela."
 
-#: templates/docs/content.php:322
+#: templates/docs/content.php:323
 msgid "**Normal** or **Large**, both sized to the screen."
 msgstr "**Normal** ou **Grande**, ambos no tamanho da tela."
 
-#: templates/docs/content.php:323
+#: templates/docs/content.php:324
 msgid "**Always**, or **Only without sound**, which hides them while the video plays its sound."
 msgstr "**Sempre**, ou **Só sem som**, que as esconde enquanto o vídeo toca o áudio."
 
-#: templates/docs/content.php:330
+#: templates/docs/content.php:331
 msgid "The music list plays one track after another with no pause: the panel reads the next track ahead and fades it in over the last seconds of the one playing, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade."
 msgstr "A lista de músicas toca uma faixa depois da outra sem pausa: o painel lê a próxima faixa antes e a faz entrar aos poucos nos últimos segundos da que está tocando, por cerca de um vigésimo da faixa, entre 1 e 4 segundos. Uma faixa com menos de 20 segundos troca sem a transição."
 
-#: templates/docs/content.php:331
+#: templates/docs/content.php:332
 msgid "A call, a message or an emergency notice during a fade ends it at once, so only the new track waits and goes on afterwards."
 msgstr "Uma chamada, uma mensagem ou um alerta de emergência durante a transição a encerra na hora, então só a faixa nova espera e continua depois."
 
-#: templates/docs/content.php:332
+#: templates/docs/content.php:333
 msgid "A track the device cannot play is skipped, and its name is not shown."
 msgstr "Uma faixa que o aparelho não consegue tocar é pulada, e o nome dela não aparece."
 
-#: templates/docs/content.php:333
+#: templates/docs/content.php:334
 msgid "**Details and rules**, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, which needs the right to edit that file there. Each panel picks which of the three it shows, in Devices → **Configure**."
 msgstr "**Dados e regras**, numa música, corrige o nome, o artista e o álbum. Eles são salvos na Biblioteca de Mídia, então o arquivo os mostra onde quer que seja usado, o que exige poder editar esse arquivo ali. Cada painel escolhe quais dos três mostra, em Aparelhos → **Configurar**."
 
-#: templates/docs/content.php:336
+#: templates/docs/content.php:337
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows **Tap to turn on the sound**; one tap starts the music and the voice."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra **Toque para ligar o som**; um toque liga a música e a voz."
 
-#: templates/docs/content.php:337 templates/docs/devices.php:397
+#: templates/docs/content.php:338 templates/docs/devices.php:397
 msgid "Volume"
 msgstr "Volume"
 
-#: templates/docs/content.php:340
+#: templates/docs/content.php:341
 msgid "The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Devices → Panel defaults → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device's own volume for the room."
 msgstr "A música e os vídeos com som tocam no **Volume do conteúdo (música e vídeos com som)** definido em Aparelhos → Padrões dos painéis → Som, sempre pelo menos 20 pontos abaixo do sinal sonoro, e os tons de emergência no volume máximo, para que uma chamada seja ouvida acima do conteúdo. Ajuste o volume do próprio aparelho para o ambiente."
 
-#: templates/docs/content.php:341
+#: templates/docs/content.php:342
 msgid "iPhones and iPads do not let a page change the volume: there the content plays at the device's volume and tracks change without the fade, still without a pause."
 msgstr "iPhones e iPads não deixam uma página mudar o volume: neles o conteúdo toca no volume do aparelho e as faixas trocam sem a transição, mas ainda sem pausa."
 
-#: templates/docs/content.php:344
+#: templates/docs/content.php:345
 msgid "Even loudness"
 msgstr "Volume equilibrado"
 
-#: templates/docs/content.php:345
+#: templates/docs/content.php:346
 msgid "Tracks and videos come recorded at different loudness, so the panel evens them out when a file enters its cache: it measures the file once, keeps one gain with it that brings it to -18 LUFS, and softens the loudest passages with a gentle compressor, so a soft verse and a loud chorus stay even over a reception's noise."
 msgstr "Faixas e vídeos vêm gravados com volumes diferentes, então o painel os equilibra quando um arquivo entra no cache: mede o arquivo uma vez, guarda com ele um ganho que o leva a -18 LUFS e suaviza os trechos mais altos com um compressor leve, para uma estrofe suave e um refrão alto ficarem parelhos sobre o barulho de uma recepção."
 
-#: templates/docs/content.php:348
+#: templates/docs/content.php:349
 msgid "The measurement follows broadcasters (ITU-R BS.1770, leaving the silences out); the true peak never passes -1 dBTP, so a quiet track that would pass it stays a little lower."
 msgstr "A medição segue as emissoras (ITU-R BS.1770, sem contar os silêncios); o pico real nunca passa de -1 dBTP, então uma faixa baixa que passaria disso fica um pouco abaixo."
 
-#: templates/docs/content.php:349
+#: templates/docs/content.php:350
 msgid "The compressed sound is measured once more and brought back to -18 LUFS, so the compressor never makes the music louder against the chime."
 msgstr "O som comprimido é medido mais uma vez e trazido de volta a -18 LUFS, para o compressor nunca deixar a música mais alta que o sinal sonoro."
 
-#: templates/docs/content.php:350
+#: templates/docs/content.php:351
 msgid "A file is measured again when it is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds."
 msgstr "Um arquivo é medido de novo quando é substituído ou quando o jeito de medir do painel muda; um vídeo cujo som é ligado depois é medido a partir da cópia que o painel já tem."
 
-#: templates/docs/content.php:351
+#: templates/docs/content.php:352
 msgid "A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
 msgstr "Um arquivo que o painel não consegue ler, um navegador sem as ferramentas de áudio ou um painel cujo som ainda não começou toca o arquivo sem ajuste e sem compressão."
 
-#: templates/docs/content.php:356
+#: templates/docs/content.php:357
 msgid "With no rule, an item plays every day on every panel of its location. Its rules narrow it to a range of dates, a time of day, some weekdays or some panels; the list marks such an item **With rules**."
 msgstr "Sem regra, um item é exibido todos os dias em todos os painéis do seu local. As regras o limitam a um período de datas, um horário, alguns dias da semana ou alguns painéis; a lista marca esse item **Com regras**."
 
-#: templates/docs/content.php:357
+#: templates/docs/content.php:358
 msgid "A time window plays from **From the time** up to, not including, **Until the time**, and never crosses midnight: for an evening and a morning, add the item twice."
 msgstr "Uma janela de horário vai de **A partir do horário** até, sem incluir, **Até o horário**, e nunca atravessa a meia-noite: para uma noite e uma manhã, adicione o item duas vezes."
 
-#: templates/docs/content.php:358
+#: templates/docs/content.php:359
 msgid "An item kept to some panels shows a bar at its side and **Only on**, followed by their names. An item with no panel ticked carries no mark, because it plays on all of them."
 msgstr "Um item restrito a alguns painéis mostra uma barra ao lado e **Só em**, seguido dos nomes deles. Um item sem painel marcado não tem marca, porque toca em todos."
 
-#: templates/docs/content.php:359
+#: templates/docs/content.php:360
 msgid "**Play when**, which ties an item, music included, to the opening hours"
 msgstr "**Tocar quando**, que liga um item, música inclusive, ao horário de atendimento"
 
-#: templates/docs/content.php:361
+#: templates/docs/content.php:362
 msgid "Choice"
 msgstr "Opção"
 
-#: templates/docs/content.php:363
+#: templates/docs/content.php:364
 msgid "**Always**"
 msgstr "**Sempre**"
 
-#: templates/docs/content.php:363
+#: templates/docs/content.php:364
 msgid "At any time (the default)."
 msgstr "A qualquer hora (o padrão)."
 
-#: templates/docs/content.php:364
+#: templates/docs/content.php:365
 msgid "**During opening hours**"
 msgstr "**Dentro do horário**"
 
-#: templates/docs/content.php:364
+#: templates/docs/content.php:365
 msgid "While the location issues tickets. Two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99)."
 msgstr "Enquanto o local emite senhas. Duas opções limitam pela fila: ninguém esperando, ou pelo menos N esperando (N de 1 a 99)."
 
-#: templates/docs/content.php:365
+#: templates/docs/content.php:366
 msgid "**Before opening (the hour before)**"
 msgstr "**Antes de abrir (a hora anterior)**"
 
-#: templates/docs/content.php:365
+#: templates/docs/content.php:366
 msgid "In the hour before the location opens."
 msgstr "Na hora antes de o local abrir."
 
-#: templates/docs/content.php:366
+#: templates/docs/content.php:367
 msgid "**After closing**"
 msgstr "**Depois de fechar**"
 
-#: templates/docs/content.php:366
+#: templates/docs/content.php:367
 msgid "From its last ticket until an hour after it closes."
 msgstr "Da última senha até uma hora depois do fechamento."
 
-#: templates/docs/content.php:367
+#: templates/docs/content.php:368
 msgid "**Outside opening hours**"
 msgstr "**Fora do horário**"
 
-#: templates/docs/content.php:367
+#: templates/docs/content.php:368
 msgid "Whenever it issues no tickets."
 msgstr "Sempre que ele não emite senhas."
 
-#: templates/docs/content.php:372
+#: templates/docs/content.php:373
 msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold all play together."
 msgstr "Dentro do horário as opções se somam: Sempre, Dentro do horário e as opções de fila que valem tocam juntas."
 
-#: templates/docs/content.php:373
+#: templates/docs/content.php:374
 msgid "Outside them the most specific choice replaces the general one. In the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always."
 msgstr "Fora dele a opção mais específica substitui a geral. Na hora antes de abrir, os itens marcados Antes de abrir tocam sozinhos; sem nenhum, os marcados Fora do horário; sem esses, os marcados Sempre. A hora depois de fechar funciona do mesmo jeito com Depois de fechar, e o resto do tempo fechado com Fora do horário, depois Sempre."
 
-#: templates/docs/content.php:374
+#: templates/docs/content.php:375
 msgid "With nothing to play, the panel shows the location's name."
 msgstr "Sem nada para tocar, o painel mostra o nome do local."
 
-#: templates/docs/content.php:375
+#: templates/docs/content.php:376
 msgid "The choice is read when the next item or track starts, never in the middle of one. Offline, the panel keeps the last state it knew and skips the queue choices."
 msgstr "A opção é lida quando o próximo item ou faixa começa, nunca no meio de um. Offline, o painel mantém o último estado que conhecia e ignora as opções de fila."
 
-#: templates/docs/content.php:378
+#: templates/docs/content.php:379
 msgid "A location with no opening hours is always open, so the three outside choices never play there."
 msgstr "Um local sem horário de atendimento está sempre aberto, então as três opções de fora do horário nunca tocam nele."
 
-#: templates/docs/content.php:379
+#: templates/docs/content.php:380
 msgid "**Frequency**, how often a screen item comes round"
 msgstr "**Frequência**, quantas vezes um item da tela volta"
 
-#: templates/docs/content.php:382
+#: templates/docs/content.php:383
 msgid "The default."
 msgstr "O padrão."
 
-#: templates/docs/content.php:383
+#: templates/docs/content.php:384
 msgid "Brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row."
 msgstr "Traz o item de volta a cada N outros itens (N de 2 a 20), fora da ordem da volta e nunca duas vezes seguidas."
 
-#: templates/docs/content.php:384
+#: templates/docs/content.php:385
 msgid "Plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together."
 msgstr "Toca o item em uma volta a cada N (N de 2 a 10), cada item começando na sua própria volta para não caírem todos juntos."
 
-#: templates/docs/content.php:387
+#: templates/docs/content.php:388
 msgid "It works in order and shuffled; the music always plays in its own order. With fewer than four items every item already comes round about as often, so the rule is worth it only from four items on; when nothing else can play, the items play as normal ones."
 msgstr "Funciona em ordem e em ordem aleatória; a música sempre toca na sua própria ordem. Com menos de quatro itens, cada item já volta mais ou menos com a mesma frequência, então a regra só vale a partir de quatro itens; quando nada mais pode tocar, os itens tocam como normais."
 
-#: templates/docs/content.php:392
+#: templates/docs/content.php:393
 msgid "Plays the list as arranged. An item's ↑ and ↓ move it one place and save at once, as on a location's **Queues and services** and **Desks and operators** tabs."
 msgstr "Toca a lista na ordem arrumada. As setas ↑ e ↓ de um item o movem uma posição e salvam na hora, como nas abas **Filas e serviços** e **Guichês e operadores** de um local."
 
-#: templates/docs/content.php:393
+#: templates/docs/content.php:394
 msgid "Draws the list anew each round: nothing plays twice before every item that can play has played once, and a new round never opens with the item that closed the last one."
 msgstr "Sorteia a lista de novo a cada volta: nada toca duas vezes antes de todo item que pode tocar ter tocado uma vez, e uma volta nova nunca começa com o item que fechou a anterior."
 
-#: templates/docs/content.php:398
+#: templates/docs/content.php:399
 msgid "Each post of a posts item counts as an item of its own, and the dots count the items played in the round."
 msgstr "Cada post de um item de posts conta como um item, e os pontos contam os itens tocados na volta."
 
-#: templates/docs/content.php:399
+#: templates/docs/content.php:400
 msgid "The music list has a **Play order** of its own, which shuffles its tracks the same way."
 msgstr "A lista de músicas tem a sua própria **Ordem de reprodução**, que embaralha as faixas do mesmo jeito."
 
-#: templates/docs/content.php:404
+#: templates/docs/content.php:405
 msgid "A file is **Public**, like any file of the Media Library, or **Panels only**, kept off the internet."
 msgstr "Um arquivo é **Público**, como qualquer arquivo da Biblioteca de Mídia, ou **Só painéis**, fora da internet."
 
-#: templates/docs/content.php:407
+#: templates/docs/content.php:408
 msgid "The Media Library window adds a third filter beside the type and the date: **All files**, **Public** and **Panels only**. An upload goes where it points, and the line above the drop zone says so (**Uploading to: Public library** or **Uploading to: Panels only, off the internet**)."
 msgstr "A janela da Biblioteca de Mídia ganha um terceiro filtro ao lado do tipo e da data: **Todos os arquivos**, **Público** e **Só painéis**. Um envio vai para onde ele aponta, e a linha acima da área de envio diz isso (**Enviando para: biblioteca pública** ou **Enviando para: só painéis, fora da internet**)."
 
-#: templates/docs/content.php:408
+#: templates/docs/content.php:409
 msgid "A panels-only file carries a lock in the grid and says so in its details. In the content list each file says **Panels only**, with a lock, or **Public**."
 msgstr "Um arquivo só para painéis tem um cadeado na grade e diz isso nos detalhes. Na lista de conteúdo cada arquivo diz **Só painéis**, com cadeado, ou **Público**."
 
-#: templates/docs/content.php:409
+#: templates/docs/content.php:410
 msgid "While the Overview reports the folder reachable from the internet, **Panels only** cannot be chosen."
 msgstr "Enquanto o Resumo indicar a pasta acessível pela internet, **Só painéis** não pode ser escolhido."
 
-#: templates/docs/content.php:412
+#: templates/docs/content.php:413
 msgid "**Make panels only**"
 msgstr "**Tornar só para painéis**"
 
-#: templates/docs/content.php:413
+#: templates/docs/content.php:414
 msgid "The lock button beside **Remove** on a public file moves it, and the versions WordPress made of it, into the protected folder, after a warning. It needs the right to edit that file in the Media Library."
 msgstr "O botão de cadeado ao lado de **Remover** num arquivo público o move, com as versões que o WordPress fez dele, para a pasta protegida, depois de um aviso. É preciso poder editar esse arquivo na Biblioteca de Mídia."
 
-#: templates/docs/content.php:414
+#: templates/docs/content.php:415
 msgid "Its old address stops working everywhere it was used, posts and pages included, so move only a file used for the panels. A file inserted into a post while it is panels only shows to nobody."
 msgstr "O endereço antigo para de funcionar em todo lugar onde era usado, inclusive posts e páginas, então mova só um arquivo usado nos painéis. Um arquivo inserido num post enquanto é só para painéis não aparece para ninguém."
 
-#: templates/docs/content.php:415
+#: templates/docs/content.php:416
 msgid "How it is protected"
 msgstr "Como ele é protegido"
 
-#: templates/docs/content.php:418
+#: templates/docs/content.php:419
 msgid "The file lives in its own uploads folder, `waitcast-private`, under a name nobody can guess, has no attachment page and is left out of the Media Library for anyone who cannot manage content."
 msgstr "O arquivo fica numa pasta própria dos uploads, `waitcast-private`, com um nome que ninguém adivinha, não tem página de anexo e fica fora da Biblioteca de Mídia para quem não pode gerenciar conteúdo."
 
-#: templates/docs/content.php:419
+#: templates/docs/content.php:420
 msgid "A panel downloads it with its own key, and only while the file is on that panel's list for today, so its address opens nothing in a browser."
 msgstr "Um painel o baixa com a sua própria chave, e só enquanto o arquivo está na lista de hoje desse painel, então o endereço dele não abre nada num navegador."
 
-#: templates/docs/content.php:420
+#: templates/docs/content.php:421
 msgid "The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns: add a rule that refuses `/wp-content/uploads/waitcast-private/` to the server (on Nginx, `location ^~ /wp-content/uploads/waitcast-private/ { deny all; }`)."
 msgstr "A pasta tem uma regra de bloqueio que o Apache lê. O Nginx e outros servidores a ignoram, e o Resumo então avisa: acrescente ao servidor uma regra que recuse `/wp-content/uploads/waitcast-private/` (no Nginx, `location ^~ /wp-content/uploads/waitcast-private/ { deny all; }`)."
 
-#: templates/docs/content.php:421
+#: templates/docs/content.php:422
 msgid "Removing the plugin keeps the files and their rule, so they stay private."
 msgstr "Remover o plugin mantém os arquivos e a regra deles, então eles continuam privados."
 
-#: templates/docs/content.php:424
+#: templates/docs/content.php:425
 msgid "Storage on the panel"
 msgstr "Armazenamento no painel"
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:429
+#: templates/docs/content.php:430
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
 
-#: templates/docs/content.php:432
+#: templates/docs/content.php:433
 msgid "Videos and music are downloaded as they are, because WordPress makes no smaller versions of them."
 msgstr "Vídeos e música são baixados como estão, porque o WordPress não faz versões menores deles."
 
-#: templates/docs/content.php:437
+#: templates/docs/content.php:438
 msgid "With several locations, the **Copy to other locations** card beside the lists repeats the chosen location's content in others, so a reception set up once is set up everywhere."
 msgstr "Com vários locais, o quadro **Copiar para outros locais**, ao lado das listas, repete o conteúdo do local escolhido em outros, para que uma recepção configurada uma vez fique configurada em todos."
 
-#: templates/docs/content.php:440
+#: templates/docs/content.php:441
 msgid "Tick the locations under **Copy to**."
 msgstr "Marque os locais em **Copiar para**."
 
-#: templates/docs/content.php:441
+#: templates/docs/content.php:442
 msgid "Choose **Add to what they have**, which puts the copies after their own items, or **Replace what they have**, which removes their items first and asks you to confirm."
 msgstr "Escolha **Somar ao que eles têm**, que põe as cópias depois dos itens que já existem, ou **Substituir o que eles têm**, que remove os itens deles antes e pede confirmação."
 
-#: templates/docs/content.php:442
+#: templates/docs/content.php:443
 msgid "Turn on **Also copy how the lists play** to give them this location's **Play order** for the screen and the music."
 msgstr "Ligue **Copiar também a ordem de reprodução** para levar a **Ordem de reprodução** deste local, da tela e da música."
 
-#: templates/docs/content.php:443
+#: templates/docs/content.php:444
 msgid "Press **Copy**. A location with no content has nothing to copy, and the copy is refused."
 msgstr "Clique em **Copiar**. Um local sem conteúdo não tem o que copiar, e a cópia é recusada."
 
-#: templates/docs/content.php:448
+#: templates/docs/content.php:449
 msgid "Every item goes with its rules, its schedule and its place in the list. The files are the same in the Media Library, so nothing is uploaded again and a panels-only file stays panels only."
 msgstr "Cada item vai com suas regras, seu agendamento e sua posição na lista. Os arquivos são os mesmos da Biblioteca de Mídia: nada é enviado de novo, e um arquivo só para painéis continua só para painéis."
 
-#: templates/docs/content.php:449
+#: templates/docs/content.php:450
 msgid "An item narrowed to some panels plays on every panel of the other location, because those panels belong to this one. Narrow it again there if needed."
 msgstr "Um item restrito a alguns painéis toca em todos os painéis do outro local, porque esses painéis pertencem a este. Restrinja de novo lá, se precisar."
 
-#: templates/docs/content.php:450
+#: templates/docs/content.php:451
 msgid "A copy is independent: changing or removing it later does not touch the original, and the other way round."
 msgstr "A cópia é independente: alterar ou remover depois não mexe no original, e vice-versa."
 

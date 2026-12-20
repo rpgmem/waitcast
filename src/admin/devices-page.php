@@ -420,6 +420,10 @@ final class DevicesPage {
 			/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
 			return sprintf( _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', max( 1, $count( 'voice_failures' ) ), 'waitcast' ), max( 1, $count( 'voice_failures' ) ), $time( 'voice_failure_at' ) );
 		}
+		if ( DeviceHealth::WARN_STREAM_FAILED === $warning ) {
+			/* translators: 1: a number of times an online video would not play, 2: a time of day. */
+			return sprintf( _n( 'An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', max( 1, $count( 'stream_failures' ) ), 'waitcast' ), max( 1, $count( 'stream_failures' ) ), $time( 'stream_failure_at' ) );
+		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),
 			DeviceHealth::WARN_PRINTER_GONE   => __( 'The printer is disconnected: tickets are issued but not printed', 'waitcast' ),

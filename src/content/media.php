@@ -65,6 +65,12 @@ final class Media {
 	public const PAGE_SECONDS = 30;
 
 	/**
+	 * How long an online video plays at most by default (#652): the safety
+	 * net for one that ends with the video, the length of one that does not.
+	 */
+	public const STREAM_SECONDS = 300;
+
+	/**
 	 * How long each post of a posts item shows by default (#100).
 	 */
 	public const POST_SECONDS = 15;

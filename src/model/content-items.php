@@ -12,6 +12,7 @@ namespace WaitCast\Model;
 use WaitCast\Content\Capture;
 use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
+use WaitCast\Content\Streams;
 use WaitCast\Content\Subtitles;
 use WaitCast\Content\TickerFeeds;
 use WaitCast\Database\Schema;
@@ -131,7 +132,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -149,7 +150,8 @@ final class ContentItems extends TableRepository {
 	public const KIND_TEXT      = 'text';
 	public const KIND_TICKER    = 'ticker';
 	public const KIND_AGENDA    = 'agenda';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PDF, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA );
+	public const KIND_STREAM    = 'stream';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PDF, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA, self::KIND_STREAM );
 
 	public const AGENDA_DAYS_MAX  = 14;
 	public const AGENDA_COUNT_MAX = 10;
@@ -262,6 +264,14 @@ final class ContentItems extends TableRepository {
 	public const COUNTDOWN_SECONDS = 'dhms';
 	public const COUNTDOWN_CLOCK   = 'hms';
 	public const COUNTDOWN_SHOW    = array( self::COUNTDOWN_DAYS, self::COUNTDOWN_HOURS, self::COUNTDOWN_MINUTES, self::COUNTDOWN_SECONDS, self::COUNTDOWN_CLOCK );
+
+	/**
+	 * When an online video ends (#652): with the video, its duration a
+	 * maximum, or after its duration, playing again until then.
+	 */
+	public const STREAM_END_VIDEO = 'video';
+	public const STREAM_END_TIME  = 'time';
+	public const STREAM_ENDS      = array( self::STREAM_END_VIDEO, self::STREAM_END_TIME );
 
 	public const RELOAD_MAX = 86400;
 
@@ -450,6 +460,11 @@ final class ContentItems extends TableRepository {
 			'type'    => 'enum',
 			'values'  => self::COUNTDOWN_SHOW,
 			'default' => self::COUNTDOWN_DAYS,
+		),
+		'stream_end'       => array(
+			'type'    => 'enum',
+			'values'  => self::STREAM_ENDS,
+			'default' => self::STREAM_END_VIDEO,
 		),
 		'frequency'        => array(
 			'type'    => 'enum',
@@ -719,7 +734,6 @@ final class ContentItems extends TableRepository {
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
-		unset( $id );
 		$kind = (string) $row['kind'];
 		// A headlines ticker (#476): the latest posts, outside the screen list.
 		$ticker = Kinds::owns( $kind, Kinds::COLUMNS_TICKER );
@@ -739,6 +753,10 @@ final class ContentItems extends TableRepository {
 		$countdown = Kinds::owns( $kind, Kinds::COLUMNS_COUNTDOWN );
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
+		}
+		// An online video (#652) says when it ends; nothing else does.
+		if ( ! Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) && self::STREAM_END_VIDEO !== $row['stream_end'] ) {
+			return self::invalid( 'stream_end' );
 		}
 		if ( null !== $row['card_image'] && ( ! Kinds::can( $kind, 'card_image' ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
@@ -785,7 +803,7 @@ final class ContentItems extends TableRepository {
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
 		}
-		$error = self::checkSource( $row, $kind );
+		$error = self::checkSource( $row, $kind, $id );
 		if ( null !== $error ) {
 			return $error;
 		}
@@ -808,12 +826,14 @@ final class ContentItems extends TableRepository {
 	 * The rules of where an item's content comes from: a posts kind reads
 	 * posts and names no file, a kind of its own columns names neither a file
 	 * nor an address, an address is a web address, and a file fits its kind.
-	 * A kind that needs a title has one, and a countdown its moment.
+	 * A kind that needs a title has one, and a countdown its moment. An
+	 * online video's address is a stream (#652), and a framed page's never is.
 	 *
 	 * @param array<string, mixed> $row  The row as it would be stored.
 	 * @param string               $kind The row's kind.
+	 * @param int|null             $id   The row's id, null on insert.
 	 */
-	private static function checkSource( array $row, string $kind ): ?WP_Error {
+	private static function checkSource( array $row, string $kind, ?int $id ): ?WP_Error {
 		$posts = Kinds::from( $kind, Kinds::SOURCE_POSTS );
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
@@ -838,6 +858,16 @@ final class ContentItems extends TableRepository {
 			$url = (string) $row['url'];
 			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
 				return self::invalid( 'url' );
+			}
+			if ( Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) ) {
+				// The stream is reached once, when its address changes, so a
+				// gateway switched off never blocks another edit of the item.
+				$stored = null === $id ? null : self::find( $id );
+				return Streams::check( $url, null === $stored || $stored['url'] !== $url );
+			}
+			if ( Kinds::can( $kind, 'preview' ) && null !== Streams::parse( $url ) ) {
+				// A framed page never ends with a video: an online video does.
+				return new WP_Error( 'waitcast_invalid', __( 'This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page.', 'waitcast' ), array( 'column' => 'url' ) );
 			}
 			return $untitled ? self::invalid( 'caption_title' ) : null;
 		}
