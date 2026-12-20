@@ -41,6 +41,8 @@ use WP_UnitTestCase;
  */
 final class QueueCloseTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
+
 	/**
 	 * Monday 2026-12-07, 10:00 UTC.
 	 */
@@ -336,6 +338,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_now_card_closes_and_undoes_a_queue_or_the_location(): void {
+		$this->siteClockAtNoon();
 		wp_set_current_user( $this->manager );
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
 		$now                  = time();

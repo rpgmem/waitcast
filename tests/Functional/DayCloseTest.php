@@ -48,6 +48,7 @@ use WP_UnitTestCase;
  */
 final class DayCloseTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
 	use HearsTicketEvents;
 
 	use ChangesCallOrder;
@@ -745,6 +746,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_console_closes_and_undoes_a_queue_through_its_routes(): void {
+		$this->siteClockAtNoon();
 		do_action( 'rest_api_init', rest_get_server() );
 		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
 		wp_set_current_user( $this->operator );

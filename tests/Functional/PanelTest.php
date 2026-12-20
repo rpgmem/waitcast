@@ -40,6 +40,8 @@ use WP_UnitTestCase;
  */
 final class PanelTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
+
 	private int $location;
 	private int $queue;
 	private int $service;
@@ -211,6 +213,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_shows_the_call_the_previous_one_and_the_next(): void {
+		$this->siteClockAtNoon();
 		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );
@@ -261,6 +264,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_lists_the_recent_calls_oldest_first(): void {
+		$this->siteClockAtNoon();
 		$day     = (string) wp_date( 'Y-m-d' );
 		$tickets = array();
 		for ( $i = 0; $i < Board::CALLS_MAX + 2; $i++ ) {
@@ -299,6 +303,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_call_leaves_when_nobody_is_served(): void {
+		$this->siteClockAtNoon();
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );
 		$day    = (string) wp_date( 'Y-m-d' );
@@ -483,6 +488,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_card_carries_its_service_s_colour_and_the_text_colour_that_reads_on_it(): void {
+		$this->siteClockAtNoon();
 		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$yellow = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Documents', 'card_color' => '#facc15' ) );
 		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
@@ -547,6 +553,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_closed_location_says_so_and_its_tag_follows_the_hours(): void {
+		$this->siteClockAtNoon();
 		$now     = time();
 		$today   = (string) wp_date( 'Y-m-d', $now );
 		$weekday = (int) wp_date( 'w', $now );
