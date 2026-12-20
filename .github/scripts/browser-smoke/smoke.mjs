@@ -15,6 +15,8 @@
  *    real program), chooses its printer and sends the test paper to it;
  * 7. two panels of a sync group (#651), opened seconds apart, show the
  *    same slot.
+ * 8. a panel plays an online video's HLS stream (#652), made locally by the
+ *    workflow, natively and through hls.js.
  *
  * Any uncaught page error, and any WaitCast REST answer of 400 or more,
  * fails the run. So does a serious or critical axe-core finding on any screen
@@ -24,7 +26,7 @@
  *   node .github/scripts/browser-smoke/smoke.mjs <base-url> <tokens.json>
  *
  * <tokens.json> is the file seed.php wrote, run with WAITCAST_SMOKE=1 so it
- * also pairs the bridge issuer and the sync group's panels. The account is read from
+ * also pairs the bridge issuer, the sync group's panels and the online video's panel. The account is read from
  * WAITCAST_SMOKE_USER / WAITCAST_SMOKE_PASS (default admin / admin, what a
  * throwaway install uses). Playwright and axe-core are not dependencies of
  * the plugin: the script loads the ones on NODE_PATH, as capture.mjs does,
@@ -343,6 +345,26 @@ try {
 		// A slot that turned between the two reads is read again.
 		const same = '' !== one && ( one === two || ( await slot( left ) ) === ( await slot( right ) ) );
 		check( 'a sync group\'s panels show the same slot', same, `${ one } / ${ two }` );
+	}
+
+	// 8. An online video (#652): a local HLS stream plays, natively and, on a
+	// browser that cannot, through hls.js loaded from the site.
+	check( 'the seed paired the online video\'s panel', !! tokens.stream );
+	if ( tokens.stream ) {
+		const plays = ( page ) => held( page.waitForFunction( () => {
+			const video = document.querySelector( 'video.wc-panel-stream' );
+			return !! video && ! video.paused && video.currentTime > 1;
+		}, null, { timeout: WAIT } ) );
+		const native = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel' );
+		check( 'the panel plays a local HLS stream', await plays( native ) );
+		const viaScript = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel without native HLS', ( context ) => context.addInitScript( () => {
+			// A browser without native HLS, as most desktop ones are.
+			const canPlay = HTMLMediaElement.prototype.canPlayType;
+			HTMLMediaElement.prototype.canPlayType = function ( type ) {
+				return /mpegurl/i.test( type ) ? '' : canPlay.call( this, type );
+			};
+		} ) );
+		check( 'a panel without native HLS plays it through hls.js', await plays( viaScript ) && await viaScript.evaluate( () => !! document.querySelector( 'script[src*="libs/js/hls"]' ) && 'function' === typeof window.Hls ) );
 	}
 } finally {
 	await browser.close();

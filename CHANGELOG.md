@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The site knows online videos: YouTube, Vimeo and HLS streams** (#652). A new content kind takes a video's or a live stream's address and says whether it ends with the video or after its seconds; a panel gets the provider's muted player, never its script. An HLS address is asked for once on save, and a stream on the school's network is saved without it; Web page now refuses a video's address.
 - **Panels play online videos** (#652). A YouTube or Vimeo player is driven over `postMessage` alone and an HLS stream plays natively or through hls.js 1.7.4, shipped in `libs/js/` and loaded only when needed. It takes the item's sound once it plays, ends with the video or at the item's time, and one that will not play is skipped and reported on Devices.
 - **The content screen adds online videos** (#652). **Add → Online video** takes a YouTube, Vimeo or HLS address; its rules set the address, whether it ends with the video or after its seconds, and its sound, and a web page saved earlier with a video's address says to add it again as an online video.
+- **The browser smoke plays an online video** (#652). The workflow makes a short HLS stream under the test site, and a panel must play it natively and, on a browser without native HLS, through hls.js loaded from the site.
 
 ### Changed
 

@@ -118,6 +118,15 @@ jobs:
           wp plugin activate waitcast --path="$HOME/wp"
           WAITCAST_SMOKE=1 php waitcast/.github/scripts/screenshots/seed.php "$HOME/wp/wp-load.php" "$RUNNER_TEMP/tokens.json"
           wp rewrite flush --path="$HOME/wp"
+      # A short HLS stream under the site's root, the online video the seed
+      # adds (#652): the smoke plays a real playlist without the network.
+      - name: Make a local HLS stream
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg; }
+          mkdir -p "$HOME/wp/smoke-hls"
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -t 20 \
+            -c:v libx264 -pix_fmt yuv420p -g 25 \
+            -f hls -hls_time 2 -hls_playlist_type vod "$HOME/wp/smoke-hls/index.m3u8"
       - name: Serve it
         run: |
           php -S 127.0.0.1:8890 -t "$HOME/wp" waitcast/.github/scripts/browser-smoke/router.php > "$RUNNER_TEMP/server.log" 2>&1 &
