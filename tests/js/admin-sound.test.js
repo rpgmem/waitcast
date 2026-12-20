@@ -144,6 +144,9 @@ describe( 'the Sound card (#283)', () => {
 		window.fetch = vi.fn( () => Promise.resolve( { ok: false } ) );
 		await controls.test( 'voice' );
 		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Failed.' );
+		window.fetch = vi.fn( () => Promise.resolve( { ok: false, status: 409, json: () => Promise.resolve( { message: 'That panel is offline.' } ) } ) );
+		await controls.test( 'voice' );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'That panel is offline.', 'The site\'s own message wins over the screen\'s (#690).' );
 		window.fetch = vi.fn( () => Promise.reject( new Error( 'offline' ) ) );
 		await controls.test( 'voice' );
 		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Failed.' );

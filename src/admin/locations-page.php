@@ -105,8 +105,9 @@ final class LocationsPage {
 		if ( '' === sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) ) {
 			return;
 		}
-		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array(), Plugin::assetVersion( 'js/admin-weather.js' ), true );
-		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-weather.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-order.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );

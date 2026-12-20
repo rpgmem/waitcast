@@ -181,7 +181,8 @@ final class SettingsPage {
 			// The emergency row's test on this computer plays the red tone (#321).
 			wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
 			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
-			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+			AdminRest::registerScript();
+			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice', AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 			// A test on a panel goes through the REST route (#321).
 			wp_localize_script(
 				'waitcast-admin-sound',

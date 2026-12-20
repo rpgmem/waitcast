@@ -53,6 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **↑ / ↓ on the content screen can no longer undo a move** (#683). The row moves at once and keeps focus, the list is busy until the site answers, and a refused move is put back, as the locations' lists already did.
 - **An issuer that cannot reach the site now warns on Devices** (#688). It counted its failed asks without reporting them; it now sends them and the site's errors like a panel, and a panel's diagnostic card shows its online videos that did not play.
 - **A translation that reorders its placeholders reads right on every screen** (#689). Six scripts filled `%s` and `%d` their own way, some only the first or only `%s`; all go through `WaitCast.format()` now, with PHP's `sprintf()` rules, and a guard refuses a placeholder filled by hand.
+- **Every admin screen shows the site's reason when it refuses a request** (#690). Moving a location's list, testing a panel's sound and searching for a weather place showed only a generic failure; all nine admin requests go through one `WaitCast.adminRest`, and a guard refuses a script that calls `fetch()` itself.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

@@ -44,7 +44,7 @@ describe( 'the Weather card', () => {
 		const fetch = answer( { places: [ PLACE ] } );
 		const controls = init( { document, fetch } );
 		expect( await controls.search( '  Pinheiros ' ) ).toBe( 1 );
-		expect( fetch ).toHaveBeenCalledWith( URL + '?name=Pinheiros&_locale=user', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-WP-Nonce': 'fake-nonce' } } );
+		expect( fetch ).toHaveBeenCalledWith( URL + '?name=Pinheiros&_locale=user', { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-WP-Nonce': 'fake-nonce' } } );
 		const list = q( '[data-wc-weather-results]' );
 		expect( list.hidden ).toBe( false );
 		const button = list.querySelector( 'button' );
@@ -115,6 +115,13 @@ describe( 'the Weather card', () => {
 		const controls = init( { document, fetch: vi.fn( () => Promise.reject( new Error( 'offline' ) ) ) } );
 		expect( await controls.search( 'Pinheiros' ) ).toBe( -1 );
 		expect( status() ).toBe( 'Failed' );
+	} );
+
+	it( 'shows the site\'s own message when it refuses the search (#690)', async () => {
+		const refusal = () => Promise.resolve( { ok: false, status: 502, json: () => Promise.resolve( { message: 'The weather service did not answer.' } ) } );
+		const controls = init( { document, fetch: vi.fn( refusal ) } );
+		expect( await controls.search( 'Pinheiros' ) ).toBe( -1 );
+		expect( status() ).toBe( 'The weather service did not answer.' );
 	} );
 } );
 

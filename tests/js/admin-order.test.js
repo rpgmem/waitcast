@@ -84,6 +84,10 @@ describe( 'the order arrows', () => {
 		expect( status().textContent ).toBe( 'Not saved.' );
 		expect( status().classList.contains( 'is-error' ) ).toBe( true );
 
+		window.fetch = vi.fn( () => Promise.resolve( { ok: false, status: 403, json: () => Promise.resolve( { message: 'Not allowed.' } ) } ) );
+		await expect( move( window, own( 1, 1 ) ) ).resolves.toBe( false );
+		expect( status().textContent ).toBe( 'Not allowed.', 'The site\'s own message wins over the screen\'s (#690).' );
+
 		window.fetch = vi.fn( () => Promise.reject( new Error( 'offline' ) ) );
 		await expect( move( window, own( 12, -1 ) ) ).resolves.toBe( false );
 		expect( ids( services() ) ).toEqual( [ '11', '12' ] );

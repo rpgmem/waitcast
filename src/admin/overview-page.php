@@ -89,7 +89,8 @@ final class OverviewPage {
 	 * The script that refreshes the live cards.
 	 */
 	public static function enqueue(): void {
-		wp_enqueue_script( 'waitcast-admin-overview', Plugin::asset( 'js/admin-overview.js' ), array(), Plugin::assetVersion( 'js/admin-overview.js' ), true );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-overview', Plugin::asset( 'js/admin-overview.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-overview.js' ), true );
 	}
 
 	/**
