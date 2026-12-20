@@ -2,28 +2,38 @@
 /**
  * The mutation run's report, in Markdown, for the job summary (#626).
  *
- * Reads the JSON report Infection writes (`logs.json`) or the one Stryker
- * writes (the mutation-testing-elements schema) and prints the scores, the
- * counts, and the files with the most surviving mutants. It judges nothing:
- * `mutation.yml` is an alarm, so the job never fails on a score.
+ * Reads the JSON reports Infection writes (`logs.json`, one per shard of
+ * `src/`) or the one Stryker writes (the mutation-testing-elements schema)
+ * and prints the scores, the counts, and the files with the most surviving
+ * mutants. It judges nothing: `mutation.yml` is an alarm, so no score fails
+ * the job.
  *
- * Usage: php mutation-summary.php infection|stryker <report.json> [<top files>]
- * Exit codes: 0 = printed, 1 = the report is missing or unreadable.
+ * Usage: php mutation-summary.php infection|stryker <report.json>...
+ * Exit codes: 0 = printed, 1 = no report given, or one is missing or unreadable.
  *
  * @package WaitCast
  */
 
 declare(strict_types=1);
 
-$tool   = $argv[1] ?? '';
-$report = $argv[2] ?? '';
-$top    = max( 1, (int) ( $argv[3] ?? 15 ) );
+$tool    = $argv[1] ?? '';
+$reports = array_slice( $argv, 2 );
+$top     = 15;
 
-$raw  = is_readable( $report ) ? file_get_contents( $report ) : false;
-$data = false === $raw ? null : json_decode( $raw, true );
-if ( ! is_array( $data ) || ! in_array( $tool, array( 'infection', 'stryker' ), true ) ) {
-	fwrite( STDERR, "No readable {$tool} report at {$report}.\n" );
+if ( ! in_array( $tool, array( 'infection', 'stryker' ), true ) || array() === $reports ) {
+	fwrite( STDERR, "Usage: php mutation-summary.php infection|stryker <report.json>...\n" );
 	exit( 1 );
+}
+
+$all = array();
+foreach ( $reports as $report ) {
+	$raw  = is_readable( $report ) ? file_get_contents( $report ) : false;
+	$data = false === $raw ? null : json_decode( $raw, true );
+	if ( ! is_array( $data ) ) {
+		fwrite( STDERR, "No readable {$tool} report at {$report}.\n" );
+		exit( 1 );
+	}
+	$all[] = $data;
 }
 
 $root = rtrim( (string) getcwd(), '/' ) . '/';
@@ -42,31 +52,41 @@ $survivors = array();
 $uncovered = array();
 
 if ( 'infection' === $tool ) {
-	$stats = $data['stats'] ?? array();
-	$title = 'Infection (PHP)';
-	$rows  = array(
-		'Mutants'              => (int) ( $stats['totalMutantsCount'] ?? 0 ),
-		'Killed'               => (int) ( $stats['killedCount'] ?? 0 ) + (int) ( $stats['killedByStaticAnalysisCount'] ?? 0 ),
-		'Escaped (survived)'   => (int) ( $stats['escapedCount'] ?? 0 ),
-		'Not covered'          => (int) ( $stats['notCoveredCount'] ?? 0 ),
-		'Timed out'            => (int) ( $stats['timeOutCount'] ?? 0 ),
-		'Errors'               => (int) ( $stats['errorCount'] ?? 0 ) + (int) ( $stats['syntaxErrorCount'] ?? 0 ),
-		'Skipped or ignored'   => (int) ( $stats['skippedCount'] ?? 0 ) + (int) ( $stats['ignoredCount'] ?? 0 ),
+	$title  = 'Infection (PHP)';
+	$counts = array();
+	foreach ( $all as $data ) {
+		foreach ( (array) ( $data['stats'] ?? array() ) as $key => $value ) {
+			if ( str_ends_with( (string) $key, 'Count' ) ) {
+				$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + (int) $value;
+			}
+		}
+		foreach ( (array) ( $data['escaped'] ?? array() ) as $mutant ) {
+			$file               = $relative( (string) ( $mutant['mutator']['originalFilePath'] ?? '?' ) );
+			$survivors[ $file ] = ( $survivors[ $file ] ?? 0 ) + 1;
+		}
+		foreach ( (array) ( $data['uncovered'] ?? array() ) as $mutant ) {
+			$file               = $relative( (string) ( $mutant['mutator']['originalFilePath'] ?? '?' ) );
+			$uncovered[ $file ] = ( $uncovered[ $file ] ?? 0 ) + 1;
+		}
+	}
+	$count = static fn ( string $key ): int => $counts[ $key ] ?? 0;
+	// Infection's own formulas: a timeout counts as detected, an error too.
+	$detected = $count( 'killedCount' ) + $count( 'killedByStaticAnalysisCount' ) + $count( 'timeOutCount' ) + $count( 'errorCount' ) + $count( 'syntaxErrorCount' );
+	$rows     = array(
+		'Mutants'            => $count( 'totalMutantsCount' ),
+		'Killed'             => $count( 'killedCount' ) + $count( 'killedByStaticAnalysisCount' ),
+		'Escaped (survived)' => $count( 'escapedCount' ),
+		'Not covered'        => $count( 'notCoveredCount' ),
+		'Timed out'          => $count( 'timeOutCount' ),
+		'Errors'             => $count( 'errorCount' ) + $count( 'syntaxErrorCount' ),
+		'Skipped or ignored' => $count( 'skippedCount' ) + $count( 'ignoredCount' ),
 	);
-	$score   = number_format( (float) ( $stats['msi'] ?? 0 ), 2 ) . '%';
-	$covered = number_format( (float) ( $stats['coveredCodeMsi'] ?? 0 ), 2 ) . '%';
-	foreach ( (array) ( $data['escaped'] ?? array() ) as $mutant ) {
-		$file               = $relative( (string) ( $mutant['mutator']['originalFilePath'] ?? '?' ) );
-		$survivors[ $file ] = ( $survivors[ $file ] ?? 0 ) + 1;
-	}
-	foreach ( (array) ( $data['uncovered'] ?? array() ) as $mutant ) {
-		$file               = $relative( (string) ( $mutant['mutator']['originalFilePath'] ?? '?' ) );
-		$uncovered[ $file ] = ( $uncovered[ $file ] ?? 0 ) + 1;
-	}
+	$score    = $percent( $detected, $detected + $count( 'escapedCount' ) + $count( 'notCoveredCount' ) );
+	$covered  = $percent( $detected, $detected + $count( 'escapedCount' ) );
 } else {
 	$title  = 'Stryker (JavaScript)';
 	$counts = array();
-	foreach ( (array) ( $data['files'] ?? array() ) as $file => $entry ) {
+	foreach ( (array) ( $all[0]['files'] ?? array() ) as $file => $entry ) {
 		foreach ( (array) ( $entry['mutants'] ?? array() ) as $mutant ) {
 			$status            = (string) ( $mutant['status'] ?? '?' );
 			$counts[ $status ] = ( $counts[ $status ] ?? 0 ) + 1;

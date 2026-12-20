@@ -9,9 +9,16 @@ name: Mutation
 # It never runs on a pull request and is not a required check: the scores
 # move with every change to the code and the tests, and the run takes far
 # longer than a pull request should wait. No threshold fails it; each job
-# writes its scores and the files with the most surviving mutants to the
-# summary, and the full reports to an artifact. A job fails only when the run
-# itself cannot start (a red initial test run, an unreadable report).
+# uploads its full report as an artifact, and the `report` job writes the
+# scores and the files with the most surviving mutants to the summary. A job
+# fails only when the run itself cannot start (a red initial test run, an
+# unreadable report).
+#
+# Infection is split into shards of src/, run side by side, each with the
+# whole functional suite as its initial run and only the test cases that
+# cover a mutated line per mutant (--only-covering-test-cases). In one job,
+# without either, the first measured run had not finished after 83 minutes
+# (#626 has the numbers).
 #
 # The findings become an issue, handled one by one later: the `report` job
 # opens "Mutation: surviving mutants on <date>" with both summaries and a link
@@ -33,14 +40,33 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }} # TEMPORARY sha
   cancel-in-progress: true
 
 jobs:
   infection:
-    name: Infection (PHP 8.3, functional suite)
+    name: Infection (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shards of roughly the same size by lines of src/. Every directory
+        # of src/ outside infection.json5's excludes belongs to one shard; a
+        # new directory joins one here.
+        include:
+          - shard: admin
+            paths: src/admin
+          - shard: queue-console-follow
+            paths: src/queue src/console src/follow
+          - shard: model-rest
+            paths: src/model src/rest
+          - shard: content-panel
+            paths: src/content src/panel
+          - shard: issuer-access
+            paths: src/issuer src/access
+          - shard: other
+            paths: src/devices src/update src/reports src/push src/bookings src/privacy src/plugin.php src/settings.php src/icons.php
     env:
       # Infection runs one PHPUnit process per mutant, THREADS at a time, and
       # tells each its slot in TEST_TOKEN (1..THREADS). Each slot gets its own
@@ -115,25 +141,21 @@ jobs:
         # Each mutant's process skips the WordPress install the step above did.
         env:
           WP_TESTS_SKIP_INSTALL: '1'
-        run: vendor/bin/infection --threads="$THREADS" --no-progress --no-interaction --logger-github=false
-
-      - name: Summary
-        if: ${{ !cancelled() }}
+          SHARD_PATHS: ${{ matrix.paths }}
         run: |
-          php .github/scripts/mutation-summary.php infection build/mutation/infection.json > build/mutation/infection-summary.md
-          cat build/mutation/infection-summary.md >> "$GITHUB_STEP_SUMMARY"
+          # shellcheck disable=SC2086 # the paths are split on purpose
+          vendor/bin/infection $SHARD_PATHS --threads="$THREADS" --only-covering-test-cases --no-progress --no-interaction --logger-github=false
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: infection-report
+          name: infection-report-${{ matrix.shard }}
           path: |
             build/mutation/infection.html
             build/mutation/infection.json
             build/mutation/infection.log
             build/mutation/infection-summary.log
-            build/mutation/infection-summary.md
             build/mutation/initial-tests-error.log
           if-no-files-found: warn
 
@@ -152,19 +174,6 @@ jobs:
       - name: Run Stryker
         run: npx stryker run
 
-      - name: Set up PHP for the summary
-        if: ${{ !cancelled() }}
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          coverage: none
-
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: |
-          php .github/scripts/mutation-summary.php stryker build/mutation/stryker.json > build/mutation/stryker-summary.md
-          cat build/mutation/stryker-summary.md >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -173,57 +182,73 @@ jobs:
           path: |
             build/mutation/stryker.html
             build/mutation/stryker.json
-            build/mutation/stryker-summary.md
           if-no-files-found: warn
 
   report:
-    name: Open or update the findings issue
+    name: Summary and findings issue
     needs: [infection, stryker]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       issues: write
     steps:
-      - name: Download the summaries
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Download the reports
         uses: actions/download-artifact@v8
         with:
-          pattern: '*-report'
+          pattern: '*-report*'
           path: reports
-          merge-multiple: true
 
-      - name: Open the issue, or comment on the open one
+      - name: Summary
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           INFECTION_RESULT: ${{ needs.infection.result }}
           STRYKER_RESULT: ${{ needs.stryker.result }}
         run: |
-          prefix='Mutation: surviving mutants'
-          today=$(date -u +%Y-%m-%d)
           {
-            echo "The weekly mutation run of ${today}: ${RUN_URL}"
+            echo "The weekly mutation run of $(date -u +%Y-%m-%d): ${RUN_URL}"
             echo
-            echo "Infection job: ${INFECTION_RESULT}. Stryker job: ${STRYKER_RESULT}. The full reports are the run's artifacts."
+            echo "Infection jobs: ${INFECTION_RESULT}. Stryker job: ${STRYKER_RESULT}. The full reports are the run's artifacts."
             echo
-            for tool in infection stryker; do
-              if [ -s "reports/${tool}-summary.md" ]; then
-                cat "reports/${tool}-summary.md"
-              else
-                echo "### ${tool}"
-                echo
-                echo "_No report: the job did not get as far as a score. Its log says why._"
-                echo
-              fi
-            done
+            shopt -s nullglob
+            infection=(reports/infection-report-*/infection.json)
+            echo "Infection shards with a report: ${#infection[@]} (one per shard of the matrix)."
+            echo
+            if [ "${#infection[@]}" -gt 0 ]; then
+              php .github/scripts/mutation-summary.php infection "${infection[@]}"
+            else
+              printf '### Infection (PHP)\n\n_No report: no shard got as far as a score. The logs say why._\n\n'
+            fi
+            if [ -f reports/stryker-report/stryker.json ]; then
+              php .github/scripts/mutation-summary.php stryker reports/stryker-report/stryker.json
+            else
+              printf '### Stryker (JavaScript)\n\n_No report: the job did not get as far as a score. Its log says why._\n\n'
+            fi
             echo "Each survivor worth a test becomes its own issue and pull request, one at a time; an equivalent mutant is not a gap (CLAUDE.md \"Quality gates\")."
           } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the issue, or comment on the open one
+        if: ${{ github.event_name != 'push' }} # TEMPORARY
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          prefix='Mutation: surviving mutants'
           open=$(gh api "repos/${REPO}/issues?state=open&per_page=100" --paginate \
             --jq ".[] | select(.pull_request | not) | select(.title | startswith(\"${prefix}\")) | .number" | head -n 1)
           if [ -n "$open" ]; then
             gh api "repos/${REPO}/issues/${open}/comments" -F body=@body.md --jq .html_url
           else
-            gh api "repos/${REPO}/issues" -f title="${prefix} on ${today}" -F body=@body.md \
+            gh api "repos/${REPO}/issues" -f title="${prefix} on $(date -u +%Y-%m-%d)" -F body=@body.md \
               -f 'labels[]=task' -f 'labels[]=area:infra' --jq .html_url
           fi
