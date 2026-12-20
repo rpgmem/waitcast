@@ -95,6 +95,8 @@ jobs:
           # an order; the declared one keeps an order dependency, which
           # suite-order.yml is there to find, from reading as a broken run.
           cp phpunit.functional.xml.dist phpunit.xml
+          # infection.json5 sends the initial run's error log here.
+          mkdir -p build/mutation
           sed -i 's/<phpunit /<phpunit executionOrder="default" /' phpunit.xml
           grep -q 'executionOrder="default"' phpunit.xml || { echo "::error::phpunit.xml takes no executionOrder."; exit 1; }
           # Install WordPress and the plugin's tables in every slot's database
