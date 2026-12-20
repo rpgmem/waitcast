@@ -11,6 +11,7 @@ namespace WaitCast\Follow;
 
 use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Panel\Config;
+use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FollowController;
@@ -108,7 +109,8 @@ final class Page {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 		}
 		wp_enqueue_style( 'waitcast-follow', Plugin::asset( 'css/follow.css' ), array(), Plugin::assetVersion( 'css/follow.css' ) );
-		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array(), Plugin::assetVersion( 'js/follow.js' ), true );
+		Signal::registerScript();
+		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
 		wp_localize_script(
 			'waitcast-follow',
 			'waitcastFollow',

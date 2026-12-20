@@ -51,10 +51,8 @@
 	var OFFLINE_AFTER = 3;
 	var VIBRATION = [ 300, 150, 300, 150, 600 ];
 
-	// The change signal (#518), as the panel reads it (#450).
-	var SIGNAL_HEADER = 'X-WaitCast-Signal';
-	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	// The change signal (#518), read through signal.js as the panel reads it (#450, #687).
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
@@ -140,7 +138,12 @@
 		var stopped = false;
 		var sent = false;
 		var sending = false;
-		var signal = { url: null, heartbeat: 0, last: null, polled: 0 };
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return win.fetch( url, options );
+			},
+			AbortController: win.AbortController,
+		} );
 		// A ticket carried to a later day (#591) is not asked about until
 		// its queue opens then: the moment, in milliseconds, or 0.
 		var resumeAt = 0;
@@ -484,47 +487,6 @@
 		}
 
 		/**
-		 * Keep the signal's address and heartbeat from the route's answer;
-		 * an answer without them turns the signal off.
-		 *
-		 * @param {Object} headers The answer's headers.
-		 */
-		function follow( headers ) {
-			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
-			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
-			if ( url !== signal.url ) {
-				signal.last = null;
-			}
-			signal.url = url && seconds > 0 ? url : null;
-			signal.heartbeat = seconds * 1000;
-		}
-
-		/**
-		 * Read the signal file, never from a cache.
-		 *
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal() {
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var guard = setTimeout( function () {
-				if ( controller ) {
-					controller.abort();
-				}
-			}, SIGNAL_TIMEOUT );
-			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			return win.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
-				return response.ok ? response.text() : null;
-			} ).then( function ( body ) {
-				clearTimeout( guard );
-				var value = null === body ? '' : String( body ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				clearTimeout( guard );
-				return null;
-			} );
-		}
-
-		/**
 		 * One step of the loop: the route while the signal is off, failing
 		 * or due its heartbeat; otherwise the signal, and the route only when
 		 * it moved. A signal that cannot be read falls back to the route.
@@ -535,15 +497,11 @@
 			if ( stopped ) {
 				return Promise.resolve();
 			}
-			if ( ! signal.url || failures > 0 || Date.now() - signal.polled >= signal.heartbeat ) {
+			if ( failures > 0 || signal.due() ) {
 				return poll();
 			}
-			return readSignal().then( function ( value ) {
-				if ( null === value || value !== signal.last ) {
-					signal.last = value;
-					return poll();
-				}
-				return schedule();
+			return signal.check().then( function ( moved ) {
+				return moved ? poll() : schedule();
 			} );
 		}
 
@@ -556,7 +514,7 @@
 			if ( etag ) {
 				headers[ 'If-None-Match' ] = etag;
 			}
-			signal.polled = Date.now();
+			signal.polled();
 			return win.fetch( config.rest, { headers: headers, credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
 				if ( 404 === response.status ) {
 					gone();
@@ -564,7 +522,7 @@
 				}
 				if ( 304 === response.status ) {
 					failures = 0;
-					follow( response.headers );
+					signal.fromHeaders( response.headers );
 					connection();
 					return null;
 				}
@@ -573,7 +531,7 @@
 					return null;
 				}
 				failures = 0;
-				follow( response.headers );
+				signal.fromHeaders( response.headers );
 				connection();
 				etag = response.headers.get( 'ETag' ) || '';
 				return response.json().then( draw );
@@ -623,7 +581,7 @@
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, formatEach: formatEach, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER, SIGNAL_HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER: HEARTBEAT_HEADER, SIGNAL_TIMEOUT: SIGNAL_TIMEOUT };
+		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, formatEach: formatEach, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER };
 	}
 	if ( root && root.document && root.waitcastFollow ) {
 		createFollow( { document: root.document, window: root, config: root.waitcastFollow } ).start();

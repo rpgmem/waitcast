@@ -62,13 +62,6 @@ final class Issuer {
 	public const RATE_PREFIX = 'waitcast_issue_';
 
 	/**
-	 * Seconds between two asks of the issuer's route however still its
-	 * signal (#520): what no write marks, such as a booking source or the
-	 * theme's logo, reaches the screen within this.
-	 */
-	public const SIGNAL_HEARTBEAT = 300;
-
-	/**
 	 * What the issuer shows: its location, whether it issues now and, when
 	 * not, when it next does, each active service with the wait for each
 	 * type, and whether a booking's code can be read.
@@ -171,7 +164,7 @@ final class Issuer {
 			// The location's change signal (#520): the screen reads that file
 			// and asks this route when it moves, at the heartbeat, or at
 			// `changes_at`, the clock's next turn, which no write marks.
-			'signal'        => self::signal( $id ),
+			'signal'        => Signal::state( $id, Signal::ISSUER_HEARTBEAT ),
 			'changes_at'    => $changes,
 			// The sector step (#585): null where the issuer lists the
 			// services in one step.
@@ -218,21 +211,6 @@ final class Issuer {
 			);
 		}
 		return $sectors;
-	}
-
-	/**
-	 * The location's change signal for the issuer, or null when the file
-	 * cannot be served (#520).
-	 *
-	 * @param int $location Location id.
-	 * @return array{url: string, heartbeat: int}|null
-	 */
-	private static function signal( int $location ): ?array {
-		$url = Signal::url( $location );
-		return null === $url ? null : array(
-			'url'       => $url,
-			'heartbeat' => self::SIGNAL_HEARTBEAT,
-		);
 	}
 
 	/**

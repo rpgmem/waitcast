@@ -113,13 +113,6 @@ final class State {
 	public const ABSENT_RETURN = 'return';
 
 	/**
-	 * The seconds between asks while the signal stands still (#518): what a
-	 * change the signal does not mark, such as the session's end or a pause
-	 * elsewhere, waits at most.
-	 */
-	public const SIGNAL_HEARTBEAT = 30;
-
-	/**
 	 * The console's state for an operator.
 	 *
 	 * @param int                $user  The operator.
@@ -259,7 +252,7 @@ final class State {
 			'absent'        => self::absent( $mine, $queues, $filter, $user, $now, (int) ( $pages['absent'] ?? 1 ) ),
 			'close'         => DayClose::view( $user, $mine, $now ),
 			'released'      => false,
-			'signal'        => self::signal( (int) $mine['location_id'] ),
+			'signal'        => Signal::state( (int) $mine['location_id'], Signal::CONSOLE_HEARTBEAT ),
 			'wake'          => Wake::forConsole( (int) $mine['location_id'], $queues, $user, $now ),
 			'terms'         => self::terms( (int) $mine['location_id'] ),
 		);
@@ -275,20 +268,6 @@ final class State {
 		$terms              = QueueTerm::console( QueueTerm::ofLocation( $location ) );
 		$terms['closeNote'] = sprintf( $terms['closeNote'], DayClose::UNDO_SECONDS );
 		return $terms;
-	}
-
-	/**
-	 * The location's change signal for the screen, or null.
-	 *
-	 * @param int $location The desk's location.
-	 * @return array{url: string, heartbeat: int}|null
-	 */
-	private static function signal( int $location ): ?array {
-		$url = Signal::url( $location );
-		return null === $url ? null : array(
-			'url'       => $url,
-			'heartbeat' => self::SIGNAL_HEARTBEAT,
-		);
 	}
 
 	/**

@@ -37,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel's player asks each kind what it is** (#655). A `KINDS` map in `panel-content.js` says which file a kind downloads, whether its sound plays, whether it shows live or as a card, and the guard refuses a new comparison on a kind's name there too. Nothing a panel shows changed.
 - **The content screen asks each kind what it takes** (#655). `ContentPage::kinds()` hands the script each kind's list and shared fields from the same registry, the form marks a shared field with `data-wc-can`, and a kind's own fields sit in one table; the guard covers this script too.
 - **Report figures and survey scores are kept for 366 days** (#656). The daily job deletes, in batches, the days of the five figure and score tables older than the report screen can read; `Report::MAX_DAYS` reads the same constant, so the two cannot drift.
+- **The panel, content player, issuer, console and follow page read the change signal through one loop** (#687). The server answers through `Signal::respond()` and the scripts share `WaitCast.signal`, so each heartbeat is one constant, counted from the last ask, and a read that cannot be aborted still gives up.
 
 ### Fixed
 

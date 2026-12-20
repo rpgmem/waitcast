@@ -327,8 +327,8 @@ final class IssuerTest extends WP_UnitTestCase {
 		$this->siteClockAtNoon();
 		$token = $this->token();
 		$data  = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( Issuer::SIGNAL_HEARTBEAT, $data['signal']['heartbeat'] );
-		self::assertSame( 300, Issuer::SIGNAL_HEARTBEAT, 'Five minutes: the longest a change no write marks waits (#520).' );
+		self::assertSame( Signal::ISSUER_HEARTBEAT, $data['signal']['heartbeat'] );
+		self::assertSame( 300, Signal::ISSUER_HEARTBEAT, 'Five minutes: the longest a change no write marks waits (#520).' );
 		self::assertSame( Signal::url( $this->location ), $data['signal']['url'] );
 		self::assertNull( $data['changes_at'], 'No hours: issuing never turns.' );
 

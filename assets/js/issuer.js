@@ -37,9 +37,9 @@
 	'use strict';
 
 	var POLL_EVERY = 30 * 1000;
-	// How often the change signal is read (#520), and how long a read may take.
+	// How often the change signal is read (#520), through signal.js (#687).
 	var SIGNAL_EVERY = 5 * 1000;
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -379,14 +379,21 @@
 		var failures = 0;
 		// When the first of those failures happened (elapsed time), or 0.
 		var failingSince = 0;
-		// How long since the route was last asked, counted in beats so that
-		// only the timers measure it; whether a request to it is out; the
-		// signal's address and its last value; and the `changes_at` already
-		// asked for (#520).
-		var since = 0;
+		// The change signal and when the route was last asked; whether a
+		// request to it is out; and the `changes_at` already asked for (#520).
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return win.fetch( url, options );
+			},
+			setTimeout: function ( fn, ms ) {
+				return win.setTimeout( fn, ms );
+			},
+			clearTimeout: function ( id ) {
+				win.clearTimeout( id );
+			},
+			AbortController: win.AbortController,
+		} );
 		var asking = false;
-		var signalUrl = null;
-		var signalLast = null;
 		var changesAsked = null;
 		var timers = { poll: null, clock: null, idle: null, countdown: null, offline: null, retry: null };
 		// The booking of a later day (#306): the calendars offered, then what
@@ -2280,7 +2287,7 @@
 				stop();
 				return Promise.resolve();
 			}
-			since = 0;
+			signal.polled();
 			asking = true;
 			return env.device.request( 'issuer' ).then( function ( answer ) {
 				if ( ! answer.ok || ! answer.data ) {
@@ -2298,45 +2305,6 @@
 				asking = false;
 				// The last state stays until the site answers again.
 				retry( true );
-			} );
-		}
-
-		/**
-		 * The state's change signal, or null.
-		 *
-		 * @return {Object|null} `url` and `heartbeat`.
-		 */
-		function signal() {
-			var value = data && data.signal;
-			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
-		}
-
-		/**
-		 * Read the signal file, never from a cache and without cookies.
-		 *
-		 * @param {string} url The file's address.
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal( url ) {
-			if ( 'function' !== typeof win.fetch ) {
-				return Promise.resolve( null );
-			}
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var guard = win.setTimeout( function () {
-				if ( controller ) {
-					controller.abort();
-				}
-			}, SIGNAL_TIMEOUT );
-			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			return Promise.resolve( win.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ) ).then( function ( response ) {
-				return response && response.ok ? response.text() : null;
-			} ).then( function ( body ) {
-				win.clearTimeout( guard );
-				var value = null === body ? '' : String( body ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				win.clearTimeout( guard );
-				return null;
 			} );
 		}
 
@@ -2371,24 +2339,16 @@
 			if ( timers.retry || asking ) {
 				return Promise.resolve( null );
 			}
-			since += SIGNAL_EVERY;
-			var current = signal();
-			if ( ! current ) {
-				return since >= POLL_EVERY ? refresh() : Promise.resolve( null );
+			var current = data && data.signal;
+			signal.follow( current && current.url, current && current.heartbeat );
+			if ( ! signal.url() ) {
+				return signal.due( POLL_EVERY ) ? refresh() : Promise.resolve( null );
 			}
-			if ( current.url !== signalUrl ) {
-				signalUrl = current.url;
-				signalLast = null;
-			}
-			if ( since >= current.heartbeat * 1000 || turned() ) {
+			if ( signal.due() || turned() ) {
 				return refresh();
 			}
-			return readSignal( current.url ).then( function ( value ) {
-				if ( null !== value && value === signalLast ) {
-					return null;
-				}
-				signalLast = value;
-				return refresh();
+			return signal.check().then( function ( moved ) {
+				return moved ? refresh() : null;
 			} );
 		}
 
@@ -2863,7 +2823,6 @@
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
 		SIGNAL_EVERY: SIGNAL_EVERY,
-		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		RETRY_STEP: RETRY_STEP,
 		RETRY_MAX: RETRY_MAX,
