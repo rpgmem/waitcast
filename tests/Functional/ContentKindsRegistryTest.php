@@ -45,7 +45,7 @@ final class ContentKindsRegistryTest extends \WP_UnitTestCase {
 			self::assertSame( array(), array_diff( $one['fits'], array( ContentItems::FIT_CONTAIN, ContentItems::FIT_COVER, ContentItems::FIT_BLUR, ContentItems::FIT_FRAME ) ), $kind );
 			self::assertSame( array(), array_diff( $one['caption'], Kinds::CAPTION_PARTS ), $kind );
 			self::assertGreaterThan( 0, $one['seconds'], $kind );
-			self::assertContains( $one['counts'], array( Kinds::COUNTS_PLAYS, Kinds::COUNTS_POST, Kinds::COUNTS_TIME ), $kind );
+			self::assertContains( $one['counts'], array( Kinds::COUNTS_PLAYS, Kinds::COUNTS_POST, Kinds::COUNTS_TIME, Kinds::COUNTS_RUN ), $kind );
 			foreach ( self::BOOLEANS as $key ) {
 				self::assertIsBool( $one[ $key ], "{$kind}.{$key}" );
 			}

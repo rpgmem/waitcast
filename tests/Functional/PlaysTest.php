@@ -231,7 +231,9 @@ final class PlaysTest extends WP_UnitTestCase {
 		self::assertSame( Kinds::COUNTS_TIME, $counts[ ContentItems::KIND_TICKER ] );
 		self::assertSame( Kinds::COUNTS_TIME, $counts[ ContentItems::KIND_AGENDA ] );
 		self::assertSame( Kinds::COUNTS_POST, $counts[ ContentItems::KIND_POST ] );
-		unset( $counts[ ContentItems::KIND_TICKER ], $counts[ ContentItems::KIND_AGENDA ], $counts[ ContentItems::KIND_POST ] );
+		// A PDF (#650) counts one play per run of its pages, and every page's time.
+		self::assertSame( Kinds::COUNTS_RUN, $counts[ ContentItems::KIND_PDF ] );
+		unset( $counts[ ContentItems::KIND_TICKER ], $counts[ ContentItems::KIND_AGENDA ], $counts[ ContentItems::KIND_POST ], $counts[ ContentItems::KIND_PDF ] );
 		self::assertSame( array( Kinds::COUNTS_PLAYS ), array_values( array_unique( $counts ) ) );
 	}
 

@@ -139,6 +139,7 @@ final class ContentItems extends TableRepository {
 
 	public const KIND_IMAGE     = 'image';
 	public const KIND_VIDEO     = 'video';
+	public const KIND_PDF       = 'pdf';
 	public const KIND_PAGE      = 'page';
 	public const KIND_MUSIC     = 'music';
 	public const KIND_POST      = 'post';
@@ -148,7 +149,7 @@ final class ContentItems extends TableRepository {
 	public const KIND_TEXT      = 'text';
 	public const KIND_TICKER    = 'ticker';
 	public const KIND_AGENDA    = 'agenda';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA );
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PDF, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA );
 
 	public const AGENDA_DAYS_MAX  = 14;
 	public const AGENDA_COUNT_MAX = 10;

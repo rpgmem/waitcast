@@ -28,7 +28,7 @@ final class UninstallTest extends TestCase {
 		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION, \WaitCast\Queue\CallOrder::OPTION, \WaitCast\Content\TickerFeeds::OPTION ),
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
-		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
+		'self::CHECK_OPTION'    => array( \WaitCast\Content\PrivateMedia::CHECK_OPTION, \WaitCast\Content\PdfPages::CHECK_OPTION ),
 		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
 		'self::MIXED_OPTION'    => \WaitCast\Queue\CallOrder::MIXED_OPTION,
 		'self::CHANGED'         => \WaitCast\Content\Agenda::CHANGED,
@@ -56,6 +56,7 @@ final class UninstallTest extends TestCase {
 		}
 		// An event with arguments goes only through wp_unschedule_hook().
 		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Queue\DayClose::HOOK . "' )", $uninstall );
+		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Content\PdfPages::EVENT . "' )", $uninstall );
 	}
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {

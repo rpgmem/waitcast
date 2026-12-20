@@ -115,6 +115,12 @@ final class Kinds {
 	public const COUNTS_TIME = 'time';
 
 	/**
+	 * Each run of its pages counts as one play, and every page's time
+	 * counts (#650): a document is shown once, whatever its length.
+	 */
+	public const COUNTS_RUN = 'run';
+
+	/**
 	 * The parts of a caption: a title, a text, where it sits, the ground
 	 * under it and when it shows.
 	 */
@@ -125,7 +131,7 @@ final class Kinds {
 	 *
 	 * - `source`: where its content comes from (a SOURCE_* value);
 	 * - `list`: the manifest's list it joins (a LIST_* value);
-	 * - `entry`: how {@see Schedule} builds its entry;
+	 * - `entry`: how {@see Schedule} builds its entry, or its entries (`pages`, one per page of a PDF, #650);
 	 * - `label`: how the manager's list names it ({@see \WaitCast\Rest\ContentController});
 	 * - `fits`: the fits it takes, the first one its default;
 	 * - `caption`: the parts of a caption it takes;
@@ -191,6 +197,30 @@ final class Kinds {
 			'measured'   => true,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+		),
+		ContentItems::KIND_PDF       => array(
+			'source'     => self::SOURCE_FILE,
+			'list'       => self::LIST_SCREEN,
+			'entry'      => 'pages',
+			'label'      => 'file',
+			'fits'       => array( ContentItems::FIT_CONTAIN, ContentItems::FIT_COVER ),
+			'caption'    => array(),
+			'title'      => false,
+			'single'     => false,
+			'card'       => false,
+			'card_image' => false,
+			'panel_file' => 'attachment_id',
+			'sound'      => false,
+			'subtitles'  => false,
+			'sources'    => false,
+			'track'      => false,
+			'preview'    => false,
+			'frequency'  => true,
+			'duration'   => true,
+			'columns'    => '',
+			'measured'   => false,
+			'seconds'    => Media::IMAGE_SECONDS,
+			'counts'     => self::COUNTS_RUN,
 		),
 		ContentItems::KIND_PAGE      => array(
 			'source'     => self::SOURCE_URL,
@@ -429,6 +459,7 @@ final class Kinds {
 		return array(
 			ContentItems::KIND_IMAGE     => __( 'Image', 'waitcast' ),
 			ContentItems::KIND_VIDEO     => __( 'Video', 'waitcast' ),
+			ContentItems::KIND_PDF       => __( 'PDF', 'waitcast' ),
 			ContentItems::KIND_PAGE      => __( 'Web page', 'waitcast' ),
 			ContentItems::KIND_MUSIC     => __( 'Music', 'waitcast' ),
 			ContentItems::KIND_POST      => __( 'Posts', 'waitcast' ),

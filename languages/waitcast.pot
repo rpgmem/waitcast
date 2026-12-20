@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 17:51+0000\n"
+"POT-Creation-Date: 2026-12-20 18:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2451,53 +2451,57 @@ msgstr ""
 msgid "Capture of %s"
 msgstr ""
 
-#: src/content/kinds.php:430
+#: src/content/kinds.php:460
 msgid "Image"
 msgstr ""
 
-#: src/content/kinds.php:431
+#: src/content/kinds.php:461
 msgid "Video"
 msgstr ""
 
-#: src/content/kinds.php:432 templates/admin/content.php:323
+#: src/content/kinds.php:462
+msgid "PDF"
+msgstr ""
+
+#: src/content/kinds.php:463 templates/admin/content.php:323
 msgid "Web page"
 msgstr ""
 
-#: src/content/kinds.php:433 templates/admin/content.php:415
+#: src/content/kinds.php:464 templates/admin/content.php:415
 #: templates/admin/content.php:439
 msgid "Music"
 msgstr ""
 
-#: src/content/kinds.php:434 templates/docs/content.php:26
+#: src/content/kinds.php:465 templates/docs/content.php:26
 msgid "Posts"
 msgstr ""
 
-#: src/content/kinds.php:435 templates/admin/content.php:335
+#: src/content/kinds.php:466 templates/admin/content.php:335
 #: templates/docs/content.php:176
 msgid "Link card"
 msgstr ""
 
-#: src/content/kinds.php:436 src/rest/content-controller.php:679
+#: src/content/kinds.php:467 src/rest/content-controller.php:679
 #: templates/admin/content.php:339 templates/docs/content.php:177
 msgid "Today's figures"
 msgstr ""
 
-#: src/content/kinds.php:437 templates/admin/content.php:343
+#: src/content/kinds.php:468 templates/admin/content.php:343
 #: templates/docs/content.php:178
 msgid "Countdown"
 msgstr ""
 
-#: src/content/kinds.php:438 templates/admin/content.php:347
+#: src/content/kinds.php:469 templates/admin/content.php:347
 #: templates/docs/content.php:179
 msgid "Text only"
 msgstr ""
 
-#: src/content/kinds.php:439 templates/admin/content.php:398
+#: src/content/kinds.php:470 templates/admin/content.php:398
 #: templates/docs/content.php:28
 msgid "Headlines ticker"
 msgstr ""
 
-#: src/content/kinds.php:440 templates/admin/content.php:352
+#: src/content/kinds.php:471 templates/admin/content.php:352
 #: templates/docs/content.php:29
 msgid "Agenda"
 msgstr ""
@@ -2526,82 +2530,110 @@ msgstr ""
 msgid "This location has no content to copy."
 msgstr ""
 
-#: src/content/media.php:96
+#: src/content/media.php:104
 msgid "The file is not in the Media Library."
 msgstr ""
 
-#: src/content/media.php:102
+#: src/content/media.php:110
 msgid "An image must be a JPG, PNG or WebP file."
 msgstr ""
 
-#: src/content/media.php:103
+#: src/content/media.php:111
 msgid "A video must be an MP4 file."
 msgstr ""
 
-#: src/content/media.php:104
+#: src/content/media.php:112
+msgid "A PDF item must be a PDF file."
+msgstr ""
+
+#: src/content/media.php:113
 msgid "Music must be an MP3 or M4A file."
 msgstr ""
 
 #. translators: %s: the largest size allowed, such as "2 MB".
 #. translators: %s: the largest size allowed, such as "15 MB".
-#: src/content/media.php:119 src/content/media.php:329
+#: src/content/media.php:129 src/content/media.php:343
 #, php-format
 msgid "The file is larger than %s."
 msgstr ""
 
-#: src/content/media.php:248
+#: src/content/media.php:262
 msgid "Give the track a name of up to 200 characters; the artist and the album take up to 200 too."
 msgstr ""
 
 #. translators: %s: the largest size a panel downloads, such as "2 MB".
-#: src/content/media.php:335
+#: src/content/media.php:349
 #, php-format
 msgid "No version of this image is %s or smaller, so a panel could not download it. Save it at a lower quality, or let WordPress make its smaller sizes."
 msgstr ""
 
-#: src/content/media.php:361
+#: src/content/media.php:375
 msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
 msgstr ""
 
-#: src/content/media.php:364
+#: src/content/media.php:378
 msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
 msgstr ""
 
 #. translators: %d: the longest video allowed, in seconds.
-#: src/content/media.php:369
+#: src/content/media.php:383
 #, php-format
 msgid "A video can last up to %d seconds."
 msgstr ""
 
-#: src/content/media.php:373
+#: src/content/media.php:387
 msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
+msgstr ""
+
+#: src/content/pdf-pages.php:152
+msgid "The PDF's file is missing."
+msgstr ""
+
+#. translators: 1: how many pages the PDF has, 2: the most it may have.
+#: src/content/pdf-pages.php:258
+#, php-format
+msgid "The PDF has %1$d pages; the limit is %2$d."
+msgstr ""
+
+#. translators: 1: the PDF's title, 2: the page's number.
+#: src/content/pdf-pages.php:331
+#, php-format
+msgid "%1$s, page %2$d"
+msgstr ""
+
+#: src/content/pdf-pages.php:416
+msgid "This server cannot convert a PDF: it needs PHP's Imagick with Ghostscript, allowed to read PDF."
+msgstr ""
+
+#: src/content/pdf-pages.php:423
+msgid "This PDF could not be converted: it may be protected by a password or damaged."
 msgstr ""
 
 #: src/content/private-media.php:121
 msgid "You cannot upload panels-only files."
 msgstr ""
 
-#: src/content/private-media.php:374
+#: src/content/private-media.php:385
 msgid "This file is already for panels only."
 msgstr ""
 
-#: src/content/private-media.php:377
+#: src/content/private-media.php:388
 msgid "The panels-only folder is reachable from the internet, so nothing is moved into it: see Needs a look on the Overview."
 msgstr ""
 
-#: src/content/private-media.php:381
+#: src/content/private-media.php:392
 msgid "The file of this item is missing."
 msgstr ""
 
-#: src/content/private-media.php:386
+#: src/content/private-media.php:397
 msgid "The panels-only folder cannot be written."
 msgstr ""
 
-#: src/content/private-media.php:430
+#: src/content/private-media.php:441
 msgid "The file could not be moved; nothing changed."
 msgstr ""
 
-#: src/content/private-media.php:506
+#: src/content/private-media.php:519
 msgid "Invalid post ID."
 msgstr ""
 

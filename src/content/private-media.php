@@ -240,8 +240,9 @@ final class PrivateMedia {
 
 	/**
 	 * The path of a file a panel may download for an attachment: its own
-	 * file, or one of its image versions, named by its base name. Anything
-	 * else is null, so the route cannot be asked for another file.
+	 * file, one of its image versions, or a page of a PDF, named by its
+	 * base name. Anything else is null, so the route cannot be asked for
+	 * another file.
 	 *
 	 * @param int    $attachment Attachment id.
 	 * @param string $name       The file's base name.
@@ -255,7 +256,17 @@ final class PrivateMedia {
 		foreach ( Media::sources( $attachment ) as $source ) {
 			$allowed[] = rawurldecode( wp_basename( (string) wp_parse_url( $source['url'], PHP_URL_PATH ) ) );
 		}
-		if ( '' === $name || ! in_array( $name, $allowed, true ) ) {
+		if ( '' === $name ) {
+			return null;
+		}
+		if ( ! in_array( $name, $allowed, true ) ) {
+			// A PDF's pages are its own files too (#650).
+			foreach ( PdfPages::ids( $attachment ) as $page ) {
+				$path = self::file( $page, $name );
+				if ( null !== $path ) {
+					return $path;
+				}
+			}
 			return null;
 		}
 		$path = dirname( $main ) . '/' . $name;
@@ -438,6 +449,8 @@ final class PrivateMedia {
 		}
 		update_post_meta( $attachment, self::META, '1' );
 		clean_post_cache( $attachment );
+		// A PDF's pages go with it (#650).
+		PdfPages::follow( $attachment );
 		return true;
 	}
 

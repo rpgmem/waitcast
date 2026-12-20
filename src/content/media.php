@@ -48,6 +48,11 @@ final class Media {
 
 	public const MUSIC_BYTES = 20 * self::MB;
 
+	/**
+	 * The largest PDF converted into pages (#650).
+	 */
+	public const PDF_BYTES = 20 * self::MB;
+
 	public const VIDEO_SECONDS = 240;
 
 	/**
@@ -70,6 +75,7 @@ final class Media {
 	public const TYPES = array(
 		ContentItems::KIND_IMAGE => array( 'image/jpeg', 'image/png', 'image/webp' ),
 		ContentItems::KIND_VIDEO => array( 'video/mp4' ),
+		ContentItems::KIND_PDF   => array( 'application/pdf' ),
 		ContentItems::KIND_MUSIC => array( 'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/m4a' ),
 	);
 
@@ -84,7 +90,9 @@ final class Media {
 	public const CODEC_META = '_waitcast_video_codec';
 
 	/**
-	 * Whether an attachment can play as an item of a kind.
+	 * Whether an attachment can play as an item of a kind. A PDF is
+	 * converted into its pages here when they are missing or stale
+	 * ({@see PdfPages::ensure()}), so a refusal names why it cannot play.
 	 *
 	 * @param int    $attachment Attachment id.
 	 * @param string $kind       An item kind other than page.
@@ -101,6 +109,7 @@ final class Media {
 				array(
 					ContentItems::KIND_IMAGE => __( 'An image must be a JPG, PNG or WebP file.', 'waitcast' ),
 					ContentItems::KIND_VIDEO => __( 'A video must be an MP4 file.', 'waitcast' ),
+					ContentItems::KIND_PDF   => __( 'A PDF item must be a PDF file.', 'waitcast' ),
 					ContentItems::KIND_MUSIC => __( 'Music must be an MP3 or M4A file.', 'waitcast' ),
 				)[ $kind ] ?? ''
 			);
@@ -112,6 +121,7 @@ final class Media {
 
 		$limit = array(
 			ContentItems::KIND_VIDEO => self::VIDEO_BYTES,
+			ContentItems::KIND_PDF   => self::PDF_BYTES,
 			ContentItems::KIND_MUSIC => self::MUSIC_BYTES,
 		)[ $kind ];
 		if ( self::bytes( $attachment ) > $limit ) {
@@ -121,6 +131,10 @@ final class Media {
 
 		if ( ContentItems::KIND_VIDEO === $kind ) {
 			return self::video( $attachment );
+		}
+		if ( ContentItems::KIND_PDF === $kind ) {
+			// Its pages, converted now when they are missing or older than the file.
+			return PdfPages::ensure( $attachment );
 		}
 		return true;
 	}
