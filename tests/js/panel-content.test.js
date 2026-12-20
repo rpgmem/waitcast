@@ -3911,6 +3911,134 @@ describe( 'the headlines ticker (#476)', () => {
 		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
 		content.stop();
 	} );
+
+	describe( 'where a ticker runs and how tickers take turns (#675)', () => {
+		const on = ( track ) => track.querySelector( '.wc-panel-ticker-pass' ).firstElementChild.textContent;
+		const lap = async ( track ) => {
+			track.dispatchEvent( new Event( 'animationiteration' ) );
+			await flush();
+			return on( track );
+		};
+
+		it( 'runs only under the kinds or the items it is kept to', async () => {
+			const { content, bar, track } = mount( {
+				items: [ text( 1 ), text( 2 ) ],
+				tickers: [
+					ticker( 9, [ 'Images only' ], { under: { kinds: [ 'image' ], items: [] } } ),
+					ticker( 8, [ 'Under the second' ], { under: { kinds: [], items: [ 2 ] } } ),
+					ticker( 7, [ 'Texts' ], { under: { kinds: [ 'text' ], items: [] } } ),
+				],
+			} );
+			await content.start();
+			await flush();
+			expect( bar.hidden ).toBe( false );
+			expect( on( track ) ).toBe( 'Texts', 'Neither the images\' ticker nor the second item\'s runs under the first text.' );
+			await vi.advanceTimersByTimeAsync( 15000 );
+			await flush();
+			expect( document.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Text 2' );
+			expect( on( track ) ).toBe( 'Texts', 'A new item on the stage never cuts a pass.' );
+			expect( await lap( track ) ).toBe( 'Under the second', 'At the end of the pass the first ticker that may run takes the strip.' );
+			content.stop();
+		} );
+
+		it( 'leaves the strip empty, at the end of its pass, under an item no ticker runs under', async () => {
+			const { content, bar, track } = mount( {
+				items: [ text( 1 ), text( 2 ) ],
+				tickers: [ ticker( 8, [ 'First only' ], { under: { kinds: [], items: [ 1 ] } } ) ],
+			} );
+			await content.start();
+			await flush();
+			expect( on( track ) ).toBe( 'First only' );
+			await vi.advanceTimersByTimeAsync( 15000 );
+			await flush();
+			expect( bar.hidden ).toBe( false, 'It ends its pass first.' );
+			track.dispatchEvent( new Event( 'animationiteration' ) );
+			await flush();
+			expect( bar.hidden ).toBe( true );
+			content.stop();
+		} );
+
+		it( 'keeps a ticker for its passes visible, then gives the strip to the next for its passes out', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [ ticker( 9, [ 'Health' ], { cycle: { on: 2, off: 1 } } ), ticker( 8, [ 'City' ] ) ],
+			} );
+			await content.start();
+			await flush();
+			const seen = [ on( track ) ];
+			for ( let i = 0; i < 5; i++ ) {
+				seen.push( await lap( track ) );
+			}
+			expect( seen ).toEqual( [ 'Health', 'Health', 'City', 'Health', 'Health', 'City' ] );
+			content.stop();
+		} );
+
+		it( 'takes turns among alternating tickers, in the manifest\'s order', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [
+					ticker( 9, [ 'One' ], { cycle: { on: 1, off: 1 } } ),
+					ticker( 8, [ 'Two' ], { cycle: { on: 1, off: 1 } } ),
+					ticker( 7, [ 'Three' ], { cycle: { on: 1, off: 1 } } ),
+				],
+			} );
+			await content.start();
+			await flush();
+			const seen = [ on( track ) ];
+			for ( let i = 0; i < 5; i++ ) {
+				seen.push( await lap( track ) );
+			}
+			expect( seen ).toEqual( [ 'One', 'Two', 'Three', 'One', 'Two', 'Three' ], 'The first is back after one pass out, yet the turn goes on to the third.' );
+			content.stop();
+		} );
+
+		it( 'keeps an alternating ticker on when nothing else may run', async () => {
+			const { content, bar, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Alone' ], { cycle: { on: 1, off: 3 } } ) ] } );
+			await content.start();
+			await flush();
+			const first = track.firstElementChild;
+			await lap( track );
+			await lap( track );
+			expect( bar.hidden ).toBe( false );
+			expect( track.firstElementChild ).toBe( first, 'Staying on, its scroll is not rebuilt.' );
+			content.stop();
+		} );
+
+		it( 'takes new headlines at the end of the pass, not in the middle of it', async () => {
+			let headlines = [ 'Old' ];
+			let version = 'a';
+			document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+			const media = document.querySelector( '[data-m]' );
+			const { content } = setup( { request: () => answer( manifest( { music: [], items: [ text( 1 ) ], tickers: [ ticker( 8, headlines, { version } ) ] } ), 200, '"e' + version + '"' ) } );
+			content.attach( { media, playlist: null } );
+			const track = document.querySelector( '[data-waitcast-ticker-track]' );
+			await content.start();
+			await flush();
+			headlines = [ 'New' ];
+			version = 'b';
+			await content.poll();
+			await flush();
+			expect( on( track ) ).toBe( 'Old' );
+			expect( await lap( track ) ).toBe( 'New' );
+			content.stop();
+		} );
+
+		it( 'counts its passes on a clock where the track does not scroll', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [ ticker( 9, [ 'One' ], { cycle: { on: 1, off: 1 } } ), ticker( 8, [ 'Two' ], { cycle: { on: 1, off: 1 } } ) ],
+			} );
+			track.style.animationName = 'none';
+			await content.start();
+			await flush();
+			expect( on( track ) ).toBe( 'One' );
+			await vi.advanceTimersByTimeAsync( 20000 );
+			await flush();
+			expect( on( track ) ).toBe( 'Two', 'A pass of 20 seconds ended on the clock.' );
+			content.stop();
+			expect( track.hasAttribute( 'data-wc-paced' ) ).toBe( true );
+		} );
+	} );
 } );
 
 describe( 'error and fallback paths (#539)', () => {

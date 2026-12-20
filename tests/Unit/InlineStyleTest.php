@@ -62,7 +62,7 @@ final class InlineStyleTest extends TestCase {
 			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, an agenda\'s audience dot takes the colour Free Form Certificate gives the audience, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
-				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math." => 1,
+				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-agenda-dot', audience.color" => 1,
