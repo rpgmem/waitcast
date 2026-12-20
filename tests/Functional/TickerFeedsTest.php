@@ -94,8 +94,9 @@ final class TickerFeedsTest extends WP_UnitTestCase {
 		$this->asked[] = $url;
 		$answer        = $this->answers[ $url ] ?? 404;
 		if ( is_int( $answer ) ) {
+			// An error page carries its type, as a server sends it: WordPress 6.8's SimplePie reads it without checking.
 			return 0 === $answer ? new WP_Error( 'http_request_failed', 'Timed out.' ) : array(
-				'headers'  => array(),
+				'headers'  => array( 'content-type' => 'text/html; charset=UTF-8' ),
 				'body'     => '',
 				'response' => array(
 					'code'    => $answer,
