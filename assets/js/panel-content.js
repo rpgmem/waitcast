@@ -1656,6 +1656,8 @@
 			} else if ( musicMay() ) {
 				play();
 			}
+			// The track's name goes with its sound (#677).
+			name( track ? label( track ) : '' );
 		}
 
 		/**
@@ -3938,7 +3940,8 @@
 		 * Show the track's name in the playlist region: in its
 		 * `data-waitcast-track="name"` slot, beside the note and the "Now
 		 * playing" lead the configuration turns on (#133); a layout without
-		 * the slot takes the name as the whole region's text.
+		 * the slot takes the name as the whole region's text. The region
+		 * hides while an item plays its own sound (#677).
 		 *
 		 * @param {string} title The text, empty to hide the region.
 		 */
@@ -3956,7 +3959,9 @@
 			if ( lead ) {
 				lead.hidden = ! naming.lead;
 			}
-			playlist.hidden = '' === title;
+			// An item playing its own sound hides the name of a track nobody
+			// hears (#677); a call only holds the music, so it keeps it.
+			playlist.hidden = '' === title || voiced;
 		}
 
 		/**

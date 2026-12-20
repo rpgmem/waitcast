@@ -43,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The functional tests hold in any order** (#634). The survey test resets the shared script registry before it reads the follow page's data, and the queue-card test looks for the manager only in the field that posts operators, where a queue or desk id equal to the manager's matched by chance.
 - **The settings screen test holds after the panel's voice test** (#643). It starts from an empty script registry, because WordPress keeps the first registration of a handle and the panel registers `waitcast-panel-voice` with the panel as a dependency.
 - **The admin's texts from the REST routes follow the administrator's language** (#654). Every admin script asks `waitcast/v1` with `_locale=user` and a JSON `Accept`, so an item's title or a feed's status no longer reads in the site's language beside a translated screen.
+- **A panel no longer names a paused track while a video or an online video plays its own sound** (#677). The "Now playing" region hides while an item takes the sound and comes back with the music; a call, which only holds the music for the voice, keeps it.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 
