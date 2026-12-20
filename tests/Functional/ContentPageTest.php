@@ -168,6 +168,26 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name="post_categories"', (string) ob_get_clean(), 'No category, no box.' );
 	}
 
+	public function test_a_ticker_offers_the_kinds_that_leave_it_room_and_its_turns(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		ob_start();
+		ContentPage::render();
+		$html = (string) ob_get_clean();
+		preg_match_all( '/name="ticker_kinds" value="([a-z]+)"/', $html, $found );
+		$offered = array_values( array_unique( $found[1] ) );
+		self::assertSame( Kinds::underHeadlines(), $offered, 'Only the kinds the registry lets a ticker run under (#675).' );
+		self::assertSame( 2 * count( $offered ), count( $found[1] ), 'In the new ticker and in an item\'s rules.' );
+		self::assertNotContains( ContentItems::KIND_POST, $offered, 'A post shows its own title.' );
+		$titles = Kinds::titles();
+		self::assertStringContainsString( 'value="' . ContentItems::KIND_VIDEO . '"> ' . $titles[ ContentItems::KIND_VIDEO ] . '</label>', $html );
+		foreach ( array_merge( ContentItems::TICKER_ORDERS, ContentItems::UNDERS ) as $value ) {
+			self::assertSame( 2, substr_count( $html, 'value="' . $value . '"' ) - substr_count( $html, 'name="ticker_kinds" value="' . $value . '"' ), $value );
+		}
+		self::assertSame( 2, substr_count( $html, 'name="ticker_on" required min="' . ContentItems::TICKER_PASSES[0] . '" max="' . ContentItems::TICKER_PASSES[1] . '"' ) );
+		self::assertSame( 2, substr_count( $html, '<label class="wc-toggle"><input type="checkbox" name="ticker_cycle"' ), 'Taking turns is a toggle.' );
+	}
+
 	public function test_the_template_holds_the_strings_the_fields_and_no_item(): void {
 		$this->manager();
 		Locations::insert( array( 'name' => 'Reception' ) );
