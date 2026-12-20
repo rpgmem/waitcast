@@ -989,6 +989,21 @@
 	opacity: 1;
 }
 
+/* The page of a PDF on screen, "2 / 4" (#650), across from the dots. */
+.wc-content-page {
+	position: absolute;
+	left: var(--wc-p-gap);
+	bottom: var(--wc-p-gap);
+	margin: 0;
+	padding: calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 1.1);
+	border-radius: 999px;
+	background: var(--wc-p-bg);
+	color: var(--wc-p-bg-ink);
+	font-size: calc(var(--wc-p-unit) * 1.6);
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+}
+
 /* The position in the rotation over an image, a video or a page (#119). */
 .wc-content-dots {
 	position: absolute;

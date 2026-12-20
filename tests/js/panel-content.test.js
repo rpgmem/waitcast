@@ -13,6 +13,8 @@ const {
 	byRule,
 	draw,
 	plan,
+	nextPage,
+	leads,
 	countdownParts,
 	pick,
 	fit,
@@ -3594,6 +3596,122 @@ describe( 'what the panel showed (#649)', () => {
 		await flush();
 		expect( media.hidden ).toBe( false );
 		content.stop();
+	} );
+} );
+
+describe( 'a PDF\'s pages (#650)', () => {
+	const page = ( id, index, of, extra ) => entry( id, 'pdf', Object.assign( {
+		url: 'https://site.test/wp-content/uploads/' + id + '-page-' + index + '.jpg',
+		seconds: 10,
+		page: { index, of },
+	}, extra || {} ) );
+	const pdf = ( id, of ) => Array.from( { length: of }, ( _, at ) => page( id, at + 1, of ) );
+	const label = ( media ) => {
+		const el = media.querySelector( '.wc-content-page' );
+		return el ? el.textContent : '';
+	};
+	const ready = ( options ) => {
+		const made = setup( options );
+		made.media.setAttribute( 'data-waitcast-page-format', '%1$d of %2$d' );
+		return made;
+	};
+
+	it( 'leads with an item\'s first page that plays and goes on with the next one', () => {
+		const pages = pdf( 9, 3 );
+		const image = entry( 1, 'image' );
+		expect( leads( [ pages[ 1 ], image, pages[ 0 ], pages[ 2 ] ] ) ).toEqual( [ image, pages[ 0 ] ] );
+		expect( leads( [ pages[ 2 ], pages[ 1 ] ] ) ).toEqual( [ pages[ 1 ] ], 'A missing first page leaves the second to lead.' );
+		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image, pages[ 1 ] ] ) ).toBe( pages[ 1 ] );
+		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image ] ) ).toBe( pages[ 2 ], 'A page that cannot play is passed.' );
+		expect( nextPage( pages[ 2 ], pages ) ).toBe( null, 'The last page ends the run.' );
+		expect( nextPage( pages[ 0 ], pdf( 8, 3 ) ) ).toBe( null, 'Another PDF\'s pages are not this one\'s.' );
+		expect( nextPage( image, pages ) ).toBe( null );
+		expect( nextPage( null, pages ) ).toBe( null );
+	} );
+
+	it( 'plays the pages in a row, under one dot, saying which page is on screen', async () => {
+		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
+		const { content, media } = ready( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		let changes = 0;
+		const changed = () => changes++;
+		document.addEventListener( 'waitcast:shown', changed );
+		await content.start();
+		await flush();
+		const seen = [];
+		const dot = () => Array.from( media.querySelectorAll( '.wc-content-dots li' ) ).findIndex( ( li ) => 'is-current' === li.className );
+		for ( let turn = 0; turn < 5; turn++ ) {
+			seen.push( [ label( media ), dot(), changes ] );
+			await vi.advanceTimersByTimeAsync( 10000 );
+			await flush();
+		}
+		content.stop();
+		document.removeEventListener( 'waitcast:shown', changed );
+		// Each page is a change the eye expects (#276).
+		expect( seen.map( ( one, at ) => one[ 2 ] - seen[ 0 ][ 2 ] - at ) ).toEqual( [ 0, 0, 0, 0, 0 ] );
+		expect( seen.map( ( one ) => one.slice( 0, 2 ) ) ).toEqual( [
+			[ '1 of 3', 0 ],
+			[ '2 of 3', 0 ],
+			[ '3 of 3', 0 ],
+			[ '', 1 ],
+			[ '1 of 3', 0 ],
+		] );
+	} );
+
+	it( 'keeps the pages together in a shuffled list and as a more-often item', async () => {
+		for ( const order of [ 'random', 'list' ] ) {
+			const often = { mode: 'more', every: 2 };
+			const items = 'random' === order
+				? [ entry( 1, 'image' ), ...pdf( 9, 3 ), entry( 2, 'image' ) ]
+				: [ entry( 1, 'image' ), ...pdf( 9, 3 ).map( ( one ) => Object.assign( one, { frequency: often } ) ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+			const { content, media } = ready( { caches: false, random: () => 0.6, request: () => answer( manifest( { order, items, music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const labels = [];
+			for ( let turn = 0; turn < 12; turn++ ) {
+				labels.push( label( media ) || '-' );
+				await vi.advanceTimersByTimeAsync( 10000 );
+				await flush();
+			}
+			content.stop();
+			const runs = labels.join( ' ' ).split( /\s*-\s*/ ).filter( Boolean );
+			expect( runs.length ).toBeGreaterThan( 0 );
+			runs.forEach( ( run, at ) => {
+				// A run cut by the end of the watch is only ever the last one.
+				const whole = '1 of 3 2 of 3 3 of 3';
+				expect( at === runs.length - 1 ? whole.startsWith( run ) : run === whole ).toBe( true, order + ': ' + labels.join( ', ' ) );
+			} );
+		}
+	} );
+
+	it( 'shows no page label for a lone page, or without the stage\'s words', async () => {
+		const lone = ready( { caches: false, request: () => answer( manifest( { items: [ page( 9, 1, 1 ), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await lone.content.start();
+		await flush();
+		expect( lone.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( label( lone.media ) ).toBe( '' );
+		lone.content.stop();
+
+		const bare = setup( { caches: false, request: () => answer( manifest( { items: pdf( 9, 2 ), music: [] } ), 200, '"e1"' ) } );
+		await bare.content.start();
+		await flush();
+		expect( bare.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( label( bare.media ) ).toBe( '' );
+		bare.content.stop();
+	} );
+
+	it( 'counts a run of the pages as one play and every page\'s time', async () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
+		const { content } = ready( { caches: false, plays, request: () => answer( manifest( { items, music: [], counts: { pdf: 'run', image: 'plays' } } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 50000 );
+		await flush();
+		content.stop();
+		const rows = Object.fromEntries( ( plays.report().plays || [] ).map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+		expect( rows[ 'pdf:9' ] ).toEqual( [ 2, 40 ] );
+		expect( rows[ 'image:1' ] ).toEqual( [ 1, 10 ] );
 	} );
 } );
 

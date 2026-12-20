@@ -296,6 +296,7 @@
 	 */
 	var KINDS = {
 		image: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'img', card: '', bare: false, whole: false },
+		pdf: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'img', card: '', bare: false, whole: false },
 		video: { families: [ 'video' ], sized: true, sound: 'entry', live: false, element: 'video', card: '', bare: false, whole: false },
 		page: { families: [], sized: false, sound: false, live: true, element: '', card: '', bare: false, whole: false },
 		music: { families: [ 'audio', 'video' ], sized: true, sound: true, live: false, element: '', card: '', bare: false, whole: false },
@@ -489,13 +490,52 @@
 	}
 
 	/**
-	 * The key of a screen entry: a posts item is one entry per post.
+	 * The key of a screen entry: a posts item is one entry per post, and a
+	 * PDF one per page (#650).
 	 *
 	 * @param {Object} entry A manifest entry.
 	 * @return {string} The key.
 	 */
 	function entryKey( entry ) {
-		return entry.id + ':' + ( entry.post || 0 );
+		return entry.id + ':' + ( entry.post || 0 ) + ( entry.page ? ':' + entry.page.index : '' );
+	}
+
+	/**
+	 * The page a run of an item's pages goes on with (#650): the next page
+	 * of the entry just shown that plays now, or null when the run is over
+	 * or the entry has no pages.
+	 *
+	 * @param {?Object}  last The entry just shown.
+	 * @param {Object[]} list The entries that can play now.
+	 * @return {Object|null} The page.
+	 */
+	function nextPage( last, list ) {
+		if ( ! last || ! last.page ) {
+			return null;
+		}
+		var next = null;
+		list.forEach( function ( entry ) {
+			if ( entry.id === last.id && entry.page && entry.page.index > last.page.index && ( ! next || entry.page.index < next.page.index ) ) {
+				next = entry;
+			}
+		} );
+		return next;
+	}
+
+	/**
+	 * The entries that take a turn (#650): an item made of pages takes it
+	 * with its first page that plays now, and the rest follow it in a row
+	 * ({@link nextPage}), so a draw or a frequency never splits them.
+	 *
+	 * @param {Object[]} list The entries that can play now.
+	 * @return {Object[]} The entries that lead.
+	 */
+	function leads( list ) {
+		return list.filter( function ( entry ) {
+			return ! entry.page || ! list.some( function ( other ) {
+				return other.id === entry.id && other.page && other.page.index < entry.page.index;
+			} );
+		} );
 	}
 
 	/**
@@ -1520,6 +1560,10 @@
 				return;
 			}
 			var counts = ( manifest && manifest.counts && manifest.counts[ entry.kind ] ) || 'plays';
+			if ( 'run' === counts ) {
+				// A run of pages is one play, and every page's time (#650).
+				counts = entry.continues ? 'time' : 'plays';
+			}
 			plays.start( {
 				kind: entry.kind,
 				ref: 'post' === counts ? entry.id + ':' + ( entry.post || 0 ) : String( entry.id ),
@@ -1570,12 +1614,19 @@
 			var fit = manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
 			} );
-			var list = byRule( fit, status, offline );
-			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: list.length };
-			if ( 0 === list.length ) {
+			var all = byRule( fit, status, offline );
+			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: all.length };
+			if ( 0 === all.length ) {
 				idle();
 				return;
 			}
+			// A PDF's pages play in a row, its turn's dot kept (#650).
+			var page = nextPage( shown, all );
+			if ( page ) {
+				show( Object.assign( {}, page, { continues: true } ) );
+				return;
+			}
+			var list = leads( all );
 			var planned = plan( list, rounds );
 			var groups = moreGroups( planned.more );
 			var due = dueGroup( groups );
@@ -2910,6 +2961,27 @@
 			}
 			// A caption at the bottom rises above the dots (#176).
 			media.classList.toggle( 'has-dots', marked );
+			pageOf();
+		}
+
+		/**
+		 * Say which page of its PDF is on the stage, "2 / 4" (#650), in the
+		 * words the stage's template gives.
+		 */
+		function pageOf() {
+			var old = media.querySelector( '.wc-content-page' );
+			if ( old ) {
+				old.remove();
+			}
+			var page = shown && shown.page;
+			var format = media.getAttribute( 'data-waitcast-page-format' );
+			if ( ! page || ! format || page.of < 2 ) {
+				return;
+			}
+			var label = doc.createElement( 'p' );
+			label.className = 'wc-content-page';
+			label.textContent = format.replace( '%1$d', String( page.index ) ).replace( '%2$d', String( page.of ) );
+			media.appendChild( label );
 		}
 
 		/**
@@ -3829,6 +3901,8 @@
 		byRule: byRule,
 		draw: draw,
 		plan: plan,
+		nextPage: nextPage,
+		leads: leads,
 		countdownParts: countdownParts,
 		agendaEvents: agendaEvents,
 		pick: pick,
