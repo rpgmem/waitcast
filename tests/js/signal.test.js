@@ -203,3 +203,29 @@ describe( 'the change signal (#687)', () => {
 		}
 	} );
 } );
+
+describe( 'the window timers by default', () => {
+	afterEach( () => {
+		vi.unstubAllGlobals();
+	} );
+
+	it( 'calls them as functions, never as methods of its options', async () => {
+		// A browser's timers throw "Illegal invocation" when `this` is not
+		// the window: the console and the follow page pass none of them.
+		const strict = ( real ) => function ( ...args ) {
+			if ( undefined !== this && globalThis !== this ) {
+				throw new TypeError( 'Illegal invocation' );
+			}
+			return real( ...args );
+		};
+		vi.stubGlobal( 'setTimeout', strict( globalThis.setTimeout.bind( globalThis ) ) );
+		vi.stubGlobal( 'clearTimeout', strict( globalThis.clearTimeout.bind( globalThis ) ) );
+		const fetch = vi.fn( () => Promise.resolve( says( '7' ) ) );
+		const tracker = create( { fetch } );
+		tracker.follow( URL, 30 );
+		tracker.polled();
+
+		await tracker.check();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+} );

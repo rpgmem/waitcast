@@ -169,13 +169,13 @@ final class DeviceHealth {
 	 * the count's key in the report, the server's instant of the last one
 	 * (`at`), the seconds since it that the device sends (`ago`), the warning
 	 * it raises for {@see self::UNSTABLE_FOR}, the device kinds it applies to,
-	 * the line of the panel's diagnostic card, and the Devices message, a
-	 * count and a time of day. Every reader goes through this table, so a new
+	 * the line of the panel's diagnostic card, and the Devices message for a
+	 * count, with the count and a time of day as its placeholders. Every reader goes through this table, so a new
 	 * counter is one entry here, its keys in the types below and in the
 	 * report's shape, and its increment in the device's script
 	 * (`WaitCast.lastHour()`).
 	 *
-	 * @return array<'failures'|'site_errors'|'voice_failures'|'stream_failures', array{at: 'failed_at'|'site_error_at'|'voice_failure_at'|'stream_failure_at', ago: string, warning: string, kinds: list<string>, label: string, message: array{0: string, 1: string, singular: string, plural: string, context: string|null, domain: string|null}}>
+	 * @return array<'failures'|'site_errors'|'voice_failures'|'stream_failures', array{at: 'failed_at'|'site_error_at'|'voice_failure_at'|'stream_failure_at', ago: string, warning: string, kinds: list<string>, label: string, message: \Closure(int): string}>
 	 */
 	public static function counters(): array {
 		$both  = array( Devices::KIND_PANEL, Devices::KIND_ISSUER );
@@ -188,7 +188,7 @@ final class DeviceHealth {
 				'kinds'   => $both,
 				'label'   => __( 'Unanswered polls, last hour', 'waitcast' ),
 				/* translators: 1: a number of failed requests, 2: a time of day. */
-				'message' => _n_noop( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', 'waitcast' ),
+				'message' => static fn( int $count ): string => _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', $count, 'waitcast' ),
 			),
 			'site_errors'     => array(
 				'at'      => 'site_error_at',
@@ -197,7 +197,7 @@ final class DeviceHealth {
 				'kinds'   => $both,
 				'label'   => __( 'Site errors, last hour', 'waitcast' ),
 				/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
-				'message' => _n_noop( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', 'waitcast' ),
+				'message' => static fn( int $count ): string => _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', $count, 'waitcast' ),
 			),
 			'voice_failures'  => array(
 				'at'      => 'voice_failure_at',
@@ -206,7 +206,7 @@ final class DeviceHealth {
 				'kinds'   => $panel,
 				'label'   => __( 'Calls not said, last hour', 'waitcast' ),
 				/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
-				'message' => _n_noop( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'waitcast' ),
+				'message' => static fn( int $count ): string => _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', $count, 'waitcast' ),
 			),
 			'stream_failures' => array(
 				'at'      => 'stream_failure_at',
@@ -215,7 +215,7 @@ final class DeviceHealth {
 				'kinds'   => $panel,
 				'label'   => __( 'Online videos not played, last hour', 'waitcast' ),
 				/* translators: 1: a number of times an online video would not play, 2: a time of day. */
-				'message' => _n_noop( 'An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'waitcast' ),
+				'message' => static fn( int $count ): string => _n( 'An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', $count, 'waitcast' ),
 			),
 		);
 	}
