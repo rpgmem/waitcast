@@ -166,7 +166,8 @@ final class AccessPage {
 	 * The Reveal script, on this screen only.
 	 */
 	public static function enqueue(): void {
-		wp_enqueue_script( 'waitcast-admin-access', Plugin::asset( 'js/admin-access.js' ), array(), Plugin::assetVersion( 'js/admin-access.js' ), true );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-access', Plugin::asset( 'js/admin-access.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-access.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-access',
 			'waitcastAccess',
