@@ -1,0 +1,39 @@
+// Mutation testing of the PHP with Infection (#626): an alarm run weekly by
+// .github/workflows/mutation.yml, never a gate. See CLAUDE.md "Quality gates".
+//
+// It runs against the functional suite, which is the one that executes src/:
+// the unit suite holds the guards, which read the code rather than run it.
+// Infection reads phpunit.xml before phpunit.xml.dist, so the workflow copies
+// phpunit.functional.xml.dist to the ignored phpunit.xml before it starts.
+{
+	$schema: 'vendor/infection/infection/resources/schema.json',
+	source: {
+		directories: [ 'src' ],
+		// The schema and the migrations run DDL, which MySQL commits outside
+		// the test's transaction: a mutant there changes the tables of its
+		// slot's database for every mutant after it. The first measured run
+		// ended in a long streak of timeouts, which is what that looks like.
+		// The functional suite and its reverse and random orders still run
+		// them; only their mutants are left out.
+		excludes: [ 'database' ],
+	},
+	// Defines ABSPATH in Infection's own process: tests/mutation-bootstrap.php
+	// says why.
+	bootstrap: 'tests/mutation-bootstrap.php',
+	timeout: 60,
+	// Infection stops the initial run at its first line on STDERR, and a test
+	// that drives a refused query on purpose has wpdb log it there (MySQL
+	// rejects an impossible date). The log goes to a file of the report.
+	initialTestsPhpOptions: '-d error_log=build/mutation/initial-tests-error.log',
+	logs: {
+		text: 'build/mutation/infection.log',
+		html: 'build/mutation/infection.html',
+		summary: 'build/mutation/infection-summary.log',
+		json: 'build/mutation/infection.json',
+	},
+	tmpDir: 'build/infection-tmp',
+	mutators: {
+		'@default': true,
+	},
+	// No minMsi / minCoveredMsi: the run reports, it does not judge (#626).
+}

@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.
 - **The functional tests hold at any day and hour** (#624). Eleven tests that read the real clock failed in the first two minutes or the last seconds of a day; they now move the site's offset to about noon (`SiteClockAtNoon`), and a probe of the whole suite under a faked clock at each day, turnover and DST boundary found no other.
+- **Mutation testing runs weekly as an alarm** (#626). `mutation.yml` runs Infection over the functional suite and Stryker over `assets/js` on Saturday mornings and on demand, never on a pull request, and opens an issue with each score and the files with the most surviving mutants; no threshold fails it.
 
 ### Fixed
 
