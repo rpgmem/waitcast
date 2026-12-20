@@ -591,6 +591,18 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 'issuing' => false, 'opens' => '', 'phase' => 'closed' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
 	}
 
+	public function test_tomorrow_is_the_next_date_on_the_days_the_clocks_change(): void {
+		update_option( 'timezone_string', 'America/New_York' );
+		update_option( 'time_format', 'H:i' );
+		// 1 November 2026 lasts 25 hours there: a day of seconds after 00:30 is still the 1st.
+		$long = (int) strtotime( '2026-11-01 00:30:00 America/New_York' );
+		self::assertSame( 'tomorrow at 07:00', OpeningHours::inWords( (int) strtotime( '2026-11-02 07:00:00 America/New_York' ), $long ) );
+		// 8 March 2026 lasts 23 hours: a day of seconds after 23:30 is already the 10th.
+		$short = (int) strtotime( '2026-03-08 23:30:00 America/New_York' );
+		self::assertSame( 'tomorrow at 07:00', OpeningHours::inWords( (int) strtotime( '2026-03-09 07:00:00 America/New_York' ), $short ) );
+		self::assertSame( 'Tuesday at 07:00', OpeningHours::inWords( (int) strtotime( '2026-03-10 07:00:00 America/New_York' ), $short ) );
+	}
+
 	public function test_the_phase_marks_the_hour_before_and_the_hour_after_closing(): void {
 		$at = static fn( string $when ): int => ( new \DateTimeImmutable( $when, wp_timezone() ) )->getTimestamp();
 		// Monday 08:00 to a last issue at 16:00; Tuesday from 09:00.
@@ -659,6 +671,27 @@ final class PanelTest extends WP_UnitTestCase {
 		$bad = new WP_REST_Request( 'POST', $route );
 		$bad->set_body_params( array( 'accent' => '#0f1720' ) );
 		self::assertSame( 400, rest_get_server()->dispatch( $bad )->get_status() );
+	}
+
+	public function test_a_revoked_panel_has_no_configuration_to_read_or_save(): void {
+		$route = '/' . DevicesController::NAMESPACE . '/devices/' . $this->panel . '/panel';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		self::assertSame( 200, rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) )->get_status() );
+		self::assertNotNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_ISSUER ) );
+		self::assertNull( Devices::active( 999999, Devices::KIND_PANEL ) );
+
+		self::assertTrue( Devices::update( $this->panel, array( 'revoked_at' => time() ) ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		$read = rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) );
+		self::assertSame( 404, $read->get_status() );
+		self::assertSame( 'waitcast_not_panel', $read->get_data()['code'] );
+
+		$before  = Devices::find( $this->panel )['settings'] ?? null;
+		$request = new WP_REST_Request( 'POST', $route );
+		$request->set_body_params( array( 'layout' => 'b' ) );
+		self::assertSame( 404, rest_get_server()->dispatch( $request )->get_status() );
+		self::assertSame( $before, Devices::find( $this->panel )['settings'] ?? null );
 	}
 
 	public function test_the_hooks_are_registered(): void {

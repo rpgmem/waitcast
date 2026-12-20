@@ -112,8 +112,8 @@ final class Mode {
 	 * @return true|WP_Error
 	 */
 	public static function save( int $id, string $mode ): true|WP_Error {
-		$device = Devices::find( $id );
-		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $id, Devices::KIND_ISSUER );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		if ( ! array_key_exists( $mode, self::offered( self::of( $device ) ) ) ) {

@@ -290,6 +290,24 @@ final class Devices extends TableRepository {
 	}
 
 	/**
+	 * A device that is paired and not revoked, of the kind asked for.
+	 *
+	 * The one answer to "is this an active panel (or issuer)?" (#681): a
+	 * revoked device reads as no device at all, whoever asks.
+	 *
+	 * @param int    $id   Device id.
+	 * @param string $kind One of {@see KINDS}.
+	 * @return array<string, mixed>|null The row, or null.
+	 */
+	public static function active( int $id, string $kind ): ?array {
+		$device = self::find( $id );
+		if ( null === $device || $kind !== $device['kind'] || null !== $device['revoked_at'] ) {
+			return null;
+		}
+		return $device;
+	}
+
+	/**
 	 * What a device's row may show outside the server: never a token hash.
 	 *
 	 * @param array<string, mixed> $device The row, as {@see where()} returns it.

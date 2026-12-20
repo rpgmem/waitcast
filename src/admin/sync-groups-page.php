@@ -290,8 +290,8 @@ final class SyncGroupsPage {
 			self::$errors['mode'] = __( 'Choose how the panels play.', 'waitcast' );
 		}
 		foreach ( $panels as $panel ) {
-			$device = Devices::find( $panel );
-			if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || null !== $device['revoked_at'] || (int) $device['location_id'] !== $location ) {
+			$device = Devices::active( $panel, Devices::KIND_PANEL );
+			if ( null === $device || (int) $device['location_id'] !== $location ) {
 				self::$errors['panels'] = __( 'Choose only active panels of the group\'s location.', 'waitcast' );
 				break;
 			}

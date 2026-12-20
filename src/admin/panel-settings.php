@@ -36,8 +36,8 @@ final class PanelSettings {
 	 * @return array<string, mixed>|null The row, or null.
 	 */
 	public static function panel( int $id ): ?array {
-		$device = Devices::find( $id );
-		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $id, Devices::KIND_PANEL );
+		if ( null === $device ) {
 			return null;
 		}
 		return $device;

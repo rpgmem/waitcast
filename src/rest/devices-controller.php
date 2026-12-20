@@ -305,8 +305,8 @@ final class DevicesController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function printTestView( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$device = Devices::find( (int) $request['id'] );
-		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( (int) $request['id'], Devices::KIND_ISSUER );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		return self::private( PrintTest::view( $device, time() ) );
