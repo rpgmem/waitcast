@@ -47,7 +47,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'stream_end', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'stream_end', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -750,7 +750,7 @@ final class ContentController {
 			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
 				$value = null;
 			}
-			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences' ), true ) && is_array( $value ) ) {
+			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'ticker_kinds', 'ticker_items' ), true ) && is_array( $value ) ) {
 				$value = implode( ',', array_map( 'strval', $value ) );
 			}
 			// A ticker's feeds (#648) arrive as a list of address and name;

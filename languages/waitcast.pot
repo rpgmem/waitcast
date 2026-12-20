@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 20:51+0000\n"
+"POT-Creation-Date: 2026-12-20 21:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1451,13 +1451,13 @@ msgstr ""
 msgid "WaitCast"
 msgstr ""
 
-#: src/admin/overview-page.php:75 src/admin/reports-page.php:88
+#: src/admin/overview-page.php:76 src/admin/reports-page.php:88
 #: src/admin/reports-page.php:126
 msgid "You do not have permission to view reports."
 msgstr ""
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:272
+#: src/admin/overview-page.php:273
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -1465,21 +1465,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:283
+#: src/admin/overview-page.php:284
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/overview-page.php:298
+#: src/admin/overview-page.php:299
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr ""
 
 #. translators: 1: a feed's address, 2: a time.
-#: src/admin/overview-page.php:309
+#: src/admin/overview-page.php:310
 #, php-format
 msgid "The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels."
+msgstr ""
+
+#. translators: %s: a location's name.
+#: src/admin/overview-page.php:323
+#, php-format
+msgid "%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item."
 msgstr ""
 
 #: src/admin/panel-settings.php:101
@@ -1717,7 +1723,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: src/admin/reports-page.php:598 templates/admin/content.php:1329
+#: src/admin/reports-page.php:598 templates/admin/content.php:1331
 #: templates/admin/sync-groups.php:73
 msgid "Panels"
 msgstr ""
@@ -2510,62 +2516,62 @@ msgstr ""
 msgid "Capture of %s"
 msgstr ""
 
-#: src/content/kinds.php:489
+#: src/content/kinds.php:506
 msgid "Image"
 msgstr ""
 
-#: src/content/kinds.php:490
+#: src/content/kinds.php:507
 msgid "Video"
 msgstr ""
 
-#: src/content/kinds.php:491
+#: src/content/kinds.php:508
 msgid "PDF"
 msgstr ""
 
-#: src/content/kinds.php:492 templates/admin/content.php:329
+#: src/content/kinds.php:509 templates/admin/content.php:329
 msgid "Web page"
 msgstr ""
 
-#: src/content/kinds.php:493 templates/admin/content.php:425
+#: src/content/kinds.php:510 templates/admin/content.php:425
 #: templates/admin/content.php:449
 msgid "Music"
 msgstr ""
 
-#: src/content/kinds.php:494 templates/docs/content.php:29
+#: src/content/kinds.php:511 templates/docs/content.php:29
 msgid "Posts"
 msgstr ""
 
-#: src/content/kinds.php:495 templates/admin/content.php:345
+#: src/content/kinds.php:512 templates/admin/content.php:345
 #: templates/docs/content.php:255
 msgid "Link card"
 msgstr ""
 
-#: src/content/kinds.php:496 src/rest/content-controller.php:694
+#: src/content/kinds.php:513 src/rest/content-controller.php:694
 #: templates/admin/content.php:349 templates/docs/content.php:256
 msgid "Today's figures"
 msgstr ""
 
-#: src/content/kinds.php:497 templates/admin/content.php:353
+#: src/content/kinds.php:514 templates/admin/content.php:353
 #: templates/docs/content.php:257
 msgid "Countdown"
 msgstr ""
 
-#: src/content/kinds.php:498 templates/admin/content.php:357
+#: src/content/kinds.php:515 templates/admin/content.php:357
 #: templates/docs/content.php:258
 msgid "Text only"
 msgstr ""
 
-#: src/content/kinds.php:499 templates/admin/content.php:408
+#: src/content/kinds.php:516 templates/admin/content.php:408
 #: templates/docs/content.php:31
 msgid "Headlines ticker"
 msgstr ""
 
-#: src/content/kinds.php:500 templates/admin/content.php:362
+#: src/content/kinds.php:517 templates/admin/content.php:362
 #: templates/docs/content.php:32
 msgid "Agenda"
 msgstr ""
 
-#: src/content/kinds.php:501 templates/admin/content.php:333
+#: src/content/kinds.php:518 templates/admin/content.php:333
 msgid "Online video"
 msgstr ""
 
@@ -2741,18 +2747,18 @@ msgstr ""
 msgid "This file holds no subtitles: each needs a line such as 00:00:01,000 --> 00:00:04,000 followed by its text."
 msgstr ""
 
-#: src/content/ticker-feeds.php:336
+#: src/content/ticker-feeds.php:353
 msgid "Not read yet: the site reads it in the next minutes."
 msgstr ""
 
 #. translators: %s: a time.
-#: src/content/ticker-feeds.php:342
+#: src/content/ticker-feeds.php:359
 #, php-format
 msgid "Failing since %s; it has no headline to show yet."
 msgstr ""
 
 #. translators: 1: a time, 2: how many titles stay on the panels.
-#: src/content/ticker-feeds.php:349
+#: src/content/ticker-feeds.php:366
 #, php-format
 msgid "Failing since %1$s; its last %2$d headline stays on the panels."
 msgid_plural "Failing since %1$s; its last %2$d headlines stay on the panels."
@@ -2760,7 +2766,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a time, 2: how many titles, 3: the feed's name.
-#: src/content/ticker-feeds.php:357
+#: src/content/ticker-feeds.php:374
 #, php-format
 msgid "Read at %1$s: %2$d headline from %3$s."
 msgid_plural "Read at %1$s: %2$d headlines from %3$s."
@@ -3408,7 +3414,7 @@ msgstr ""
 msgid "This issuer does not give queue tickets."
 msgstr ""
 
-#: src/model/content-items.php:870
+#: src/model/content-items.php:979
 msgid "This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page."
 msgstr ""
 
@@ -3852,7 +3858,7 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
-#: src/model/services.php:119 templates/admin/content.php:1069
+#: src/model/services.php:119 templates/admin/content.php:1071
 msgid "Yellow"
 msgstr ""
 
@@ -4772,13 +4778,13 @@ msgstr ""
 
 #: templates/admin/alerts.php:221 templates/admin/content.php:71
 #: templates/admin/content.php:95 templates/admin/content.php:131
-#: templates/admin/content.php:791 templates/admin/content.php:1173
+#: templates/admin/content.php:791 templates/admin/content.php:1175
 #: templates/admin/panel.php:241 templates/docs/content.php:291
 msgid "Title"
 msgstr ""
 
 #: templates/admin/alerts.php:225 templates/admin/content.php:795
-#: templates/admin/content.php:1177 templates/admin/content.php:1293
+#: templates/admin/content.php:1179 templates/admin/content.php:1295
 msgid "Text"
 msgstr ""
 
@@ -5167,9 +5173,9 @@ msgstr ""
 msgid "Choose the location whose panels you want to change. Nothing is shown or saved until you do."
 msgstr ""
 
-#: templates/admin/content.php:300 templates/admin/content.php:1004
-#: templates/admin/content.php:1183 templates/admin/content.php:1189
-#: templates/admin/content.php:1195 templates/admin/content.php:1212
+#: templates/admin/content.php:300 templates/admin/content.php:1006
+#: templates/admin/content.php:1185 templates/admin/content.php:1191
+#: templates/admin/content.php:1197 templates/admin/content.php:1214
 #: templates/device.php:149
 msgid "On screen"
 msgstr ""
@@ -5323,7 +5329,7 @@ msgstr ""
 msgid "Use this image"
 msgstr ""
 
-#: templates/admin/content.php:483 templates/admin/content.php:1275
+#: templates/admin/content.php:483 templates/admin/content.php:1277
 #: templates/admin/settings.php:155 templates/docs/content.php:166
 msgid "Choose an image"
 msgstr ""
@@ -5449,7 +5455,7 @@ msgstr ""
 msgid "New online video"
 msgstr ""
 
-#: templates/admin/content.php:612 templates/admin/content.php:986
+#: templates/admin/content.php:612 templates/admin/content.php:987
 #: templates/docs/content.php:184
 msgid "Video address"
 msgstr ""
@@ -5462,7 +5468,7 @@ msgstr ""
 msgid "New today's figures"
 msgstr ""
 
-#: templates/admin/content.php:640 templates/admin/content.php:1198
+#: templates/admin/content.php:640 templates/admin/content.php:1200
 msgid "Title (empty for \"Today at this reception\")"
 msgstr ""
 
@@ -5475,27 +5481,27 @@ msgid "New headlines ticker"
 msgstr ""
 
 #: templates/admin/content.php:694 templates/admin/content.php:828
-#: templates/admin/content.php:1099
+#: templates/admin/content.php:1101
 msgid "How many"
 msgstr ""
 
 #: templates/admin/content.php:698 templates/admin/content.php:832
-#: templates/admin/content.php:1103 templates/docs/content.php:220
+#: templates/admin/content.php:1105 templates/docs/content.php:220
 msgid "Skip the newest"
 msgstr ""
 
 #: templates/admin/content.php:702 templates/admin/content.php:836
-#: templates/admin/content.php:1107
+#: templates/admin/content.php:1109
 msgid "Only the last days (0 for any age)"
 msgstr ""
 
 #: templates/admin/content.php:708 templates/admin/content.php:842
-#: templates/admin/content.php:1313
+#: templates/admin/content.php:1315
 msgid "Categories"
 msgstr ""
 
 #: templates/admin/content.php:710 templates/admin/content.php:844
-#: templates/admin/content.php:1315
+#: templates/admin/content.php:1317
 msgid "None ticked: every category."
 msgstr ""
 
@@ -5511,7 +5517,7 @@ msgstr ""
 msgid "New link card"
 msgstr ""
 
-#: templates/admin/content.php:787 templates/admin/content.php:1169
+#: templates/admin/content.php:787 templates/admin/content.php:1171
 msgid "Address for the QR code"
 msgstr ""
 
@@ -5535,7 +5541,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:859 templates/admin/content.php:1319
+#: templates/admin/content.php:859 templates/admin/content.php:1321
 #: templates/docs/content.php:223
 msgid "The card shows"
 msgstr ""
@@ -5645,422 +5651,422 @@ msgstr ""
 msgid "This address is a video. It still plays as a web page, which never ends with the video: add it again as an Online video and delete this item."
 msgstr ""
 
-#: templates/admin/content.php:990 templates/docs/content.php:185
+#: templates/admin/content.php:992 templates/docs/content.php:185
 msgid "Ends"
 msgstr ""
 
-#: templates/admin/content.php:992
+#: templates/admin/content.php:994
 msgid "With the video"
 msgstr ""
 
-#: templates/admin/content.php:993
+#: templates/admin/content.php:995
 msgid "After its seconds"
 msgstr ""
 
-#: templates/admin/content.php:995
+#: templates/admin/content.php:997
 msgid "With the video, it ends when the video does, and at its seconds at most. After its seconds, it plays again until they pass. A live stream always plays for its seconds."
 msgstr ""
 
-#: templates/admin/content.php:998 templates/admin/settings.php:293
+#: templates/admin/content.php:1000 templates/admin/settings.php:293
 #: templates/docs/content.php:312 templates/docs/devices.php:35
 #: templates/docs/devices.php:398
 msgid "Sound"
 msgstr ""
 
-#: templates/admin/content.php:999 templates/docs/content.php:191
+#: templates/admin/content.php:1001 templates/docs/content.php:191
 msgid "Play the video's sound"
 msgstr ""
 
-#: templates/admin/content.php:1000
+#: templates/admin/content.php:1002
 msgid "The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music."
 msgstr ""
 
-#: templates/admin/content.php:1001
+#: templates/admin/content.php:1003
 msgid "It starts muted and takes its sound once it plays, while the music pauses. A call mutes it and a message pauses it. In a sync group only the first panel plays the sound."
 msgstr ""
 
-#: templates/admin/content.php:1007 templates/admin/content.php:1215
-#: templates/admin/content.php:1255 templates/docs/content.php:98
+#: templates/admin/content.php:1009 templates/admin/content.php:1217
+#: templates/admin/content.php:1257 templates/docs/content.php:98
 #: templates/docs/content.php:128 templates/docs/content.php:321
 msgid "Fit"
 msgstr ""
 
-#: templates/admin/content.php:1009
+#: templates/admin/content.php:1011
 msgid "Show it whole"
 msgstr ""
 
-#: templates/admin/content.php:1010 templates/admin/content.php:1218
-#: templates/admin/content.php:1258
+#: templates/admin/content.php:1012 templates/admin/content.php:1220
+#: templates/admin/content.php:1260
 msgid "Fill the screen"
 msgstr ""
 
-#: templates/admin/content.php:1014
+#: templates/admin/content.php:1016
 msgid "Blurred background"
 msgstr ""
 
-#: templates/admin/content.php:1016 templates/admin/locations.php:81
+#: templates/admin/content.php:1018 templates/admin/locations.php:81
 #: templates/admin/settings.php:77 templates/docs/content.php:328
 #: templates/docs/locations.php:82
 msgid "Off"
 msgstr ""
 
-#: templates/admin/content.php:1017 templates/docs/content.php:327
+#: templates/admin/content.php:1019 templates/docs/content.php:327
 msgid "Light"
 msgstr ""
 
-#: templates/admin/content.php:1018 templates/docs/content.php:326
+#: templates/admin/content.php:1020 templates/docs/content.php:326
 msgid "In motion"
 msgstr ""
 
-#: templates/admin/content.php:1022
+#: templates/admin/content.php:1024
 msgid "Show the text"
 msgstr ""
 
-#: templates/admin/content.php:1024 templates/docs/content.php:343
+#: templates/admin/content.php:1026 templates/docs/content.php:343
 msgid "First seconds"
 msgstr ""
 
-#: templates/admin/content.php:1025 templates/docs/content.php:344
+#: templates/admin/content.php:1027 templates/docs/content.php:344
 msgid "Whole video"
 msgstr ""
 
-#: templates/admin/content.php:1026 templates/docs/content.php:345
+#: templates/admin/content.php:1028 templates/docs/content.php:345
 msgid "Opening card"
 msgstr ""
 
-#: templates/admin/content.php:1030 templates/admin/content.php:1230
+#: templates/admin/content.php:1032 templates/admin/content.php:1232
 #: templates/docs/content.php:102
 msgid "Text background"
 msgstr ""
 
-#: templates/admin/content.php:1032 templates/admin/content.php:1232
+#: templates/admin/content.php:1034 templates/admin/content.php:1234
 msgid "Band"
 msgstr ""
 
-#: templates/admin/content.php:1033 templates/admin/content.php:1233
+#: templates/admin/content.php:1035 templates/admin/content.php:1235
 msgid "Gradient"
 msgstr ""
 
-#: templates/admin/content.php:1037
+#: templates/admin/content.php:1039
 msgid "Title over the video"
 msgstr ""
 
-#: templates/admin/content.php:1041
+#: templates/admin/content.php:1043
 msgid "Text over the video"
 msgstr ""
 
-#: templates/admin/content.php:1045
+#: templates/admin/content.php:1047
 msgid "Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video's first frame, still, and then the video plays: those seconds add to the video's time."
 msgstr ""
 
-#: templates/admin/content.php:1046
+#: templates/admin/content.php:1048
 msgid "For a video shaped unlike the screen, such as one recorded upright on a phone: Show it whole keeps all of it and Fill the screen crops it. Shown whole, the room left around it takes a blurred background: In motion plays a blurred copy of the video, Light shows a blurred still of it renewed every second, lighter for a weak panel, and Off leaves bars in the panel's background colour. A video shaped like the screen fills it either way."
 msgstr ""
 
-#: templates/admin/content.php:1049 templates/docs/content.php:349
+#: templates/admin/content.php:1051 templates/docs/content.php:349
 msgid "Subtitles"
 msgstr ""
 
-#: templates/admin/content.php:1051
+#: templates/admin/content.php:1053
 msgid "No subtitles. A subtitle file named as the video (class.srt or class.vtt for class.mp4) is chosen by itself when the video is added."
 msgstr ""
 
-#: templates/admin/content.php:1053
+#: templates/admin/content.php:1055
 msgid "Found by the video's name: nothing to do."
 msgstr ""
 
-#: templates/admin/content.php:1057
+#: templates/admin/content.php:1059
 msgid "Choose a subtitle file"
 msgstr ""
 
-#: templates/admin/content.php:1061
+#: templates/admin/content.php:1063
 msgid "Remove the subtitles"
 msgstr ""
 
-#: templates/admin/content.php:1066 templates/docs/content.php:365
+#: templates/admin/content.php:1068 templates/docs/content.php:365
 msgid "Colour"
 msgstr ""
 
-#: templates/admin/content.php:1068
+#: templates/admin/content.php:1070
 msgid "White"
 msgstr ""
 
-#: templates/admin/content.php:1073 templates/docs/content.php:366
+#: templates/admin/content.php:1075 templates/docs/content.php:366
 msgid "Size"
 msgstr ""
 
-#: templates/admin/content.php:1075
+#: templates/admin/content.php:1077
 msgid "Normal"
 msgstr ""
 
-#: templates/admin/content.php:1076
+#: templates/admin/content.php:1078
 msgid "Large"
 msgstr ""
 
-#: templates/admin/content.php:1080 templates/docs/content.php:367
+#: templates/admin/content.php:1082 templates/docs/content.php:367
 msgid "Show them"
 msgstr ""
 
-#: templates/admin/content.php:1082 templates/admin/content.php:1129
+#: templates/admin/content.php:1084 templates/admin/content.php:1131
 msgid "Always"
 msgstr ""
 
-#: templates/admin/content.php:1083
+#: templates/admin/content.php:1085
 msgid "Only without sound"
 msgstr ""
 
-#: templates/admin/content.php:1087
+#: templates/admin/content.php:1089
 msgid "An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top."
 msgstr ""
 
-#: templates/admin/content.php:1091 templates/docs/content.php:186
+#: templates/admin/content.php:1093 templates/docs/content.php:186
 msgid "Seconds on screen"
 msgstr ""
 
-#: templates/admin/content.php:1095
+#: templates/admin/content.php:1097
 msgid "Reload every (seconds, 0 for never)"
 msgstr ""
 
-#: templates/admin/content.php:1111
+#: templates/admin/content.php:1113
 msgid "From the date"
 msgstr ""
 
-#: templates/admin/content.php:1115
+#: templates/admin/content.php:1117
 msgid "Until the date"
 msgstr ""
 
-#: templates/admin/content.php:1119
+#: templates/admin/content.php:1121
 msgid "From the time"
 msgstr ""
 
-#: templates/admin/content.php:1123
+#: templates/admin/content.php:1125
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:1127
+#: templates/admin/content.php:1129
 msgid "Play when"
 msgstr ""
 
-#: templates/admin/content.php:1130
+#: templates/admin/content.php:1132
 msgid "During opening hours"
 msgstr ""
 
-#: templates/admin/content.php:1131
+#: templates/admin/content.php:1133
 msgid "During opening hours, nobody waiting"
 msgstr ""
 
-#: templates/admin/content.php:1132
+#: templates/admin/content.php:1134
 msgid "During opening hours, at least N waiting"
 msgstr ""
 
-#: templates/admin/content.php:1133
+#: templates/admin/content.php:1135
 msgid "Before opening (the hour before)"
 msgstr ""
 
-#: templates/admin/content.php:1134
+#: templates/admin/content.php:1136
 msgid "After closing (the hour after)"
 msgstr ""
 
-#: templates/admin/content.php:1135
+#: templates/admin/content.php:1137
 msgid "Outside opening hours"
 msgstr ""
 
-#: templates/admin/content.php:1139
+#: templates/admin/content.php:1141
 msgid "N, people waiting"
 msgstr ""
 
-#: templates/admin/content.php:1143
+#: templates/admin/content.php:1145
 msgid "Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play."
 msgstr ""
 
-#: templates/admin/content.php:1145
+#: templates/admin/content.php:1147
 msgid "Frequency"
 msgstr ""
 
-#: templates/admin/content.php:1148 templates/docs/content.php:405
+#: templates/admin/content.php:1150 templates/docs/content.php:405
 msgid "Plays"
 msgstr ""
 
-#: templates/admin/content.php:1150 templates/docs/content.php:426
+#: templates/admin/content.php:1152 templates/docs/content.php:426
 msgid "Once a round (normal)"
 msgstr ""
 
-#: templates/admin/content.php:1151 templates/docs/content.php:427
+#: templates/admin/content.php:1153 templates/docs/content.php:427
 msgid "More often, every N items"
 msgstr ""
 
-#: templates/admin/content.php:1152 templates/docs/content.php:428
+#: templates/admin/content.php:1154 templates/docs/content.php:428
 msgid "Less often, once every N rounds"
 msgstr ""
 
-#: templates/admin/content.php:1158
+#: templates/admin/content.php:1160
 msgid "N, other items between"
 msgstr ""
 
-#: templates/admin/content.php:1159
+#: templates/admin/content.php:1161
 msgid "N, rounds"
 msgstr ""
 
-#: templates/admin/content.php:1163
+#: templates/admin/content.php:1165
 msgid "Recommended only when the screen list has at least four items: with fewer, every item already comes round about as often. More often brings the item back after every N other items (2 to 20), never twice in a row; less often plays it in one round out of N (2 to 10). Music always plays in its own order."
 msgstr ""
 
-#: templates/admin/content.php:1166
+#: templates/admin/content.php:1168
 msgid "The card"
 msgstr ""
 
-#: templates/admin/content.php:1217
+#: templates/admin/content.php:1219
 msgid "Whole image"
 msgstr ""
 
-#: templates/admin/content.php:1222 templates/docs/content.php:101
+#: templates/admin/content.php:1224 templates/docs/content.php:101
 msgid "Text position"
 msgstr ""
 
-#: templates/admin/content.php:1224
+#: templates/admin/content.php:1226
 msgid "Top"
 msgstr ""
 
-#: templates/admin/content.php:1225
+#: templates/admin/content.php:1227
 msgid "Centre"
 msgstr ""
 
-#: templates/admin/content.php:1226
+#: templates/admin/content.php:1228
 msgid "Bottom"
 msgstr ""
 
-#: templates/admin/content.php:1237 templates/docs/content.php:99
+#: templates/admin/content.php:1239 templates/docs/content.php:99
 msgid "Title over the image"
 msgstr ""
 
-#: templates/admin/content.php:1241 templates/docs/content.php:100
+#: templates/admin/content.php:1243 templates/docs/content.php:100
 msgid "Text over the image"
 msgstr ""
 
-#: templates/admin/content.php:1245
+#: templates/admin/content.php:1247
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours or on a dark gradient, so the same picture can carry different messages."
 msgstr ""
 
-#: templates/admin/content.php:1248 templates/admin/partials/pages.php:26
+#: templates/admin/content.php:1250 templates/admin/partials/pages.php:26
 #: templates/console.php:33
 msgid "Pages"
 msgstr ""
 
 #. translators: %d: how many of a PDF's pages were converted.
-#: templates/admin/content.php:1250
+#: templates/admin/content.php:1252
 #, php-format
 msgid "Pages converted to images: %d"
 msgstr ""
 
 #. translators: %d: a page's number in its PDF.
-#: templates/admin/content.php:1252
+#: templates/admin/content.php:1254
 #, php-format
 msgid "Page %d"
 msgstr ""
 
-#: templates/admin/content.php:1253
+#: templates/admin/content.php:1255
 msgid "No page is converted yet: the pages are drawn when the file is added, or in the background after it changes."
 msgstr ""
 
-#: templates/admin/content.php:1257
+#: templates/admin/content.php:1259
 msgid "Whole page"
 msgstr ""
 
 #. translators: %d: how many seconds a PDF stays on screen, all its pages together.
-#: templates/admin/content.php:1262
+#: templates/admin/content.php:1264
 #, php-format
 msgid "The seconds on screen are each page's: the whole PDF stays on screen for %d seconds."
 msgstr ""
 
-#: templates/admin/content.php:1265
+#: templates/admin/content.php:1267
 msgid "Background image"
 msgstr ""
 
-#: templates/admin/content.php:1265
+#: templates/admin/content.php:1267
 msgid "Card picture"
 msgstr ""
 
-#: templates/admin/content.php:1268
+#: templates/admin/content.php:1270
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr ""
 
-#: templates/admin/content.php:1269
+#: templates/admin/content.php:1271
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr ""
 
-#: templates/admin/content.php:1270
+#: templates/admin/content.php:1272
 msgid "No background: the count lies on the panel's colours."
 msgstr ""
 
-#: templates/admin/content.php:1271
+#: templates/admin/content.php:1273
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:1279 templates/docs/content.php:167
+#: templates/admin/content.php:1281 templates/docs/content.php:167
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:1283 templates/docs/content.php:168
+#: templates/admin/content.php:1285 templates/docs/content.php:168
 msgid "Use the page's picture"
 msgstr ""
 
-#: templates/admin/content.php:1284
+#: templates/admin/content.php:1286
 msgid "Remove the picture"
 msgstr ""
 
-#: templates/admin/content.php:1287
+#: templates/admin/content.php:1289
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:1290 templates/docs/content.php:233
+#: templates/admin/content.php:1292 templates/docs/content.php:233
 msgid "Card style"
 msgstr ""
 
-#: templates/admin/content.php:1295 templates/docs/content.php:237
+#: templates/admin/content.php:1297 templates/docs/content.php:237
 msgid "Beside the image"
 msgstr ""
 
-#: templates/admin/content.php:1296 templates/docs/content.php:238
+#: templates/admin/content.php:1298 templates/docs/content.php:238
 msgid "Over the image"
 msgstr ""
 
-#: templates/admin/content.php:1300
+#: templates/admin/content.php:1302
 msgid "Without an image of its own"
 msgstr ""
 
-#: templates/admin/content.php:1302
+#: templates/admin/content.php:1304
 msgid "Plain card"
 msgstr ""
 
-#: templates/admin/content.php:1303
+#: templates/admin/content.php:1305
 msgid "Default image"
 msgstr ""
 
-#: templates/admin/content.php:1307
+#: templates/admin/content.php:1309
 msgid "Over the image lays the title, the text and the QR code on the picture, on a dark gradient. Without an image of its own, the card can keep its plain look or lie over the default post image set in Settings."
 msgstr ""
 
-#: templates/admin/content.php:1308
+#: templates/admin/content.php:1310
 msgid "On a short strip, such as layout C lying down, the card leaves the text out and keeps the title, the QR code and the address."
 msgstr ""
 
-#: templates/admin/content.php:1309
+#: templates/admin/content.php:1311
 msgid "The page itself plays unchanged; the style is for the card shown when it refuses the panel's frame."
 msgstr ""
 
-#: templates/admin/content.php:1323
+#: templates/admin/content.php:1325
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:1331
+#: templates/admin/content.php:1333
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:1333
+#: templates/admin/content.php:1335
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:1337
+#: templates/admin/content.php:1339
 msgid "Save rules"
 msgstr ""
 

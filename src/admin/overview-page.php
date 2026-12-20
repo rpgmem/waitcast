@@ -15,6 +15,7 @@ use WaitCast\Console\Shift;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\TickerFeeds;
 use WaitCast\Follow\Survey;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
@@ -309,6 +310,18 @@ final class OverviewPage {
 						__( 'The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels.', 'waitcast' ),
 						$feed['url'],
 						wp_date( (string) get_option( 'time_format' ), $feed['since'] )
+					),
+					'url'  => Menu::url( Menu::CONTENT ),
+				);
+			}
+			// A ticker kept to items that were all deleted (#675) never runs.
+			foreach ( ContentItems::strandedTickers() as $ticker ) {
+				$location = Locations::find( (int) $ticker['location_id'] );
+				$lines[]  = array(
+					'text' => sprintf(
+						/* translators: %s: a location's name. */
+						__( '%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item.', 'waitcast' ),
+						null === $location ? '' : (string) $location['name']
 					),
 					'url'  => Menu::url( Menu::CONTENT ),
 				);

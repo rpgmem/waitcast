@@ -18,7 +18,7 @@ use WaitCast\Model\ContentItems;
  */
 final class ContentKindsRegistryTest extends \WP_UnitTestCase {
 
-	private const BOOLEANS = array( 'title', 'single', 'card', 'card_image', 'sound', 'subtitles', 'sources', 'track', 'preview', 'frequency', 'duration', 'measured' );
+	private const BOOLEANS = array( 'title', 'single', 'card', 'card_image', 'sound', 'subtitles', 'sources', 'track', 'preview', 'frequency', 'duration', 'measured', 'headlines' );
 
 	public function test_the_registry_holds_the_models_kinds_in_its_order(): void {
 		self::assertSame( ContentItems::KINDS, Kinds::names() );

@@ -37,7 +37,7 @@ use WaitCast\Model\SyncGroups;
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool}}
- * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, under: array{kinds: list<string>, items: list<int>}|null, cycle: array{on: int, off: int}|null, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
  * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
  */
@@ -245,28 +245,32 @@ final class Schedule {
 	 * @return Ticker|null
 	 */
 	private static function ticker( array $item ): ?array {
-		$lines = array();
+		$groups = array();
 		if ( ContentItems::TICKER_FEEDS !== $item['ticker_source'] ) {
-			$site = '' !== $item['ticker_site'] ? $item['ticker_site'] : Posts::plain( (string) get_bloginfo( 'name' ) );
+			$site  = '' !== $item['ticker_site'] ? $item['ticker_site'] : Posts::plain( (string) get_bloginfo( 'name' ) );
+			$posts = array();
 			foreach ( Posts::posts( $item ) as $post ) {
 				$title = Posts::plain( get_the_title( $post ) );
 				if ( '' !== $title ) {
 					$at      = get_post_timestamp( $post );
-					$lines[] = array(
+					$posts[] = array(
 						'text'   => $title,
 						'source' => $site,
 						'at'     => false === $at ? null : $at,
 					);
 				}
 			}
+			if ( array() !== $posts ) {
+				$groups[] = $posts;
+			}
 		}
-		$lines = array_merge( $lines, TickerFeeds::lines( $item, time() ) );
-		if ( array() === $lines ) {
+		$groups = array_merge( $groups, TickerFeeds::groups( $item, time() ) );
+		if ( array() === $groups ) {
 			return null;
 		}
 		$show      = (int) $item['ticker_show'];
 		$headlines = array();
-		foreach ( TickerFeeds::newestFirst( $lines ) as $line ) {
+		foreach ( self::headlineOrder( $groups, (string) $item['ticker_order'] ) as $line ) {
 			$headlines[] = array(
 				'text'   => $line['text'],
 				'source' => 0 !== ( $show & ContentItems::TICKER_SOURCE ) ? $line['source'] : '',
@@ -278,7 +282,58 @@ final class Schedule {
 			'kind'      => $item['kind'],
 			'version'   => substr( md5( 'ticker|' . (string) wp_json_encode( $headlines ) ), 0, 12 ),
 			'headlines' => $headlines,
+			// Where it runs (#675): null under every item, else the kinds or
+			// the items it is kept to; an empty list keeps it off the screen.
+			'under'     => match ( $item['ticker_under'] ) {
+				ContentItems::UNDER_KINDS => array(
+					'kinds' => ContentItems::tickerKinds( $item ),
+					'items' => array(),
+				),
+				ContentItems::UNDER_ITEMS => array(
+					'kinds' => array(),
+					'items' => ContentItems::tickerItems( $item ),
+				),
+				default                   => null,
+			},
+			// How it alternates with the other tickers (#675), in passes.
+			'cycle'     => 0 === (int) $item['ticker_on'] ? null : array(
+				'on'  => (int) $item['ticker_on'],
+				'off' => (int) $item['ticker_off'],
+			),
 		) + self::window( $item );
+	}
+
+	/**
+	 * A ticker's titles in the order it shows them (#675), from one list
+	 * per source, each already newest first: by date mixes every source by its
+	 * moment of publication, alternate takes the next title of each source
+	 * in turn, and grouped shows each source whole before the next. With
+	 * one source the three agree.
+	 *
+	 * @param list<list<array{text: string, source: string, at: int|null}>> $groups The titles by source, in the ticker's order.
+	 * @param string                                                        $order  A TICKER_* order.
+	 * @return list<array{text: string, source: string, at: int|null}>
+	 */
+	public static function headlineOrder( array $groups, string $order ): array {
+		if ( ContentItems::TICKER_GROUPED === $order ) {
+			return array_merge( array(), ...$groups );
+		}
+		if ( ContentItems::TICKER_ALTERNATE !== $order ) {
+			return TickerFeeds::newestFirst( array_merge( array(), ...$groups ) );
+		}
+		$lines = array();
+		$turn  = 0;
+		do {
+			$more = false;
+			foreach ( $groups as $group ) {
+				if ( isset( $group[ $turn ] ) ) {
+					$lines[] = $group[ $turn ];
+					$more    = true;
+				}
+			}
+			++$turn;
+		} while ( $more );
+		return $lines;
 	}
 
 	/**

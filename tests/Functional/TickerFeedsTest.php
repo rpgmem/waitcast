@@ -328,6 +328,52 @@ final class TickerFeedsTest extends WP_UnitTestCase {
 		self::assertSame( 'Newsroom', $named['headlines'][0]['source'], 'Or by the name the ticker gives it.' );
 	}
 
+	public function test_the_titles_alternate_or_go_one_source_at_a_time_when_asked(): void {
+		$this->answers[ self::HEALTH ] = $this->rss(
+			'Health',
+			array(
+				array( 'Health 1', 1 * HOUR_IN_SECONDS ),
+				array( 'Health 2', 2 * HOUR_IN_SECONDS ),
+				array( 'Health 3', 3 * HOUR_IN_SECONDS ),
+			)
+		);
+		$this->answers[ self::CITY ]   = $this->rss( 'City', array( array( 'City 1', 5 * HOUR_IN_SECONDS ), array( 'City 2', 6 * HOUR_IN_SECONDS ) ) );
+		self::factory()->post->create(
+			array(
+				'post_title' => 'Post 1',
+				'post_date'  => gmdate( 'Y-m-d H:i:s', time() - 4 * HOUR_IN_SECONDS ),
+			)
+		);
+		$id = $this->ticker(
+			array(
+				'ticker_source' => ContentItems::TICKER_BOTH,
+				'ticker_feeds'  => $this->feeds(
+					array(
+						self::HEALTH => '',
+						self::CITY   => '',
+					)
+				),
+			)
+		);
+		self::assertIsInt( $id );
+		TickerFeeds::refresh();
+
+		$by_date = $this->shown();
+		self::assertIsArray( $by_date );
+		self::assertSame( array( 'Health 1', 'Health 2', 'Health 3', 'Post 1', 'City 1', 'City 2' ), array_column( $by_date['headlines'], 'text' ), 'By date is the default, every title by its moment.' );
+
+		ContentItems::update( $id, array( 'ticker_order' => ContentItems::TICKER_ALTERNATE ) );
+		$alternate = $this->shown();
+		self::assertIsArray( $alternate );
+		self::assertSame( array( 'Post 1', 'Health 1', 'City 1', 'Health 2', 'City 2', 'Health 3' ), array_column( $alternate['headlines'], 'text' ), 'One title of each source in turn: the site, then the feeds in order.' );
+		self::assertNotSame( $by_date['version'], $alternate['version'], 'A new order redraws the ticker.' );
+
+		ContentItems::update( $id, array( 'ticker_order' => ContentItems::TICKER_GROUPED ) );
+		$grouped = $this->shown();
+		self::assertIsArray( $grouped );
+		self::assertSame( array( 'Post 1', 'Health 1', 'Health 2', 'Health 3', 'City 1', 'City 2' ), array_column( $grouped['headlines'], 'text' ), 'Each source whole before the next.' );
+	}
+
 	public function test_a_feed_is_read_again_only_when_due_and_quietly_when_unchanged(): void {
 		$this->answers[ self::HEALTH ] = $this->rss( 'Health', array( array( 'One', 60 ) ) );
 		$this->ticker();

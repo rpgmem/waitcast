@@ -89,7 +89,13 @@ use WP_Error;
  * The post columns count, skip and age the feeds' titles too, each feed on
  * its own. `ticker_site` names the site's posts, empty for the site's name,
  * and `ticker_show` adds the source's name (TICKER_SOURCE) and the age
- * (TICKER_AGE) to each title. Every other kind keeps the defaults.
+ * (TICKER_AGE) to each title. `ticker_order` (#675) orders the titles of
+ * several sources by date, alternating the sources or one source at a
+ * time; `ticker_under` keeps the ticker to every item of the screen list,
+ * to the kinds in `ticker_kinds` or to the items in `ticker_items`; and
+ * `ticker_on` / `ticker_off` alternate it with the other tickers, visible
+ * for so many passes of its titles and out for so many, both 0 for never.
+ * Every other kind keeps the defaults.
  *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
@@ -132,7 +138,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -191,6 +197,31 @@ final class ContentItems extends TableRepository {
 	 */
 	public const TICKER_SOURCE = 1;
 	public const TICKER_AGE    = 2;
+
+	/**
+	 * How a ticker orders the titles of several sources (#675): every title
+	 * by its date, one title of each source in turn, or each source whole
+	 * before the next.
+	 */
+	public const TICKER_BY_DATE   = 'date';
+	public const TICKER_ALTERNATE = 'alternate';
+	public const TICKER_GROUPED   = 'grouped';
+	public const TICKER_ORDERS    = array( self::TICKER_BY_DATE, self::TICKER_ALTERNATE, self::TICKER_GROUPED );
+
+	/**
+	 * Which screen items a ticker runs under (#675): every one, the kinds
+	 * in `ticker_kinds`, or the items in `ticker_items`.
+	 */
+	public const UNDER_ALL   = 'all';
+	public const UNDER_KINDS = 'kinds';
+	public const UNDER_ITEMS = 'items';
+	public const UNDERS      = array( self::UNDER_ALL, self::UNDER_KINDS, self::UNDER_ITEMS );
+
+	/**
+	 * The passes a ticker stays visible, and stays out, when it alternates
+	 * with the other tickers (#675).
+	 */
+	public const TICKER_PASSES = array( 1, 20 );
 
 	public const POST_OFFSET_MAX = 30;
 
@@ -535,6 +566,38 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::TICKER_SOURCE | self::TICKER_AGE ),
 			'default' => 0,
 		),
+		'ticker_order'     => array(
+			'type'    => 'enum',
+			'values'  => self::TICKER_ORDERS,
+			'default' => self::TICKER_BY_DATE,
+		),
+		'ticker_under'     => array(
+			'type'    => 'enum',
+			'values'  => self::UNDERS,
+			'default' => self::UNDER_ALL,
+		),
+		'ticker_kinds'     => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^([a-z]+(,[a-z]+)*)?$/',
+			'default' => '',
+		),
+		'ticker_items'     => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'ticker_on'        => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_PASSES[1] ),
+			'default' => 0,
+		),
+		'ticker_off'       => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_PASSES[1] ),
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -613,7 +676,53 @@ final class ContentItems extends TableRepository {
 		$item = self::find( $id );
 		parent::delete( $id );
 		self::release( null === $item ? array() : array( $item ) );
+		if ( null !== $item ) {
+			self::forgetUnder( $item );
+		}
 		return true;
+	}
+
+	/**
+	 * Take a deleted item out of the tickers of its location kept to it
+	 * (#675), so a ticker never names an item that is gone; one left with
+	 * none keeps its setting and shows in Needs a look.
+	 *
+	 * @param array<string, mixed> $item The deleted item.
+	 */
+	private static function forgetUnder( array $item ): void {
+		$id = (int) $item['id'];
+		foreach ( self::where(
+			array(
+				'location_id'  => (int) $item['location_id'],
+				'ticker_under' => self::UNDER_ITEMS,
+			)
+		) as $ticker ) {
+			$items = self::tickerItems( $ticker );
+			if ( in_array( $id, $items, true ) ) {
+				self::update( (int) $ticker['id'], array( 'ticker_items' => implode( ',', array_values( array_diff( $items, array( $id ) ) ) ) ) );
+			}
+		}
+	}
+
+	/**
+	 * The tickers kept to items that have none left (#675): they never run,
+	 * so Needs a look names them.
+	 *
+	 * @return list<Item>
+	 */
+	public static function strandedTickers(): array {
+		/**
+		 * The rows of this table.
+		 *
+		 * @var list<Item> $rows
+		 */
+		$rows = self::where(
+			array(
+				'ticker_under' => self::UNDER_ITEMS,
+				'ticker_items' => '',
+			)
+		);
+		return $rows;
 	}
 
 	/**
@@ -920,12 +1029,16 @@ final class ContentItems extends TableRepository {
 	 */
 	private static function checkTicker( array $row, bool $ticker ): ?WP_Error {
 		if ( ! $ticker ) {
-			foreach ( array( 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show' ) as $column ) {
+			foreach ( array( 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off' ) as $column ) {
 				if ( self::COLUMNS[ $column ]['default'] !== $row[ $column ] ) {
 					return self::invalid( $column );
 				}
 			}
 			return null;
+		}
+		$error = self::checkPlacement( $row );
+		if ( null !== $error ) {
+			return $error;
 		}
 		$posts = self::TICKER_FEEDS !== $row['ticker_source'];
 		if ( self::TICKER_POSTS === $row['ticker_source'] ) {
@@ -945,6 +1058,69 @@ final class ContentItems extends TableRepository {
 			return self::invalid( '' !== $row['post_categories'] ? 'post_categories' : 'ticker_site' );
 		}
 		return null;
+	}
+
+	/**
+	 * Where a ticker runs and how it alternates (#675): kept to kinds, it
+	 * names one or more kinds a ticker may run under, each once; kept to
+	 * items, it names items of its own location's screen list that a ticker
+	 * may run under, each once, and may name none, which is what deleting
+	 * the last of them leaves ({@see self::delete()}) and what Needs a look
+	 * reports; otherwise both lists stay empty. Alternating takes a number
+	 * of passes visible and out within TICKER_PASSES, both or neither.
+	 *
+	 * @param array<string, mixed> $row The ticker as it would be stored.
+	 */
+	private static function checkPlacement( array $row ): ?WP_Error {
+		$kinds = '' === $row['ticker_kinds'] ? array() : explode( ',', (string) $row['ticker_kinds'] );
+		$items = self::tickerItems( $row );
+		if ( self::UNDER_KINDS !== $row['ticker_under'] && array() !== $kinds ) {
+			return self::invalid( 'ticker_kinds' );
+		}
+		if ( self::UNDER_ITEMS !== $row['ticker_under'] && array() !== $items ) {
+			return self::invalid( 'ticker_items' );
+		}
+		if ( self::UNDER_KINDS === $row['ticker_under'] && ( array() === $kinds || count( array_unique( $kinds ) ) !== count( $kinds ) || array() !== array_diff( $kinds, Kinds::underHeadlines() ) ) ) {
+			return self::invalid( 'ticker_kinds' );
+		}
+		if ( count( array_unique( $items ) ) !== count( $items ) ) {
+			return self::invalid( 'ticker_items' );
+		}
+		foreach ( $items as $id ) {
+			$item = self::find( $id );
+			if ( null === $item || (int) $item['location_id'] !== (int) $row['location_id'] || ! Kinds::can( (string) $item['kind'], 'headlines' ) ) {
+				return self::invalid( 'ticker_items' );
+			}
+		}
+		$on  = (int) $row['ticker_on'];
+		$off = (int) $row['ticker_off'];
+		if ( ( 0 === $on ) !== ( 0 === $off ) || ( 0 !== $on && ( $on < self::TICKER_PASSES[0] || $off < self::TICKER_PASSES[0] ) ) ) {
+			return self::invalid( 0 === $on ? 'ticker_on' : 'ticker_off' );
+		}
+		return null;
+	}
+
+	/**
+	 * The items a ticker is kept to (#675), in the order it names them;
+	 * empty when it is not kept to items.
+	 *
+	 * @param array<string, mixed> $item The ticker or the row.
+	 * @return list<int>
+	 */
+	public static function tickerItems( array $item ): array {
+		$ids = (string) ( $item['ticker_items'] ?? '' );
+		return '' === $ids ? array() : array_map( 'intval', explode( ',', $ids ) );
+	}
+
+	/**
+	 * The kinds a ticker is kept to (#675); empty when it is not kept to kinds.
+	 *
+	 * @param array<string, mixed> $item The ticker or the row.
+	 * @return list<string>
+	 */
+	public static function tickerKinds( array $item ): array {
+		$kinds = (string) ( $item['ticker_kinds'] ?? '' );
+		return '' === $kinds ? array() : explode( ',', $kinds );
 	}
 
 	/**
