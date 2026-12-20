@@ -88,6 +88,8 @@ final class AdminLocaleTest extends WP_UnitTestCase {
 	 */
 	private function reload(): void {
 		unload_textdomain( 'waitcast', true ); // Reloadable: loaded again on demand, as on a new request.
+		// A test that unloaded it for good leaves it barred from loading on demand.
+		unset( $GLOBALS['l10n_unloaded']['waitcast'] );
 		Plugin::loadTextdomain();
 		// The checkout is not under WP_PLUGIN_DIR here, so point the path the
 		// call above registers at its languages/, as an installed copy finds it.
