@@ -43,9 +43,9 @@
 			}
 			busy = true;
 			last = Date.now();
-			return win.fetch( url, {
+			return win.fetch( url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + '_locale=user', {
 				credentials: 'same-origin',
-				headers: { 'X-WP-Nonce': nonce },
+				headers: { Accept: 'application/json', 'X-WP-Nonce': nonce },
 			} ).then( function ( response ) {
 				if ( ! response.ok ) {
 					return false;

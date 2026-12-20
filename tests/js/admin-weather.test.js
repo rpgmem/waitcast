@@ -44,7 +44,7 @@ describe( 'the Weather card', () => {
 		const fetch = answer( { places: [ PLACE ] } );
 		const controls = init( { document, fetch } );
 		expect( await controls.search( '  Pinheiros ' ) ).toBe( 1 );
-		expect( fetch ).toHaveBeenCalledWith( URL + '?name=Pinheiros', { credentials: 'same-origin', headers: { 'X-WP-Nonce': 'fake-nonce' } } );
+		expect( fetch ).toHaveBeenCalledWith( URL + '?name=Pinheiros&_locale=user', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-WP-Nonce': 'fake-nonce' } } );
 		const list = q( '[data-wc-weather-results]' );
 		expect( list.hidden ).toBe( false );
 		const button = list.querySelector( 'button' );
@@ -86,7 +86,7 @@ describe( 'the Weather card', () => {
 		q( '[data-wc-weather-query]' ).dispatchEvent( new KeyboardEvent( 'keydown', { key: 'a' } ) );
 		expect( event.defaultPrevented ).toBe( true );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( 'https://example.test/?rest_route=/waitcast/v1/weather/places&name=Pinheiros' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( 'https://example.test/?rest_route=/waitcast/v1/weather/places&name=Pinheiros&_locale=user' );
 	} );
 
 	it( 'works on a card without its status, query, button, fields or nonce', async () => {
@@ -94,7 +94,7 @@ describe( 'the Weather card', () => {
 		const fetch = answer( { places: [ PLACE ] } );
 		const controls = init( { document, fetch } );
 		expect( await controls.search( 'Pinheiros' ) ).toBe( 1 );
-		expect( fetch.mock.calls[ 0 ][ 1 ].headers ).toEqual( { 'X-WP-Nonce': '' } );
+		expect( fetch.mock.calls[ 0 ][ 1 ].headers ).toEqual( { Accept: 'application/json', 'X-WP-Nonce': '' } );
 		const list = q( '[data-wc-weather-results]' );
 		list.querySelector( 'button' ).click();
 		expect( list.hidden ).toBe( true );

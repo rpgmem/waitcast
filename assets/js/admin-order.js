@@ -122,7 +122,7 @@
 		if ( typeof win.fetch !== 'function' || ! config.url ) {
 			return Promise.resolve( false );
 		}
-		return win.fetch( config.url + list.getAttribute( 'data-wc-order-location' ) + '/order', {
+		return win.fetch( config.url + list.getAttribute( 'data-wc-order-location' ) + '/order?_locale=user', {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce || '' },

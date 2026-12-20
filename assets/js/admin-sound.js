@@ -136,10 +136,10 @@
 				say( 'failed' );
 				return Promise.resolve();
 			}
-			return win.fetch( rest.root + encodeURIComponent( panel ) + '/sound-test', {
+			return win.fetch( rest.root + encodeURIComponent( panel ) + '/sound-test?_locale=user', {
 				method: 'POST',
 				credentials: 'same-origin',
-				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': rest.nonce || '' },
+				headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-WP-Nonce': rest.nonce || '' },
 				body: JSON.stringify( { what: what, chime: Number( chime.value ), content: Number( content.value ) } ),
 			} ).then( function ( response ) {
 				say( response.ok ? 'sent' : 'failed' );

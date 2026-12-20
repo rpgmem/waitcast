@@ -132,10 +132,10 @@
 		}
 		button.disabled = true;
 		error( win.document, '' );
-		return win.fetch( config.root + id + '/reveal', {
+		return win.fetch( config.root + id + '/reveal?_locale=user', {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'X-WP-Nonce': config.nonce || '' },
+			headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce || '' },
 		} ).then( function ( response ) {
 			return response.json().then( function ( body ) {
 				if ( ! response.ok ) {
@@ -188,10 +188,10 @@
 		button.disabled = true;
 		error( win.document, '' );
 		done( win.document, '' );
-		return win.fetch( config.root + id + '/account', {
+		return win.fetch( config.root + id + '/account?_locale=user', {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'X-WP-Nonce': config.nonce || '', 'Content-Type': 'application/json' },
+			headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce || '', 'Content-Type': 'application/json' },
 			body: JSON.stringify( { link: link } ),
 		} ).then( function ( response ) {
 			return response.json().then( function ( body ) {

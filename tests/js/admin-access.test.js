@@ -41,7 +41,7 @@ describe( 'the Reveal button', () => {
 	it( 'posts with the nonce and fills the row', async () => {
 		window.fetch = answer( true, { name: 'Maria Silva', document: '123.456.789-09', email: 'm@example.org', photo: 'data:image/jpeg;base64,AAAA', account: 'Maria' } );
 		expect( await reveal( window, button() ) ).toBe( true );
-		expect( window.fetch ).toHaveBeenCalledWith( '/wp-json/waitcast/v1/access/visitors/7/reveal', expect.objectContaining( { method: 'POST', headers: { 'X-WP-Nonce': 'n' } } ) );
+		expect( window.fetch ).toHaveBeenCalledWith( '/wp-json/waitcast/v1/access/visitors/7/reveal?_locale=user', expect.objectContaining( { method: 'POST', headers: { Accept: 'application/json', 'X-WP-Nonce': 'n' } } ) );
 		expect( field( 'name' ).textContent ).toBe( 'Maria Silva' );
 		expect( field( 'document' ).textContent ).toBe( '123.456.789-09' );
 		expect( field( 'email' ).textContent ).toBe( 'm@example.org' );
@@ -119,7 +119,8 @@ describe( 'the Reveal button', () => {
 		window.fetch = answer( true, { account: 'Maria Silva', created: true } );
 		expect( await account( window, create() ) ).toBe( true );
 		const [ url, options ] = window.fetch.mock.calls[ 0 ];
-		expect( url ).toBe( '/wp-json/waitcast/v1/access/visitors/7/account' );
+		expect( url ).toBe( '/wp-json/waitcast/v1/access/visitors/7/account?_locale=user' );
+		expect( options.headers.Accept ).toBe( 'application/json' );
 		expect( options.headers[ 'X-WP-Nonce' ] ).toBe( 'n' );
 		expect( JSON.parse( options.body ) ).toEqual( { link: false } );
 		expect( field( 'account' ).textContent ).toBe( 'Maria Silva' );

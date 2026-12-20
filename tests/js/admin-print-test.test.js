@@ -58,14 +58,14 @@ describe( 'the Print test button', () => {
 		expect( button().disabled ).toBe( true );
 		expect( label() ).toBe( 'Printing…' );
 		await vi.advanceTimersByTimeAsync( 0 );
-		expect( win.fetch ).toHaveBeenCalledWith( 'https://x.test/wp-json/waitcast/v1/devices/7/print-test', expect.objectContaining( { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': 'n1', 'Content-Type': 'application/json' }, body: '{"paper":"ticket"}' } ) );
+		expect( win.fetch ).toHaveBeenCalledWith( 'https://x.test/wp-json/waitcast/v1/devices/7/print-test?_locale=user', expect.objectContaining( { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-WP-Nonce': 'n1', 'Content-Type': 'application/json' }, body: '{"paper":"ticket"}' } ) );
 		expect( result().textContent ).toBe( 'Sent to the issuer.' );
 		expect( result().className ).toBe( 'wc-print-test-result is-waiting' );
 		expect( label() ).toBe( 'Printing…' );
 
 		win.fetch.mockReturnValueOnce( answer( false ) );
 		await vi.advanceTimersByTimeAsync( POLL );
-		expect( win.fetch ).toHaveBeenLastCalledWith( expect.stringMatching( /\/7\/print-test$/ ), expect.objectContaining( { method: 'GET' } ) );
+		expect( win.fetch ).toHaveBeenLastCalledWith( expect.stringMatching( /\/7\/print-test\?_locale=user$/ ), expect.objectContaining( { method: 'GET', headers: { Accept: 'application/json', 'X-WP-Nonce': 'n1' } } ) );
 		expect( result().textContent ).toBe( 'Sent to the issuer.' );
 
 		win.fetch.mockReturnValueOnce( answer( true, PRINTED ) );
@@ -89,7 +89,7 @@ describe( 'the Print test button', () => {
 		expect( label() ).toBe( 'Print test' );
 		expect( button().disabled ).toBe( true );
 		await vi.advanceTimersByTimeAsync( 0 );
-		expect( win.fetch ).toHaveBeenCalledWith( expect.stringMatching( /\/7\/print-test$/ ), expect.objectContaining( { method: 'POST', body: '{"paper":"tables"}' } ) );
+		expect( win.fetch ).toHaveBeenCalledWith( expect.stringMatching( /\/7\/print-test\?_locale=user$/ ), expect.objectContaining( { method: 'POST', body: '{"paper":"tables"}' } ) );
 		expect( tablesLabel() ).toBe( 'Printing…' );
 		expect( label() ).toBe( 'Print test' );
 		win.fetch.mockReturnValueOnce( answer( true, { ...PRINTED, paper: 'tables' } ) );

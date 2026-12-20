@@ -915,6 +915,9 @@
 		function api( path, options ) {
 			var opts = options || {};
 			var url = /^https?:/.test( path ) ? path : config.rest + path;
+			// The answer's texts in the administrator's language, as core's
+			// apiFetch asks; WordPress honours it on a JSON request only (#654).
+			url += ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + '_locale=user';
 			var headers = { Accept: 'application/json', 'X-WP-Nonce': config.nonce };
 			if ( opts.body !== undefined ) {
 				headers[ 'Content-Type' ] = 'application/json';
@@ -1505,7 +1508,8 @@
 				if ( replaces > 0 ) {
 					query.push( 'replaces=' + replaces );
 				}
-				var address = config.rest + 'content/capture' + ( query.length ? '?' + query.join( '&' ) : '' );
+				query.push( '_locale=user' );
+				var address = config.rest + 'content/capture?' + query.join( '&' );
 				return env.fetch( address, {
 					method: 'POST',
 					headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce, 'Content-Type': blob.type || 'image/jpeg' },

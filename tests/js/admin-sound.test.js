@@ -133,10 +133,10 @@ describe( 'the Sound card (#283)', () => {
 		const controls = init( window );
 		q( '[data-wc-sound-target]' ).value = '7';
 		await controls.test( 'content' );
-		expect( window.fetch ).toHaveBeenCalledWith( 'https://example.test/wp-json/waitcast/v1/devices/7/sound-test', {
+		expect( window.fetch ).toHaveBeenCalledWith( 'https://example.test/wp-json/waitcast/v1/devices/7/sound-test?_locale=user', {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': 'fake-nonce' },
+			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-WP-Nonce': 'fake-nonce' },
 			body: JSON.stringify( { what: 'content', chime: 80, content: 55 } ),
 		} );
 		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Sent.' );
