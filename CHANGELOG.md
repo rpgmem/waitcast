@@ -47,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel no longer names a paused track while a video or an online video plays its own sound** (#677). The "Now playing" region hides while an item takes the sound and comes back with the music; a call, which only holds the music for the voice, keeps it.
 - **A revoked panel's configuration can no longer be read or saved** (#681). The Panel settings save and `GET` / `PUT devices/{id}/panel` checked only the kind; every check of an active device of a kind now goes through `Devices::active()`.
 - **"Tomorrow" in a location's next opening is the next calendar date** (#682). It was the date a day of seconds later, so near midnight on the days the clocks change it named tomorrow by its weekday.
+- **↑ / ↓ on the content screen can no longer undo a move** (#683). The row moves at once and keeps focus, the list is busy until the site answers, and a refused move is put back, as the locations' lists already did.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 
