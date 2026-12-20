@@ -86,14 +86,18 @@ if ( 'infection' === $tool ) {
 } else {
 	$title  = 'Stryker (JavaScript)';
 	$counts = array();
-	foreach ( (array) ( $all[0]['files'] ?? array() ) as $file => $entry ) {
-		foreach ( (array) ( $entry['mutants'] ?? array() ) as $mutant ) {
-			$status            = (string) ( $mutant['status'] ?? '?' );
-			$counts[ $status ] = ( $counts[ $status ] ?? 0 ) + 1;
-			if ( 'Survived' === $status ) {
-				$survivors[ $file ] = ( $survivors[ $file ] ?? 0 ) + 1;
-			} elseif ( 'NoCoverage' === $status ) {
-				$uncovered[ $file ] = ( $uncovered[ $file ] ?? 0 ) + 1;
+	// One report per shard of the matrix; each names only the files it mutated.
+	foreach ( $all as $data ) {
+		foreach ( (array) ( $data['files'] ?? array() ) as $file => $entry ) {
+			$file = $relative( (string) $file );
+			foreach ( (array) ( $entry['mutants'] ?? array() ) as $mutant ) {
+				$status            = (string) ( $mutant['status'] ?? '?' );
+				$counts[ $status ] = ( $counts[ $status ] ?? 0 ) + 1;
+				if ( 'Survived' === $status ) {
+					$survivors[ $file ] = ( $survivors[ $file ] ?? 0 ) + 1;
+				} elseif ( 'NoCoverage' === $status ) {
+					$uncovered[ $file ] = ( $uncovered[ $file ] ?? 0 ) + 1;
+				}
 			}
 		}
 	}

@@ -25,9 +25,11 @@ name: Mutation
 # to the run, or comments on the one still open. Nothing is fixed and no pull
 # request is opened automatically.
 #
+# Stryker is sharded the same way, by groups of scripts (--mutate).
+#
 # Locally, the steps below are the recipe for Infection (one database per
 # slot, phpunit.xml copied from the functional configuration); Stryker is
-# `npx stryker run`.
+# `npx stryker run`, or `--mutate <files>` for one shard.
 
 on:
   schedule:
@@ -163,9 +165,29 @@ jobs:
           if-no-files-found: warn
 
   stryker:
-    name: Stryker (assets/js)
+    name: Stryker (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      # Shards of assets/js of a similar size, run side by side: in one job
+      # the run had not finished after 150 minutes (#626 has the numbers).
+      # A new script joins the shard closest in size; the `other` shard's
+      # glob keeps one that joins none from being left out.
+      matrix:
+        include:
+          - shard: panel-content
+            mutate: assets/js/panel-content.js
+          - shard: issuer
+            mutate: assets/js/issuer.js,assets/js/issuer-printer.js
+          - shard: console
+            mutate: assets/js/console.js,assets/js/console-access.js,assets/js/follow.js
+          - shard: panel
+            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/loudness.js,assets/js/alert-tones.js
+          - shard: admin
+            mutate: assets/js/admin-*.js,!assets/js/admin-content.js
+          - shard: other
+            mutate: assets/js/*.js,!assets/js/*.min.js,!assets/js/panel*.js,!assets/js/issuer*.js,!assets/js/console*.js,!assets/js/follow.js,!assets/js/loudness.js,!assets/js/alert-tones.js,!assets/js/admin-*.js,assets/js/admin-content.js
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -175,13 +197,15 @@ jobs:
       - run: npm ci
 
       - name: Run Stryker
-        run: npx stryker run
+        env:
+          MUTATE: ${{ matrix.mutate }}
+        run: npx stryker run --mutate "$MUTATE"
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: stryker-report
+          name: stryker-report-${{ matrix.shard }}
           path: |
             build/mutation/stryker.html
             build/mutation/stryker.json
@@ -220,7 +244,7 @@ jobs:
           {
             echo "The weekly mutation run of $(date -u +%Y-%m-%d): ${RUN_URL}"
             echo
-            echo "Infection jobs: ${INFECTION_RESULT}. Stryker job: ${STRYKER_RESULT}. The full reports are the run's artifacts."
+            echo "Infection jobs: ${INFECTION_RESULT}. Stryker jobs: ${STRYKER_RESULT}. The full reports are the run's artifacts."
             echo
             shopt -s nullglob
             infection=(reports/infection-report-*/infection.json)
@@ -231,8 +255,11 @@ jobs:
             else
               printf '### Infection (PHP)\n\n_No report: no shard got as far as a score. The logs say why._\n\n'
             fi
-            if [ -f reports/stryker-report/stryker.json ]; then
-              php .github/scripts/mutation-summary.php stryker reports/stryker-report/stryker.json
+            stryker=(reports/stryker-report-*/stryker.json)
+            echo "Stryker shards with a report: ${#stryker[@]} (one per shard of the matrix)."
+            echo
+            if [ "${#stryker[@]}" -gt 0 ]; then
+              php .github/scripts/mutation-summary.php stryker "${stryker[@]}"
             else
               printf '### Stryker (JavaScript)\n\n_No report: the job did not get as far as a score. Its log says why._\n\n'
             fi
