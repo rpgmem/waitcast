@@ -35,7 +35,7 @@ final class FigureRetentionTest extends WP_UnitTestCase {
 	private const GONE = '2025-12-05';
 
 	/**
-	 * One row of a day in each of the five tables.
+	 * One row of a day in each table of figures.
 	 *
 	 * @param string $day      The day.
 	 * @param int    $location The location's id, which keeps rows of one day apart.
@@ -60,6 +60,7 @@ final class FigureRetentionTest extends WP_UnitTestCase {
 				'created_at'        => self::NOW,
 			)
 		);
+		$wpdb->insert( Schema::table( Schema::PLAYS ), $keys + array( 'device_id' => 1, 'kind' => 'image', 'ref' => '1', 'first_at' => self::NOW, 'last_at' => self::NOW ) );
 	}
 
 	/**
@@ -81,7 +82,7 @@ final class FigureRetentionTest extends WP_UnitTestCase {
 		$this->figures( self::OLDEST );
 		$this->figures( self::GONE );
 
-		self::assertSame( 5, DailyJob::run( self::NOW )['figures_deleted'] );
+		self::assertSame( count( FigureRetention::TABLES ), DailyJob::run( self::NOW )['figures_deleted'] );
 		self::assertSame( array_fill_keys( FigureRetention::TABLES, 1 ), $this->rows( self::OLDEST ), 'The oldest day the screen reads.' );
 		self::assertSame( array_fill_keys( FigureRetention::TABLES, 0 ), $this->rows( self::GONE ) );
 	}
@@ -96,7 +97,7 @@ final class FigureRetentionTest extends WP_UnitTestCase {
 		$this->figures( '2023-01-10' );
 		$this->figures( self::OLDEST );
 
-		self::assertSame( 1006, FigureRetention::purge( '2026-12-07' ) );
+		self::assertSame( 1001 + count( FigureRetention::TABLES ), FigureRetention::purge( '2026-12-07' ) );
 		self::assertSame( 0, $this->rows( '2024-03-01' )[ Schema::DAILY_STATS ] );
 		self::assertSame( array_fill_keys( FigureRetention::TABLES, 0 ), $this->rows( '2023-01-10' ) );
 		self::assertSame( array_fill_keys( FigureRetention::TABLES, 1 ), $this->rows( self::OLDEST ) );

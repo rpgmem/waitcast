@@ -42,7 +42,8 @@ use WaitCast\Model\ContentItems;
  *     duration: bool,
  *     columns: string,
  *     measured: bool,
- *     seconds: int
+ *     seconds: int,
+ *     counts: string
  * }
  */
 final class Kinds {
@@ -98,6 +99,22 @@ final class Kinds {
 	public const COLUMNS_COUNTDOWN = 'countdown';
 
 	/**
+	 * Each time it reaches the screen counts as a play (#649).
+	 */
+	public const COUNTS_PLAYS = 'plays';
+
+	/**
+	 * Each post it shows counts as a play of that post (#649).
+	 */
+	public const COUNTS_POST = 'post';
+
+	/**
+	 * Only its time on the screen counts: it stays there rather than
+	 * coming and going (#649).
+	 */
+	public const COUNTS_TIME = 'time';
+
+	/**
 	 * The parts of a caption: a title, a text, where it sits, the ground
 	 * under it and when it shows.
 	 */
@@ -121,7 +138,8 @@ final class Kinds {
 	 * - `track` / `preview`: whether it has a track's details, or a page's preview;
 	 * - `frequency` / `duration`: whether it takes a frequency and a duration;
 	 * - `columns`: the group of columns only it owns (a COLUMNS_* value), or '';
-	 * - `measured` / `seconds`: whether its file says how long it plays, and its default.
+	 * - `measured` / `seconds`: whether its file says how long it plays, and its default;
+	 * - `counts`: how a panel counts what it showed (a COUNTS_* value, #649).
 	 *
 	 * @var array<string, Kind>
 	 */
@@ -148,6 +166,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::IMAGE_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_VIDEO     => array(
 			'source'     => self::SOURCE_FILE,
@@ -171,6 +190,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => true,
 			'seconds'    => Media::IMAGE_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_PAGE      => array(
 			'source'     => self::SOURCE_URL,
@@ -194,6 +214,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::PAGE_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_MUSIC     => array(
 			'source'     => self::SOURCE_FILE,
@@ -217,6 +238,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => true,
 			'seconds'    => Media::IMAGE_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_POST      => array(
 			'source'     => self::SOURCE_POSTS,
@@ -240,6 +262,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_POST,
 		),
 		ContentItems::KIND_LINK      => array(
 			'source'     => self::SOURCE_URL,
@@ -263,6 +286,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_FIGURES   => array(
 			'source'     => self::SOURCE_NONE,
@@ -286,6 +310,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_COUNTDOWN => array(
 			'source'     => self::SOURCE_NONE,
@@ -309,6 +334,7 @@ final class Kinds {
 			'columns'    => self::COLUMNS_COUNTDOWN,
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_TEXT      => array(
 			'source'     => self::SOURCE_NONE,
@@ -332,6 +358,7 @@ final class Kinds {
 			'columns'    => '',
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
 		),
 		ContentItems::KIND_TICKER    => array(
 			'source'     => self::SOURCE_POSTS,
@@ -355,6 +382,7 @@ final class Kinds {
 			'columns'    => self::COLUMNS_TICKER,
 			'measured'   => false,
 			'seconds'    => Media::IMAGE_SECONDS,
+			'counts'     => self::COUNTS_TIME,
 		),
 		ContentItems::KIND_AGENDA    => array(
 			'source'     => self::SOURCE_NONE,
@@ -378,6 +406,7 @@ final class Kinds {
 			'columns'    => self::COLUMNS_AGENDA,
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
+			'counts'     => self::COUNTS_TIME,
 		),
 	);
 
