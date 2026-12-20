@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
@@ -303,6 +304,9 @@ final class Page {
 				// The loading screen's mark (#307): the logo above, or
 				// WaitCast's own, which the template prints.
 				'loading'  => Settings::loadingLogo() && '' !== self::logo(),
+				// hls.js (#652), loaded only for an HLS stream the browser
+				// cannot play itself.
+				'hls'      => Streams::hlsUrl(),
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
@@ -312,7 +316,9 @@ final class Page {
 		// The loudness measurement (#318), shared by the content and the
 		// voice's chime file.
 		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE, self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// An online video's player (#652), driven by the content player.
+		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,

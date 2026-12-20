@@ -1,0 +1,449 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire( import.meta.url );
+const stream = require( '../../assets/js/panel-stream.js' );
+const { open, parse, originOf, youtubeState, START_WAIT, HLS_TYPE } = stream;
+
+const YOUTUBE = 'https://www.youtube-nocookie.com/embed/abc?autoplay=1&mute=1&enablejsapi=1';
+const VIMEO = 'https://player.vimeo.com/video/123?autoplay=1&muted=1';
+const PLAYLIST = 'https://cdn.test/live/index.m3u8';
+
+/** A window whose message listeners the test calls. */
+function page( extra ) {
+	const listeners = [];
+	return Object.assign( {
+		document,
+		setTimeout: ( fn, ms ) => setTimeout( fn, ms ),
+		clearTimeout: ( id ) => clearTimeout( id ),
+		setInterval: ( fn, ms ) => setInterval( fn, ms ),
+		clearInterval: ( id ) => clearInterval( id ),
+		addEventListener: ( name, fn ) => listeners.push( { name, fn } ),
+		removeEventListener: ( name, fn ) => {
+			const at = listeners.findIndex( ( item ) => item.name === name && item.fn === fn );
+			if ( at >= 0 ) {
+				listeners.splice( at, 1 );
+			}
+		},
+		listeners,
+		say( event ) {
+			listeners.filter( ( item ) => 'message' === item.name ).forEach( ( item ) => item.fn( event ) );
+		},
+	}, extra || {} );
+}
+
+/** A player opened on the page, its frame in the document, its calls recorded. */
+function player( provider, url, extra ) {
+	const { window: own, ...rest } = extra || {};
+	const win = own && own.listeners ? own : page( own );
+	const calls = { start: 0, end: 0, fail: [] };
+	const made = open( { url, title: 'Live', stream: { provider, ends: 'video', live: false } }, Object.assign( {
+		window: win,
+		document,
+		onStart: () => calls.start++,
+		onEnd: () => calls.end++,
+		onFail: ( why ) => calls.fail.push( why ),
+	}, rest ) );
+	document.body.appendChild( made.element );
+	const sent = [];
+	if ( made.element.contentWindow ) {
+		made.element.contentWindow.postMessage = ( data, origin ) => sent.push( { data: JSON.parse( data ), origin } );
+	}
+	const from = ( data, origin ) => win.say( { source: made.element.contentWindow, origin: origin || originOf( url ), data } );
+	return { made, win, calls, sent, from };
+}
+
+beforeEach( () => {
+	vi.useFakeTimers();
+	stream.reset();
+	document.body.textContent = '';
+	document.head.querySelectorAll( 'script' ).forEach( ( el ) => el.remove() );
+} );
+
+afterEach( () => {
+	vi.useRealTimers();
+	vi.restoreAllMocks();
+} );
+
+describe( 'the helpers', () => {
+	it( 'reads a message as JSON text or an object, and nothing else', () => {
+		expect( parse( '{"event":"ready"}' ) ).toEqual( { event: 'ready' } );
+		expect( parse( { event: 'play' } ) ).toEqual( { event: 'play' } );
+		expect( parse( 'not json' ) ).toBe( null );
+		expect( parse( '7' ) ).toBe( null );
+		expect( parse( 7 ) ).toBe( null );
+		expect( parse( null ) ).toBe( null );
+	} );
+
+	it( 'takes the origin of an absolute address only', () => {
+		expect( originOf( 'HTTPS://Player.Vimeo.com/video/1?x=1' ) ).toBe( 'https://player.vimeo.com' );
+		expect( originOf( '/embed/x' ) ).toBe( '' );
+		expect( originOf( undefined ) ).toBe( '' );
+	} );
+
+	it( 'reads YouTube\'s state from a change or from the info it delivers', () => {
+		expect( youtubeState( { event: 'onStateChange', info: 1 } ) ).toBe( 1 );
+		expect( youtubeState( { event: 'infoDelivery', info: { playerState: 0 } } ) ).toBe( 0 );
+		expect( youtubeState( { event: 'infoDelivery', info: { currentTime: 3 } } ) ).toBe( null );
+		expect( youtubeState( { event: 'onStateChange', info: '1' } ) ).toBe( null );
+		expect( youtubeState( { event: 'initialDelivery', info: 1 } ) ).toBe( null );
+	} );
+
+	it( 'gives a start 20 seconds, the decision the player waits on', () => {
+		expect( START_WAIT ).toBe( 20000 );
+		expect( HLS_TYPE ).toBe( 'application/vnd.apple.mpegurl' );
+	} );
+} );
+
+describe( 'a YouTube player', () => {
+	it( 'is a muted frame of the address, sandboxed, with the site as its referrer', () => {
+		const { made } = player( 'youtube', YOUTUBE );
+		const frame = made.element;
+		expect( frame.tagName ).toBe( 'IFRAME' );
+		expect( frame.className ).toBe( 'wc-panel-stream' );
+		expect( frame.src ).toBe( YOUTUBE );
+		expect( frame.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-same-origin allow-presentation' );
+		expect( frame.getAttribute( 'allow' ) ).toBe( 'autoplay; encrypted-media; picture-in-picture' );
+		expect( frame.getAttribute( 'referrerpolicy' ) ).toBe( 'strict-origin' );
+		expect( frame.getAttribute( 'title' ) ).toBe( 'Live' );
+		expect( made.started ).toBe( false );
+		expect( made.ended ).toBe( false );
+		made.close();
+	} );
+
+	it( 'says it listens on load and every second until the player answers, then sends what was asked', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		made.element.dispatchEvent( new Event( 'load' ) );
+		expect( sent ).toEqual( [ { data: { event: 'listening', id: 'waitcast', channel: 'widget' }, origin: 'https://www.youtube-nocookie.com' } ] );
+		// Asked before the player listens: kept.
+		made.mute( false );
+		expect( sent ).toHaveLength( 1 );
+		vi.advanceTimersByTime( 1000 );
+		expect( sent ).toHaveLength( 2 );
+		from( '{"event":"initialDelivery","info":{}}' );
+		const commands = sent.slice( 2 ).map( ( item ) => item.data.func + ( item.data.args.length ? ':' + item.data.args[ 0 ] : '' ) );
+		expect( commands ).toEqual( [ 'addEventListener:onStateChange', 'addEventListener:onError', 'unMute', 'setVolume:100', 'playVideo' ] );
+		// It stops saying it listens.
+		const count = sent.length;
+		vi.advanceTimersByTime( 3000 );
+		expect( sent ).toHaveLength( count );
+		made.close();
+	} );
+
+	it( 'starts once when it plays and ends when the video does', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"onStateChange","info":1}' );
+		from( '{"event":"infoDelivery","info":{"playerState":1}}' );
+		expect( calls.start ).toBe( 1 );
+		expect( made.started ).toBe( true );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 1 );
+		expect( made.ended ).toBe( true );
+		// Played again, it is no longer at its end.
+		from( '{"event":"onStateChange","info":1}' );
+		expect( made.ended ).toBe( false );
+		made.close();
+	} );
+
+	it( 'plays again from the start at the end of a looped item, never ending it', () => {
+		const { made, calls, sent, from } = player( 'youtube', YOUTUBE, { loop: true } );
+		from( '{"event":"onStateChange","info":1}' );
+		const before = sent.length;
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 0 );
+		expect( sent.slice( before ).map( ( item ) => item.data.func ) ).toEqual( [ 'seekTo', 'playVideo' ] );
+		expect( sent[ before ].data.args ).toEqual( [ 0 ] );
+		made.close();
+	} );
+
+	it( 'fails once on the player\'s error', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"onError","info":150}' );
+		from( '{"event":"onError","info":150}' );
+		expect( calls.fail ).toEqual( [ 'error' ] );
+		made.close();
+	} );
+
+	it( 'fails when it has not started in START_WAIT, and not once it has', () => {
+		const late = player( 'youtube', YOUTUBE );
+		vi.advanceTimersByTime( START_WAIT - 1 );
+		expect( late.calls.fail ).toEqual( [] );
+		vi.advanceTimersByTime( 1 );
+		expect( late.calls.fail ).toEqual( [ 'start' ] );
+		late.made.close();
+
+		const playing = player( 'youtube', YOUTUBE );
+		playing.from( '{"event":"onStateChange","info":1}' );
+		vi.advanceTimersByTime( START_WAIT * 2 );
+		expect( playing.calls.fail ).toEqual( [] );
+		playing.made.close();
+	} );
+
+	it( 'hears only its own frame, from the provider\'s origin', () => {
+		const { made, calls, win } = player( 'youtube', YOUTUBE );
+		win.say( { source: made.element.contentWindow, origin: 'https://evil.test', data: '{"event":"onStateChange","info":1}' } );
+		win.say( { source: {}, origin: 'https://www.youtube-nocookie.com', data: '{"event":"onStateChange","info":1}' } );
+		win.say( { source: made.element.contentWindow, origin: 'https://www.youtube-nocookie.com', data: 'garbage' } );
+		expect( calls.start ).toBe( 0 );
+		made.close();
+	} );
+
+	it( 'sends nothing to a frame whose address is not the provider\'s', () => {
+		const { made, sent } = player( 'youtube', 'https://evil.test/embed/abc' );
+		made.element.dispatchEvent( new Event( 'load' ) );
+		vi.advanceTimersByTime( 3000 );
+		expect( sent ).toEqual( [] );
+		made.close();
+	} );
+
+	it( 'pauses, plays and starts again on the content player\'s word', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"onStateChange","info":1}' );
+		const at = sent.length;
+		made.pause();
+		expect( sent.slice( at ).map( ( item ) => item.data.func ) ).toEqual( [ 'mute', 'pauseVideo' ] );
+		const again = sent.length;
+		made.play();
+		expect( sent.slice( again ).map( ( item ) => item.data.func ) ).toEqual( [ 'mute', 'playVideo' ] );
+		from( '{"event":"onStateChange","info":0}' );
+		const restart = sent.length;
+		made.restart();
+		expect( made.ended ).toBe( false );
+		expect( sent.slice( restart ).map( ( item ) => item.data.func ) ).toEqual( [ 'seekTo', 'mute', 'playVideo' ] );
+		made.close();
+	} );
+
+	it( 'closes once: it hears nothing more, says nothing more and blanks the frame', () => {
+		const { made, calls, win, from } = player( 'youtube', YOUTUBE );
+		made.close();
+		made.close();
+		expect( made.element.getAttribute( 'src' ) ).toBe( 'about:blank' );
+		expect( win.listeners ).toEqual( [] );
+		from( '{"event":"onStateChange","info":1}' );
+		vi.advanceTimersByTime( START_WAIT );
+		expect( calls ).toEqual( { start: 0, end: 0, fail: [] } );
+	} );
+} );
+
+describe( 'a Vimeo player', () => {
+	it( 'subscribes to its events when ready and sends what was asked', () => {
+		const { made, sent, from } = player( 'vimeo', VIMEO );
+		made.mute( false );
+		expect( sent ).toEqual( [] );
+		from( { event: 'ready' }, 'https://player.vimeo.com' );
+		expect( sent.map( ( item ) => item.data ) ).toEqual( [
+			{ method: 'addEventListener', value: 'play' },
+			{ method: 'addEventListener', value: 'playing' },
+			{ method: 'addEventListener', value: 'ended' },
+			{ method: 'addEventListener', value: 'error' },
+			{ method: 'setMuted', value: false },
+			{ method: 'setVolume', value: 1 },
+			{ method: 'play' },
+		] );
+		expect( sent[ 0 ].origin ).toBe( 'https://player.vimeo.com' );
+		const at = sent.length;
+		made.mute( true );
+		made.pause();
+		expect( sent.slice( at ).map( ( item ) => item.data ) ).toEqual( [
+			{ method: 'setMuted', value: true },
+			{ method: 'setVolume', value: 0 },
+			{ method: 'play' },
+			{ method: 'setMuted', value: true },
+			{ method: 'setVolume', value: 0 },
+			{ method: 'pause' },
+		] );
+		made.close();
+	} );
+
+	it( 'starts, ends and fails on its events', () => {
+		const { made, calls, from } = player( 'vimeo', VIMEO );
+		from( '{"event":"play"}' );
+		expect( calls.start ).toBe( 1 );
+		from( '{"event":"ended"}' );
+		expect( calls.end ).toBe( 1 );
+		from( '{"event":"error"}' );
+		expect( calls.fail ).toEqual( [ 'error' ] );
+		made.close();
+
+		const other = player( 'vimeo', VIMEO );
+		other.from( '{"event":"playing"}' );
+		expect( other.calls.start ).toBe( 1 );
+		other.made.close();
+	} );
+
+	it( 'loops with setCurrentTime and restarts the same way', () => {
+		const { made, calls, sent, from } = player( 'vimeo', VIMEO, { loop: true } );
+		from( '{"event":"play"}' );
+		from( '{"event":"ended"}' );
+		expect( calls.end ).toBe( 0 );
+		expect( sent.map( ( item ) => item.data ) ).toEqual( [ { method: 'setCurrentTime', value: 0 }, { method: 'play' } ] );
+		made.close();
+	} );
+
+	it( 'hears an event page\'s player on vimeo.com', () => {
+		const { made, calls, from } = player( 'vimeo', 'https://vimeo.com/event/9/embed' );
+		from( '{"event":"play"}', 'https://vimeo.com' );
+		expect( calls.start ).toBe( 1 );
+		made.close();
+	} );
+} );
+
+describe( 'an HLS stream', () => {
+	function media( canPlay ) {
+		const calls = { play: 0, pause: 0, load: 0 };
+		vi.spyOn( HTMLMediaElement.prototype, 'canPlayType' ).mockImplementation( ( type ) => ( canPlay && HLS_TYPE === type ? 'maybe' : '' ) );
+		vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockImplementation( () => {
+			calls.play++;
+			return Promise.reject( new Error( 'NotAllowedError' ) );
+		} );
+		vi.spyOn( HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => calls.pause++ );
+		vi.spyOn( HTMLMediaElement.prototype, 'load' ).mockImplementation( () => calls.load++ );
+		return calls;
+	}
+
+	/** A stand-in for hls.js. */
+	function fakeHls( supported ) {
+		class Hls {
+			constructor() {
+				Hls.made.push( this );
+				this.handlers = {};
+				this.destroyed = false;
+			}
+
+			static isSupported() {
+				return supported;
+			}
+
+			on( name, fn ) {
+				this.handlers[ name ] = fn;
+			}
+
+			loadSource( url ) {
+				this.source = url;
+			}
+
+			attachMedia( video ) {
+				this.video = video;
+			}
+
+			destroy() {
+				this.destroyed = true;
+			}
+		}
+		Hls.made = [];
+		Hls.Events = { ERROR: 'hlsError' };
+		return Hls;
+	}
+
+	it( 'plays natively where the browser plays HLS, muted and inline', () => {
+		const calls = media( true );
+		const { made } = player( 'hls', PLAYLIST );
+		const video = made.element;
+		expect( video.tagName ).toBe( 'VIDEO' );
+		expect( video.className ).toBe( 'wc-panel-stream' );
+		expect( video.src ).toBe( PLAYLIST );
+		expect( video.muted ).toBe( true );
+		expect( video.hasAttribute( 'playsinline' ) ).toBe( true );
+		expect( video.loop ).toBe( false );
+		expect( calls.play ).toBe( 1 );
+		made.close();
+		expect( video.hasAttribute( 'src' ) ).toBe( false );
+		expect( calls.load ).toBe( 1 );
+	} );
+
+	it( 'loops a looped item, and goes back to the start on restart', () => {
+		media( true );
+		const { made } = player( 'hls', PLAYLIST, { loop: true } );
+		expect( made.element.loop ).toBe( true );
+		made.element.currentTime = 30;
+		made.restart();
+		expect( made.element.currentTime ).toBe( 0 );
+		made.close();
+	} );
+
+	it( 'starts, ends and fails on the video\'s events, and mutes on the word', () => {
+		const calls = media( true );
+		const { made, calls: said } = player( 'hls', PLAYLIST );
+		made.element.dispatchEvent( new Event( 'playing' ) );
+		expect( said.start ).toBe( 1 );
+		made.mute( false );
+		expect( made.element.muted ).toBe( false );
+		made.pause();
+		expect( calls.pause ).toBe( 1 );
+		made.play();
+		expect( calls.play ).toBe( 2 );
+		made.element.dispatchEvent( new Event( 'ended' ) );
+		expect( said.end ).toBe( 1 );
+		expect( made.ended ).toBe( true );
+		made.element.dispatchEvent( new Event( 'playing' ) );
+		expect( made.ended ).toBe( false, 'Playing again, it is no longer at its end.' );
+		expect( said.start ).toBe( 1 );
+		made.element.dispatchEvent( new Event( 'error' ) );
+		expect( said.fail ).toEqual( [ 'error' ] );
+		made.close();
+	} );
+
+	it( 'goes through hls.js where the browser cannot play it, failing only on a fatal error', async () => {
+		media( false );
+		const Hls = fakeHls( true );
+		const { made, calls } = player( 'hls', PLAYLIST, { window: { Hls } } );
+		await Promise.resolve();
+		await Promise.resolve();
+		const engine = Hls.made[ 0 ];
+		expect( engine.source ).toBe( PLAYLIST );
+		expect( engine.video ).toBe( made.element );
+		expect( made.element.hasAttribute( 'src' ) ).toBe( false );
+		engine.handlers.hlsError( 'hlsError', { fatal: false } );
+		expect( calls.fail ).toEqual( [] );
+		engine.handlers.hlsError( 'hlsError', { fatal: true } );
+		expect( calls.fail ).toEqual( [ 'error' ] );
+		made.close();
+		expect( engine.destroyed ).toBe( true );
+	} );
+
+	it( 'fails where hls.js cannot run or there is none to load', async () => {
+		media( false );
+		const refused = player( 'hls', PLAYLIST, { window: { Hls: fakeHls( false ) } } );
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( refused.calls.fail ).toEqual( [ 'unsupported' ] );
+		refused.made.close();
+
+		const none = player( 'hls', PLAYLIST );
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( none.calls.fail ).toEqual( [ 'unsupported' ] );
+		none.made.close();
+	} );
+
+	it( 'loads hls.js from the site once, and asks again after a failed load', async () => {
+		media( false );
+		const first = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.4.js' } );
+		const second = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.4.js', window: first.win } );
+		const scripts = document.head.querySelectorAll( 'script' );
+		expect( scripts ).toHaveLength( 1 );
+		expect( scripts[ 0 ].src ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( scripts[ 0 ].async ).toBe( true );
+		const Hls = fakeHls( true );
+		first.win.Hls = Hls;
+		second.made.close();
+		scripts[ 0 ].onload();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( Hls.made ).toHaveLength( 1 );
+		expect( Hls.made[ 0 ].video ).toBe( first.made.element );
+		first.made.close();
+
+		// A new page loads it again.
+		stream.reset();
+		const broken = player( 'hls', PLAYLIST, { hls: 'https://site.test/x.js' } );
+		const tag = document.head.querySelectorAll( 'script' )[ 1 ];
+		tag.onerror();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( broken.calls.fail ).toEqual( [ 'unsupported' ] );
+		broken.made.close();
+		player( 'hls', PLAYLIST, { hls: 'https://site.test/x.js' } ).made.close();
+		expect( document.head.querySelectorAll( 'script' ) ).toHaveLength( 3 );
+	} );
+} );

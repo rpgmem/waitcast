@@ -227,7 +227,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume, hls: opts.hls }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays, stream: opts.stream } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -4604,5 +4604,203 @@ describe( 'a sync group (#651)', () => {
 			expect( made.media.querySelector( 'img' ) ).not.toBe( null, 'The image\'s slot came on time, not 3 s late.' );
 			made.content.stop();
 		} );
+	} );
+} );
+
+describe( 'an online video (#652)', () => {
+	/** A stand-in for panel-stream.js that records what the player asks. */
+	function fakeStream() {
+		const opened = [];
+		return {
+			opened,
+			open( item, env ) {
+				const element = document.createElement( 'iframe' );
+				element.className = 'wc-panel-stream';
+				const made = {
+					element,
+					item,
+					env,
+					started: false,
+					ended: false,
+					closed: false,
+					calls: [],
+					mute: ( on ) => made.calls.push( 'mute:' + on ),
+					pause: () => made.calls.push( 'pause' ),
+					play: () => made.calls.push( 'play' ),
+					restart: () => made.calls.push( 'restart' ),
+					close: () => {
+						made.closed = true;
+					},
+				};
+				opened.push( made );
+				return made;
+			},
+		};
+	}
+
+	function video( id, extra ) {
+		return entry( id, 'stream', Object.assign( {
+			url: 'https://www.youtube-nocookie.com/embed/v' + id,
+			bytes: 0,
+			seconds: 300,
+			sound: true,
+			stream: { provider: 'youtube', ends: 'video', live: false },
+		}, extra || {} ) );
+	}
+
+	function run( items, options ) {
+		const streams = fakeStream();
+		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.4.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
+		return Object.assign( made, { streams } );
+	}
+
+	const PAGE = () => entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } );
+
+	it( 'opens the player on the stage, unmutes it once it plays and moves on when the video ends', async () => {
+		const { content, media, streams } = run( [ video( 1 ), PAGE() ] );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
+		expect( media.hidden ).toBe( false );
+		expect( player.env.loop ).toBe( false );
+		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( content.state().voiced ).toBe( true, 'Its sound holds the music.' );
+		player.env.onStart();
+		expect( player.calls ).toEqual( [ 'mute:false' ] );
+		player.env.onEnd();
+		await flush();
+		expect( player.closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		// A late word from the closed player moves nothing.
+		player.env.onEnd();
+		player.env.onFail();
+		await flush();
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		expect( content.report() ).not.toHaveProperty( 'stream_failures' );
+		content.stop();
+	} );
+
+	it( 'ends at the item\'s seconds at most', async () => {
+		const { content, media, streams } = run( [ video( 1, { seconds: 60 } ), PAGE() ] );
+		await content.start();
+		await vi.advanceTimersByTimeAsync( 60 * 1000 - 1 );
+		expect( streams.opened[ 0 ].closed ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'plays again until its time an item shown for its time, a stream and a sync slot', async () => {
+		const timed = run( [ video( 1, { stream: { provider: 'youtube', ends: 'time', live: false } } ) ] );
+		await timed.content.start();
+		expect( timed.streams.opened[ 0 ].env.loop ).toBe( true );
+		timed.content.stop();
+		// Each run starts from its own manifest, never the one kept by the last.
+		window.localStorage.clear();
+
+		const live = run( [ video( 1, { stream: { provider: 'hls', ends: 'video', live: true } } ) ] );
+		await live.content.start();
+		expect( live.streams.opened[ 0 ].env.loop ).toBe( true );
+		live.content.stop();
+		window.localStorage.clear();
+
+		const streams = fakeStream();
+		const member = setup( { stream: streams, caches: false, request: () => answer( manifest( { items: [ video( 1 ) ], music: [], sync: { group: 1, mode: 'sync', index: 0, count: 2, sound: true } } ) ) } );
+		await member.content.start();
+		await flush();
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( member.content.state().shown.sync ).toBeTruthy();
+		expect( streams.opened[ 0 ].env.loop ).toBe( true, 'A sync group\'s slot is the item\'s time.' );
+		member.content.stop();
+	} );
+
+	it( 'keeps its sound off when the item has none', async () => {
+		const { content, streams } = run( [ video( 1, { sound: false } ) ] );
+		await content.start();
+		expect( content.state().voiced ).toBe( false );
+		streams.opened[ 0 ].env.onStart();
+		content.hold();
+		content.release();
+		expect( streams.opened[ 0 ].calls ).toEqual( [], 'Nothing to mute under a call either.' );
+		content.stop();
+	} );
+
+	it( 'counts one that would not play, shows the next at once and reports it for an hour', async () => {
+		const { content, media, streams } = run( [ video( 1 ), PAGE() ] );
+		await content.start();
+		await vi.advanceTimersByTimeAsync( 5000 );
+		streams.opened[ 0 ].env.onFail( 'start' );
+		await flush();
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		expect( content.report() ).toMatchObject( { stream_failures: 1, stream_failure_ago: 0 } );
+		expect( content.state().step.name ).not.toBe( 'stalled' );
+		await vi.advanceTimersByTimeAsync( 90 * 1000 );
+		expect( content.report() ).toMatchObject( { stream_failures: 1, stream_failure_ago: 90 } );
+		await vi.advanceTimersByTimeAsync( 60 * 60 * 1000 - 90 * 1000 );
+		expect( content.report() ).not.toHaveProperty( 'stream_failures' );
+		content.stop();
+	} );
+
+	it( 'goes on without its sound under a call, and gets it back after', async () => {
+		const { content, streams } = run( [ video( 1 ) ] );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		content.hold();
+		content.release();
+		expect( player.calls ).toEqual( [ 'mute:true' ], 'Not started: its sound waits for the start.' );
+		player.started = true;
+		content.hold();
+		expect( player.calls ).toEqual( [ 'mute:true', 'mute:true' ] );
+		content.release();
+		expect( player.calls ).toEqual( [ 'mute:true', 'mute:true', 'mute:false' ] );
+		// Its start under a call keeps the sound off.
+		content.hold();
+		player.env.onStart();
+		expect( player.calls.slice( -1 ) ).toEqual( [ 'mute:true' ] );
+		content.stop();
+	} );
+
+	it( 'pauses for a message', async () => {
+		const { content, streams } = run( [ video( 1 ) ] );
+		await content.start();
+		content.quiet( true );
+		expect( streams.opened[ 0 ].calls ).toEqual( [ 'pause' ] );
+		streams.opened[ 0 ].env.onStart();
+		expect( streams.opened[ 0 ].calls ).toEqual( [ 'pause' ], 'Its sound waits for the message.' );
+		content.stop();
+	} );
+
+	it( 'keeps a lone online video playing on the next turn, or starts it again once ended', async () => {
+		const { content, media, streams } = run( [ video( 1, { seconds: 60 } ) ] );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
+		expect( player.calls ).toEqual( [ 'play' ] );
+		player.ended = true;
+		player.env.onEnd();
+		await flush();
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( player.calls ).toEqual( [ 'play', 'restart' ] );
+		content.stop();
+		expect( player.closed ).toBe( true );
+	} );
+
+	it( 'moves on when the device has no stream player, and when it goes offline', async () => {
+		const none = run( [ video( 1 ), PAGE() ], { stream: undefined } );
+		await none.content.start();
+		await flush();
+		expect( none.media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		none.content.stop();
+
+		const { content, streams } = run( [ video( 1 ), PAGE() ] );
+		await content.start();
+		content.offline( true );
+		await flush();
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		content.stop();
 	} );
 } );

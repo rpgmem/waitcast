@@ -91,7 +91,9 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		// The content player (#34) follows the panel too, beside the media
 		// layer, and draws a post's code (#100) through the QR script.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
-		self::assertSame( array( 'waitcast-panel', Qr::HANDLE, Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertSame( array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		// An online video's player (#652) loads before the content player that drives it.
+		self::assertLessThan( strpos( $html, 'assets/js/panel-content' ), strpos( $html, 'assets/js/panel-stream' ) );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/qr', $html );
 		// The plays counter (#649) loads before the board and the player that feed it.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-plays', $html );
