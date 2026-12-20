@@ -195,7 +195,9 @@ final class OpeningHours extends TableRepository {
 			/* translators: %s: the time a location opens again today. */
 			return sprintf( __( 'at %s', 'waitcast' ), $time );
 		}
-		if ( wp_date( 'Y-m-d', $now + DAY_IN_SECONDS ) === $day ) {
+		// The next calendar date, never a day of seconds later (#682): on the day
+		// the clocks change a day lasts 23 or 25 hours.
+		if ( LocationDay::shift( (string) wp_date( 'Y-m-d', $now ), 1 ) === $day ) {
 			/* translators: %s: the time a location opens again tomorrow. */
 			return sprintf( __( 'tomorrow at %s', 'waitcast' ), $time );
 		}
