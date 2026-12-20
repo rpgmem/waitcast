@@ -13,15 +13,20 @@ name: Mutation
 # summary, and the full reports to an artifact. A job fails only when the run
 # itself cannot start (a red initial test run, an unreadable report).
 #
+# The findings become an issue, handled one by one later: the `report` job
+# opens "Mutation: surviving mutants on <date>" with both summaries and a link
+# to the run, or comments on the one still open. Nothing is fixed and no pull
+# request is opened automatically.
+#
 # Locally, the steps below are the recipe for Infection (one database per
 # slot, phpunit.xml copied from the functional configuration); Stryker is
 # `npx stryker run`.
 
 on:
   schedule:
-    # Weekly, Sunday 04:17 UTC: off the hour and outside business hours in
-    # Brazil, and a day apart from nothing else that runs long.
-    - cron: '17 4 * * 0'
+    # Weekly, Saturday 04:00 in Brasília (07:00 UTC): an hour nobody is
+    # likely to be changing code, so the run reads a quiet develop.
+    - cron: '0 7 * * 6'
   workflow_dispatch:
 
 permissions:
@@ -114,7 +119,9 @@ jobs:
 
       - name: Summary
         if: ${{ !cancelled() }}
-        run: php .github/scripts/mutation-summary.php infection build/mutation/infection.json >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          php .github/scripts/mutation-summary.php infection build/mutation/infection.json > build/mutation/infection-summary.md
+          cat build/mutation/infection-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
@@ -126,6 +133,7 @@ jobs:
             build/mutation/infection.json
             build/mutation/infection.log
             build/mutation/infection-summary.log
+            build/mutation/infection-summary.md
             build/mutation/initial-tests-error.log
           if-no-files-found: warn
 
@@ -153,7 +161,9 @@ jobs:
 
       - name: Summary
         if: ${{ !cancelled() }}
-        run: php .github/scripts/mutation-summary.php stryker build/mutation/stryker.json >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          php .github/scripts/mutation-summary.php stryker build/mutation/stryker.json > build/mutation/stryker-summary.md
+          cat build/mutation/stryker-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
@@ -163,4 +173,57 @@ jobs:
           path: |
             build/mutation/stryker.html
             build/mutation/stryker.json
+            build/mutation/stryker-summary.md
           if-no-files-found: warn
+
+  report:
+    name: Open or update the findings issue
+    needs: [infection, stryker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Download the summaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*-report'
+          path: reports
+          merge-multiple: true
+
+      - name: Open the issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INFECTION_RESULT: ${{ needs.infection.result }}
+          STRYKER_RESULT: ${{ needs.stryker.result }}
+        run: |
+          prefix='Mutation: surviving mutants'
+          today=$(date -u +%Y-%m-%d)
+          {
+            echo "The weekly mutation run of ${today}: ${RUN_URL}"
+            echo
+            echo "Infection job: ${INFECTION_RESULT}. Stryker job: ${STRYKER_RESULT}. The full reports are the run's artifacts."
+            echo
+            for tool in infection stryker; do
+              if [ -s "reports/${tool}-summary.md" ]; then
+                cat "reports/${tool}-summary.md"
+              else
+                echo "### ${tool}"
+                echo
+                echo "_No report: the job did not get as far as a score. Its log says why._"
+                echo
+              fi
+            done
+            echo "Each survivor worth a test becomes its own issue and pull request, one at a time; an equivalent mutant is not a gap (CLAUDE.md \"Quality gates\")."
+          } > body.md
+          open=$(gh api "repos/${REPO}/issues?state=open&per_page=100" --paginate \
+            --jq ".[] | select(.pull_request | not) | select(.title | startswith(\"${prefix}\")) | .number" | head -n 1)
+          if [ -n "$open" ]; then
+            gh api "repos/${REPO}/issues/${open}/comments" -F body=@body.md --jq .html_url
+          else
+            gh api "repos/${REPO}/issues" -f title="${prefix} on ${today}" -F body=@body.md \
+              -f 'labels[]=task' -f 'labels[]=area:infra' --jq .html_url
+          fi
