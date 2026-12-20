@@ -17,6 +17,9 @@
 		// them; only their mutants are left out.
 		excludes: [ 'database' ],
 	},
+	// Defines ABSPATH in Infection's own process: tests/mutation-bootstrap.php
+	// says why.
+	bootstrap: 'tests/mutation-bootstrap.php',
 	timeout: 60,
 	// Infection stops the initial run at its first line on STDERR, and a test
 	// that drives a refused query on purpose has wpdb log it there (MySQL

@@ -145,6 +145,9 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # the paths are split on purpose
           vendor/bin/infection $SHARD_PATHS --threads="$THREADS" --only-covering-test-cases --no-progress --no-interaction --logger-github=false
+          # A run that ends early can still exit 0 (tests/mutation-bootstrap.php
+          # says how): no report is a failure.
+          test -s build/mutation/infection.json || { echo "::error::Infection ended without a report."; exit 1; }
 
       - name: Upload the reports
         if: ${{ !cancelled() }}
