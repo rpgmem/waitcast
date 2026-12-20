@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A fresh install is activated, compared and uninstalled against a real database** (#625). A new Fresh install job activates WaitCast into an empty MariaDB, replays its tables through `dbDelta()`, seeds the site, deletes the plugin and fails on any table, option, transient, role, meta row, event or folder left behind.
 - **The browser smoke checks accessibility** (#627). axe-core runs on every screen the smoke stops at, and a serious or critical finding fails it unless a listed exception gives its reason. The issuer's prompts and ticket line and the follow page's Your ticket became headings, drawn as before.
 - **The contract with Free Form Certificate is checked with both plugins running** (rpgmem/ffcertificate#3290). `ffc-integration.yml` runs Free Form Certificate's `develop` beside this plugin through that repository's check script, and checks the icon copy against its registry.
+- **The headlines ticker reads up to five RSS or Atom feeds, alone or beside the site's posts** (#648). The site reads them every 30 to 240 minutes and keeps the headlines, so a panel never reaches the feeds; each headline can show its source and how long ago it was published, and a failing feed keeps its headlines and shows in Needs a look.
 
 ### Changed
 

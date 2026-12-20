@@ -134,6 +134,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_device_alerts' );
 	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );
 	delete_option( 'waitcast_weather' );
+	wp_clear_scheduled_hook( 'waitcast_ticker_feeds_refresh' );
+	delete_option( 'waitcast_ticker_feeds' );
 	// A close waiting out its Undo (#349) is one event per location, with
 	// the location as its argument, which only this call removes.
 	wp_unschedule_hook( 'waitcast_settle_close' );

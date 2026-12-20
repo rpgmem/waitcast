@@ -1279,6 +1279,24 @@
 	border-right: calc(var(--wc-p-unit) * 0.3) solid var(--wc-p-accent);
 }
 
+/* Where a headline comes from and how long ago it was published (#648),
+ * in the strip's own ink so the contrast is the headline's. */
+.wc-panel-ticker-source {
+	margin-inline-end: calc(var(--wc-p-unit) * 1);
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.wc-panel-ticker-age {
+	margin-inline-start: calc(var(--wc-p-unit) * 1);
+	font-size: 0.8em;
+}
+
+.wc-panel-ticker-age[hidden] {
+	display: none;
+}
+
 @keyframes wc-panel-ticker {
 
 	from {

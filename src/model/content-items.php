@@ -12,6 +12,7 @@ namespace WaitCast\Model;
 use WaitCast\Content\Capture;
 use WaitCast\Content\Media;
 use WaitCast\Content\Subtitles;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WP_Error;
@@ -78,7 +79,15 @@ use WP_Error;
  * A headlines ticker (#476) reads the latest posts as a posts item does
  * (`post_count`, `post_offset`, `post_days`, `post_categories`, never a
  * `post_id`) and scrolls their titles under the stage, outside the screen
- * list: it takes no `duration` and plays at the normal frequency.
+ * list: it takes no `duration` and plays at the normal frequency. Its
+ * `ticker_source` (#648) reads the site's posts, up to FEEDS_MAX outside
+ * RSS or Atom feeds (`ticker_feeds`, JSON of `url` and an optional `name`),
+ * or both; the site reads the feeds every `ticker_every` minutes
+ * (FEED_EVERY_RANGE) and the panel never reaches them ({@see TickerFeeds}).
+ * The post columns count, skip and age the feeds' titles too, each feed on
+ * its own. `ticker_site` names the site's posts, empty for the site's name,
+ * and `ticker_show` adds the source's name (TICKER_SOURCE) and the age
+ * (TICKER_AGE) to each title. Every other kind keeps the defaults.
  *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
@@ -121,7 +130,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -146,6 +155,38 @@ final class ContentItems extends TableRepository {
 	public const AGENDA_AUDIENCE  = 2;
 
 	public const POST_COUNT_MAX = 10;
+
+	/**
+	 * Where a headlines ticker's titles come from (#648): the site's posts,
+	 * outside feeds, or both.
+	 */
+	public const TICKER_POSTS   = 'posts';
+	public const TICKER_FEEDS   = 'feeds';
+	public const TICKER_BOTH    = 'both';
+	public const TICKER_SOURCES = array( self::TICKER_POSTS, self::TICKER_FEEDS, self::TICKER_BOTH );
+
+	/**
+	 * At most this many feeds per ticker, each address at most FEED_URL_MAX
+	 * characters and each name FEED_NAME_MAX.
+	 */
+	public const FEEDS_MAX     = 5;
+	public const FEED_URL_MAX  = 500;
+	public const FEED_NAME_MAX = 80;
+
+	/**
+	 * Minutes between two reads of a ticker's feeds, as the maintainer set
+	 * them (#648): never more often than half an hour, never less than
+	 * every four hours.
+	 */
+	public const FEED_EVERY_RANGE = array( 30, 240 );
+	public const FEED_EVERY       = 60;
+
+	/**
+	 * What a ticker shows beside each title (#648): its source's name, and
+	 * how long ago it was published.
+	 */
+	public const TICKER_SOURCE = 1;
+	public const TICKER_AGE    = 2;
 
 	public const POST_OFFSET_MAX = 30;
 
@@ -451,6 +492,32 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::AGENDA_SPACE | self::AGENDA_AUDIENCE ),
 			'default' => self::AGENDA_SPACE | self::AGENDA_AUDIENCE,
 		),
+		'ticker_source'    => array(
+			'type'    => 'enum',
+			'values'  => self::TICKER_SOURCES,
+			'default' => self::TICKER_POSTS,
+		),
+		'ticker_feeds'     => array(
+			'type'    => 'string',
+			'max'     => 4000,
+			'raw'     => true,
+			'default' => '',
+		),
+		'ticker_every'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::FEED_EVERY_RANGE[1] ),
+			'default' => 0,
+		),
+		'ticker_site'      => array(
+			'type'    => 'string',
+			'max'     => self::FEED_NAME_MAX,
+			'default' => '',
+		),
+		'ticker_show'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_SOURCE | self::TICKER_AGE ),
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -480,7 +547,25 @@ final class ContentItems extends TableRepository {
 		if ( self::KIND_VIDEO === ( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
 			$data['image_fit'] = self::FIT_BLUR;
 		}
-		return parent::insert( $data );
+		$id = parent::insert( $data );
+		if ( is_int( $id ) ) {
+			self::readFeeds( $id );
+		}
+		return $id;
+	}
+
+	/**
+	 * Ask the site to read a ticker's feeds soon (#648), so a ticker saved
+	 * with a new address shows its titles within minutes rather than at the
+	 * next interval.
+	 *
+	 * @param int $id Item id.
+	 */
+	private static function readFeeds( int $id ): void {
+		$item = self::find( $id );
+		if ( null !== $item && self::KIND_TICKER === $item['kind'] && self::TICKER_POSTS !== $item['ticker_source'] ) {
+			TickerFeeds::schedule();
+		}
 	}
 
 	/**
@@ -497,6 +582,9 @@ final class ContentItems extends TableRepository {
 		$after  = (int) ( self::find( $id )['card_image'] ?? 0 );
 		if ( true === $done && $before > 0 && $after !== $before ) {
 			Capture::release( $before );
+		}
+		if ( true === $done ) {
+			self::readFeeds( $id );
 		}
 		return $done;
 	}
@@ -640,6 +728,10 @@ final class ContentItems extends TableRepository {
 		if ( $ticker && ( null !== $row['post_id'] || null !== $row['duration'] ) ) {
 			return self::invalid( null !== $row['post_id'] ? 'post_id' : 'duration' );
 		}
+		$error = self::checkTicker( $row, $ticker );
+		if ( null !== $error ) {
+			return $error;
+		}
 		// Today's figures (#186): no file, no address, an optional title.
 		$figures = self::KIND_FIGURES === $row['kind'];
 		// A countdown (#196): no file, no address, a title and a moment.
@@ -779,6 +871,79 @@ final class ContentItems extends TableRepository {
 			return self::invalid( 'agenda_count' );
 		}
 		return null;
+	}
+
+	/**
+	 * The rules of a ticker's own columns (#648): a ticker that reads feeds
+	 * names one to FEEDS_MAX of them and how often they are read; one that
+	 * reads only feeds has no categories and no site name; every other kind
+	 * keeps the defaults.
+	 *
+	 * @param array<string, mixed> $row    The row as it would be stored.
+	 * @param bool                 $ticker Whether the row is a ticker.
+	 */
+	private static function checkTicker( array $row, bool $ticker ): ?WP_Error {
+		if ( ! $ticker ) {
+			foreach ( array( 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show' ) as $column ) {
+				if ( self::COLUMNS[ $column ]['default'] !== $row[ $column ] ) {
+					return self::invalid( $column );
+				}
+			}
+			return null;
+		}
+		$posts = self::TICKER_FEEDS !== $row['ticker_source'];
+		if ( self::TICKER_POSTS === $row['ticker_source'] ) {
+			if ( '' !== $row['ticker_feeds'] ) {
+				return self::invalid( 'ticker_feeds' );
+			}
+			return 0 === $row['ticker_every'] ? null : self::invalid( 'ticker_every' );
+		}
+		if ( null === self::feeds( $row ) ) {
+			return self::invalid( 'ticker_feeds' );
+		}
+		// The column caps it at the top (FEED_EVERY_RANGE[1]); feeds ask for a floor too.
+		if ( $row['ticker_every'] < self::FEED_EVERY_RANGE[0] ) {
+			return self::invalid( 'ticker_every' );
+		}
+		if ( ! $posts && ( '' !== $row['post_categories'] || '' !== $row['ticker_site'] ) ) {
+			return self::invalid( '' !== $row['post_categories'] ? 'post_categories' : 'ticker_site' );
+		}
+		return null;
+	}
+
+	/**
+	 * A ticker's feeds (#648), in its order, or null when the column holds
+	 * none or anything but one to FEEDS_MAX distinct http(s) addresses,
+	 * each with a plain name or none. Nothing here asks the network: the
+	 * manifest reads this on every build, and an address of the local
+	 * network is refused when the site reads it (`wp_safe_remote_request()`
+	 * through `fetch_feed()`), which then shows as a failing feed.
+	 *
+	 * @param array<string, mixed> $item The item or the row.
+	 * @return list<array{url: string, name: string}>|null
+	 */
+	public static function feeds( array $item ): ?array {
+		$list = json_decode( (string) ( $item['ticker_feeds'] ?? '' ), true );
+		if ( ! is_array( $list ) || ! array_is_list( $list ) || array() === $list || count( $list ) > self::FEEDS_MAX ) {
+			return null;
+		}
+		$feeds = array();
+		foreach ( $list as $feed ) {
+			if ( ! is_array( $feed ) || ! is_string( $feed['url'] ?? null ) || ! is_string( $feed['name'] ?? '' ) ) {
+				return null;
+			}
+			$url  = $feed['url'];
+			$name = (string) ( $feed['name'] ?? '' );
+			if ( mb_strlen( $url ) > self::FEED_URL_MAX || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url || '' === (string) wp_parse_url( $url, PHP_URL_HOST )
+				|| mb_strlen( $name ) > self::FEED_NAME_MAX || sanitize_text_field( $name ) !== $name || isset( $feeds[ $url ] ) ) {
+				return null;
+			}
+			$feeds[ $url ] = array(
+				'url'  => $url,
+				'name' => $name,
+			);
+		}
+		return array_values( $feeds );
 	}
 
 	/**
