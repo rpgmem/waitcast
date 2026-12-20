@@ -121,8 +121,8 @@ final class Diagnostics {
 		if ( ! current_user_can( Roles::MANAGE_DEVICES ) ) {
 			return self::forbidden();
 		}
-		$device = Devices::find( $panel );
-		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $panel, Devices::KIND_PANEL );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_diagnostic_panel', __( 'This device is not an active panel.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		return null;

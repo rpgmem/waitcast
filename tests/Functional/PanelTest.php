@@ -661,6 +661,27 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( 400, rest_get_server()->dispatch( $bad )->get_status() );
 	}
 
+	public function test_a_revoked_panel_has_no_configuration_to_read_or_save(): void {
+		$route = '/' . DevicesController::NAMESPACE . '/devices/' . $this->panel . '/panel';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		self::assertSame( 200, rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) )->get_status() );
+		self::assertNotNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_ISSUER ) );
+		self::assertNull( Devices::active( 999999, Devices::KIND_PANEL ) );
+
+		self::assertTrue( Devices::update( $this->panel, array( 'revoked_at' => time() ) ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		$read = rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) );
+		self::assertSame( 404, $read->get_status() );
+		self::assertSame( 'waitcast_not_panel', $read->get_data()['code'] );
+
+		$before  = Devices::find( $this->panel )['settings'] ?? null;
+		$request = new WP_REST_Request( 'POST', $route );
+		$request->set_body_params( array( 'layout' => 'b' ) );
+		self::assertSame( 404, rest_get_server()->dispatch( $request )->get_status() );
+		self::assertSame( $before, Devices::find( $this->panel )['settings'] ?? null );
+	}
+
 	public function test_the_hooks_are_registered(): void {
 		PanelController::register();
 		self::assertSame( 10, has_action( 'rest_api_init', array( PanelController::class, 'routes' ) ) );
