@@ -92,6 +92,7 @@
 	// the manifest's headers, and signal.js reads it.
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
+	var Format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -3511,13 +3512,13 @@
 				old.remove();
 			}
 			var page = shown && shown.page;
-			var format = media.getAttribute( 'data-waitcast-page-format' );
-			if ( ! page || ! format || page.of < 2 ) {
+			var pattern = media.getAttribute( 'data-waitcast-page-format' );
+			if ( ! page || ! pattern || page.of < 2 ) {
 				return;
 			}
 			var label = doc.createElement( 'p' );
 			label.className = 'wc-content-page';
-			label.textContent = format.replace( '%1$d', String( page.index ) ).replace( '%2$d', String( page.of ) );
+			label.textContent = Format( pattern, [ page.index, page.of ] );
 			media.appendChild( label );
 		}
 

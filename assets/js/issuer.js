@@ -41,6 +41,7 @@
 	var SIGNAL_EVERY = 5 * 1000;
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -237,23 +238,6 @@
 		}
 		next.push( 'entry' );
 		return next;
-	}
-
-	/**
-	 * Fill `%d` / `%s` in a string, in order, or `%1$d` by position, as a
-	 * translation may reorder them.
-	 *
-	 * @param {string} text   The string.
-	 * @param {...*}   values The values.
-	 * @return {string} The string.
-	 */
-	function format( text ) {
-		var values = Array.prototype.slice.call( arguments, 1 );
-		var next = 0;
-		return String( text || '' ).replace( /%(?:(\d+)\$)?[ds]/g, function ( match, position ) {
-			var index = position ? Number( position ) - 1 : next++;
-			return index < values.length ? String( values[ index ] ) : '';
-		} );
 	}
 
 	/**
@@ -2844,7 +2828,6 @@
 		IDLE_RECEIPT: IDLE_RECEIPT,
 		waitText: waitText,
 		aheadText: aheadText,
-		format: format,
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
 		SIGNAL_EVERY: SIGNAL_EVERY,

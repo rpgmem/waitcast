@@ -68,7 +68,7 @@ jobs:
           - shard: issuer-access
             paths: src/issuer src/access
           - shard: other
-            paths: src/devices src/update src/reports src/push src/bookings src/privacy src/plugin.php src/settings.php src/icons.php
+            paths: src/devices src/update src/reports src/push src/bookings src/privacy src/plugin.php src/settings.php src/icons.php src/format.php
     env:
       # Infection runs one PHPUnit process per mutant, THREADS at a time, and
       # tells each its slot in TEST_TOKEN (1..THREADS). Each slot gets its own

@@ -14,6 +14,7 @@ use WaitCast\Content\Agenda;
 use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
+use WaitCast\Format;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -49,7 +50,8 @@ final class ContentPage {
 	public static function enqueue(): void {
 		wp_enqueue_media();
 		SettingsPage::enqueueImageField();
-		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-content.js' ), true );
+		Format::registerScript();
+		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor', Format::SCRIPT ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
 	}
 

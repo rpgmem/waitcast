@@ -53,6 +53,7 @@
 
 	// The change signal (#518), read through signal.js as the panel reads it (#450, #687).
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
@@ -74,31 +75,6 @@
 		} else {
 			node.style.removeProperty( name );
 		}
-	}
-
-	/**
-	 * A format string with its one placeholder replaced.
-	 *
-	 * @param {string} format The format, with `%d` or `%s`.
-	 * @param {*}      value  The value.
-	 * @return {string} The text.
-	 */
-	function format( format, value ) {
-		return String( format || '' ).replace( /%[ds]/, String( value ) );
-	}
-
-	/**
-	 * A format string with numbered placeholders (`%1$s`, `%2$s`) replaced.
-	 *
-	 * @param {string} format The format.
-	 * @param {Array}  values The values, the first for `%1$s`.
-	 * @return {string} The text.
-	 */
-	function formatEach( format, values ) {
-		return String( format || '' ).replace( /%(\d)\$[ds]/g, function ( match, index ) {
-			var value = values[ Number( index ) - 1 ];
-			return undefined === value ? match : String( value );
-		} );
 	}
 
 	/**
@@ -364,10 +340,10 @@
 			day.hidden = ! later;
 			// Why it moved, and from when it is called (#591).
 			var why = 'forwarded' === state.reason ? note.dataset.forwarded : note.dataset.closed;
-			var when = tomorrow ? format( note.dataset.tomorrow, opens ) : formatEach( note.dataset.on, [ state.day, opens ] );
+			var when = tomorrow ? format( note.dataset.tomorrow, opens ) : format( note.dataset.on, [ state.day, opens ] );
 			note.textContent = later ? why + ' ' + when : note.dataset.moved;
 			var pausing = later && state.resume > 0;
-			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : formatEach( pause.dataset.on, [ state.day, opens ] ) );
+			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : format( pause.dataset.on, [ state.day, opens ] ) );
 			pause.hidden = ! pausing;
 			resumeAt = pausing ? state.resume * 1000 : 0;
 		}
@@ -581,7 +557,7 @@
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, formatEach: formatEach, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER };
+		module.exports = { createFollow: createFollow, tokenOf: tokenOf, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER };
 	}
 	if ( root && root.document && root.waitcastFollow ) {
 		createFollow( { document: root.document, window: root, config: root.waitcastFollow } ).start();
