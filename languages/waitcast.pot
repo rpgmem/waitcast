@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-19 23:54+0000\n"
+"POT-Creation-Date: 2026-12-20 13:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1209,129 +1209,129 @@ msgstr ""
 msgid "This location no longer exists."
 msgstr ""
 
-#: src/admin/locations-page.php:272
+#: src/admin/locations-page.php:270
 msgid "Administrator"
 msgstr ""
 
-#: src/admin/locations-page.php:274
+#: src/admin/locations-page.php:272
 msgid "Manager"
 msgstr ""
 
-#: src/admin/locations-page.php:429
+#: src/admin/locations-page.php:427
 msgid "Optional holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:430
+#: src/admin/locations-page.php:428
 msgid "Holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:576 src/admin/locations-page.php:623
+#: src/admin/locations-page.php:574 src/admin/locations-page.php:621
 msgid "Give the location a name, up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:583
+#: src/admin/locations-page.php:581
 msgid "Main queue"
 msgstr ""
 
-#: src/admin/locations-page.php:614
+#: src/admin/locations-page.php:612
 msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
 msgstr ""
 
-#: src/admin/locations-page.php:616
+#: src/admin/locations-page.php:614
 msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
 msgstr ""
 
-#: src/admin/locations-page.php:618
+#: src/admin/locations-page.php:616
 msgid "Name the place in up to 150 characters."
 msgstr ""
 
 #. translators: 1: the most lines, 2: the most characters per line.
-#: src/admin/locations-page.php:621
+#: src/admin/locations-page.php:619
 #, php-format
 msgid "Write the paper header in up to %1$d lines of up to %2$d characters."
 msgstr ""
 
-#: src/admin/locations-page.php:665
+#: src/admin/locations-page.php:663
 msgid "Choose from which desk an operator may close the day."
 msgstr ""
 
-#: src/admin/locations-page.php:667
+#: src/admin/locations-page.php:665
 msgid "Choose a time from 00:00 to 12:00, in steps of 15 minutes."
 msgstr ""
 
-#: src/admin/locations-page.php:806
+#: src/admin/locations-page.php:804
 msgid "This day is already closed."
 msgstr ""
 
-#: src/admin/locations-page.php:819 src/admin/locations-page.php:860
+#: src/admin/locations-page.php:817 src/admin/locations-page.php:858
 msgid "Use up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:821 src/admin/locations-page.php:861
+#: src/admin/locations-page.php:819 src/admin/locations-page.php:859
 msgid "Choose a date."
 msgstr ""
 
-#: src/admin/locations-page.php:857 src/admin/locations-page.php:875
+#: src/admin/locations-page.php:855 src/admin/locations-page.php:873
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr ""
 
-#: src/admin/locations-page.php:858
+#: src/admin/locations-page.php:856
 msgid "This day is already a holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:859
+#: src/admin/locations-page.php:857
 msgid "Choose a holiday or an optional holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:891
+#: src/admin/locations-page.php:889
 msgid "The last issue must come after opening and no later than closing."
 msgstr ""
 
-#: src/admin/locations-page.php:892
+#: src/admin/locations-page.php:890
 msgid "Use times such as 08:00."
 msgstr ""
 
-#: src/admin/locations-page.php:903
+#: src/admin/locations-page.php:901
 msgid "Location added, with one queue. Set its hours next."
 msgstr ""
 
-#: src/admin/locations-page.php:904
+#: src/admin/locations-page.php:902
 msgid "Location saved."
 msgstr ""
 
-#: src/admin/locations-page.php:905
+#: src/admin/locations-page.php:903
 msgid "Location deleted. Its figures stay in the reports."
 msgstr ""
 
-#: src/admin/locations-page.php:906
+#: src/admin/locations-page.php:904
 msgid "Opening hours saved."
 msgstr ""
 
-#: src/admin/locations-page.php:907
+#: src/admin/locations-page.php:905
 msgid "Closed day added."
 msgstr ""
 
-#: src/admin/locations-page.php:908
+#: src/admin/locations-page.php:906
 msgid "Closed day removed."
 msgstr ""
 
-#: src/admin/locations-page.php:909
+#: src/admin/locations-page.php:907
 msgid "Holiday added. Every location is closed that day."
 msgstr ""
 
-#: src/admin/locations-page.php:910
+#: src/admin/locations-page.php:908
 msgid "Holiday removed."
 msgstr ""
 
-#: src/admin/locations-page.php:912
+#: src/admin/locations-page.php:910
 msgid "Desks saved."
 msgstr ""
 
-#: src/admin/locations-page.php:913
+#: src/admin/locations-page.php:911
 msgid "Day closed. Issuing and calling stopped; you can still undo it for a few seconds."
 msgstr ""
 
-#: src/admin/locations-page.php:914
+#: src/admin/locations-page.php:912
 msgid "Close undone. The day goes on."
 msgstr ""
 
@@ -4320,7 +4320,7 @@ msgstr ""
 msgid "Training"
 msgstr ""
 
-#: src/update/github-updater.php:333
+#: src/update/github-updater.php:337
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr ""
 
@@ -13169,5 +13169,5 @@ msgid "Now playing:"
 msgstr ""
 
 #. Plugin header: Description
-msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
+msgid "Digital signage for any room, corridor or lift, on the screens you already have. Add service tickets when a reception needs them."
 msgstr ""
