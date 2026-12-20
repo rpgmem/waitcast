@@ -13,7 +13,7 @@ const CAN = JSON.parse( readFileSync( require.resolve( '../fixtures/content-kind
 const rules = ( form, kind ) => rulesOf( form, kind, CAN );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'pdf', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'pdf', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda', 'stream' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
@@ -52,6 +52,7 @@ const MARKUP = `
 				<button type="button" data-wc-draft="countdown">Countdown</button>
 				<button type="button" data-wc-draft="text">Text only</button>
 				<button type="button" data-wc-draft="agenda">Agenda</button>
+				<button type="button" data-wc-draft="stream">Online video</button>
 			</div>
 		</div>
 		<ol data-wc-list="ticker"></ol><ol data-wc-ticker-drafts></ol><p data-wc-empty="ticker">No ticker</p>
@@ -78,6 +79,10 @@ const MARKUP = `
 	<span hidden data-wc-string="capture_failed">Capture failed.</span>
 	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="page"><input type="url" name="url">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
+	<template data-wc-draft-template="stream"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="stream"><input type="url" name="url">
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="figures"><li><form data-wc-draft-form>
@@ -135,7 +140,10 @@ const MARKUP = `
 			<fieldset data-wc-for="figures"><input type="text" name="figures_title"></fieldset>
 			<fieldset data-wc-for="countdown"><input type="text" name="countdown_caption_title"><input type="datetime-local" name="countdown_at">
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
-			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
+			<div data-wc-for="page" data-wc-stream-address>A video address.</div>
+			<label data-wc-for="stream"><input type="url" name="stream_url"></label>
+			<fieldset data-wc-for="stream"><input type="radio" name="stream_end" value="video"><input type="radio" name="stream_end" value="time"></fieldset>
+			<fieldset data-wc-for="video stream"><input type="checkbox" name="video_sound" value="1"><p data-wc-for="video">Muted under the music.</p><p data-wc-for="stream">Muted until it plays.</p></fieldset>
 			<fieldset data-wc-for="video">
 				<input type="radio" name="video_fit" value="whole"><input type="radio" name="video_fit" value="cover">
 				<div data-wc-video-blur><input type="radio" name="video_blur" value="contain"><input type="radio" name="video_blur" value="frame"><input type="radio" name="video_blur" value="blur"></div>
@@ -706,7 +714,7 @@ describe( 'an item', () => {
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
 		expect( video.querySelector( '[data-wc-can="timed"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
-		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
+		expect( page.querySelector( 'label[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
 		// Every day shows as no day ticked.
 		expect( image.querySelectorAll( '[name="weekdays"]:checked' ) ).toHaveLength( 0 );
@@ -1381,6 +1389,73 @@ describe( 'a link card', () => {
 		form.querySelector( '[data-wc-picture-reset]' ).click();
 		expect( form.querySelector( '[data-wc-picture-label="link"]' ).hidden ).toBe( false );
 		expect( rules( form, 'link' ).card_image ).toBe( 0 );
+	} );
+} );
+
+describe( 'an online video (#652)', () => {
+	const STREAM = item( 7, 'stream', { attachment_id: null, url: 'https://youtu.be/abcdefghijk', stream_end: 'time', video_sound: 1, title: 'https://youtu.be/abcdefghijk', bytes: 0, seconds: 300, card: false } );
+
+	it( 'adds one with its address alone, and keeps it open when the address is refused', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="stream"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		expect( form.elements.namedItem( 'kind' ).value ).toBe( 'stream' );
+		form.elements.namedItem( 'url' ).value = ' https://youtu.be/abcdefghijk ';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'Not a video.', data: { column: 'url' } } } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'stream', url: 'https://youtu.be/abcdefghijk' } );
+		expect( form.elements.namedItem( 'url' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( q( '[data-wc-drafts]' ).contains( form ) ).toBe( true );
+	} );
+
+	it( 'edits its address, how it ends and its sound under its own names, with its own sound note', async () => {
+		const { screen, fetch } = setup( { list: [ STREAM, item( 2, 'video' ) ] } );
+		await startAt( screen );
+		const [ row, video ] = rows( 'screen' );
+		expect( row.querySelector( '[data-wc-kind="stream"]' ).hidden ).toBe( false );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'stream_url' ).value ).toBe( 'https://youtu.be/abcdefghijk' );
+		expect( form.querySelector( 'input[name="stream_end"][value="time"]' ).checked ).toBe( true );
+		expect( rules( form, 'stream' ).stream_end ).toBe( 'time' );
+		expect( form.elements.namedItem( 'video_sound' ).checked ).toBe( true );
+		expect( form.elements.namedItem( 'video_sound' ).disabled ).toBe( false );
+		expect( form.querySelector( 'p[data-wc-for="stream"]' ).hidden ).toBe( false );
+		expect( form.querySelector( 'p[data-wc-for="video"]' ).hidden ).toBe( true );
+		expect( form.elements.namedItem( 'duration' ).disabled ).toBe( false );
+		expect( form.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( true );
+		const other = video.querySelector( '[data-wc-rules]' );
+		expect( other.elements.namedItem( 'stream_url' ).disabled ).toBe( true, 'a library video has no address' );
+		expect( other.querySelector( 'p[data-wc-for="stream"]' ).hidden ).toBe( true );
+
+		form.elements.namedItem( 'stream_url' ).value = ' https://vimeo.com/76979871 ';
+		form.querySelector( 'input[name="stream_end"][value="video"]' ).checked = true;
+		form.elements.namedItem( 'video_sound' ).checked = false;
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( STREAM, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { url: 'https://vimeo.com/76979871', stream_end: 'video', video_sound: 0 } );
+		expect( 'image_fit' in fetch.body( 1 ) ).toBe( false, 'nothing of a library video' );
+	} );
+
+	it( 'ends with the video when nothing is chosen, and fills that for an item without the column', async () => {
+		const { screen } = setup( { list: [ item( 7, 'stream', { attachment_id: null, url: 'https://youtu.be/abcdefghijk', bytes: 0, card: false } ) ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( 'input[name="stream_end"][value="video"]' ).checked ).toBe( true );
+		form.querySelectorAll( 'input[name="stream_end"]' ).forEach( ( radio ) => {
+			radio.checked = false;
+		} );
+		expect( rules( form, 'stream' ).stream_end ).toBe( 'video' );
+		expect( rules( document.createElement( 'form' ), 'stream' ).video_sound ).toBe( 0 );
+	} );
+
+	it( 'warns on a web page that holds a video\'s address, and on no other page', async () => {
+		const page = ( id, url, address ) => item( id, 'page', { attachment_id: null, url, title: url, bytes: 0, card: false, stream_address: address } );
+		const { screen } = setup( { list: [ page( 1, 'https://vimeo.com/76979871', true ), page( 2, 'https://example.test/', false ) ] } );
+		await startAt( screen );
+		const [ video, plain ] = rows( 'screen' );
+		expect( video.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( false );
+		expect( plain.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( true );
 	} );
 } );
 

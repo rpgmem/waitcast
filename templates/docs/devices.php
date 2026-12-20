@@ -68,6 +68,7 @@ DocMarkup::items(
 		__( 'an older version, which a reload updates;', 'waitcast' ),
 		__( 'not in fullscreen, or no voice to call tickets;', 'waitcast' ),
 		__( 'calls the voice did not say, where only the chime played;', 'waitcast' ),
+		__( 'online videos that did not play, where the next item showed;', 'waitcast' ),
 		__( 'media still downloading, with how many files and since when;', 'waitcast' ),
 		__( 'files that do not fit the storage limit;', 'waitcast' ),
 		__( 'an unstable connection, or errors of the site.', 'waitcast' ),

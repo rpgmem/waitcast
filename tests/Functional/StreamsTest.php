@@ -11,6 +11,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Content\Schedule;
 use WaitCast\Content\Streams;
+use WaitCast\Database\Schema;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
@@ -24,6 +25,7 @@ use WP_Error;
  *
  * @covers \WaitCast\Content\Streams
  * @covers \WaitCast\Model\ContentItems
+ * @covers \WaitCast\Rest\ContentController
  */
 final class StreamsTest extends \WP_UnitTestCase {
 
@@ -345,6 +347,47 @@ final class StreamsTest extends \WP_UnitTestCase {
 			)
 		);
 		self::assertSame( array(), $this->requests );
+	}
+
+	public function test_the_list_marks_a_web_page_saved_with_a_videos_address(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$page = ContentItems::insert(
+			array(
+				'location_id' => $this->location,
+				'kind'        => ContentItems::KIND_PAGE,
+				'url'         => 'https://example.org/news',
+			)
+		);
+		self::assertIsInt( $page );
+		// Saved before the online video was its own kind, which the model refuses now.
+		$old = ContentItems::insert(
+			array(
+				'location_id' => $this->location,
+				'kind'        => ContentItems::KIND_PAGE,
+				'url'         => 'https://example.org/old',
+			)
+		);
+		self::assertIsInt( $old );
+		$wpdb->update( Schema::table( Schema::CONTENT ), array( 'url' => 'https://vimeo.com/76979871' ), array( 'id' => $old ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a row as an earlier release stored it.
+		$stream = $this->save( 'https://vimeo.com/76979871' );
+		self::assertIsInt( $stream );
+
+		$list = new \WP_REST_Request( 'GET', '/waitcast/v1/content' );
+		$list->set_param( 'location_id', $this->location );
+		$marked = array();
+		foreach ( rest_do_request( $list )->get_data()['items'] as $row ) {
+			$marked[ (int) $row['id'] ] = $row['stream_address'];
+		}
+		self::assertSame(
+			array(
+				$page   => false,
+				$old    => true,
+				$stream => false,
+			),
+			$marked,
+			'Only a web page holding a video\'s address is marked; the online video itself is not.'
+		);
 	}
 
 	public function test_only_an_online_video_says_when_it_ends(): void {

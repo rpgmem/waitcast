@@ -53,6 +53,7 @@ $waitcast_icons = array(
 	ContentItems::KIND_TEXT      => 'text',
 	ContentItems::KIND_TICKER    => 'news',
 	ContentItems::KIND_AGENDA    => 'calendar-check',
+	ContentItems::KIND_STREAM    => 'monitor',
 );
 $waitcast_kinds = array();
 foreach ( Kinds::titles() as $waitcast_kind => $waitcast_title ) {
@@ -327,6 +328,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Web page', 'waitcast' ); ?></span>
 						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="stream">
+							<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Online video', 'waitcast' ); ?></span>
+						</button>
 						<button type="button" class="wc-content-add-option" data-wc-draft="latest">
 							<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'The latest posts', 'waitcast' ); ?></span>
@@ -581,6 +586,33 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<span><?php esc_html_e( 'Web page address', 'waitcast' ); ?></span>
 					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
 				</label>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="stream">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="stream">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New online video', 'waitcast' ); ?></strong>
+				</p>
+				<label>
+					<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
+					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+				</label>
+				<p class="description"><?php esc_html_e( 'A YouTube or Vimeo video, or an HLS stream (.m3u8). It plays from the network and is never kept offline. A camera\'s RTSP needs a gateway that publishes HLS; see the documentation.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
 						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -946,10 +978,29 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices" data-wc-for="video">
+				<div class="wc-admin-state is-warning" data-wc-for="page" data-wc-stream-address>
+					<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<p><?php esc_html_e( 'This address is a video. It still plays as a web page, which never ends with the video: add it again as an Online video and delete this item.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-content-grid" data-wc-for="stream">
+					<label class="wc-content-wide">
+						<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
+						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500">
+					</label>
+				</div>
+				<fieldset class="wc-content-choices" data-wc-for="stream">
+					<legend><?php esc_html_e( 'Ends', 'waitcast' ); ?></legend>
+					<div class="wc-segmented">
+						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_VIDEO ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'With the video', 'waitcast' ); ?></span></label>
+						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_TIME ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'After its seconds', 'waitcast' ); ?></span></label>
+					</div>
+					<p class="description"><?php esc_html_e( 'With the video, it ends when the video does, and at its seconds at most. After its seconds, it plays again until they pass. A live stream always plays for its seconds.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="video stream">
 					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
 					<label class="wc-toggle"><input type="checkbox" name="video_sound" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></span></label>
-					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="video"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="stream"><?php esc_html_e( 'It starts muted and takes its sound once it plays, while the music pauses. A call mutes it and a message pauses it. In a sync group only the first panel plays the sound.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-caption" data-wc-for="video">
 					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>

@@ -19,6 +19,7 @@ use WaitCast\Content\PagePreview;
 use WaitCast\Content\PdfPages;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
+use WaitCast\Content\Streams;
 use WaitCast\Content\Subtitles;
 use WaitCast\Content\TickerFeeds;
 use WaitCast\Model\ContentItems;
@@ -656,6 +657,9 @@ final class ContentController {
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
+			// Whether a web page holds a video's address (#652), saved before
+			// an online video was its own kind: the form says to move it.
+			'stream_address' => Kinds::can( $item['kind'], 'preview' ) && null !== Streams::parse( (string) $item['url'] ),
 			// What each of a ticker's feeds last did (#648).
 			'feeds_status'   => Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) ? TickerFeeds::status( $item ) : array(),
 		);
