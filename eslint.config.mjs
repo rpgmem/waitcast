@@ -16,6 +16,8 @@ export default [
 				// A script exports itself for the Vitest suite when loaded as
 				// CommonJS.
 				module: 'readonly',
+				// …and requires a script it depends on the same way (#687).
+				require: 'readonly',
 			},
 		},
 		rules: {

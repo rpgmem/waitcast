@@ -524,15 +524,15 @@ final class ContentController {
 		$etag     = '"' . substr( md5( (string) wp_json_encode( $manifest ) ), 0, 16 ) . '"';
 		$sent     = trim( (string) $request->get_header( 'if_none_match' ) );
 
-		$response = $sent === $etag ? new WP_REST_Response( null, 304 ) : new WP_REST_Response( $manifest, 200 );
-		$response->header( 'ETag', $etag );
-		$response->header( 'Cache-Control', 'no-store' );
-		// Where the player reads whether to ask again (#452).
-		$signal = Signal::url( (int) $auth['device']['location_id'], Signal::CONTENT );
-		if ( null !== $signal ) {
-			$response->header( Signal::HEADER, $signal );
-			$response->header( Signal::HEARTBEAT_HEADER, (string) Signal::CONTENT_HEARTBEAT );
-		}
+		// With where the player reads whether to ask again (#452).
+		$response = Signal::respond(
+			$etag,
+			$sent,
+			static fn() => $manifest,
+			(int) $auth['device']['location_id'],
+			Signal::CONTENT_HEARTBEAT,
+			Signal::CONTENT
+		);
 		return DevicesController::withNext( $response, $auth['next'] );
 	}
 

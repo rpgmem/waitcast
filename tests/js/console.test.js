@@ -1959,6 +1959,14 @@ describe( 'the change signal (#518)', () => {
 		expect( fetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'leaves the poll to boot for a signal without a heartbeat (#687)', async () => {
+		start( [ reply( 200, state( { signal: { url: 'https://example.org/signal/x.txt', heartbeat: 0 } } ) ) ] );
+		await app.refresh();
+		expect( app.signalled() ).toBe( false );
+		await app.beat();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'boots with the signal loop in place of the poll', async () => {
 		vi.useFakeTimers();
 		const win = {

@@ -15,10 +15,12 @@ use WaitCast\Content\PrivateMedia;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Plugin;
 use WaitCast\Model\Holidays;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\CallOrder;
 use WP_Post;
+use WP_REST_Response;
 
 /**
  * A small static file per location that changes whenever a panel of that
@@ -66,6 +68,12 @@ final class Signal {
 	public const HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
 
 	/**
+	 * The handle of `assets/js/signal.js`, which every screen that reads the
+	 * signal depends on (#687).
+	 */
+	public const SCRIPT = 'waitcast-signal';
+
+	/**
 	 * The channel of the board: tickets, messages, notices.
 	 */
 	public const BOARD = 'board';
@@ -81,6 +89,27 @@ final class Signal {
 	 * turning is the player's own to notice.
 	 */
 	public const CONTENT_HEARTBEAT = 900;
+
+	/**
+	 * Seconds between the follow page's asks while the signal holds (#518).
+	 * What it shows moves with a ticket or a desk, both of which mark the
+	 * signal, so this only catches a file that could not be written.
+	 */
+	public const FOLLOW_HEARTBEAT = 300;
+
+	/**
+	 * Seconds between two asks of the issuer's route however still its
+	 * signal (#520): what no write marks, such as a booking source or the
+	 * theme's logo, reaches the screen within this.
+	 */
+	public const ISSUER_HEARTBEAT = 300;
+
+	/**
+	 * Seconds between the console's asks while the signal stands still
+	 * (#518): what a change the signal does not mark, such as the session's
+	 * end or a pause elsewhere, waits at most.
+	 */
+	public const CONSOLE_HEARTBEAT = 30;
 
 	/**
 	 * The hash context of each channel, which keeps these names apart from
@@ -411,6 +440,55 @@ final class Signal {
 			return null;
 		}
 		return $url;
+	}
+
+	/**
+	 * Register the script that reads the signal; a screen names
+	 * {@see self::SCRIPT} as a dependency.
+	 */
+	public static function registerScript(): void {
+		wp_register_script( self::SCRIPT, Plugin::asset( 'js/signal.js' ), array(), Plugin::assetVersion( 'js/signal.js' ), true );
+	}
+
+	/**
+	 * A device route's answer (#687): 304 when the `ETag` sent back still
+	 * matches, the body otherwise, never cached, and the location's signal
+	 * with its heartbeat in the headers when the file can be served. The
+	 * body is built only for a 200.
+	 *
+	 * @param string            $etag      The answer's `ETag`.
+	 * @param string            $sent      The request's `If-None-Match`.
+	 * @param callable(): mixed $body      Builds the body.
+	 * @param int               $location  Location id.
+	 * @param int               $heartbeat Seconds between asks while the signal holds.
+	 * @param string            $channel   {@see self::BOARD} or {@see self::CONTENT}.
+	 */
+	public static function respond( string $etag, string $sent, callable $body, int $location, int $heartbeat, string $channel = self::BOARD ): WP_REST_Response {
+		$response = $sent === $etag ? new WP_REST_Response( null, 304 ) : new WP_REST_Response( $body(), 200 );
+		$response->header( 'ETag', $etag );
+		$response->header( 'Cache-Control', 'no-store' );
+		$url = self::url( $location, $channel );
+		if ( null !== $url ) {
+			$response->header( self::HEADER, $url );
+			$response->header( self::HEARTBEAT_HEADER, (string) $heartbeat );
+		}
+		return $response;
+	}
+
+	/**
+	 * The signal as a state body carries it (#687), for a screen whose route
+	 * answers with its whole state, or null when the file cannot be served.
+	 *
+	 * @param int $location  Location id.
+	 * @param int $heartbeat Seconds between asks while the signal holds.
+	 * @return array{url: string, heartbeat: int}|null
+	 */
+	public static function state( int $location, int $heartbeat ): ?array {
+		$url = self::url( $location );
+		return null === $url ? null : array(
+			'url'       => $url,
+			'heartbeat' => $heartbeat,
+		);
 	}
 
 	/**

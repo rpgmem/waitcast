@@ -5,7 +5,9 @@ import { runInThisContext } from 'node:vm';
 import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
-const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER, SIGNAL_HEADER, HEARTBEAT_HEADER, SIGNAL_TIMEOUT } = require( '../../assets/js/follow.js' );
+const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
+const Signals = require( '../../assets/js/signal.js' );
+const { HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER, TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
 // The shape of templates/follow.php: the parts and strings the script reads.
 const MARKUP = `
@@ -750,15 +752,16 @@ describe( 'follow page', () => {
 		expect( win.fetch.mock.calls[ 2 ][ 0 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
 	} );
 
-	it( 'waits out a signal it cannot abort on a browser without AbortController', async () => {
+	it( 'gives up on a signal it cannot abort on a browser without AbortController, and asks the route (#687)', async () => {
 		const signal = { [ SIGNAL_HEADER ]: 'https://example.org/signal/x.txt', [ HEARTBEAT_HEADER ]: '300' };
 		const follow = setup();
 		win.fetch = vi.fn( ( url ) => ( url.includes( 'signal' ) ? new Promise( () => {} ) : Promise.resolve( reply( 200, state(), '"v1"', signal ) ) ) );
 		await follow.start();
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( win.fetch.mock.calls[ 1 ][ 1 ].signal ).toBeUndefined();
-		await vi.advanceTimersByTimeAsync( SIGNAL_TIMEOUT * 2 );
-		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_TIMEOUT );
+		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
+		expect( win.fetch.mock.calls[ 2 ][ 0 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
 	} );
 
 	it( 'joins the signal address with & when it already has a query', async () => {
@@ -833,6 +836,8 @@ describe( 'the follow page\'s browser boot', () => {
 	beforeEach( () => {
 		document.body.innerHTML = MARKUP;
 		window.location.hash = '#' + TOKEN;
+		// signal.js loads before this script on the page.
+		window.WaitCast = Object.assign( {}, window.WaitCast, { signal: Signals } );
 	} );
 
 	afterEach( () => {

@@ -27,7 +27,6 @@ const {
 	fit,
 	files,
 	MANIFEST_EVERY,
-	SIGNAL_TIMEOUT,
 	IDLE_CHECK,
 	VIDEO_SLACK,
 	VIDEO_WAIT,
@@ -52,6 +51,8 @@ const {
 	MAKEUP_HEADER,
 	agendaEvents,
 } = require( path );
+const Signals = require( '../../assets/js/signal.js' );
+const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
 const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
@@ -2188,6 +2189,7 @@ describe( 'wiring', () => {
 		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ];
 		const music = [ entry( 4, 'music' ) ];
 		window.WaitCast = {
+			signal: Signals,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items, music } ), 200, '"w"' ) ),
@@ -2407,6 +2409,7 @@ describe( 'the play rule (#189)', () => {
 		window.fetch = vi.fn( async ( url ) => served( url ) );
 		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
 		window.WaitCast = {
+			signal: Signals,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),

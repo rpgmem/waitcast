@@ -3,7 +3,8 @@ import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, SIGNAL_TIMEOUT, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { TIMEOUT: SIGNAL_TIMEOUT } = require( '../../assets/js/signal.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 
 const STRINGS = {
@@ -1296,7 +1297,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	}
 
 	beforeEach( () => {
-		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date' ] } );
 		window.localStorage.clear();
 		document.body.innerHTML = BOOK_MARKUP;
 	} );

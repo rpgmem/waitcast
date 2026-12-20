@@ -162,7 +162,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
 		}
-		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer' ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
+		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer', \WaitCast\Panel\Signal::SCRIPT ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
 	}
 
 	public function test_the_printer_panel_receives_its_words_the_site_clock_and_its_paper(): void {

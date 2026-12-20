@@ -88,11 +88,9 @@
 	'use strict';
 
 	var MANIFEST_EVERY = 60 * 1000;
-	// The content signal (#452): its address and the heartbeat come in the
-	// manifest's headers; the read gives up after SIGNAL_TIMEOUT.
-	var SIGNAL_HEADER = 'X-WaitCast-Signal';
-	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	// The content signal (#452, #687): its address and the heartbeat come in
+	// the manifest's headers, and signal.js reads it.
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -847,10 +845,22 @@
 		var sent = null;
 		var fitted = '';
 		var etag = '';
-		// The content signal (#452): the file's address, the milliseconds
-		// between asks of the route while it holds, what it said last, when
-		// the route was last asked and whether that ask failed.
-		var signal = { url: null, heartbeat: 0, last: null, polled: 0, failed: false };
+		// The content signal (#452): the file's address, the heartbeat, what
+		// it said last and when the route was last asked; and whether that
+		// ask failed.
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return env.fetch( url, options );
+			},
+			setTimeout: function ( fn, ms ) {
+				return win.setTimeout( fn, ms );
+			},
+			clearTimeout: function ( id ) {
+				win.clearTimeout( id );
+			},
+			AbortController: win.AbortController,
+		} );
+		var askFailed = false;
 		var cached = {};
 		// The element the content test plays through (#321), made once.
 		var sampler = null;
@@ -4235,12 +4245,12 @@
 		 */
 		function poll() {
 			var headers = etag ? { 'If-None-Match': etag } : {};
-			signal.polled = Date.now();
-			signal.failed = true;
+			signal.polled();
+			askFailed = true;
 			return env.device.request( 'panel/content', { headers: headers } ).then( function ( answer ) {
 				if ( answer && ( 200 === answer.status || 304 === answer.status ) ) {
-					signal.failed = false;
-					follow( answer.headers );
+					askFailed = false;
+					signal.fromHeaders( answer.headers );
 				}
 				if ( 200 !== answer.status || ! answer.data || ! Array.isArray( answer.data.items ) ) {
 					return null;
@@ -4252,57 +4262,6 @@
 		}
 
 		/**
-		 * Keep the signal's address and heartbeat from the route's answer;
-		 * an answer without them turns the signal off (#452).
-		 *
-		 * @param {Headers|undefined} headers The answer's headers.
-		 */
-		function follow( headers ) {
-			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
-			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
-			if ( url !== signal.url ) {
-				signal.last = null;
-			}
-			signal.url = url && seconds > 0 ? url : null;
-			signal.heartbeat = seconds * 1000;
-		}
-
-		/**
-		 * Read the signal file, never from a cache.
-		 *
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal() {
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var timer = null;
-			// The read gives up on its own at SIGNAL_TIMEOUT, even where
-			// the abort does not reach the request.
-			var late = new Promise( function ( resolve ) {
-				timer = win.setTimeout( function () {
-					if ( controller ) {
-						controller.abort();
-					}
-					resolve( null );
-				}, SIGNAL_TIMEOUT );
-			} );
-			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			var read = Promise.resolve().then( function () {
-				return env.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } );
-			} ).then( function ( response ) {
-				return response && response.ok ? response.text() : null;
-			} ).then( function ( text ) {
-				var value = null === text ? '' : String( text ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				return null;
-			} );
-			return Promise.race( [ read, late ] ).then( function ( value ) {
-				win.clearTimeout( timer );
-				return value;
-			} );
-		}
-
-		/**
 		 * One check: the route itself while the signal is off, the last ask
 		 * failed or the heartbeat is due; otherwise the signal, and the route
 		 * only when it moved (#452). A signal that cannot be read falls back
@@ -4311,18 +4270,11 @@
 		 * @return {Promise<void>} Settles when the check is done.
 		 */
 		function beat() {
-			if ( ! signal.url || signal.failed || Date.now() - signal.polled >= signal.heartbeat ) {
+			if ( askFailed || signal.due() ) {
 				return poll();
 			}
-			return readSignal().then( function ( value ) {
-				if ( null === value ) {
-					return poll();
-				}
-				if ( value === signal.last ) {
-					return undefined;
-				}
-				signal.last = value;
-				return poll();
+			return signal.check().then( function ( moved ) {
+				return moved ? poll() : undefined;
 			} );
 		}
 
@@ -4438,8 +4390,8 @@
 				return {
 					manifest: manifest,
 					etag: etag,
-					signal: signal.url,
-					heartbeat: signal.heartbeat,
+					signal: signal.url(),
+					heartbeat: signal.heartbeat(),
 					cached: Object.keys( cached ),
 					shown: shown,
 					track: track,
@@ -4462,7 +4414,6 @@
 
 	var api = {
 		createContent: createContent,
-		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		keyOf: keyOf,
 		inWindow: inWindow,
 		byRule: byRule,
