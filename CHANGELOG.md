@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Panels can join a sync group** (#651). A group's members share one screen list, the items every member plays, and read the status of all their queues together, so their rules decide alike; in sync only the first member plays a video's sound. Each member finds its slot from the site's clock, so one that starts late or ends a call joins the others, and a video is kept within half a second. Groups are made under Devices → Sync groups; the Devices list shows each panel's place, and Content warns about an item marked on only part of a group.
 
 - **The site knows online videos: YouTube, Vimeo and HLS streams** (#652). A new content kind takes a video's or a live stream's address and says whether it ends with the video or after its seconds; a panel gets the provider's muted player, never its script. An HLS address is asked for once on save, and a stream on the school's network is saved without it; Web page now refuses a video's address.
+- **Panels play online videos** (#652). A YouTube or Vimeo player is driven over `postMessage` alone and an HLS stream plays natively or through hls.js 1.7.4, shipped in `libs/js/` and loaded only when needed. It takes the item's sound once it plays, ends with the video or at the item's time, and one that will not play is skipped and reported on Devices.
 
 ### Changed
 

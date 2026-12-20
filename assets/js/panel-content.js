@@ -125,6 +125,9 @@
 	// screen; a sequence that stopped altogether is started again at the
 	// next manifest check.
 	var STALL_AFTER = 20 * 1000;
+	// How long an online video that would not play stays in the health
+	// report, as the voice's failures do (#652).
+	var STREAM_FAILED_FOR = 60 * 60 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
 	// The next track is made ready this long before the one playing ends,
 	// so the change never waits on reading a file.
@@ -306,6 +309,7 @@
 		agenda: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'agenda', bare: false, whole: false },
 		countdown: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'card', card: 'countdown', bare: false, whole: false },
 		ticker: { families: [], sized: false, sound: false, live: false, element: '', card: '', bare: false, whole: false },
+		stream: { families: [], sized: false, sound: 'entry', live: true, element: '', card: '', bare: false, whole: false },
 	};
 
 	/**
@@ -921,6 +925,11 @@
 		var lastStuck = '';
 		var videoEnds = 0;
 		var clockFormat = null;
+		// The online video on the stage (#652), its controller from
+		// panel-stream.js, and when one would not play in the last hour.
+		var streams = env.stream && 'function' === typeof env.stream.open ? env.stream : null;
+		var stream = null;
+		var streamFails = [];
 
 		/**
 		 * The time on the site's clock (#266): the device's measure of it, or
@@ -1414,8 +1423,9 @@
 			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			var fields = Object.assign( stallReport(), streamReport() );
 			if ( caches && ! read ) {
-				return stallReport();
+				return fields;
 			}
 			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
@@ -1431,7 +1441,7 @@
 					}
 				} );
 			}
-			return Object.assign( stallReport(), {
+			return Object.assign( fields, {
 				cache_bytes: bytes,
 				cache_limit: limit,
 				pending_items: pending,
@@ -1747,6 +1757,7 @@
 			clear( 'caption' );
 			clear( 'card' );
 			shown = null;
+			closeStream( null );
 			if ( media ) {
 				media.textContent = '';
 				media.hidden = true;
@@ -1972,6 +1983,10 @@
 			// The music pauses for a video with sound and goes on after it.
 			voice( sounds( entry ) );
 			var kind = kindOf( entry );
+			if ( entry.stream ) {
+				showStream( entry, seconds );
+				return;
+			}
 			if ( kind.live ) {
 				var still = onStage( entry, 'iframe.wc-panel-page' );
 				if ( still ) {
@@ -2104,6 +2119,99 @@
 					timers.item = win.setTimeout( advance, seconds );
 				} );
 			} );
+		}
+
+		/**
+		 * Play an online video (#652). It ends with the video, or at the
+		 * item's seconds at most; a stream, an item shown for its time and
+		 * a sync group's slot play it again until then. One that would not
+		 * play is counted and the next item shows at once.
+		 *
+		 * @param {Object} entry   The entry, with `stream`.
+		 * @param {number} seconds Its milliseconds at most.
+		 */
+		function showStream( entry, seconds ) {
+			if ( ! streams ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var still = stream && onStage( entry, '.wc-panel-stream' );
+			if ( still && still === stream.element ) {
+				remark();
+				if ( stream.ended ) {
+					stream.restart();
+				} else {
+					stream.play();
+				}
+				timers.item = win.setTimeout( advance, seconds );
+				return;
+			}
+			// The player's word counts while it is the one on the stage,
+			// however many turns kept it there.
+			var current = function () {
+				return stream === made && !! shown;
+			};
+			var made = streams.open( entry, {
+				window: win,
+				document: doc,
+				hls: config.hls || '',
+				loop: 'video' !== entry.stream.ends || true === entry.stream.live || !! entry.sync,
+				onStart: function () {
+					if ( current() && true === entry.sound && ! held && ! quiet ) {
+						made.mute( false );
+					}
+				},
+				onEnd: function () {
+					if ( current() ) {
+						advance();
+					}
+				},
+				onFail: function () {
+					if ( ! current() ) {
+						return;
+					}
+					streamFails.push( siteNow() );
+					reach( 'stream-failed', entry );
+					advance();
+				},
+			} );
+			stream = made;
+			place( made.element, '' );
+			onScreen = screenKey( entry );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Let go of the online video on the stage, if any.
+		 *
+		 * @param {?Element} keep The element that stays, if it is the video's.
+		 */
+		function closeStream( keep ) {
+			if ( stream && stream.element !== keep ) {
+				stream.close();
+				stream = null;
+			}
+		}
+
+		/**
+		 * The online videos that would not play in the last hour (#652),
+		 * with the seconds since the last, for the health report; none
+		 * while there were none, as the stalled items.
+		 *
+		 * @return {{stream_failures?: number, stream_failure_ago?: number}} The fields.
+		 */
+		function streamReport() {
+			var at = siteNow();
+			streamFails = streamFails.filter( function ( when ) {
+				return at - when < STREAM_FAILED_FOR;
+			} );
+			if ( ! streamFails.length ) {
+				return {};
+			}
+			return {
+				stream_failures: streamFails.length,
+				stream_failure_ago: Math.max( 0, Math.round( ( at - streamFails[ streamFails.length - 1 ] ) / 1000 ) ),
+			};
 		}
 
 		/**
@@ -3220,6 +3328,7 @@
 		}
 
 		function place( el, url ) {
+			closeStream( el );
 			revoke( shownUrl );
 			shownUrl = url;
 			onScreen = '';
@@ -3748,6 +3857,10 @@
 				videoLeft = Math.max( 0, videoEnds - Date.now() );
 				clear( 'item' );
 			}
+			if ( stream && voiced ) {
+				// An online video goes on under the call, without its sound.
+				stream.mute( true );
+			}
 			held = true;
 			pauseMusic();
 			clear( 'hold' );
@@ -3760,6 +3873,9 @@
 				return;
 			}
 			held = false;
+			if ( stream && voiced && stream.started && ! quiet ) {
+				stream.mute( false );
+			}
 			var video = voicedVideo();
 			if ( video && ! quiet ) {
 				// A sync member's slot ends with the group's, whatever the call took (#651).
@@ -3903,6 +4019,9 @@
 				var video = media ? media.querySelector( 'video.wc-panel-video' ) : null;
 				if ( video ) {
 					video.pause();
+				}
+				if ( stream ) {
+					stream.pause();
 				}
 				return;
 			}
@@ -4249,6 +4368,7 @@
 				device: waitcast.device,
 				fetch: root.fetch.bind( root ),
 				qr: waitcast.qr,
+				stream: waitcast.stream,
 				// The board's counter too (#649), joined to the health report once.
 				plays: waitcast.plays ? waitcast.plays.panel( waitcast.device, root.waitcastPanel || {}, root ) : null,
 			} );

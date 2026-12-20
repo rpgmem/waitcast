@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
+use WaitCast\Plugin;
 use WP_Error;
 
 /**
@@ -37,6 +38,13 @@ final class Streams {
 	public const YOUTUBE = 'youtube';
 	public const VIMEO   = 'vimeo';
 	public const HLS     = 'hls';
+
+	/**
+	 * The version of hls.js in `libs/js/` (its light build), which a panel
+	 * loads only for an HLS stream its browser cannot play itself. The
+	 * file's name carries it, so a bump without the new file fails loudly.
+	 */
+	public const HLS_VERSION = '1.7.4';
 
 	/**
 	 * How long the save waits for an HLS playlist, in seconds.
@@ -374,5 +382,14 @@ final class Streams {
 	 */
 	private static function refuse( string $message ): WP_Error {
 		return new WP_Error( 'waitcast_invalid', $message, array( 'column' => 'url' ) );
+	}
+
+	/**
+	 * Where a panel loads hls.js from.
+	 *
+	 * @return string The address.
+	 */
+	public static function hlsUrl(): string {
+		return Plugin::url() . 'libs/js/hls-light-' . self::HLS_VERSION . '.js';
 	}
 }
