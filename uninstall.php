@@ -89,6 +89,21 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_rewrite_revision' );
 	// The roles live in each site's wp_user_roles; WaitCast never writes a
 	// capability onto WordPress's own roles (Roles::grant() is a filter).
+	// A user's membership is a row of their capabilities meta, which
+	// remove_role() leaves behind, so it goes first, while the roles still
+	// exist for WP_User to recognise (#625).
+	$waitcast_roles = array( 'waitcast_operator', 'waitcast_manager', 'waitcast_administrator', 'waitcast_auditor', 'waitcast_integration', 'waitcast_integration_emergency' );
+	foreach ( get_users(
+		array(
+			'role__in' => $waitcast_roles,
+			'fields'   => 'ID',
+		)
+	) as $waitcast_user_id ) {
+		$waitcast_user = new WP_User( (int) $waitcast_user_id );
+		foreach ( $waitcast_roles as $waitcast_role ) {
+			$waitcast_user->remove_role( $waitcast_role );
+		}
+	}
 	remove_role( 'waitcast_operator' );
 	remove_role( 'waitcast_manager' );
 	remove_role( 'waitcast_administrator' );

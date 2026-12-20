@@ -5,10 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A fresh install is activated, compared and uninstalled against a real database** (#625). A new Fresh install job activates WaitCast into an empty MariaDB, replays its tables through `dbDelta()`, seeds the site, deletes the plugin and fails on any table, option, transient, role, meta row, event or folder left behind.
+- **The browser smoke checks accessibility** (#627). axe-core runs on every screen the smoke stops at, and a serious or critical finding fails it unless a listed exception gives its reason. The issuer's prompts and ticket line and the follow page's Your ticket became headings, drawn as before.
+- **The contract with Free Form Certificate is checked with both plugins running** (rpgmem/ffcertificate#3290). `ffc-integration.yml` runs Free Form Certificate's `develop` beside this plugin through that repository's check script, and checks the icon copy against its registry.
+
 ### Changed
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.
+- **The functional tests hold at any day and hour** (#624). Eleven tests that read the real clock failed in the first two minutes or the last seconds of a day; they now move the site's offset to about noon (`SiteClockAtNoon`), and a probe of the whole suite under a faked clock at each day, turnover and DST boundary found no other.
 - **Mutation testing runs weekly as an alarm** (#626). `mutation.yml` runs Infection over the functional suite and Stryker over `assets/js` on Saturday mornings and on demand, never on a pull request, and opens an issue with each score and the files with the most surviving mutants; no threshold fails it.
+
+### Fixed
+
+- **Deleting the plugin takes its roles off their members** (#625). `remove_role()` left each operator's account naming a role that no longer existed; the uninstaller now removes the membership first.
+- **The functional tests hold in any order** (#634). The survey test resets the shared script registry before it reads the follow page's data, and the queue-card test looks for the manager only in the field that posts operators, where a queue or desk id equal to the manager's matched by chance.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

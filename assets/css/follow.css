@@ -140,6 +140,15 @@ body.waitcast-follow {
 	font-size: 1.4rem;
 }
 
+/* "Your ticket" is the page's heading (#627), drawn as the label it was. */
+.wc-follow-head .wc-follow-label {
+	margin: 0 0 8px;
+	font-family: inherit;
+	font-size: 0.85rem;
+	font-weight: inherit;
+	line-height: inherit;
+}
+
 .wc-follow h2 {
 	font-size: 1rem;
 	color: var(--wc-f-muted);
