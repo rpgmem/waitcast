@@ -211,8 +211,8 @@ final class Config {
 	 * @return Values|WP_Error What was saved.
 	 */
 	public static function save( int $device, array $input ): array|WP_Error {
-		$row = Devices::find( $device );
-		if ( null === $row || Devices::KIND_PANEL !== $row['kind'] ) {
+		$row = Devices::active( $device, Devices::KIND_PANEL );
+		if ( null === $row ) {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$values = array_merge( self::of( $row ), array_intersect_key( $input, self::defaults() ) );
