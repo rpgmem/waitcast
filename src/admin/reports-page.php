@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Content\Kinds;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Reports\Plays;
 use WaitCast\Reports\Report;
 
 /**
@@ -30,7 +32,8 @@ use WaitCast\Reports\Report;
  * screen and the CSV alike: a header of labels and kinds, rows of typed
  * cells and a total. A cell's kind decides how it is written: a count, a
  * duration (`m:ss` on the screen, seconds in the CSV), a share (a percentage),
- * a mean score (one decimal on the screen, two in the CSV) or text. A table
+ * a mean score (one decimal on the screen, two in the CSV), an instant
+ * (the site's date and time on the screen, `Y-m-d H:i:s` in the CSV) or text. A table
  * with no total, such as the comments, prints none.
  *
  * @phpstan-import-type Filter from Report
@@ -62,6 +65,7 @@ final class ReportsPage {
 	public const SECONDS = 'seconds';
 	public const SHARE   = 'share';
 	public const SCORE   = 'score';
+	public const INSTANT = 'instant';
 
 	/**
 	 * Hook the CSV download on its `admin_post_` action, which WordPress
@@ -139,6 +143,8 @@ final class ReportsPage {
 			Report::GROUP_PAUSES   => self::pauseTable( $filter ),
 			Report::GROUP_SCORES   => self::scoreTable( $filter ),
 			Report::GROUP_COMMENTS => self::commentTable( $filter ),
+			Report::GROUP_PLAYS    => self::playTable( $filter, false ),
+			Report::GROUP_PANELS   => self::playTable( $filter, true ),
 			default                => self::dailyTable( $filter ),
 		};
 	}
@@ -150,7 +156,8 @@ final class ReportsPage {
 	 */
 	public static function screenCell( array $cell ): string {
 		return match ( $cell[0] ) {
-			self::COUNT   => number_format_i18n( (int) $cell[1] ),
+			self::COUNT   => null === $cell[1] ? '—' : number_format_i18n( (int) $cell[1] ),
+			self::INSTANT => null === $cell[1] ? '—' : (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $cell[1] ),
 			self::SECONDS => self::duration( null === $cell[1] ? null : (int) $cell[1] ),
 			self::SHARE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1] * 100 ) . '%',
 			self::SCORE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1], 1 ),
@@ -170,8 +177,9 @@ final class ReportsPage {
 		}
 		return match ( $cell[0] ) {
 			self::SHARE => (string) (int) round( (float) $cell[1] * 100 ),
-			self::SCORE => number_format( (float) $cell[1], 2, '.', '' ),
-			default     => (string) $cell[1],
+			self::SCORE   => number_format( (float) $cell[1], 2, '.', '' ),
+			self::INSTANT => (string) wp_date( 'Y-m-d H:i:s', (int) $cell[1] ),
+			default       => (string) $cell[1],
 		};
 	}
 
@@ -181,7 +189,7 @@ final class ReportsPage {
 	 * @param string $kind A cell's kind.
 	 */
 	public static function numeric( string $kind ): bool {
-		return self::TEXT !== $kind;
+		return self::TEXT !== $kind && self::INSTANT !== $kind;
 	}
 
 	/**
@@ -498,6 +506,135 @@ final class ReportsPage {
 			'rows'  => $rows,
 			'total' => array(),
 		);
+	}
+
+	/**
+	 * What the panels showed (#649), per item or per item and panel. A kind
+	 * that counts by time has no plays, and a message or a notice neither
+	 * plays nor seconds: only its first and last time on a screen, so a
+	 * panel missing from a notice's rows never showed it. Rows are in order
+	 * of the name printed, then of panel.
+	 *
+	 * @param array<string, mixed> $filter   A filter.
+	 * @param bool                 $by_panel Whether each panel has its own row.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function playTable( array $filter, bool $by_panel ): array {
+		$sum    = array(
+			'plays'    => 0,
+			'seconds'  => 0,
+			'first_at' => null,
+			'last_at'  => null,
+			'panels'   => array(),
+		);
+		$timed  = static fn( string $kind ): bool => Plays::KIND_MESSAGE !== $kind && Plays::KIND_EMERGENCY !== $kind;
+		$played = static fn( string $kind ): bool => $timed( $kind ) && Kinds::COUNTS_TIME !== Kinds::value( $kind, 'counts', Kinds::COUNTS_PLAYS );
+		$rows   = array();
+		$found  = Report::plays( $filter, $by_panel, time() );
+		// By the name the screen prints, so an item with no title of its own sits among the rest.
+		usort( $found, static fn( array $a, array $b ): int => strnatcasecmp( self::playTitle( $a ), self::playTitle( $b ) ) );
+		foreach ( $found as $row ) {
+			$cells = array(
+				array( self::TEXT, self::playTitle( $row ) ),
+				array( self::TEXT, self::kindTitle( $row['kind'] ) ),
+			);
+			if ( $by_panel ) {
+				$cells[] = array( self::TEXT, self::panel( $row['device'], $row['device_id'], $row['paired'] ) );
+				$cells[] = array( self::TEXT, self::name( $row['location'], $row['location_id'] ) );
+			} else {
+				$cells[] = array( self::COUNT, $row['panels'] );
+			}
+			$rows[]          = array_merge(
+				$cells,
+				array(
+					array( self::COUNT, $played( $row['kind'] ) ? $row['plays'] : null ),
+					array( self::SECONDS, $timed( $row['kind'] ) ? $row['seconds'] : null ),
+					array( self::INSTANT, $row['first_at'] ),
+					array( self::INSTANT, $row['last_at'] ),
+				)
+			);
+			$sum['plays']   += $played( $row['kind'] ) ? $row['plays'] : 0;
+			$sum['seconds'] += $timed( $row['kind'] ) ? $row['seconds'] : 0;
+			$sum['first_at'] = null === $sum['first_at'] ? $row['first_at'] : min( $sum['first_at'], $row['first_at'] );
+			$sum['last_at']  = null === $sum['last_at'] ? $row['last_at'] : max( $sum['last_at'], $row['last_at'] );
+		}
+		$head = array(
+			self::column( __( 'Content', 'waitcast' ) ),
+			self::column( __( 'Type', 'waitcast' ) ),
+		);
+		if ( $by_panel ) {
+			$head[] = self::column( __( 'Panel', 'waitcast' ) );
+			$head[] = self::column( __( 'Location', 'waitcast' ) );
+		} else {
+			$head[] = self::column( __( 'Panels', 'waitcast' ), self::COUNT );
+		}
+		$total = array(
+			array( self::COUNT, $sum['plays'] ),
+			array( self::SECONDS, $sum['seconds'] ),
+			array( self::INSTANT, $sum['first_at'] ),
+			array( self::INSTANT, $sum['last_at'] ),
+		);
+		if ( ! $by_panel ) {
+			// The panels of the total are the ones that showed anything.
+			array_unshift( $total, array( self::COUNT, count( array_unique( array_column( Report::plays( $filter, true, time() ), 'device_id' ) ) ) ) );
+		}
+		return array(
+			'head'  => array_merge(
+				$head,
+				array(
+					self::column( _x( 'Plays', 'what the panels showed', 'waitcast' ), self::COUNT ),
+					array( __( 'Time on screen', 'waitcast' ), __( 'Time on screen (seconds)', 'waitcast' ), self::SECONDS ),
+					self::column( __( 'First shown', 'waitcast' ), self::INSTANT ),
+					self::column( __( 'Last shown', 'waitcast' ), self::INSTANT ),
+				)
+			),
+			'rows'  => $rows,
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * What a kind is called, a message and an emergency notice included.
+	 *
+	 * @param string $kind A kind of `waitcast_plays`.
+	 */
+	public static function kindTitle( string $kind ): string {
+		return match ( $kind ) {
+			Plays::KIND_MESSAGE   => __( 'Panel message', 'waitcast' ),
+			Plays::KIND_EMERGENCY => __( 'Emergency notice', 'waitcast' ),
+			default               => '' !== ( Kinds::titles()[ $kind ] ?? '' ) ? Kinds::titles()[ $kind ] : $kind,
+		};
+	}
+
+	/**
+	 * A played row's name: the title the panel sent, or, for an item shown
+	 * with none (a ticker, an agenda), its kind and id.
+	 *
+	 * @param array{kind: string, ref: string, title: string} $row A row of Report::plays().
+	 */
+	public static function playTitle( array $row ): string {
+		if ( '' !== $row['title'] ) {
+			return $row['title'];
+		}
+		/* translators: 1: what kind of content it is, 2: its id. */
+		return sprintf( __( '%1$s #%2$s', 'waitcast' ), self::kindTitle( $row['kind'] ), strtok( $row['ref'], ':' ) );
+	}
+
+	/**
+	 * A panel's name, or a note naming its id when it was removed since.
+	 *
+	 * @param string $label  Its label, empty when it has none.
+	 * @param int    $id     Its id.
+	 * @param bool   $paired Whether it still exists.
+	 */
+	public static function panel( string $label, int $id, bool $paired ): string {
+		if ( ! $paired ) {
+			/* translators: %d: the id of a panel that no longer exists. */
+			return sprintf( __( 'Removed panel (#%d)', 'waitcast' ), $id );
+		}
+		/* translators: %d: a panel's id. */
+		return '' !== $label ? $label : sprintf( __( 'Panel #%d', 'waitcast' ), $id );
 	}
 
 	/**

@@ -45,6 +45,11 @@ DocMarkup::options(
 		__( 'Access records', 'waitcast' ) => __( 'One record per CPF or RF, with the full name and, where the issuer asks, the e-mail and a photo, every value encrypted; the photo is kept in a folder the server never serves, at most two per visitor, the previous one for 7 days. Entries are deleted after the issuer\'s retention, then the visitors with no entry left. Every entry, lookup and reveal is written to Free Form Certificate\'s activity log (see Access records).', 'waitcast' ),
 		__( 'Bookings', 'waitcast' )       => __( 'The name, e-mail and CPF or RF typed to book another day on the issuer go to the plugin that owns the calendar; WaitCast does not keep them.', 'waitcast' ),
 		__( 'Devices', 'waitcast' )        => __( 'A token, not an account. The plugin records when a device was last seen and its health report (the app\'s version, voice, fullscreen and media), with nothing about people.', 'waitcast' ),
+		_x( 'Plays', 'what the panels showed', 'waitcast' ) => sprintf(
+			/* translators: %d: how many days the report figures are kept. */
+			__( 'Per day and panel, what the panel showed: each item, post, message and notice with its title, how often and how long it was on the screen, and its first and last time. Nothing about people; deleted after %d days.', 'waitcast' ),
+			FigureRetention::DAYS
+		),
 	)
 );
 DocMarkup::note( __( 'The survey\'s text asks people not to write names, because a comment is free text and nothing can stop someone from typing one.', 'waitcast' ) );

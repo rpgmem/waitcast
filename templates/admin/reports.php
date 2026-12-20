@@ -16,6 +16,7 @@ use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Follow\Survey;
 use WaitCast\Icons;
+use WaitCast\Reports\Plays;
 use WaitCast\Reports\Report;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -46,6 +47,8 @@ $waitcast_groups = array(
 	Report::GROUP_PAUSES   => __( 'Pauses by reason', 'waitcast' ),
 	Report::GROUP_SCORES   => __( 'Satisfaction scores', 'waitcast' ),
 	Report::GROUP_COMMENTS => __( 'Satisfaction comments', 'waitcast' ),
+	Report::GROUP_PLAYS    => __( 'Plays by content', 'waitcast' ),
+	Report::GROUP_PANELS   => __( 'Plays by content and panel', 'waitcast' ),
 );
 // The leading text columns are the row's label; the total spans them.
 $waitcast_labels = count( array_filter( $table['head'], static fn( array $column ): bool => ReportsPage::TEXT === $column[2] ) );
@@ -166,7 +169,15 @@ $waitcast_cell   = static function ( array $cell ): void {
 					<?php endif; ?>
 				</table>
 			</div>
-			<?php if ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
+			<?php if ( in_array( $filter['group'], Report::PLAY_GROUPS, true ) ) : ?>
+				<p class="description">
+					<?php
+					/* translators: %d: how many days a panel may still send a day's plays. */
+					echo esc_html( sprintf( __( 'What the panels showed, as each panel counted it: a play each time an item was placed on the screen, music by the time it played, a ticker and an agenda by time alone. A panel left offline sends a day\'s plays for up to %d days, so a recent day may still grow. The service filter does not narrow plays.', 'waitcast' ), Plays::LATE_DAYS ) );
+					?>
+				</p>
+				<p class="description"><?php esc_html_e( 'A message and an emergency notice show their first and last time on a screen; a panel missing from a notice\'s rows never showed it.', 'waitcast' ); ?></p>
+			<?php elseif ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
 				<p class="description">
 					<?php
 					/* translators: %d: how many days a survey comment is kept. */

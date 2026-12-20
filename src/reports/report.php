@@ -13,6 +13,7 @@ use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Database\Schema;
 use WaitCast\Follow\Survey;
+use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
 
 /**
@@ -39,6 +40,7 @@ use WaitCast\Privacy\Encryption;
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
  * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
  * @phpstan-type ScoreRow array{location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, user_id: int, answers: int, total: int, scores: array<int, int>}
+ * @phpstan-type PlayRow array{kind: string, ref: string, title: string, device_id: int, device: string, paired: bool, location_id: int, location: string, panels: int, plays: int, seconds: int, first_at: int, last_at: int}
  * @phpstan-type CommentRow array{day: string, created_at: int, location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, score: int, comment: string}
  */
 final class Report {
@@ -62,7 +64,14 @@ final class Report {
 	public const GROUP_PAUSES   = 'pauses';
 	public const GROUP_SCORES   = 'scores';
 	public const GROUP_COMMENTS = 'comments';
-	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_SCORES, self::GROUP_COMMENTS );
+	public const GROUP_PLAYS    = 'plays';
+	public const GROUP_PANELS   = 'plays_panel';
+	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_SCORES, self::GROUP_COMMENTS, self::GROUP_PLAYS, self::GROUP_PANELS );
+
+	/**
+	 * The groupings read from `waitcast_plays` (#649), which no service narrows.
+	 */
+	public const PLAY_GROUPS = array( self::GROUP_PLAYS, self::GROUP_PANELS );
 
 	/**
 	 * The groupings read from `waitcast_daily_stats`; the others have a table
@@ -350,6 +359,65 @@ final class Report {
 				'desk'        => (string) $row['desk'],
 				'score'       => (int) $row['score'],
 				'comment'     => $comment,
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * What the panels showed over the filter's closed days (#649), per item,
+	 * or per item and panel: the panels that showed it, the summed plays and
+	 * seconds, the first and the last time. Today never shows, as no
+	 * figure does before its day is closed, and the service does not narrow
+	 * it. A row's title is the newest one sent, so an item renamed during
+	 * the period reads by its last name. In order of kind, item and panel.
+	 *
+	 * @param array<string, mixed> $filter   A filter from {@see filter()}.
+	 * @param bool                 $by_panel Whether each panel has its own row.
+	 * @param int                  $now      The moment, Unix UTC seconds.
+	 * @phpstan-param Filter $filter
+	 * @return list<PlayRow>
+	 */
+	public static function plays( array $filter, bool $by_panel, int $now ): array {
+		global $wpdb;
+		$today   = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( wp_timezone() )->format( 'Y-m-d' );
+		$columns = $by_panel ? 'p.kind, p.ref, p.device_id' : 'p.kind, p.ref';
+		$select  = $by_panel
+			? "p.device_id, COALESCE(d.label, '') AS device, d.id IS NOT NULL AS paired, SUBSTRING(MAX(CONCAT(p.day, LPAD(p.location_id, 20, '0'))), 11) AS location_id"
+			: '0 AS device_id, \'\' AS device, 1 AS paired, 0 AS location_id';
+		$where   = 'p.day BETWEEN %s AND %s AND p.day < %s';
+		$args    = array( Schema::table( Schema::PLAYS ), Schema::table( Schema::DEVICES ), $filter['from'], $filter['to'], $today );
+		if ( $filter['location'] > 0 ) {
+			$where .= ' AND p.location_id = %d';
+			$args[] = $filter['location'];
+		}
+		$sql = 'SELECT p.kind, p.ref, SUBSTRING(MAX(CONCAT(LPAD(p.last_at, 20, \'0\'), p.title)), 21) AS title, ' . $select
+			. ', COUNT(DISTINCT p.device_id) AS panels, SUM(p.plays) AS plays, SUM(p.seconds) AS seconds, MIN(p.first_at) AS first_at, MAX(p.last_at) AS last_at'
+			. ' FROM %i p LEFT JOIN %i d ON d.id = p.device_id WHERE ' . $where . ' GROUP BY ' . $columns . ' ORDER BY ' . $columns;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$names = array();
+		foreach ( Locations::where( array(), 'name' ) as $location ) {
+			$names[ (int) $location['id'] ] = (string) $location['name'];
+		}
+		$rows = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$location = (int) $row['location_id'];
+			$rows[]   = array(
+				'kind'        => (string) $row['kind'],
+				'ref'         => (string) $row['ref'],
+				'title'       => (string) $row['title'],
+				'device_id'   => (int) $row['device_id'],
+				'device'      => (string) $row['device'],
+				'paired'      => (bool) $row['paired'],
+				'location_id' => $location,
+				'location'    => $names[ $location ] ?? '',
+				'panels'      => (int) $row['panels'],
+				'plays'       => (int) $row['plays'],
+				'seconds'     => (int) $row['seconds'],
+				'first_at'    => (int) $row['first_at'],
+				'last_at'     => (int) $row['last_at'],
 			);
 		}
 		return $rows;
