@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 53;
+	public const REVISION = 54;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -53,7 +53,8 @@ final class Schema {
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
 	public const PLAYS          = 'waitcast_plays';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS );
+	public const SYNC_GROUPS    = 'waitcast_sync_groups';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -316,11 +317,13 @@ revoked_by bigint(20) unsigned DEFAULT NULL,
 last_seen_at bigint(20) unsigned DEFAULT NULL,
 health text DEFAULT NULL,
 settings text DEFAULT NULL,
+sync_group_id bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 KEY next_token_hash (next_token_hash),
 KEY previous_token_hash (previous_token_hash),
-KEY location_id (location_id)
+KEY location_id (location_id),
+KEY sync_group_id (sync_group_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::PAIRINGS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -489,6 +492,14 @@ first_at bigint(20) unsigned NOT NULL,
 last_at bigint(20) unsigned NOT NULL,
 PRIMARY KEY  (day,device_id,kind,ref),
 KEY location_day (location_id,day)
+) $collate;",
+			"CREATE TABLE {$t[self::SYNC_GROUPS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+label varchar(50) NOT NULL DEFAULT '',
+mode varchar(10) NOT NULL DEFAULT 'sync',
+PRIMARY KEY  (id),
+KEY location_id (location_id)
 ) $collate;",
 		);
 	}

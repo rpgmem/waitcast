@@ -23,7 +23,7 @@ use WP_Error;
  * the requests already in flight. Every change of token goes through a
  * conditional update here, so two overlapping requests cannot both rotate.
  *
- * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null, last_seen_at: int|null, health: string|null, settings: string|null}
+ * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null, last_seen_at: int|null, health: string|null, settings: string|null, sync_group_id: int|null}
  */
 final class Devices extends TableRepository {
 
@@ -105,6 +105,12 @@ final class Devices extends TableRepository {
 			'null'    => true,
 			'default' => null,
 		),
+		'sync_group_id'       => array(
+			'type'    => 'int',
+			'ref'     => SyncGroups::class,
+			'null'    => true,
+			'default' => null,
+		),
 	);
 
 	/**
@@ -113,7 +119,7 @@ final class Devices extends TableRepository {
 	 * Health, contact and token rotation are written apart and never mark,
 	 * because a device writes them every few minutes.
 	 */
-	public const SIGNALLED = array( 'location_id', 'settings', 'revoked_at' );
+	public const SIGNALLED = array( 'location_id', 'settings', 'revoked_at', 'sync_group_id' );
 
 	/**
 	 * Update some columns, and mark the change signal of the location the
@@ -140,6 +146,11 @@ final class Devices extends TableRepository {
 				Signal::mark( $after['location_id'] );
 				break;
 			}
+		}
+		if ( $before['sync_group_id'] !== $after['sync_group_id'] || ( null !== $after['sync_group_id'] && ( $before['location_id'] !== $after['location_id'] || $before['revoked_at'] !== $after['revoked_at'] ) ) ) {
+			// A group's members share their screen list (#651).
+			Signal::mark( $before['location_id'], Signal::CONTENT );
+			Signal::mark( $after['location_id'], Signal::CONTENT );
 		}
 		return $done;
 	}
