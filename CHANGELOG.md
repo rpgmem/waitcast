@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Each kind of content item is declared once** (#655). `Content\Kinds` says where a kind's content comes from, which list of the panel's day it joins and what it accepts; the model, the schedule and the routes ask it instead of comparing names, and a guard refuses a new comparison. Nothing a manager or a panel sees changed.
 - **The panel's player asks each kind what it is** (#655). A `KINDS` map in `panel-content.js` says which file a kind downloads, whether its sound plays, whether it shows live or as a card, and the guard refuses a new comparison on a kind's name there too. Nothing a panel shows changed.
 - **The content screen asks each kind what it takes** (#655). `ContentPage::kinds()` hands the script each kind's list and shared fields from the same registry, the form marks a shared field with `data-wc-can`, and a kind's own fields sit in one table; the guard covers this script too.
+- **Report figures and survey scores are kept for 366 days** (#656). The daily job deletes, in batches, the days of the five figure and score tables older than the report screen can read; `Report::MAX_DAYS` reads the same constant, so the two cannot drift.
 
 ### Fixed
 

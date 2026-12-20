@@ -44,9 +44,9 @@ use WaitCast\Privacy\Encryption;
 final class Report {
 
 	/**
-	 * The longest period one report reads.
+	 * The longest period one report reads: every day still kept (#656).
 	 */
-	public const MAX_DAYS = 366;
+	public const MAX_DAYS = FigureRetention::DAYS;
 
 	/**
 	 * The default period, in days, ending yesterday.

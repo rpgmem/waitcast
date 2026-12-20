@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WaitCast\Admin\DocMarkup;
 use WaitCast\Follow\Survey;
+use WaitCast\Reports\FigureRetention;
 use WaitCast\Reports\Report;
 
 $waitcast_sections = array(
@@ -84,6 +85,10 @@ DocMarkup::items(
 		__( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right.', 'waitcast' ),
 		__( 'A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it.', 'waitcast' ),
 		__( 'The means are in seconds and the shares in percent.', 'waitcast' ),
-		__( 'The figures keep no name, so they stay after the tickets are deleted.', 'waitcast' ),
+		sprintf(
+			/* translators: %d: how many days the report figures are kept. */
+			__( 'The figures keep no name, so they stay after the tickets are deleted, for %d days: each night the days older than that, which no report can reach, are deleted with their scores.', 'waitcast' ),
+			FigureRetention::DAYS
+		),
 	)
 );

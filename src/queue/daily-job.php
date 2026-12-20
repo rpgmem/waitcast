@@ -20,6 +20,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Reports\Consolidation;
+use WaitCast\Reports\FigureRetention;
 use WaitCast\Settings;
 
 /**
@@ -53,7 +54,10 @@ use WaitCast\Settings;
  *    date it leaves;
  * 6. pauses older than {@see RETENTION_DAYS} are deleted, as tickets are;
  * 7. a satisfaction comment older than {@see Survey::COMMENT_DAYS} is
- *    cleared (#221); its score stays.
+ *    cleared (#221); its score stays;
+ * 8. the report figures and the scores of a day older than
+ *    {@see FigureRetention::DAYS} are deleted (#656), the days the report screen
+ *    can no longer read.
  *
  * Step 2 always runs before step 3, so a day is consolidated before its
  * tickets go even when the job did not run for weeks. The figures hold no
@@ -127,7 +131,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{carried: int, unattended: int, noshows: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int} What changed.
+	 * @return array{carried: int, unattended: int, noshows: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, figures_deleted: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -205,6 +209,8 @@ final class DailyJob {
 
 		$comments = Survey::clearComments( $now );
 
+		$figures = FigureRetention::purge( $today );
+
 		$access = Retention::purge( $now );
 
 		return array(
@@ -219,6 +225,7 @@ final class DailyJob {
 			'pauses_deleted'          => $purged,
 			'desks_closed'            => $desks,
 			'comments_cleared'        => $comments,
+			'figures_deleted'         => $figures,
 			'access_entries_deleted'  => $access['entries'],
 			'access_visitors_deleted' => $access['visitors'],
 			'access_photos_deleted'   => $access['photos'],

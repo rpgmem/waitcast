@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 15:13+0000\n"
+"POT-Creation-Date: 2026-12-20 17:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -217,7 +217,7 @@ msgstr ""
 
 #: src/access/personal-data.php:99 src/admin/documentation.php:62
 #: src/admin/menu.php:145 templates/admin/access.php:49
-#: templates/docs/privacy.php:39
+#: templates/docs/privacy.php:45
 msgid "Access records"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgstr ""
 
 #. translators: 1: the names before the last, separated by commas, 2: the last name.
 #. translators: 1: the latest posts a ticker reads, 2: how many feeds it reads too.
-#: src/admin/call-order-page.php:341 src/rest/content-controller.php:668
+#: src/admin/call-order-page.php:341 src/rest/content-controller.php:670
 #, php-format
 msgid "%1$s and %2$s"
 msgstr ""
@@ -606,7 +606,7 @@ msgstr ""
 msgid "The desk changed hands meanwhile. Look at the list again."
 msgstr ""
 
-#: src/admin/content-page.php:105
+#: src/admin/content-page.php:146
 msgid "You do not have permission to manage content."
 msgstr ""
 
@@ -895,7 +895,7 @@ msgstr ""
 #: src/admin/documentation.php:57 src/admin/menu.php:138 src/issuer/mode.php:56
 #: templates/admin/panel.php:161 templates/admin/tickets.php:47
 #: templates/console.php:308 templates/docs/devices.php:128
-#: templates/docs/privacy.php:32
+#: templates/docs/privacy.php:33
 msgid "Tickets"
 msgstr ""
 
@@ -1404,7 +1404,7 @@ msgid "Operator console"
 msgstr ""
 
 #: src/admin/menu.php:173 templates/admin/devices.php:58
-#: templates/docs/privacy.php:41
+#: templates/docs/privacy.php:47
 msgid "Devices"
 msgstr ""
 
@@ -1554,18 +1554,18 @@ msgid "Absent"
 msgstr ""
 
 #: src/admin/reports-page.php:205 src/admin/reports-page.php:274
-#: templates/docs/reports.php:56
+#: templates/docs/reports.php:57
 msgctxt "tickets counted"
 msgid "Returned"
 msgstr ""
 
 #: src/admin/reports-page.php:206 src/admin/reports-page.php:275
-#: templates/docs/reports.php:57
+#: templates/docs/reports.php:58
 msgctxt "tickets counted"
 msgid "Carried"
 msgstr ""
 
-#: src/admin/reports-page.php:207 templates/docs/reports.php:58
+#: src/admin/reports-page.php:207 templates/docs/reports.php:59
 msgctxt "tickets counted"
 msgid "Reclassified"
 msgstr ""
@@ -1576,7 +1576,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:209 src/admin/reports-page.php:276
 #: templates/admin/overview/today.php:44 templates/console.php:271
-#: templates/docs/reports.php:52
+#: templates/docs/reports.php:53
 msgid "Mean wait"
 msgstr ""
 
@@ -1586,7 +1586,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:210 src/admin/reports-page.php:314
 #: src/admin/reports-page.php:359 templates/console.php:272
-#: templates/docs/reports.php:53
+#: templates/docs/reports.php:54
 msgid "Mean service"
 msgstr ""
 
@@ -1596,7 +1596,7 @@ msgid "Mean service (seconds)"
 msgstr ""
 
 #: src/admin/reports-page.php:211 src/admin/reports-page.php:277
-#: templates/docs/reports.php:54
+#: templates/docs/reports.php:55
 msgid "Within target"
 msgstr ""
 
@@ -1606,7 +1606,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:212 src/admin/reports-page.php:278
 #: src/admin/reports-page.php:315 src/admin/reports-page.php:360
-#: templates/docs/reports.php:55
+#: templates/docs/reports.php:56
 msgid "Absent rate"
 msgstr ""
 
@@ -2437,7 +2437,7 @@ msgstr ""
 
 #. translators: %s: the largest size allowed, such as "2 MB".
 #. translators: %s: the largest size allowed, such as "15 MB".
-#: src/content/media.php:119 src/content/media.php:336
+#: src/content/media.php:119 src/content/media.php:329
 #, php-format
 msgid "The file is larger than %s."
 msgstr ""
@@ -2447,26 +2447,26 @@ msgid "Give the track a name of up to 200 characters; the artist and the album t
 msgstr ""
 
 #. translators: %s: the largest size a panel downloads, such as "2 MB".
-#: src/content/media.php:342
+#: src/content/media.php:335
 #, php-format
 msgid "No version of this image is %s or smaller, so a panel could not download it. Save it at a lower quality, or let WordPress make its smaller sizes."
 msgstr ""
 
-#: src/content/media.php:368
+#: src/content/media.php:361
 msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
 msgstr ""
 
-#: src/content/media.php:371
+#: src/content/media.php:364
 msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
 msgstr ""
 
 #. translators: %d: the longest video allowed, in seconds.
-#: src/content/media.php:376
+#: src/content/media.php:369
 #, php-format
 msgid "A video can last up to %d seconds."
 msgstr ""
 
-#: src/content/media.php:380
+#: src/content/media.php:373
 msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr ""
 
@@ -2509,18 +2509,18 @@ msgstr ""
 msgid "This file holds no subtitles: each needs a line such as 00:00:01,000 --> 00:00:04,000 followed by its text."
 msgstr ""
 
-#: src/content/ticker-feeds.php:335
+#: src/content/ticker-feeds.php:336
 msgid "Not read yet: the site reads it in the next minutes."
 msgstr ""
 
 #. translators: %s: a time.
-#: src/content/ticker-feeds.php:341
+#: src/content/ticker-feeds.php:342
 #, php-format
 msgid "Failing since %s; it has no headline to show yet."
 msgstr ""
 
 #. translators: 1: a time, 2: how many titles stay on the panels.
-#: src/content/ticker-feeds.php:348
+#: src/content/ticker-feeds.php:349
 #, php-format
 msgid "Failing since %1$s; its last %2$d headline stays on the panels."
 msgid_plural "Failing since %1$s; its last %2$d headlines stay on the panels."
@@ -2528,7 +2528,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a time, 2: how many titles, 3: the feed's name.
-#: src/content/ticker-feeds.php:356
+#: src/content/ticker-feeds.php:357
 #, php-format
 msgid "Read at %1$s: %2$d headline from %3$s."
 msgid_plural "Read at %1$s: %2$d headlines from %3$s."
@@ -2537,8 +2537,8 @@ msgstr[1] ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
 #: src/model/desks.php:236 src/model/desks.php:470
-#: src/rest/alerts-controller.php:302 src/rest/content-controller.php:488
-#: src/rest/content-controller.php:774
+#: src/rest/alerts-controller.php:302 src/rest/content-controller.php:489
+#: src/rest/content-controller.php:776
 #: src/rest/structure-order-controller.php:96
 msgid "The record no longer exists."
 msgstr ""
@@ -3041,7 +3041,7 @@ msgstr ""
 
 #: src/issuer/mode.php:57 templates/docs/devices.php:129
 #: templates/docs/locations.php:31 templates/docs/locations.php:265
-#: templates/docs/privacy.php:40
+#: templates/docs/privacy.php:46
 msgid "Bookings"
 msgstr ""
 
@@ -3643,8 +3643,8 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:216 src/rest/content-controller.php:518
-#: src/rest/content-controller.php:550 src/rest/panel-controller.php:98
+#: src/panel/config.php:216 src/rest/content-controller.php:519
+#: src/rest/content-controller.php:551 src/rest/panel-controller.php:98
 #: src/rest/panel-controller.php:131
 msgid "This device is not a panel."
 msgstr ""
@@ -4268,45 +4268,45 @@ msgstr ""
 msgid "Type the person's full name, with at least a first and a last name."
 msgstr ""
 
-#: src/rest/content-controller.php:342
+#: src/rest/content-controller.php:343
 msgid "Only a piece of music has a track name, artist and album."
 msgstr ""
 
-#: src/rest/content-controller.php:345
+#: src/rest/content-controller.php:346
 msgid "You may not edit this file in the Media Library."
 msgstr ""
 
-#: src/rest/content-controller.php:497
+#: src/rest/content-controller.php:498
 msgid "Choose a play order."
 msgstr ""
 
-#: src/rest/content-controller.php:562
+#: src/rest/content-controller.php:563
 msgid "This file is not available to this panel."
 msgstr ""
 
-#: src/rest/content-controller.php:579
+#: src/rest/content-controller.php:580
 msgid "This file is not available."
 msgstr ""
 
-#: src/rest/content-controller.php:601
+#: src/rest/content-controller.php:602
 msgid "You cannot change this file."
 msgstr ""
 
 #. translators: %d: how many outside feeds a ticker reads.
-#: src/rest/content-controller.php:666
+#: src/rest/content-controller.php:668
 #, php-format
 msgid "%d feed"
 msgid_plural "%d feeds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/rest/content-controller.php:677 templates/admin/content.php:48
+#: src/rest/content-controller.php:679 templates/admin/content.php:48
 #: templates/admin/content.php:335 templates/docs/content.php:177
 msgid "Today's figures"
 msgstr ""
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:702
+#: src/rest/content-controller.php:704
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -4314,7 +4314,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:705
+#: src/rest/content-controller.php:707
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -4322,7 +4322,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:711
+#: src/rest/content-controller.php:713
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -7817,11 +7817,11 @@ msgstr ""
 msgid "Pauses by reason"
 msgstr ""
 
-#: templates/admin/reports.php:47 templates/docs/reports.php:71
+#: templates/admin/reports.php:47 templates/docs/reports.php:72
 msgid "Satisfaction scores"
 msgstr ""
 
-#: templates/admin/reports.php:48 templates/docs/reports.php:72
+#: templates/admin/reports.php:48 templates/docs/reports.php:73
 msgid "Satisfaction comments"
 msgstr ""
 
@@ -11569,7 +11569,7 @@ msgstr ""
 msgid "People sign in to WordPress with **WaitCast - Operator**, which calls tickets and registers entries on the console, or **WaitCast - Manager**, which also manages locations, devices, content, alerts, tickets and reports. **WaitCast - Administrator** also reads Access records, and **WaitCast - Auditor** reads them without managing anything. A site administrator can do everything. The two **Integration** roles are for other systems (see Developers)."
 msgstr ""
 
-#: templates/docs/how-it-works.php:58 templates/docs/privacy.php:22
+#: templates/docs/how-it-works.php:58 templates/docs/privacy.php:23
 msgid "Notices on the phone"
 msgstr ""
 
@@ -12287,232 +12287,236 @@ msgstr ""
 msgid "Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
-#: templates/docs/privacy.php:20
+#: templates/docs/privacy.php:21
 msgid "What is kept, and for how long"
 msgstr ""
 
-#: templates/docs/privacy.php:21
+#: templates/docs/privacy.php:22
 msgid "Who sees a name"
 msgstr ""
 
-#: templates/docs/privacy.php:23
+#: templates/docs/privacy.php:24
 msgid "Policy, export and erasure"
 msgstr ""
 
-#: templates/docs/privacy.php:26
+#: templates/docs/privacy.php:27
 msgid "WaitCast keeps the name on a ticket, encrypted with the site's key, for 30 days; and, where an issuer records access, the visitor's record and entries, encrypted, for the days that issuer sets, from 90 to 366."
 msgstr ""
 
-#: templates/docs/privacy.php:32
-msgid "After 30 days the daily job deletes the ticket and keeps counts and times per day, location and service, never a name."
+#. translators: %d: how many days the report figures are kept.
+#: templates/docs/privacy.php:35
+#, php-format
+msgid "After 30 days the daily job deletes the ticket and keeps counts and times per day, location and service, never a name, for %d days."
 msgstr ""
 
-#: templates/docs/privacy.php:33
+#: templates/docs/privacy.php:38
 msgid "For the reports, the daily job keeps per day the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator's account. These are staff figures with no ticket's name, kept like the day's totals; deleting the account leaves them under a removed operator."
 msgstr ""
 
-#: templates/docs/privacy.php:33
+#: templates/docs/privacy.php:38
 msgid "Operators"
 msgstr ""
 
-#: templates/docs/privacy.php:34
+#: templates/docs/privacy.php:39
 msgid "Survey"
 msgstr ""
 
-#. translators: %d: how many days a survey comment is kept.
-#: templates/docs/privacy.php:36
+#. translators: 1: how many days a survey comment is kept, 2: how many days a score is kept.
+#: templates/docs/privacy.php:41
 #, php-format
-msgid "When it is on, a score and an optional comment per ticket, with no name, tied to the service, the desk and the operator who called it: the comment is encrypted and deleted after %d days, the score kept."
+msgid "When it is on, a score and an optional comment per ticket, with no name, tied to the service, the desk and the operator who called it: the comment is encrypted and deleted after %1$d days, the score after %2$d."
 msgstr ""
 
-#: templates/docs/privacy.php:39
+#: templates/docs/privacy.php:45
 msgid "One record per CPF or RF, with the full name and, where the issuer asks, the e-mail and a photo, every value encrypted; the photo is kept in a folder the server never serves, at most two per visitor, the previous one for 7 days. Entries are deleted after the issuer's retention, then the visitors with no entry left. Every entry, lookup and reveal is written to Free Form Certificate's activity log (see Access records)."
 msgstr ""
 
-#: templates/docs/privacy.php:40
+#: templates/docs/privacy.php:46
 msgid "The name, e-mail and CPF or RF typed to book another day on the issuer go to the plugin that owns the calendar; WaitCast does not keep them."
 msgstr ""
 
-#: templates/docs/privacy.php:41
+#: templates/docs/privacy.php:47
 msgid "A token, not an account. The plugin records when a device was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
 msgstr ""
 
-#: templates/docs/privacy.php:44
+#: templates/docs/privacy.php:50
 msgid "The survey's text asks people not to write names, because a comment is free text and nothing can stop someone from typing one."
 msgstr ""
 
-#: templates/docs/privacy.php:49
+#: templates/docs/privacy.php:55
 msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials."
 msgstr ""
 
-#: templates/docs/privacy.php:50
+#: templates/docs/privacy.php:56
 msgid "The console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated, unless the location shows whole names in the Absent tab, so the operator can call them out loud."
 msgstr ""
 
-#: templates/docs/privacy.php:51
+#: templates/docs/privacy.php:57
 msgid "An access issuer shows a returning visitor only the first name and the photo. Only the **WaitCast - Auditor** and **WaitCast - Administrator** roles and the site's administrators see the full access records, and each Reveal is logged."
 msgstr ""
 
-#: templates/docs/privacy.php:52
+#: templates/docs/privacy.php:58
 msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
 msgstr ""
 
-#: templates/docs/privacy.php:53
+#: templates/docs/privacy.php:59
 msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept, and a searched name travels in the form's post, never in the address. Only whoever may audit (the **WaitCast - Administrator** role and the site's administrators) can download a day as CSV, and every download is written to Free Form Certificate's activity log, without the name."
 msgstr ""
 
-#: templates/docs/privacy.php:58
+#: templates/docs/privacy.php:64
 msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets notices on that person's app: that their turn is near (two tickets or fewer ahead), that the ticket was called, with the desk, and that a ticket marked absent is back in the queue."
 msgstr ""
 
-#: templates/docs/privacy.php:61
+#: templates/docs/privacy.php:67
 msgid "A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name."
 msgstr ""
 
-#: templates/docs/privacy.php:62
+#: templates/docs/privacy.php:68
 msgid "Each person can turn each kind off in the app's Preferences; a walk-in ticket gets none."
 msgstr ""
 
-#: templates/docs/privacy.php:63
+#: templates/docs/privacy.php:69
 msgid "Staff get notices too, never with a name: whoever reads the reports, when someone rates their service 2 or less (the location, the service, the desk and the score, never the comment); whoever manages devices, when a device stops answering."
 msgstr ""
 
-#: templates/docs/privacy.php:70
+#: templates/docs/privacy.php:76
 msgid "A suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, that choosing priority service may say something about a person, and, where access is recorded, what an entry keeps. Copy it into the policy page and adapt it to the reception."
 msgstr ""
 
-#: templates/docs/privacy.php:70
+#: templates/docs/privacy.php:76
 msgid "Settings → Privacy → Policy Guide"
 msgstr ""
 
-#: templates/docs/privacy.php:71
+#: templates/docs/privacy.php:77
 msgid "Lists the tickets linked to a person's account, with the name, and the access records found by that e-mail, with or without an account."
 msgstr ""
 
-#: templates/docs/privacy.php:71
+#: templates/docs/privacy.php:77
 msgid "Tools → Export Personal Data"
 msgstr ""
 
-#: templates/docs/privacy.php:72
+#: templates/docs/privacy.php:78
 msgid "Removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them. It deletes the access records found by that e-mail, with their entries and photos."
 msgstr ""
 
-#: templates/docs/privacy.php:72
+#: templates/docs/privacy.php:78
 msgid "Tools → Erase Personal Data"
 msgstr ""
 
-#: templates/docs/privacy.php:75
+#: templates/docs/privacy.php:81
 msgid "A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
 msgstr ""
 
-#: templates/docs/reports.php:21
+#: templates/docs/reports.php:22
 msgid "Filters and groups"
 msgstr ""
 
-#: templates/docs/reports.php:22
+#: templates/docs/reports.php:23
 msgid "What the figures count"
 msgstr ""
 
-#: templates/docs/reports.php:23
+#: templates/docs/reports.php:24
 msgid "Satisfaction"
 msgstr ""
 
-#: templates/docs/reports.php:24
+#: templates/docs/reports.php:25
 msgid "The CSV"
 msgstr ""
 
-#: templates/docs/reports.php:27
+#: templates/docs/reports.php:28
 msgid "Counts, per day, location and service, the tickets issued, served, absent and unattended, with the mean wait and the mean service time."
 msgstr ""
 
 #. translators: %d: the most days a report covers.
-#: templates/docs/reports.php:35
+#: templates/docs/reports.php:36
 #, php-format
 msgid "Filter by dates, up to %d days, by location and by service."
 msgstr ""
 
 #. translators: %d: how many days the report shows when no date is chosen.
-#: templates/docs/reports.php:40
+#: templates/docs/reports.php:41
 #, php-format
 msgid "Without dates, the report covers the last %d days, ending yesterday."
 msgstr ""
 
-#: templates/docs/reports.php:43
+#: templates/docs/reports.php:44
 msgid "Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments."
 msgstr ""
 
-#: templates/docs/reports.php:46
+#: templates/docs/reports.php:47
 msgid "A day appears once the daily job closes it, shortly after midnight, so today is never shown."
 msgstr ""
 
-#: templates/docs/reports.php:47
+#: templates/docs/reports.php:48
 msgid "A location whose **Day turnover** is later than midnight has its day closed by a run five minutes after the turnover: its waiting tickets are then carried or become unattended, and the day is counted. Its tickets issued after midnight count in their hour of the clock."
 msgstr ""
 
-#: templates/docs/reports.php:52
+#: templates/docs/reports.php:53
 msgid "From the issue to the call, over the tickets called. A carried ticket waits from the opening of the day that serves it."
 msgstr ""
 
-#: templates/docs/reports.php:53
+#: templates/docs/reports.php:54
 msgid "From the call to **Finish**, over the tickets served."
 msgstr ""
 
-#: templates/docs/reports.php:54
+#: templates/docs/reports.php:55
 msgid "The share of the tickets issued that were called within their service's wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it."
 msgstr ""
 
-#: templates/docs/reports.php:55
+#: templates/docs/reports.php:56
 msgid "The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later."
 msgstr ""
 
-#: templates/docs/reports.php:56
+#: templates/docs/reports.php:57
 msgid "The tickets returned to the queue at least once."
 msgstr ""
 
-#: templates/docs/reports.php:57
+#: templates/docs/reports.php:58
 msgid "The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens."
 msgstr ""
 
-#: templates/docs/reports.php:58
+#: templates/docs/reports.php:59
 msgid "The tickets an operator reclassified at the desk, to general or to a priority level, or between two levels. They also count by what became of them: served, absent or unattended."
 msgstr ""
 
-#: templates/docs/reports.php:63
+#: templates/docs/reports.php:64
 msgid "An operator whose account was deleted keeps their figures under their account number."
 msgstr ""
 
-#: templates/docs/reports.php:64
+#: templates/docs/reports.php:65
 msgid "Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/docs/reports.php:71
+#: templates/docs/reports.php:72
 msgid "The answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (**Very bad**) to 5 (**Very good**)."
 msgstr ""
 
 #. translators: %d: how many days a survey comment is kept.
-#: templates/docs/reports.php:74
+#: templates/docs/reports.php:75
 #, php-format
 msgid "The comments still kept, newest first, with their day, service, desk and score. A comment is deleted after %d days and its score stays."
 msgstr ""
 
-#: templates/docs/reports.php:79
+#: templates/docs/reports.php:80
 msgid "Both read the answers as they are given, so today appears once the period holds it; neither carries a name."
 msgstr ""
 
-#: templates/docs/reports.php:84
+#: templates/docs/reports.php:85
 msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right."
 msgstr ""
 
-#: templates/docs/reports.php:85
+#: templates/docs/reports.php:86
 msgid "A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it."
 msgstr ""
 
-#: templates/docs/reports.php:86
+#: templates/docs/reports.php:87
 msgid "The means are in seconds and the shares in percent."
 msgstr ""
 
-#: templates/docs/reports.php:87
-msgid "The figures keep no name, so they stay after the tickets are deleted."
+#. translators: %d: how many days the report figures are kept.
+#: templates/docs/reports.php:90
+#, php-format
+msgid "The figures keep no name, so they stay after the tickets are deleted, for %d days: each night the days older than that, which no report can reach, are deleted with their scores."
 msgstr ""
 
 #: templates/docs/settings.php:24
