@@ -15,6 +15,13 @@ const {
 	plan,
 	nextPage,
 	leads,
+	seeded,
+	syncRound,
+	timeline,
+	syncSound,
+	SYNC_PERIOD,
+	SYNC_DRIFT,
+	SYNC_CHECK,
 	countdownParts,
 	pick,
 	fit,
@@ -4390,5 +4397,212 @@ describe( 'error and fallback paths (#539)', () => {
 		expect( content.state().fading ).toBe( false );
 		expect( playlist.textContent ).toBe( 'Item 4' );
 		content.stop();
+	} );
+} );
+
+describe( 'a sync group (#651)', () => {
+	const length = ( one ) => one.seconds * 1000;
+	const at = ( offset ) => Math.floor( NOW / SYNC_PERIOD ) * SYNC_PERIOD + offset;
+	const keys = ( slots ) => slots.map( ( slot ) => slot.entry.id + ( slot.entry.page ? '.' + slot.entry.page.index : '' ) );
+	const group = ( extra ) => Object.assign( { order: 'list', seed: 7, mode: 'sync', index: 0, count: 2, length }, extra || {} );
+	const images = ( count ) => Array.from( { length: count }, ( _, n ) => entry( n + 1, 'image' ) );
+
+	it( 'puts every member on the same slot, from the clock alone', () => {
+		const list = images( 3 );
+		expect( timeline( list, at( 0 ), group() ).entry.id ).toBe( 1 );
+		expect( timeline( list, at( 9999 ), group() ).entry.id ).toBe( 1 );
+		expect( timeline( list, at( 10000 ), group() ).entry.id ).toBe( 2 );
+		expect( timeline( list, at( 25000 ), group( { index: 1 } ) ).entry.id ).toBe( 3, 'In sync the member\'s place changes nothing.' );
+		expect( timeline( list, at( 35000 ), group() ).entry.id ).toBe( 1, 'The round comes back.' );
+		const slot = timeline( list, at( 12000 ), group() );
+		expect( [ slot.start, slot.end, slot.run, slot.runs ] ).toEqual( [ at( 10000 ), at( 20000 ), 1, 3 ] );
+		expect( timeline( list, at( SYNC_PERIOD + 1000 ), group() ).entry.id ).toBe( 1, 'Each period starts the rounds again.' );
+		expect( timeline( [], at( 0 ), group() ) ).toBe( null );
+	} );
+
+	it( 'spreads the members over one round', () => {
+		const list = images( 4 );
+		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 0 } ) ).entry.id ).toBe( 1 );
+		const second = timeline( list, at( 0 ), group( { mode: 'spread', index: 1 } ) );
+		expect( second.entry.id ).toBe( 3, 'Half a round on.' );
+		expect( second.start ).toBe( at( 0 ), 'The times stay on the site\'s clock.' );
+		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 1, count: 4 } ) ).entry.id ).toBe( 2 );
+	} );
+
+	it( 'shuffles alike on every member, each entry once a round, never opening with the last', () => {
+		const list = images( 5 );
+		const state = () => ( { more: {}, last: '' } );
+		const first = keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) );
+		expect( keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) ) ).toEqual( first );
+		expect( [ ...first ].sort() ).toEqual( [ '1', '2', '3', '4', '5' ] );
+		const rounds = [];
+		const carried = state();
+		for ( let round = 0; round < 20; round++ ) {
+			rounds.push( keys( syncRound( list, round, { order: 'random', seed: 3 }, carried ) ) );
+		}
+		expect( new Set( rounds.map( ( one ) => one.join() ) ).size ).toBeGreaterThan( 1 );
+		rounds.slice( 1 ).forEach( ( one, n ) => expect( one[ 0 ] ).not.toBe( rounds[ n ][ 4 ] ) );
+		const random = seeded( 42 );
+		const again = seeded( 42 );
+		const numbers = [ random(), random(), random() ];
+		expect( [ again(), again(), again() ] ).toEqual( numbers );
+		numbers.forEach( ( one ) => expect( one >= 0 && one < 1 ).toBe( true ) );
+	} );
+
+	it( 'slots a more-often item every N entries, a less-often one in its rounds, and a PDF\'s pages in a row', () => {
+		const more = entry( 8, 'image', { frequency: { mode: 'more', every: 2 } } );
+		const less = entry( 4, 'image', { frequency: { mode: 'less', every: 2 } } );
+		const pages = [ 1, 2 ].map( ( index ) => entry( 9, 'pdf', { seconds: 10, page: { index, of: 2 } } ) );
+		const list = [ ...images( 3 ), more, less, ...pages ];
+		const state = { more: {}, last: '' };
+		const round = ( n ) => keys( syncRound( list, n, { order: 'list', seed: 1 }, state ) );
+		expect( round( 0 ) ).toEqual( [ '1', '2', '8', '3', '4', '8', '9.1', '9.2' ] );
+		expect( round( 1 ) ).toEqual( [ '1', '2', '8', '3', '9.1', '9.2', '8' ] );
+		const posts = [ 1, 2 ].map( ( post ) => entry( 6, 'post', { post, frequency: { mode: 'more', every: 2 } } ) );
+		const carried = { more: {}, last: '' };
+		expect( syncRound( [ ...images( 4 ), ...posts ], 0, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1, 0, 0, 2 ], 'A more-often item\'s posts take turns.' );
+		expect( syncRound( [ ...images( 2 ), ...posts ], 1, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1 ], 'And go on from round to round.' );
+		const slots = syncRound( list, 0, { order: 'list', seed: 1 }, { more: {}, last: '' } );
+		expect( slots[ 7 ].continues ).toBe( true );
+		expect( slots[ 7 ].run ).toBe( slots[ 6 ].run, 'A page keeps its run\'s dot.' );
+	} );
+
+	it( 'mutes a video\'s sound on every member but the first in sync', () => {
+		const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+		const follower = syncSound( manifest( { items, sync: { group: 1, mode: 'sync', index: 1, count: 2, sound: false } } ) );
+		expect( follower.items.map( ( one ) => one.sound ) ).toEqual( [ false, undefined ] );
+		const first = manifest( { items, sync: { group: 1, mode: 'sync', index: 0, count: 2, sound: true } } );
+		expect( syncSound( first ) ).toBe( first );
+		const alone = manifest( { items } );
+		expect( syncSound( alone ) ).toBe( alone );
+	} );
+
+	describe( 'on the panel', () => {
+		let played;
+		beforeEach( () => {
+			played = [];
+			vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+				played.push( this );
+				return Promise.resolve();
+			} );
+			vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		} );
+		afterEach( () => {
+			vi.restoreAllMocks();
+		} );
+		const sync = ( index ) => ( { group: 5, mode: 'sync', index, count: 2, sound: 0 === index } );
+		const shown = ( media ) => {
+			const el = media.querySelector( 'img, video' );
+			return el ? el.getAttribute( 'src' ) : '';
+		};
+
+		it( 'shows what the other members show, whenever it starts', async () => {
+			vi.setSystemTime( at( 4000 ) );
+			const items = images( 3 );
+			const one = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await one.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 13000 );
+			const two = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ) } );
+			await two.content.start();
+			await flush();
+			expect( shown( two.media ) ).toBe( shown( one.media ) );
+			expect( shown( one.media ) ).toContain( '/2.jpg' );
+			await vi.advanceTimersByTimeAsync( 3100 );
+			await flush();
+			expect( shown( one.media ) ).toContain( '/3.jpg', 'The turn ends with the group\'s slot, not a full item later.' );
+			expect( shown( two.media ) ).toBe( shown( one.media ) );
+			one.content.stop();
+			two.content.stop();
+		} );
+
+		it( 'shows the next ready entry for a slot whose file it lacks', async () => {
+			vi.setSystemTime( at( 1000 ) );
+			const items = images( 3 );
+			const made = setup( {
+				request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ),
+				fetch: async ( url ) => ( /\/1\.jpg/.test( url ) ? new Response( '', { status: 404 } ) : served( url ) ),
+			} );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 100 );
+			await flush();
+			const id = () => made.content.state().shown.id;
+			expect( id() ).toBe( 2 );
+			await vi.advanceTimersByTimeAsync( 9000 );
+			await flush();
+			expect( id() ).toBe( 2, 'Slot 2 is item 2 itself.' );
+			await vi.advanceTimersByTimeAsync( 10000 );
+			await flush();
+			expect( id() ).toBe( 3 );
+			made.content.stop();
+		} );
+
+		it( 'starts a video where the group is, keeps it in step and holds it to the slot\'s end', async () => {
+			vi.setSystemTime( at( 6000 ) );
+			const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+			const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ) } );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
+			await flush();
+			const video = made.media.querySelector( 'video' );
+			expect( video ).not.toBe( null );
+			expect( video.currentTime ).toBeGreaterThanOrEqual( 6 );
+			expect( video.currentTime ).toBeLessThan( 6 + VIDEO_WAIT / 1000 + 0.1 );
+			expect( video.muted ).toBe( true, 'Only the first member plays the sound.' );
+			Object.defineProperty( video, 'paused', { value: false, configurable: true } );
+			video.currentTime = 1;
+			await vi.advanceTimersByTimeAsync( SYNC_CHECK );
+			const fixed = video.currentTime;
+			expect( fixed ).toBeGreaterThan( 6 );
+			expect( fixed ).toBeLessThanOrEqual( ( Date.now() - at( 0 ) ) / 1000 );
+			expect( fixed ).toBeGreaterThan( ( Date.now() - at( 0 ) - SYNC_CHECK ) / 1000, 'Put on the group\'s time at the last check.' );
+			// Just before the next check, a drift under the limit.
+			const next = at( 0 ) + fixed * 1000 + SYNC_CHECK;
+			await vi.advanceTimersByTimeAsync( next - 1 - Date.now() );
+			video.currentTime = ( next - at( 0 ) + SYNC_DRIFT - 100 ) / 1000;
+			const close = video.currentTime;
+			await vi.advanceTimersByTimeAsync( 1 );
+			expect( video.currentTime ).toBe( close, 'A drift under the limit is left alone.' );
+			const before = made.content.state().shown;
+			video.dispatchEvent( new Event( 'ended' ) );
+			await flush();
+			expect( made.content.state().shown ).toBe( before, 'A video that ends early holds its slot.' );
+			await vi.advanceTimersByTimeAsync( at( 20000 ) - Date.now() );
+			await flush();
+			expect( made.media.querySelector( 'img' ) ).not.toBe( null );
+			made.content.stop();
+		} );
+
+		it( 'goes back to the group\'s time after a message and ends a call\'s video with its slot', async () => {
+			vi.setSystemTime( at( 2000 ) );
+			const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+			const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
+			await flush();
+			const first = made.media.querySelector( 'video' );
+			made.content.quiet( true );
+			await vi.advanceTimersByTimeAsync( 4000 );
+			made.content.quiet( false );
+			await flush();
+			const video = made.media.querySelector( 'video' );
+			expect( played ).toContain( video );
+			expect( video.currentTime ).toBeCloseTo( ( Date.now() - at( 0 ) ) / 1000, 0 );
+			expect( made.content.state().shown.sync.start ).toBe( at( 0 ) );
+			expect( first ).toBe( video, 'The same video, moved to the group\'s time.' );
+			// A call holds the voiced video; it still ends with its slot.
+			made.content.hold();
+			await vi.advanceTimersByTimeAsync( 3000 );
+			made.content.release();
+			await vi.advanceTimersByTimeAsync( at( 20000 ) - Date.now() - 50 );
+			expect( made.media.querySelector( 'img' ) ).toBe( null );
+			await vi.advanceTimersByTimeAsync( 100 );
+			await flush();
+			expect( made.media.querySelector( 'img' ) ).not.toBe( null, 'The image\'s slot came on time, not 3 s late.' );
+			made.content.stop();
+		} );
 	} );
 } );

@@ -12,7 +12,9 @@
  * 5. the console finishes its ticket and calls the next one, and the panel
  *    shows that call;
  * 6. an issuer on a computer finds the local bridge (answered here, never a
- *    real program), chooses its printer and sends the test paper to it.
+ *    real program), chooses its printer and sends the test paper to it;
+ * 7. two panels of a sync group (#651), opened seconds apart, show the
+ *    same slot.
  *
  * Any uncaught page error, and any WaitCast REST answer of 400 or more,
  * fails the run. So does a serious or critical axe-core finding on any screen
@@ -22,7 +24,7 @@
  *   node .github/scripts/browser-smoke/smoke.mjs <base-url> <tokens.json>
  *
  * <tokens.json> is the file seed.php wrote, run with WAITCAST_SMOKE=1 so it
- * also pairs the bridge issuer. The account is read from
+ * also pairs the bridge issuer and the sync group's panels. The account is read from
  * WAITCAST_SMOKE_USER / WAITCAST_SMOKE_PASS (default admin / admin, what a
  * throwaway install uses). Playwright and axe-core are not dependencies of
  * the plugin: the script loads the ones on NODE_PATH, as capture.mjs does,
@@ -321,6 +323,26 @@ try {
 			const printed = await until( () => bridge.printed > 0 );
 			check( 'the test paper reaches the bridge', printed, `${ bridge.printed } bytes` );
 		}
+	}
+
+	// 7. Two panels of a sync group (#651), opened apart, show the same slot.
+	check( 'the seed paired a sync group\'s two panels', !! tokens.sync_a && !! tokens.sync_b );
+	if ( tokens.sync_a && tokens.sync_b ) {
+		const slot = ( page ) => page.evaluate( () => {
+			const state = window.WaitCast && window.WaitCast.content ? window.WaitCast.content.state() : null;
+			const shown = state && state.shown;
+			return shown && shown.sync ? shown.sync.start + ':' + shown.sync.key : '';
+		} );
+		const left = await device( browser, tokens.sync_a, { width: 1280, height: 720 }, 'sync panel left' );
+		await held( left.waitForFunction( () => window.WaitCast && window.WaitCast.content && window.WaitCast.content.state().shown, null, { timeout: WAIT } ) );
+		await new Promise( ( resolve ) => setTimeout( resolve, 3000 ) );
+		const right = await device( browser, tokens.sync_b, { width: 1280, height: 720 }, 'sync panel right' );
+		await held( right.waitForFunction( () => window.WaitCast && window.WaitCast.content && window.WaitCast.content.state().shown, null, { timeout: WAIT } ) );
+		const one = await slot( left );
+		const two = await slot( right );
+		// A slot that turned between the two reads is read again.
+		const same = '' !== one && ( one === two || ( await slot( left ) ) === ( await slot( right ) ) );
+		check( 'a sync group\'s panels show the same slot', same, `${ one } / ${ two }` );
 	}
 } finally {
 	await browser.close();
