@@ -13,9 +13,9 @@ name: Mutation
 # summary, and the full reports to an artifact. A job fails only when the run
 # itself cannot start (a red initial test run, an unreadable report).
 #
-# Locally (CLAUDE.md "Quality gates" says what each needs):
-#   cp phpunit.functional.xml.dist phpunit.xml && vendor/bin/infection --threads=4
-#   npx stryker run
+# Locally, the steps below are the recipe for Infection (one database per
+# slot, phpunit.xml copied from the functional configuration); Stryker is
+# `npx stryker run`.
 
 on:
   schedule:
