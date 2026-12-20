@@ -36,7 +36,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, auth?: bool}
- * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<string>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -177,7 +177,12 @@ final class Schedule {
 
 	/**
 	 * A headlines ticker as the panel draws it (#476): the titles of the
-	 * latest posts it reads, plain, newest first; null while it reads none.
+	 * latest posts it reads, and of its outside feeds as the site last read
+	 * them (#648), newest first, plain; null while it has none. Each title
+	 * carries its source's name and its moment of publication only when the
+	 * ticker shows them (`ticker_show`), so the version, and with it the
+	 * redraw, changes only with what is on screen. The panel turns the
+	 * moment into "5 min ago" on its own clock.
 	 * It claims nothing: a post card on the stage hides the ticker instead.
 	 *
 	 * @param array<string, mixed> $item The item.
@@ -185,20 +190,38 @@ final class Schedule {
 	 * @return Ticker|null
 	 */
 	private static function ticker( array $item ): ?array {
-		$headlines = array();
-		foreach ( Posts::posts( $item ) as $post ) {
-			$title = Posts::plain( get_the_title( $post ) );
-			if ( '' !== $title ) {
-				$headlines[] = $title;
+		$lines = array();
+		if ( ContentItems::TICKER_FEEDS !== $item['ticker_source'] ) {
+			$site = '' !== $item['ticker_site'] ? $item['ticker_site'] : Posts::plain( (string) get_bloginfo( 'name' ) );
+			foreach ( Posts::posts( $item ) as $post ) {
+				$title = Posts::plain( get_the_title( $post ) );
+				if ( '' !== $title ) {
+					$at      = get_post_timestamp( $post );
+					$lines[] = array(
+						'text'   => $title,
+						'source' => $site,
+						'at'     => false === $at ? null : $at,
+					);
+				}
 			}
 		}
-		if ( array() === $headlines ) {
+		$lines = array_merge( $lines, TickerFeeds::lines( $item, time() ) );
+		if ( array() === $lines ) {
 			return null;
+		}
+		$show      = (int) $item['ticker_show'];
+		$headlines = array();
+		foreach ( TickerFeeds::newestFirst( $lines ) as $line ) {
+			$headlines[] = array(
+				'text'   => $line['text'],
+				'source' => 0 !== ( $show & ContentItems::TICKER_SOURCE ) ? $line['source'] : '',
+				'at'     => 0 !== ( $show & ContentItems::TICKER_AGE ) ? $line['at'] : null,
+			);
 		}
 		return array(
 			'id'        => $item['id'],
 			'kind'      => $item['kind'],
-			'version'   => substr( md5( 'ticker|' . implode( "\n", $headlines ) ), 0, 12 ),
+			'version'   => substr( md5( 'ticker|' . (string) wp_json_encode( $headlines ) ), 0, 12 ),
 			'headlines' => $headlines,
 		) + self::window( $item );
 	}

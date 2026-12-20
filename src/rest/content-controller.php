@@ -18,6 +18,7 @@ use WaitCast\Content\PagePreview;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
 use WaitCast\Content\Subtitles;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -43,7 +44,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -643,6 +644,8 @@ final class ContentController {
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
+			// What each of a ticker's feeds last did (#648).
+			'feeds_status'   => ContentItems::KIND_TICKER === $item['kind'] ? TickerFeeds::status( $item ) : array(),
 		);
 	}
 
@@ -657,6 +660,13 @@ final class ContentController {
 	 * @param int                  $attachment Its attachment, 0 for none.
 	 */
 	private static function title( array $item, int $attachment ): string {
+		if ( ContentItems::KIND_TICKER === $item['kind'] && ContentItems::TICKER_POSTS !== $item['ticker_source'] ) {
+			$feeds = count( ContentItems::feeds( $item ) ?? array() );
+			/* translators: %d: how many outside feeds a ticker reads. */
+			$read = sprintf( _n( '%d feed', '%d feeds', $feeds, 'waitcast' ), $feeds );
+			/* translators: 1: the latest posts a ticker reads, 2: how many feeds it reads too. */
+			return ContentItems::TICKER_BOTH === $item['ticker_source'] ? sprintf( __( '%1$s and %2$s', 'waitcast' ), self::postsTitle( $item ), $read ) : $read;
+		}
 		if ( in_array( $item['kind'], array( ContentItems::KIND_POST, ContentItems::KIND_TICKER ), true ) ) {
 			return self::postsTitle( $item );
 		}
@@ -726,9 +736,35 @@ final class ContentController {
 			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences' ), true ) && is_array( $value ) ) {
 				$value = implode( ',', array_map( 'strval', $value ) );
 			}
+			// A ticker's feeds (#648) arrive as a list of address and name;
+			// the model checks every part of what is stored.
+			if ( 'ticker_feeds' === $field && is_array( $value ) ) {
+				$value = self::feedsJson( $value );
+			}
 			$data[ $field ] = $value;
 		}
 		return $data;
+	}
+
+	/**
+	 * A ticker's feeds as stored (#648): each row's address and name
+	 * trimmed, the rows with no address left out, JSON; empty for none.
+	 *
+	 * @param array<mixed> $rows The rows the request sent.
+	 */
+	private static function feedsJson( array $rows ): string {
+		$feeds = array();
+		foreach ( $rows as $row ) {
+			$url = is_array( $row ) && is_string( $row['url'] ?? null ) ? trim( $row['url'] ) : '';
+			if ( '' === $url ) {
+				continue;
+			}
+			$feeds[] = array(
+				'url'  => $url,
+				'name' => is_string( $row['name'] ?? null ) ? trim( $row['name'] ) : '',
+			);
+		}
+		return array() === $feeds ? '' : (string) wp_json_encode( $feeds, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 	}
 
 	/**

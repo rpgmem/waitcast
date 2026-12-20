@@ -13,6 +13,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Content\PrivateMedia;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
@@ -297,6 +298,21 @@ final class OverviewPage {
 				'text' => __( 'Panels-only files can be opened from the internet: this web server ignores their folder\'s deny rule. See the documentation for the rule to add.', 'waitcast' ),
 				'url'  => '',
 			);
+		}
+		// A headlines ticker's feed that fails (#648) keeps its last titles
+		// on the panels, so nothing on screen says so.
+		if ( current_user_can( Roles::MANAGE_CONTENT ) ) {
+			foreach ( TickerFeeds::failing() as $feed ) {
+				$lines[] = array(
+					'text' => sprintf(
+						/* translators: 1: a feed's address, 2: a time. */
+						__( 'The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels.', 'waitcast' ),
+						$feed['url'],
+						wp_date( (string) get_option( 'time_format' ), $feed['since'] )
+					),
+					'url'  => Menu::url( Menu::CONTENT ),
+				);
+			}
 		}
 		return $lines;
 	}

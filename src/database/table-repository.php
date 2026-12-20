@@ -22,7 +22,7 @@ use WP_Error;
  * Reads are kept in the object cache, keyed on the table's last change, so a
  * write invalidates them without knowing which keys exist.
  *
- * @phpstan-type Column array{type: string, max?: int, values?: list<string>, range?: array{int, int}, pattern?: string, lines?: bool, null?: bool, default?: mixed, ref?: class-string<TableRepository>}
+ * @phpstan-type Column array{type: string, max?: int, values?: list<string>, range?: array{int, int}, pattern?: string, lines?: bool, raw?: bool, null?: bool, default?: mixed, ref?: class-string<TableRepository>}
  * @phpstan-type Row array<string, mixed>
  */
 abstract class TableRepository {
@@ -344,8 +344,12 @@ abstract class TableRepository {
 				if ( ! is_string( $value ) ) {
 					return new WP_Error( 'string' );
 				}
-				// A column that keeps line breaks (#599) is cleaned as a textarea.
-				$value = empty( $spec['lines'] ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
+				// A column that keeps line breaks (#599) is cleaned as a textarea;
+				// a raw one (#648) holds JSON whose addresses the cleaning would
+				// break, and its table's check() validates every part of it.
+				if ( empty( $spec['raw'] ) ) {
+					$value = empty( $spec['lines'] ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
+				}
 				if ( mb_strlen( $value ) > ( $spec['max'] ?? 255 ) || ( isset( $spec['pattern'] ) && 1 !== preg_match( $spec['pattern'], $value ) ) ) {
 					return new WP_Error( 'string' );
 				}
