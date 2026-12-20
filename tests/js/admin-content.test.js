@@ -1779,6 +1779,7 @@ describe( 'a headlines ticker (#476)', () => {
 		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( true );
 		expect( feeds.children.length ).toBe( 0 );
 		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
+		form.elements.namedItem( 'ticker_site' ).value = 'Typed before';
 		const feedsRadio = form.querySelector( 'input[name="ticker_source"][value="feeds"]' );
 		feedsRadio.checked = true;
 		feedsRadio.dispatchEvent( new Event( 'change' ) );

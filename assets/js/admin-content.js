@@ -267,8 +267,9 @@
 
 	/**
 	 * What a ticker's fields say (#648), as the REST route takes them: the
-	 * feeds and how often they are read only with feeds, the categories and
-	 * the site's name only with posts.
+	 * feeds and how often they are read only with feeds, the site's name
+	 * only with posts. The categories need no rule here: without posts their
+	 * boxes are disabled, and `ticked()` leaves a disabled box out.
 	 *
 	 * @param {Element} form The form.
 	 * @return {Object} The post fields and the ticker's columns.
@@ -290,9 +291,6 @@
 		data.ticker_feeds = 'posts' === source ? [] : feeds;
 		data.ticker_every = 'posts' === source || ! every ? 0 : Number( every.value ) || 0;
 		data.ticker_site = 'feeds' === source || ! site ? '' : String( site.value ).trim();
-		if ( 'feeds' === source ) {
-			data.post_categories = [];
-		}
 		data.ticker_show = ticked( form, 'ticker_show' ).reduce( function ( sum, bit ) {
 			return sum + bit;
 		}, 0 );

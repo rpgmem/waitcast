@@ -505,7 +505,7 @@ final class ContentItems extends TableRepository {
 		),
 		'ticker_every'     => array(
 			'type'    => 'int',
-			'range'   => array( 0, 240 ),
+			'range'   => array( 0, self::FEED_EVERY_RANGE[1] ),
 			'default' => 0,
 		),
 		'ticker_site'      => array(
@@ -901,7 +901,8 @@ final class ContentItems extends TableRepository {
 		if ( null === self::feeds( $row ) ) {
 			return self::invalid( 'ticker_feeds' );
 		}
-		if ( $row['ticker_every'] < self::FEED_EVERY_RANGE[0] || $row['ticker_every'] > self::FEED_EVERY_RANGE[1] ) {
+		// The column caps it at the top (FEED_EVERY_RANGE[1]); feeds ask for a floor too.
+		if ( $row['ticker_every'] < self::FEED_EVERY_RANGE[0] ) {
 			return self::invalid( 'ticker_every' );
 		}
 		if ( ! $posts && ( '' !== $row['post_categories'] || '' !== $row['ticker_site'] ) ) {

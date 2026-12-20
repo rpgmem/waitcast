@@ -269,6 +269,7 @@ final class TickerFeeds {
 			// so what decoding lays bare is stripped again.
 			$title = trim( wp_strip_all_tags( Posts::plain( (string) $entry->get_title() ) ) );
 			if ( '' === $title ) {
+				// Kept out here and again on reading (`entries()`).
 				continue;
 			}
 			$at      = (int) $entry->get_date( 'U' );
