@@ -143,11 +143,18 @@ final class PlaysReportTest extends WP_UnitTestCase {
 		$tv = $this->panel( 'TV Reception', $this->location );
 		$this->play( array( 'device_id' => $tv ) );
 		$this->play( array( 'device_id' => $tv, 'day' => '2026-12-06', 'location_id' => $this->other, 'plays' => 2 ) );
-		$this->play( array( 'device_id' => 9999, 'plays' => 3 ) );
+		// A panel paired after it and removed since: its id is past $tv on
+		// any database, and no device row has it any more (#697).
+		$removed = $this->panel( 'Removed', $this->location );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- a fixture in the plugin's own table.
+		$wpdb->delete( Schema::table( Schema::DEVICES ), array( 'id' => $removed ) );
+		self::assertNull( Devices::find( $removed ) );
+		$this->play( array( 'device_id' => $removed, 'plays' => 3 ) );
 
 		$rows = Report::plays( $this->week( Report::GROUP_PANELS ), true, self::NOW );
 		self::assertCount( 2, $rows );
-		self::assertSame( array( $tv, 9999 ), array_column( $rows, 'device_id' ) );
+		self::assertSame( array( $tv, $removed ), array_column( $rows, 'device_id' ) );
 		self::assertSame( 12, $rows[0]['plays'] );
 		self::assertSame( 'TV Reception', $rows[0]['device'] );
 		self::assertTrue( $rows[0]['paired'] );
@@ -157,7 +164,7 @@ final class PlaysReportTest extends WP_UnitTestCase {
 
 		self::assertSame( 'TV Reception', ReportsPage::panel( 'TV Reception', $tv, true ) );
 		self::assertSame( 'Panel #7', ReportsPage::panel( '', 7, true ) );
-		self::assertSame( 'Removed panel (#9999)', ReportsPage::panel( '', 9999, false ) );
+		self::assertSame( 'Removed panel (#' . $removed . ')', ReportsPage::panel( '', $removed, false ) );
 	}
 
 	public function test_the_table_leaves_out_what_a_kind_does_not_count(): void {
