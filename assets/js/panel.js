@@ -1280,10 +1280,11 @@
 				return;
 			}
 			style( options );
-			// Where the location stands, for the items' play rules (#189). Said
+			// Where the location stands, for the items' play rules (#189); a
+			// sync group's members read their group's, so they decide alike (#651). Said
 			// before the stage, so the content player's first pick on a new
 			// stage already knows a closed, dark location (#313).
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.sync ? { phase: data.sync.phase, waiting: Number( data.sync.waiting ) || 0, dark: !! data.sync.dark } : data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			stage( options );
 			fill( 'content', { location: data.location } );
 			drawCall();

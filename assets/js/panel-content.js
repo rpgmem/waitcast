@@ -605,6 +605,169 @@
 	}
 
 	/**
+	 * A sync group's rounds start again every SYNC_PERIOD on the site's
+	 * clock (#651), so every member counts its place from the same instant
+	 * and none walks a day of rounds to find it. A video in sync is put
+	 * back on the group's time when it drifts past SYNC_DRIFT, checked
+	 * every SYNC_CHECK.
+	 */
+	var SYNC_PERIOD = 60 * 60 * 1000;
+	var SYNC_DRIFT = 500;
+	var SYNC_CHECK = 2 * 1000;
+
+	/**
+	 * A number generator every member seeds alike (#651), mulberry32: the
+	 * same seed gives the same numbers on every panel.
+	 *
+	 * @param {number} seed A 32-bit seed.
+	 * @return {Function} A number in [0, 1).
+	 */
+	function seeded( seed ) {
+		var state = seed >>> 0;
+		return function () {
+			state = ( state + 0x6D2B79F5 ) >>> 0;
+			var value = state;
+			value = Math.imul( value ^ ( value >>> 15 ), value | 1 );
+			value ^= value + Math.imul( value ^ ( value >>> 7 ), value | 61 );
+			return ( ( value ^ ( value >>> 14 ) ) >>> 0 ) / 4294967296;
+		};
+	}
+
+	/**
+	 * A sync group's round (#651): the same slots on every member, built
+	 * the way {@link advance} picks alone. The less-often items join their
+	 * own rounds ({@link plan}), the random order is a shuffle seeded by
+	 * the group, the period and the round, a more-often item slots in
+	 * every N other entries, and a PDF's pages follow their first page.
+	 *
+	 * @param {Object[]} list    The entries the rules let play, cached or not.
+	 * @param {number}   round   The round, counted from the period's start.
+	 * @param {Object}   options `{order, seed}`.
+	 * @param {Object}   state   What carries from round to round: `more`
+	 *     (each more-often item's next entry) and `last` (the key that
+	 *     closed the last round).
+	 * @return {Array<{entry: Object, run: number, runs: number}>} The slots.
+	 */
+	function syncRound( list, round, options, state ) {
+		var heads = leads( list );
+		var planned = plan( heads, round );
+		var base = planned.base.slice();
+		if ( 'random' === options.order ) {
+			var random = seeded( ( options.seed ^ Math.imul( round + 1, 0x9E3779B1 ) ) >>> 0 );
+			for ( var i = base.length - 1; i > 0; i-- ) {
+				var at = Math.floor( random() * ( i + 1 ) );
+				var swap = base[ i ];
+				base[ i ] = base[ at ];
+				base[ at ] = swap;
+			}
+			if ( base.length > 1 && entryKey( base[ 0 ] ) === state.last ) {
+				base.push( base.shift() );
+			}
+		}
+		var groups = [];
+		planned.more.forEach( function ( entry ) {
+			var group = groups.find( function ( item ) {
+				return item.id === entry.id;
+			} );
+			if ( ! group ) {
+				group = { id: entry.id, every: frequencyOf( entry ).every, entries: [] };
+				groups.push( group );
+			}
+			group.entries.push( entry );
+		} );
+		var turns = [];
+		base.forEach( function ( entry, index ) {
+			turns.push( entry );
+			groups.forEach( function ( group ) {
+				if ( 0 === ( index + 1 ) % group.every ) {
+					var next = state.more[ group.id ] || 0;
+					turns.push( group.entries[ next % group.entries.length ] );
+					state.more[ group.id ] = next + 1;
+				}
+			} );
+		} );
+		if ( turns.length ) {
+			state.last = entryKey( turns[ turns.length - 1 ] );
+		}
+		var slots = [];
+		turns.forEach( function ( head, run ) {
+			slots.push( { entry: head, run: run, runs: turns.length } );
+			if ( ! head.page ) {
+				return;
+			}
+			var page = nextPage( head, list );
+			while ( page ) {
+				slots.push( { entry: page, run: run, runs: turns.length, continues: true } );
+				page = nextPage( page, list );
+			}
+		} );
+		return slots;
+	}
+
+	/**
+	 * Where a sync group stands at an instant (#651): the slot every member
+	 * shows, worked out from the site's clock alone, so a panel that joins
+	 * late, comes back from a call or restarts lands on the same slot as
+	 * the others. In spread the member's place moves by its share of the
+	 * first round, so the members show different slots of the same list.
+	 *
+	 * @param {Object[]} list    The entries the rules let play, cached or not.
+	 * @param {number}   at      Milliseconds on the site's clock.
+	 * @param {Object}   options `{order, seed, length, mode, index, count}`;
+	 *     `length` gives a slot's milliseconds.
+	 * @return {?Object} `{entry, start, end, run, runs, continues, slots,
+	 *     position}`, the start and end on the site's clock and `slots` the
+	 *     round it is in, or null when nothing plays.
+	 */
+	function timeline( list, at, options ) {
+		if ( ! list.length ) {
+			return null;
+		}
+		var period = Math.floor( at / SYNC_PERIOD ) * SYNC_PERIOD;
+		var seed = ( ( Number( options.seed ) || 0 ) ^ Math.floor( period / 1000 ) ) >>> 0;
+		var settings = { order: options.order, seed: seed };
+		var state = { more: {}, last: '' };
+		var shift = 0;
+		if ( 'spread' === options.mode && options.count > 1 ) {
+			var first = syncRound( list, 0, settings, { more: {}, last: '' } ).reduce( function ( sum, slot ) {
+				return sum + options.length( slot.entry );
+			}, 0 );
+			shift = Math.floor( first * ( options.index % options.count ) / options.count );
+		}
+		var target = at + shift;
+		var time = period;
+		for ( var round = 0; ; round++ ) {
+			var slots = syncRound( list, round, settings, state );
+			for ( var i = 0; i < slots.length; i++ ) {
+				var length = Math.max( 1000, options.length( slots[ i ].entry ) );
+				if ( time + length > target ) {
+					return Object.assign( {}, slots[ i ], { start: time - shift, end: time + length - shift, slots: slots, position: i } );
+				}
+				time += length;
+			}
+		}
+	}
+
+	/**
+	 * A sync member's manifest (#651): only the first member of a group in
+	 * sync plays a video's sound, so one sound comes out of the room; the
+	 * others play the picture muted.
+	 *
+	 * @param {Object} manifest The manifest the site sent.
+	 * @return {Object} The manifest to play.
+	 */
+	function syncSound( manifest ) {
+		if ( ! manifest || ! manifest.sync || false !== manifest.sync.sound ) {
+			return manifest;
+		}
+		return Object.assign( {}, manifest, {
+			items: ( manifest.items || [] ).map( function ( entry ) {
+				return true === entry.sound ? Object.assign( {}, entry, { sound: false } ) : entry;
+			} ),
+		} );
+	}
+
+	/**
 	 * What a countdown shows (#196), by its choice and the seconds left:
 	 * `d`, `dh`, `dhm`, `dhms`, or `hms` with the days turned into hours.
 	 * Under a day every choice with days shows hours, minutes and seconds.
@@ -1601,6 +1764,7 @@
 		 */
 		function advance() {
 			clear( 'item' );
+			clear( 'drift' );
 			clear( 'watch' );
 			clear( 'reload' );
 			clear( 'tick' );
@@ -1611,6 +1775,10 @@
 				return;
 			}
 			var time = now().time;
+			if ( manifest.sync ) {
+				inGroup( time );
+				return;
+			}
 			var fit = manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
 			} );
@@ -1680,6 +1848,70 @@
 			lastBase = chosen;
 			rotation = { index: index, count: base.length + groups.length };
 			show( chosen );
+		}
+
+		/**
+		 * A sync group's turn (#651): the slot the group's clock is at, the
+		 * same on every member, held for what is left of it. The list is
+		 * made without the cache, so a member still downloading counts the
+		 * slots the others play; it shows the next slot it has ready for
+		 * the rest of the turn instead, and the sequence stays the group's.
+		 *
+		 * @param {string} time `HH:MM` on the site's clock.
+		 */
+		function inGroup( time ) {
+			var sync = manifest.sync;
+			var all = byRule( manifest.items.filter( function ( entry ) {
+				if ( ! inWindow( entry, time ) ) {
+					return false;
+				}
+				var card = cardOf( entry );
+				return card ? cards[ card ].plays( entry ) : true;
+			} ), status, offline );
+			var at = siteNow();
+			var slot = timeline( all, at, { order: manifest.order, seed: sync.group, mode: sync.mode, index: sync.index, count: sync.count, length: slotLength } );
+			picked = { time: time, items: manifest.items.length, playable: all.length, rule: all.length };
+			if ( ! slot ) {
+				idle();
+				return;
+			}
+			var left = slot.end - at;
+			if ( shown && shown.sync && shown.sync.start === slot.start && shown.sync.key === entryKey( slot.entry ) ) {
+				// What is on screen ended early: it holds until the slot ends.
+				timers.item = win.setTimeout( advance, left );
+				return;
+			}
+			var entry = null;
+			for ( var i = 0; i < slot.slots.length && ! entry; i++ ) {
+				var next = slot.slots[ ( slot.position + i ) % slot.slots.length ].entry;
+				if ( playable( next, time ) ) {
+					entry = next;
+				}
+			}
+			if ( ! entry ) {
+				idle();
+				return;
+			}
+			var own = entry === slot.entry;
+			rotation = { index: slot.run, count: slot.runs };
+			show( Object.assign( {}, entry, {
+				seconds: left / 1000,
+				continues: !! slot.continues && own,
+				sync: { start: slot.start, end: slot.end, key: entryKey( slot.entry ), elapsed: own ? at - slot.start : 0 },
+			} ) );
+		}
+
+		/**
+		 * How long a slot of a sync group lasts (#651): the item's seconds,
+		 * and a video's opening card before them.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {number} Milliseconds.
+		 */
+		function slotLength( entry ) {
+			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
+			var opening = 'video' === kindOf( entry ).element && entry.caption && 'card' === entry.caption.show && ( entry.caption.title || entry.caption.text );
+			return seconds + ( opening ? VIDEO_CARD_FOR : 0 );
 		}
 
 		/**
@@ -2201,8 +2433,35 @@
 		 */
 		function startVideo( video, entry, seconds, token, lead ) {
 			lead = lead || 0;
-			videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
-			timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			if ( entry.sync ) {
+				// A sync slot's time already holds the card, and a member
+				// that comes in late starts where the group is (#651).
+				var behind = entry.sync.elapsed;
+				var card = lead;
+				lead = Math.max( 0, card - behind );
+				seconds = Math.max( 0, seconds - lead );
+				videoEnds = Date.now() + lead + seconds;
+				timers.item = win.setTimeout( advance, lead + seconds );
+				keepInStep( video, entry, card, token );
+				if ( ! lead && card ) {
+					var gone = media.querySelector( '.wc-panel-caption.is-opening' );
+					if ( gone ) {
+						gone.remove();
+					}
+				}
+				if ( behind > card ) {
+					video.currentTime = ( behind - card ) / 1000;
+				}
+				if ( ! lead && card && true !== entry.sound ) {
+					var going = video.play();
+					if ( going && 'function' === typeof going.catch ) {
+						going.catch( function () {} );
+					}
+				}
+			} else {
+				videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
+				timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			}
 			if ( ! lead ) {
 				if ( true === entry.sound ) {
 					speakVideo( video, token );
@@ -2231,6 +2490,33 @@
 					started.catch( function () {} );
 				}
 			}, lead );
+		}
+
+		/**
+		 * Keep a sync member's video on the group's time (#651): every
+		 * SYNC_CHECK, a video playing more than SYNC_DRIFT off the time the
+		 * group's clock gives is moved to it.
+		 *
+		 * @param {HTMLVideoElement} video The video.
+		 * @param {Object}           entry The video's entry, with `sync`.
+		 * @param {number}           card  The opening card's milliseconds.
+		 * @param {Object}           token The show it belongs to.
+		 */
+		function keepInStep( video, entry, card, token ) {
+			clear( 'drift' );
+			timers.drift = win.setInterval( function () {
+				if ( ! shown || shown.token !== token ) {
+					clear( 'drift' );
+					return;
+				}
+				if ( video.paused ) {
+					return;
+				}
+				var due = ( siteNow() - entry.sync.start - card ) / 1000;
+				if ( due > 0 && Math.abs( video.currentTime - due ) * 1000 > SYNC_DRIFT ) {
+					video.currentTime = due;
+				}
+			}, SYNC_CHECK );
 		}
 
 		/**
@@ -3476,8 +3762,10 @@
 			held = false;
 			var video = voicedVideo();
 			if ( video && ! quiet ) {
-				videoEnds = Date.now() + videoLeft;
-				timers.item = win.setTimeout( advance, videoLeft );
+				// A sync member's slot ends with the group's, whatever the call took (#651).
+				var left = shown && shown.sync ? Math.max( 0, shown.sync.end - siteNow() ) : videoLeft;
+				videoEnds = Date.now() + left;
+				timers.item = win.setTimeout( advance, left );
 				// Under its opening card it waits for the card (#473).
 				var resumed = timers.card ? null : video.play();
 				if ( resumed && 'function' === typeof resumed.catch ) {
@@ -3620,6 +3908,10 @@
 			}
 			// The next item decides whether the sound is a video's (#188).
 			voiced = false;
+			if ( shown && shown.sync ) {
+				// A sync member puts its slot back on the group's time (#651).
+				shown.sync = null;
+			}
 			advance();
 			if ( musicMay() ) {
 				play();
@@ -3649,8 +3941,8 @@
 		 * @return {Promise<void>} Settles when the cache matches.
 		 */
 		function take( value ) {
-			sent = value;
-			manifest = fit( value, box() );
+			sent = syncSound( value );
+			manifest = fit( sent, box() );
 			tell();
 			if ( ! shown ) {
 				advance();
@@ -3903,6 +4195,13 @@
 		plan: plan,
 		nextPage: nextPage,
 		leads: leads,
+		seeded: seeded,
+		syncRound: syncRound,
+		timeline: timeline,
+		syncSound: syncSound,
+		SYNC_PERIOD: SYNC_PERIOD,
+		SYNC_DRIFT: SYNC_DRIFT,
+		SYNC_CHECK: SYNC_CHECK,
 		countdownParts: countdownParts,
 		agendaEvents: agendaEvents,
 		pick: pick,

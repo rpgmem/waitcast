@@ -371,6 +371,17 @@ describe( 'the panel', () => {
 		expect( seen ).toEqual( [ { phase: 'after', waiting: 4, dark: true }, { phase: 'open', waiting: 0, dark: true }, null ] );
 	} );
 
+	it( 'hands a sync group\'s status instead of the panel\'s own (#651)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:status', hear );
+		device.answers.push( ok( board( { phase: 'open', waiting: { total: 1, general: 1, priority: 0 }, sync: { phase: 'after', waiting: '6', dark: false } } ) ) );
+		await panel.start();
+		panel.draw( board( { phase: 'open', waiting: { total: 1, general: 1, priority: 0 }, sync: { phase: 'closed', waiting: null, dark: true } } ) );
+		document.removeEventListener( 'waitcast:status', hear );
+		expect( seen ).toEqual( [ { phase: 'after', waiting: 6, dark: false }, { phase: 'closed', waiting: 0, dark: true } ] );
+	} );
+
 	it( 'says when the panel keeps "Always" on outside the hours (#239)', async () => {
 		const seen = [];
 		const hear = ( event ) => seen.push( event.detail );
