@@ -1,8 +1,8 @@
 <?php
 /**
- * The tabs of a section that has them (#562): Devices, Panel defaults and
- * Device rules. A tab the user may not open is not listed, and nothing
- * prints when only one is left.
+ * The tabs of a section that has them (#562): Devices, Panel defaults,
+ * Device rules and Sync groups. A tab the user may not open is not listed,
+ * and nothing prints when only one is left.
  *
  * Required by a section's template, which hands it `$waitcast_tab_of` (the
  * open section).

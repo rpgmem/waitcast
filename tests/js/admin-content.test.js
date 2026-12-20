@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, pdfPages, fileKind, listOf, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
+const { createScreen, pdfPages, fileKind, listOf, partial, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // What the site says each kind can do: the file ContentPageTest holds to
 // ContentPage::kinds() (#655).
@@ -121,7 +121,7 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
@@ -731,6 +731,38 @@ describe( 'an item', () => {
 		expect( items[ 1 ].classList.contains( 'is-only' ) ).toBe( true );
 		// A panel no longer paired still marks the item, as removed.
 		expect( only( items[ 2 ] ).textContent ).toBe( 'Only on: a removed panel' );
+	} );
+
+	it( 'warns about an item marked on only part of a sync group (#651)', async () => {
+		const groups = [ { label: 'Front', members: [ 7, 8 ] }, { label: 'Back', members: [ 9, 10 ] } ];
+		const config = { locations: [ Object.assign( {}, CONFIG.locations[ 0 ], { groups } ), CONFIG.locations[ 1 ] ] };
+		const list = [
+			item( 1, 'image', { panels: '7' } ),
+			item( 2, 'image', { panels: '7,8' } ),
+			item( 3, 'image' ),
+			item( 4, 'image', { panels: '8,9' } ),
+			item( 5, 'music', { panels: '7' } ),
+		];
+		const { screen } = setup( { list, config } );
+		await startAt( screen );
+		const sync = ( li ) => li.querySelector( '[data-wc-sync]' );
+		const [ part, whole, every, two ] = rows( 'screen' );
+
+		expect( sync( part ).hidden ).toBe( false );
+		expect( sync( part ).textContent ).toBe( 'On 1 of 2 in Front.' );
+		expect( sync( whole ).hidden ).toBe( true );
+		expect( sync( every ).hidden ).toBe( true );
+		expect( sync( two ).textContent ).toBe( 'On 1 of 2 in Front. On 1 of 2 in Back.' );
+		// Music stays each panel's, so a group never warns about it.
+		expect( sync( rows( 'music' )[ 0 ] ).hidden ).toBe( true );
+	} );
+
+	it( 'finds the groups an item is marked on in part, and none without groups', () => {
+		const groups = [ { label: 'Front', members: [ 7, 8, 9 ] } ];
+		expect( partial( { kind: 'video', panels: '9,8' }, groups, CAN ) ).toEqual( [ { label: 'Front', marked: 2, count: 3 } ] );
+		expect( partial( { kind: 'video', panels: '1' }, groups, CAN ) ).toEqual( [] );
+		expect( partial( { kind: 'video', panels: '7' }, undefined, CAN ) ).toEqual( [] );
+		expect( partial( { kind: 'ticker', panels: '7' }, groups, CAN ) ).toEqual( [] );
 	} );
 
 	it( 'shows the rules it has, and hides the panels where the location has none', async () => {

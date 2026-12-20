@@ -85,6 +85,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 							'label' => 'Hall screen',
 						),
 					),
+					'groups' => array(),
 				),
 				array(
 					'id'     => $second,
@@ -92,6 +93,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 					'order'  => 'sequential',
 					'music'  => 'sequential',
 					'panels' => array(),
+					'groups' => array(),
 				),
 			),
 			$data['locations'],

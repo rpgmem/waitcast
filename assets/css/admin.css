@@ -493,6 +493,21 @@
 	display: none;
 }
 
+.wc-content-sync {
+	display: block;
+	flex-basis: 100%;
+	margin-top: 4px;
+	padding: 4px 8px;
+	border: 1px solid currentcolor;
+	border-radius: 6px;
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.wc-content-sync[hidden] {
+	display: none;
+}
+
 .wc-content-private {
 	display: inline-flex;
 	gap: 4px;
@@ -1760,6 +1775,47 @@ p.wc-structure-none {
 	padding-left: 16px;
 	list-style: disc;
 	color: var(--wc-admin-warning);
+}
+
+/*
+ * Sync groups (#651): the mode and a panel's place in its group, the members
+ * in the order they count their place, and the side card's panels.
+ */
+.wc-sync-pill {
+	display: inline-block;
+	padding: 0 8px;
+	border: 1px solid currentcolor;
+	border-radius: 999px;
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.6;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.wc-sync-members {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.wc-sync-alone {
+	margin: 4px 0 0;
+	color: var(--wc-admin-warning);
+}
+
+.wc-sync-panels {
+	margin: 0 0 8px;
+}
+
+.wc-sync-panels li {
+	margin: 0 0 4px;
+}
+
+.wc-sync-panels li[hidden],
+.wc-sync-none[hidden] {
+	display: none;
 }
 
 .wc-pair-code-body {

@@ -892,6 +892,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							echo esc_html( sprintf( __( 'Only on: %s', 'waitcast' ), '{{panels}}' ) );
 							?>
 						</span>
+						<?php
+						/* translators: 1: how many of the group's panels the item is marked on, 2: how many panels the group has, 3: the group's name. */
+						$waitcast_sync = sprintf( __( 'Marked on %1$s of %2$s panels of group %3$s: it plays on none of them while they are in the group. Mark every panel of the group or none.', 'waitcast' ), '{{marked}}', '{{count}}', '{{group}}' );
+						?>
+						<span class="wc-content-sync" data-wc-sync="<?php echo esc_attr( $waitcast_sync ); ?>" role="note" hidden></span>
 					</span>
 				</div>
 				<div class="wc-content-tools">

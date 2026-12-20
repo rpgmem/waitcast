@@ -82,7 +82,7 @@ final class Documentation {
 				'title'  => __( 'Devices and panels', 'waitcast' ),
 				'icon'   => 'monitor',
 				'screen' => Menu::DEVICES,
-				'also'   => array( Menu::PANELS, Menu::ISSUING ),
+				'also'   => array( Menu::PANELS, Menu::ISSUING, Menu::SYNC_GROUPS ),
 			),
 			'content'      => array(
 				'title'  => __( 'Content', 'waitcast' ),
