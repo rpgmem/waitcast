@@ -42,7 +42,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }} # TEMPORARY sha
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -171,7 +171,7 @@ jobs:
     strategy:
       fail-fast: false
       # Shards of assets/js of a similar size, run side by side: in one job
-      # the run had not finished after 150 minutes (#626 has the numbers).
+      # the run took three and a half hours (#626 has the numbers).
       # A new script joins the shard closest in size; the `other` shard's
       # glob keeps one that joins none from being left out.
       matrix:
@@ -268,7 +268,6 @@ jobs:
           cat body.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open the issue, or comment on the open one
-        if: ${{ github.event_name != 'push' }} # TEMPORARY
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
