@@ -231,6 +231,115 @@ jobs:
       - name: Run the functional suite in reverse order
         run: vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=reverse
 
+  # Activate into an empty database, compare, uninstall, and prove nothing is
+  # left (#625), Free Form Certificate's `fresh-install` job
+  # (rpgmem/ffcertificate#994). UninstallTest compares lists with lists; this
+  # runs them: every table of Schema::ALL is created and replays through
+  # dbDelta() with no change on MariaDB (the functional suite runs MySQL),
+  # every waitcast_ object a real activation and a seeded site carry is one
+  # uninstall.php removes, and after the uninstall none is left. The phases
+  # are in the header of .github/scripts/fresh-install-check.php.
+  #
+  # The plugin is COPIED into the throwaway site: `wp plugin uninstall`
+  # deletes the plugin's folder, so a symlinked checkout would lose the
+  # repository. It always runs, because it is a required check.
+  fresh-install:
+    name: Fresh install (PHP 8.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # The line the browser smoke pins, a MariaDB like the hosts the plugin
+      # runs on, where dbDelta() compares a column's text differently.
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: waitcast
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, zip, gd
+          coverage: none
+
+      - name: Install WP-CLI
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsSL --connect-timeout 20 -o wp-cli.phar \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::could not download the wp-cli phar after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::wp-cli download attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          chmod +x wp-cli.phar
+          sudo mv wp-cli.phar /usr/local/bin/wp
+
+      - name: Install a throwaway WordPress
+        run: |
+          for attempt in 1 2 3; do
+            rm -rf "$HOME/wp"
+            if wp core download --path="$HOME/wp"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::could not download WordPress core after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::WordPress download attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          wp config create --path="$HOME/wp" \
+            --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1
+          wp core install --path="$HOME/wp" \
+            --url=http://localhost --title="WaitCast fresh install" \
+            --admin_user=admin --admin_password=fake-admin-password \
+            --admin_email=ci@example.invalid --skip-email
+
+      - name: Activate the plugin into an empty database
+        run: |
+          mkdir -p "$HOME/wp/wp-content/plugins/waitcast"
+          rsync -a --exclude '.git' --exclude 'node_modules' --exclude 'vendor' waitcast/ "$HOME/wp/wp-content/plugins/waitcast/"
+          wp plugin activate waitcast --path="$HOME/wp"
+
+      - name: Check what the activation created
+        run: php waitcast/.github/scripts/fresh-install-check.php "$HOME/wp" waitcast/uninstall.php activate
+
+      - name: Seed the site and check what it carries
+        run: |
+          WAITCAST_SMOKE=1 php waitcast/.github/scripts/screenshots/seed.php "$HOME/wp/wp-load.php" "$RUNNER_TEMP/tokens.json"
+          php waitcast/.github/scripts/fresh-install-check.php "$HOME/wp" waitcast/uninstall.php seeded "$RUNNER_TEMP/state.json"
+
+      - name: Deactivate and plant the residue
+        # Deactivation clears the scheduled events; the plant phase puts them
+        # back, so the last step measures uninstall.php alone.
+        run: |
+          wp plugin deactivate waitcast --path="$HOME/wp"
+          php waitcast/.github/scripts/fresh-install-check.php "$HOME/wp" waitcast/uninstall.php plant "$RUNNER_TEMP/state.json"
+
+      - name: Delete the plugin
+        run: wp plugin uninstall waitcast --path="$HOME/wp"
+
+      - name: Check nothing was left behind
+        # The checkout, not the deleted copy: the same files.
+        run: php waitcast/.github/scripts/fresh-install-check.php "$HOME/wp" waitcast/uninstall.php uninstall
+
   coverage:
     name: Coverage (PHP 8.3)
     runs-on: ubuntu-latest
