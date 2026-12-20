@@ -274,9 +274,78 @@
 	}
 
 	/**
-	 * Whether a type fits an entry's kind (#243): a video is a video, music
-	 * is audio (an audio file may come as video/mp4), anything else with a
-	 * file is an image. A missing or generic type passes, since a server may
+	 * What each kind of manifest entry is (#655), the player's side of
+	 * `Content\\Kinds`: the player asks an entry's kind what it is, never
+	 * compares its name, so a new kind is one entry here and a capability no
+	 * kind has yet joins every entry as a new key.
+	 *
+	 * - `families`: the media families its download may be, an image's for
+	 *   a picture; empty when it downloads nothing;
+	 * - `sized`: whether a download is checked by its size too;
+	 * - `sound`: whether its sound plays: always, never, or when the entry's
+	 *   `sound` says so (`'entry'`);
+	 * - `live`: shown from its address, online only, never downloaded;
+	 * - `element`: what draws it from its file (`img`, `video`), or `card`
+	 *   when its file is drawn into its card; a live entry makes its frame;
+	 * - `card`: the card drawn for it, and `bare` when only an entry without a
+	 *   file is drawn as that card;
+	 * - `whole`: whether its card fills the stage, with its own dots and no
+	 *   headlines under it.
+	 *
+	 * An entry whose kind is none of these is a picture.
+	 */
+	var KINDS = {
+		image: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'img', card: '', bare: false, whole: false },
+		video: { families: [ 'video' ], sized: true, sound: 'entry', live: false, element: 'video', card: '', bare: false, whole: false },
+		page: { families: [], sized: false, sound: false, live: true, element: '', card: '', bare: false, whole: false },
+		music: { families: [ 'audio', 'video' ], sized: true, sound: true, live: false, element: '', card: '', bare: false, whole: false },
+		post: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'card', card: 'post', bare: true, whole: true },
+		figures: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'figures', bare: false, whole: false },
+		text: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'text', bare: false, whole: false },
+		agenda: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'agenda', bare: false, whole: false },
+		countdown: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'card', card: 'countdown', bare: false, whole: false },
+		ticker: { families: [], sized: false, sound: false, live: false, element: '', card: '', bare: false, whole: false },
+	};
+
+	/**
+	 * What an entry's kind is; an unknown kind is a picture.
+	 *
+	 * @param {?Object} entry A manifest entry.
+	 * @return {Object} Its kind.
+	 */
+	function kindOf( entry ) {
+		var name = entry ? String( entry.kind || '' ) : '';
+		return Object.prototype.hasOwnProperty.call( KINDS, name ) ? KINDS[ name ] : KINDS.image;
+	}
+
+	/**
+	 * Whether an entry's sound plays: music, and a video with its sound on.
+	 *
+	 * @param {?Object} entry A manifest entry.
+	 * @return {boolean} Whether it does.
+	 */
+	function sounds( entry ) {
+		var sound = kindOf( entry ).sound;
+		return true === sound || ( 'entry' === sound && true === entry.sound );
+	}
+
+	/**
+	 * The card an entry is drawn as now, or '' when it plays its file: a
+	 * post's card without an image counts, one with an image is drawn
+	 * around its file.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The card.
+	 */
+	function cardOf( entry ) {
+		var kind = kindOf( entry );
+		return kind.card && ( ! kind.bare || ! entry.url ) ? kind.card : '';
+	}
+
+	/**
+	 * Whether a type fits an entry's kind (#243), by the kind's `families`:
+	 * a video is a video, music is audio (an audio file may come as
+	 * video/mp4), a picture is an image. A missing or generic type passes, since a server may
 	 * send none; text, HTML and JSON never do, being an error or a portal's
 	 * page.
 	 *
@@ -292,14 +361,7 @@
 		if ( 0 === mime.indexOf( 'text/' ) || ( /html|json|xml$/.test( mime ) && 'image/svg+xml' !== mime ) ) {
 			return false;
 		}
-		var family = mime.split( '/' )[ 0 ];
-		if ( 'video' === kind ) {
-			return 'video' === family;
-		}
-		if ( 'music' === kind ) {
-			return 'audio' === family || 'video' === family;
-		}
-		return 'image' === family;
+		return kindOf( { kind: kind } ).families.indexOf( mime.split( '/' )[ 0 ] ) >= 0;
 	}
 
 	/**
@@ -317,8 +379,7 @@
 	 */
 	function matches( entry, type, size ) {
 		var bytes = Number( entry.bytes ) || 0;
-		var sized = 'video' === entry.kind || 'music' === entry.kind;
-		if ( sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
+		if ( kindOf( entry ).sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
 			return false;
 		}
 		return typeFits( entry.kind, type );
@@ -353,7 +414,7 @@
 		var used = 0;
 		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
 			// A page shows live, and a post without an image has no file.
-			return 'page' !== entry.kind && !! entry.url;
+			return ! kindOf( entry ).live && !! entry.url;
 		} ).map( function ( entry ) {
 			var fits = limit <= 0 || used + entry.bytes <= limit;
 			if ( fits ) {
@@ -853,8 +914,7 @@
 		function checked( file, response ) {
 			var type = response.headers.get( 'Content-Type' );
 			var size = declared( response.headers );
-			var sized = 'video' === file.entry.kind || 'music' === file.entry.kind;
-			if ( null !== size || ! sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
+			if ( null !== size || ! kindOf( file.entry ).sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
 				return Promise.resolve( matches( file.entry, type, size ) ? response : refuse( file ) );
 			}
 			return response.blob().then( function ( blob ) {
@@ -874,7 +934,7 @@
 		 * @return {boolean} Whether it does, on a device that can measure.
 		 */
 		function needsGain( entry ) {
-			return measurable && !! entry && ( 'music' === entry.kind || ( 'video' === entry.kind && true === entry.sound ) );
+			return measurable && !! entry && sounds( entry );
 		}
 
 		/**
@@ -1233,6 +1293,64 @@
 		}
 
 		/**
+		 * The cards drawn on the panel (#655), by the name a kind gives in
+		 * `card`: whether one can play now, and how it shows.
+		 */
+		var cards = {
+			post: {
+				// A card without an image needs neither a file nor a connection.
+				plays: function () {
+					return true;
+				},
+				show: function ( entry, seconds ) {
+					post( entry, '', seconds );
+				},
+			},
+			figures: {
+				plays: function () {
+					return ! offline && !! figures && figures.served > 0;
+				},
+				show: figuresCard,
+			},
+			text: {
+				// A text (#475) needs neither a file nor a connection.
+				plays: function () {
+					return true;
+				},
+				show: textCard,
+			},
+			agenda: {
+				// An agenda (#477) plays offline too, while an event is not over.
+				plays: function ( entry ) {
+					var clock = now();
+					return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
+				},
+				show: agendaCard,
+			},
+			countdown: {
+				// It counts on the panel's clock, offline too, until its moment.
+				plays: function ( entry ) {
+					return !! entry.countdown && left( entry ) > 0;
+				},
+				// Its background is drawn once at hand; the count never waits for it.
+				show: function ( entry, seconds, token ) {
+					var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
+					if ( ! ready ) {
+						countdownCard( entry, seconds, '' );
+						return;
+					}
+					source( entry ).then( function ( url ) {
+						if ( ! shown || shown.token !== token ) {
+							revoke( url );
+							return;
+						}
+						countdownCard( entry, seconds, url );
+					} );
+				},
+			},
+		};
+
+		/**
 		 * Whether an entry can play now: inside its window, and a page only
 		 * online, a file only once cached (or online without Cache Storage).
 		 *
@@ -1244,27 +1362,11 @@
 			if ( ! inWindow( entry, time ) ) {
 				return false;
 			}
-			if ( 'post' === entry.kind && ! entry.url ) {
-				// A card without an image needs neither a file nor a connection.
-				return true;
+			var card = cardOf( entry );
+			if ( card ) {
+				return cards[ card ].plays( entry );
 			}
-			if ( 'figures' === entry.kind ) {
-				return ! offline && !! figures && figures.served > 0;
-			}
-			if ( 'text' === entry.kind ) {
-				// A text (#475) needs neither a file nor a connection.
-				return true;
-			}
-			if ( 'agenda' === entry.kind ) {
-				// An agenda (#477) plays offline too, while an event is not over.
-				var clock = now();
-				return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
-			}
-			if ( 'countdown' === entry.kind ) {
-				// It counts on the panel's clock, offline too, until its moment.
-				return !! entry.countdown && left( entry ) > 0;
-			}
-			if ( 'page' === entry.kind || ! caches ) {
+			if ( kindOf( entry ).live || ! caches ) {
 				// Without Cache Storage a file plays from its address, which a
 				// panels-only file does not answer without the token.
 				return ! offline && ! ( ! caches && entry.auth );
@@ -1555,8 +1657,9 @@
 			watch( token );
 			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
-			voice( 'video' === entry.kind && true === entry.sound );
-			if ( 'page' === entry.kind ) {
+			voice( sounds( entry ) );
+			var kind = kindOf( entry );
+			if ( kind.live ) {
 				var still = onStage( entry, 'iframe.wc-panel-page' );
 				if ( still ) {
 					remark();
@@ -1584,44 +1687,17 @@
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
-			if ( 'post' === entry.kind && ! entry.url ) {
-				post( entry, '', seconds );
+			var card = cardOf( entry );
+			if ( card ) {
+				cards[ card ].show( entry, seconds, token );
 				return;
 			}
-			if ( 'figures' === entry.kind ) {
-				figuresCard( entry, seconds );
-				return;
-			}
-			if ( 'text' === entry.kind ) {
-				textCard( entry, seconds );
-				return;
-			}
-			if ( 'agenda' === entry.kind ) {
-				agendaCard( entry, seconds );
-				return;
-			}
-			if ( 'countdown' === entry.kind ) {
-				// Its background is drawn once at hand; the count never waits for it.
-				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
-				if ( ! ready ) {
-					countdownCard( entry, seconds, '' );
-					return;
-				}
-				source( entry ).then( function ( url ) {
-					if ( ! shown || shown.token !== token ) {
-						revoke( url );
-						return;
-					}
-					countdownCard( entry, seconds, url );
-				} );
-				return;
-			}
-			if ( 'image' === entry.kind && onStage( entry, 'img.wc-panel-image' ) ) {
+			if ( 'img' === kind.element && onStage( entry, 'img.wc-panel-image' ) ) {
 				remark();
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
-			if ( 'video' === entry.kind ) {
+			if ( 'video' === kind.element ) {
 				var playing = onStage( entry, 'video.wc-panel-video' );
 				if ( playing ) {
 					remark();
@@ -1645,7 +1721,7 @@
 					return;
 				}
 				reach( url ? 'sourced' : 'no-source', entry );
-				if ( url && 'post' === entry.kind ) {
+				if ( url && 'card' === kind.element ) {
 					post( entry, url, seconds );
 					return;
 				}
@@ -1655,7 +1731,7 @@
 					advance();
 					return;
 				}
-				if ( 'video' === entry.kind ) {
+				if ( 'video' === kind.element ) {
 					var video = doc.createElement( 'video' );
 					var sound = true === entry.sound;
 					// An opening card holds the first frame still (#473).
@@ -1726,11 +1802,12 @@
 		 * @return {string} The key.
 		 */
 		function screenKey( entry ) {
-			if ( 'page' === entry.kind ) {
-				return [ 'page', entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
+			var kind = kindOf( entry );
+			if ( kind.live ) {
+				return [ entry.kind, entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
 			}
 			var key = entry.kind + '|' + keyOf( entry );
-			if ( 'video' === entry.kind ) {
+			if ( 'entry' === kind.sound ) {
 				return key + '|' + ( true === entry.sound ) + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
@@ -2577,7 +2654,7 @@
 		 */
 		function setFigures( value ) {
 			figures = value && 'object' === typeof value ? { served: Number( value.served ) || 0, wait: null === value.wait || undefined === value.wait ? null : Number( value.wait ) } : null;
-			if ( shown && 'figures' === shown.kind && media && media.firstElementChild ) {
+			if ( shown && 'figures' === cardOf( shown ) && media && media.firstElementChild ) {
 				fillFigures( media.firstElementChild );
 			}
 		}
@@ -2634,7 +2711,7 @@
 				return;
 			}
 			var chosen = null;
-			if ( running && manifest && Array.isArray( manifest.tickers ) && ! media.hidden && shown && 'post' !== shown.kind ) {
+			if ( running && manifest && Array.isArray( manifest.tickers ) && ! media.hidden && shown && ! kindOf( shown ).whole ) {
 				var time = now().time;
 				chosen = byRule( manifest.tickers.filter( function ( entry ) {
 					return inWindow( entry, time ) && Array.isArray( entry.headlines ) && entry.headlines.length > 0;
@@ -2788,7 +2865,7 @@
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
-			var marked = !! ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) );
+			var marked = !! ( shown && ! kindOf( shown ).whole && dots.media && fillDots( marks ) );
 			if ( marked ) {
 				media.appendChild( marks );
 			}
@@ -3604,7 +3681,7 @@
 
 		function setOffline( value ) {
 			offline = !! value;
-			if ( offline && shown && 'page' === shown.kind ) {
+			if ( offline && shown && kindOf( shown ).live ) {
 				advance();
 			} else if ( ! offline && ! shown ) {
 				advance();

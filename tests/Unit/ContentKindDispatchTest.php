@@ -12,6 +12,9 @@ use PHPUnit\Framework\TestCase;
  * the kinds made of a file; anywhere else under src/, a comparison against a
  * content kind's name is a branch a new kind would have to find and extend.
  *
+ * The panel's player is held the same way: `panel-content.js` asks its
+ * `KINDS` map, never compares an entry's `kind`.
+ *
  * Naming a kind as data stays allowed: a query for one kind's rows
  * (`where( array( 'kind' => ContentItems::KIND_AGENDA ) )`), the kind an
  * entry plays as, a file check against the image types.
@@ -54,6 +57,39 @@ final class ContentKindDispatchTest extends TestCase {
 		self::assertSame( count( (array) glob( $src . '/{,*/,*/*/}*.php', GLOB_BRACE ) ), $scanned, 'The scan did not read every file under src/.' );
 		self::assertGreaterThan( 0, $scanned );
 		self::assertSame( array(), $found, "Ask Kinds what the kind can do instead:\n" . implode( "\n", $found ) );
+	}
+
+	public function test_the_player_asks_its_kinds_map(): void {
+		$file  = (string) realpath( __DIR__ . '/../../assets/js/panel-content.js' );
+		$lines = explode( "\n", (string) file_get_contents( $file ) );
+		$found = array();
+		foreach ( $lines as $number => $line ) {
+			if ( self::branchesInScript( $line ) ) {
+				$found[] = 'panel-content.js:' . ( $number + 1 ) . ': ' . trim( $line );
+			}
+		}
+
+		self::assertGreaterThan( 1000, count( $lines ), 'The scan did not read the player.' );
+		self::assertSame( array(), $found, "Ask kindOf() / cardOf() instead:\n" . implode( "\n", $found ) );
+		self::assertStringContainsString( 'var KINDS = {', implode( "\n", $lines ), 'The player lost its kinds map.' );
+
+		foreach ( array( "if ( 'video' === entry.kind ) {", "if ( shown && 'post' !== shown.kind ) {", "return file.entry.kind === 'music';" ) as $branch ) {
+			self::assertTrue( self::branchesInScript( $branch ), $branch );
+		}
+		foreach ( array( "reached = { kind: entry ? entry.kind : null };", "var name = entry ? String( entry.kind || '' ) : '';", "if ( 'figures' === cardOf( shown ) ) {" ) as $data ) {
+			self::assertFalse( self::branchesInScript( $data ), $data );
+		}
+	}
+
+	/**
+	 * Whether a line of the player compares an entry's kind with a name.
+	 *
+	 * @param string $line A line of source.
+	 */
+	private static function branchesInScript( string $line ): bool {
+		$name = "'(?:" . self::NAMES . ")'";
+		$kind = '[\w.]+\.kind\b';
+		return 1 === preg_match( '/' . $name . '\s*[!=]==?\s*' . $kind . '|' . $kind . '\s*[!=]==?\s*' . $name . '/', $line );
 	}
 
 	/**
