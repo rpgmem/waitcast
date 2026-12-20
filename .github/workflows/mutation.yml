@@ -124,6 +124,7 @@ jobs:
             build/mutation/infection.json
             build/mutation/infection.log
             build/mutation/infection-summary.log
+            build/mutation/initial-tests-error.log
           if-no-files-found: warn
 
   stryker:

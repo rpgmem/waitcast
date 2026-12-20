@@ -11,6 +11,10 @@
 		directories: [ 'src' ],
 	},
 	timeout: 60,
+	// Infection stops the initial run at its first line on STDERR, and a test
+	// that drives a refused query on purpose has wpdb log it there (MySQL
+	// rejects an impossible date). The log goes to a file of the report.
+	initialTestsPhpOptions: '-d error_log=build/mutation/initial-tests-error.log',
 	logs: {
 		text: 'build/mutation/infection.log',
 		html: 'build/mutation/infection.html',
