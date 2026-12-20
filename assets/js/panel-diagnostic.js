@@ -20,6 +20,7 @@
 
 	var REFRESH = 2 * 1000;
 	var ASIDE = [ 'is-calling', 'has-message', 'has-emergency' ];
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 
 	/**
 	 * Bytes as megabytes with one decimal.
@@ -29,21 +30,6 @@
 	 */
 	function megabytes( bytes ) {
 		return ( Math.max( 0, Number( bytes ) || 0 ) / 1048576 ).toFixed( 1 ) + ' MB';
-	}
-
-	/**
-	 * A pattern with `%s`, `%1$s`, `%2$s` replaced in order.
-	 *
-	 * @param {string} pattern The pattern.
-	 * @param {Array}  values  The values.
-	 * @return {string} The text.
-	 */
-	function format( pattern, values ) {
-		var next = 0;
-		return String( pattern || '' ).replace( /%(?:(\d)\$)?s/g, function ( all, index ) {
-			var at = index ? Number( index ) - 1 : next++;
-			return undefined === values[ at ] ? '' : String( values[ at ] );
-		} );
 	}
 
 	/**
@@ -219,7 +205,6 @@
 	var api = {
 		createDiagnostic: createDiagnostic,
 		megabytes: megabytes,
-		format: format,
 		REFRESH: REFRESH,
 	};
 

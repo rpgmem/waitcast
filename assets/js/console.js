@@ -59,6 +59,7 @@
 	var SIGNAL_EVERY = 2000;
 	// The change signal (#518), read through signal.js (#687).
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	var HOLD_MS = 4000;
 	var TAB_NEXT = 'next';
 	var TAB_ABSENT = 'absent';
@@ -95,28 +96,6 @@
 			return none;
 		}
 		return 1 === count ? one : format( many, [ count ] );
-	}
-
-	/**
-	 * A translated string with its placeholders filled: `%s`, `%d`, the
-	 * positional `%1$s` and a zero-padded width such as `%02d`.
-	 *
-	 * @param {string} text The string.
-	 * @param {Array}  args The values.
-	 * @return {string} The string.
-	 */
-	function format( text, args ) {
-		var next = 0;
-		return String( text ).replace( /%(?:(\d+)\$)?(0(\d+))?([sd])/g, function ( match, position, pad, width, kind ) {
-			var value = args[ position ? Number( position ) - 1 : next++ ];
-			value = 'd' === kind ? String( Math.trunc( Number( value ) || 0 ) ) : String( value );
-			if ( pad ) {
-				while ( value.length < Number( width ) ) {
-					value = '0' + value;
-				}
-			}
-			return value;
-		} );
 	}
 
 	/**
@@ -2170,7 +2149,7 @@
 		return app;
 	}
 
-	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, rule: rule, duration: duration, timeOf: timeOf, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

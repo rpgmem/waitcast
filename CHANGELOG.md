@@ -51,6 +51,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **"Tomorrow" in a location's next opening is the next calendar date** (#682). It was the date a day of seconds later, so near midnight on the days the clocks change it named tomorrow by its weekday.
 - **↑ / ↓ on the content screen can no longer undo a move** (#683). The row moves at once and keeps focus, the list is busy until the site answers, and a refused move is put back, as the locations' lists already did.
 - **An issuer that cannot reach the site now warns on Devices** (#688). It counted its failed asks without reporting them; it now sends them and the site's errors like a panel, and a panel's diagnostic card shows its online videos that did not play.
+- **A translation that reorders its placeholders reads right on every screen** (#689). Six scripts filled `%s` and `%d` their own way, some only the first or only `%s`; all go through `WaitCast.format()` now, with PHP's `sprintf()` rules, and a guard refuses a placeholder filled by hand.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

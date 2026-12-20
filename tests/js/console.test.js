@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, rule, duration, timeOf, boot, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
+const { createConsole, rule, duration, timeOf, boot, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
 const panelVoice = require( '../../assets/js/panel-voice.js' );
 
 const STRINGS = {
@@ -214,12 +214,6 @@ beforeEach( () => {
 } );
 
 describe( 'helpers', () => {
-	it( 'fills placeholders, positional and padded', () => {
-		expect( format( '%1$d h %2$02d', [ 1, 5 ] ) ).toBe( '1 h 05' );
-		expect( format( 'Ticket %s issued.', [ 'G001' ] ) ).toBe( 'Ticket G001 issued.' );
-		expect( format( '%d min', [ 'x' ] ) ).toBe( '0 min' );
-	} );
-
 	it( 'writes durations under a minute, in minutes and in hours', () => {
 		expect( duration( 30, STRINGS ) ).toBe( 'under 1 min' );
 		expect( duration( -5, STRINGS ) ).toBe( 'under 1 min' );

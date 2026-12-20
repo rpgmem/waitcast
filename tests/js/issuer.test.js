@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire( import.meta.url );
 const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
 const { TIMEOUT: SIGNAL_TIMEOUT } = require( '../../assets/js/signal.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 
@@ -201,13 +201,6 @@ describe( 'the name rules', () => {
 } );
 
 describe( 'the words', () => {
-	it( 'fills placeholders in order and by position', () => {
-		expect( format( 'Step %1$d of %2$d', 2, 3 ) ).toBe( 'Step 2 of 3' );
-		expect( format( '%2$s, %1$s', 'a', 'b' ) ).toBe( 'b, a' );
-		expect( format( '%d and %d', 1 ) ).toBe( '1 and ' );
-		expect( format( undefined ) ).toBe( '' );
-	} );
-
 	it( 'says nothing rather than guess a wait', () => {
 		expect( waitText( null, STRINGS ) ).toBe( '' );
 		expect( waitText( { ahead: 0, minutes: null }, STRINGS ) ).toBe( 'No wait now' );
