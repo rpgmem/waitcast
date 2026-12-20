@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The content screen adds online videos** (#652). **Add → Online video** takes a YouTube, Vimeo or HLS address; its rules set the address, whether it ends with the video or after its seconds, and its sound, and a web page saved earlier with a video's address says to add it again as an online video.
 - **The browser smoke plays an online video** (#652). The workflow makes a short HLS stream under the test site, and a panel must play it natively and, on a browser without native HLS, through hls.js loaded from the site.
 - **A headlines ticker can be kept to some kinds or items, alternate with other tickers and order its sources** (#675). The site stores and checks where a ticker runs, how many passes it stays visible and out, and whether its titles go by date, alternate between sources or one source at a time; deleting an item takes it off its tickers, and one left with none shows in Needs a look.
+- **Panels run each ticker where it is kept and take turns between tickers** (#675). The strip runs only the tickers kept to the item, or the kind of item, on the stage; one that alternates stays for its passes visible and waits its passes out while the next one runs, and the strip changes ticker or headlines only when a pass ends.
 - **The content screen sets where a ticker runs, whether it takes turns and how it orders its sources** (#675). A ticker's form offers Shows under (every item, some kinds, some items), Take turns with other tickers with its passes, and Order of the headlines; the documentation explains each.
 
 ### Changed
@@ -43,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The functional tests hold in any order** (#634). The survey test resets the shared script registry before it reads the follow page's data, and the queue-card test looks for the manager only in the field that posts operators, where a queue or desk id equal to the manager's matched by chance.
 - **The settings screen test holds after the panel's voice test** (#643). It starts from an empty script registry, because WordPress keeps the first registration of a handle and the panel registers `waitcast-panel-voice` with the panel as a dependency.
 - **The admin's texts from the REST routes follow the administrator's language** (#654). Every admin script asks `waitcast/v1` with `_locale=user` and a JSON `Accept`, so an item's title or a feed's status no longer reads in the site's language beside a translated screen.
+- **A panel no longer names a paused track while a video or an online video plays its own sound** (#677). The "Now playing" region hides while an item takes the sound and comes back with the music; a call, which only holds the music for the voice, keeps it.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 
