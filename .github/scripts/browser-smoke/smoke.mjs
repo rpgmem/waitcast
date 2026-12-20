@@ -15,7 +15,8 @@
  *    real program), chooses its printer and sends the test paper to it.
  *
  * Any uncaught page error, and any WaitCast REST answer of 400 or more,
- * fails the run.
+ * fails the run. So does a serious or critical axe-core finding on any screen
+ * it stops at (#627), unless ACCEPTED names it with its reason.
  *
  * Usage:
  *   node .github/scripts/browser-smoke/smoke.mjs <base-url> <tokens.json>
@@ -23,14 +24,17 @@
  * <tokens.json> is the file seed.php wrote, run with WAITCAST_SMOKE=1 so it
  * also pairs the bridge issuer. The account is read from
  * WAITCAST_SMOKE_USER / WAITCAST_SMOKE_PASS (default admin / admin, what a
- * throwaway install uses). Playwright is not a dependency of the plugin: the
- * script loads the one on NODE_PATH, as capture.mjs does.
+ * throwaway install uses). Playwright and axe-core are not dependencies of
+ * the plugin: the script loads the ones on NODE_PATH, as capture.mjs does,
+ * and the workflow pins both.
  */
 
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 
-const { chromium } = createRequire( import.meta.url )( 'playwright' );
+const load = createRequire( import.meta.url );
+const { chromium } = load( 'playwright' );
+const axeSource = load( 'axe-core' ).source;
 
 const [ rawBase, tokensFile ] = process.argv.slice( 2 );
 const base = ( rawBase || '' ).replace( /\/$/, '' );
@@ -70,6 +74,54 @@ function watch( page, name ) {
 			check( `${ name }: no failed request`, false, `${ response.status() } ${ new URL( response.url() ).pathname }` );
 		}
 	} );
+}
+
+/**
+ * The findings axe-core may report without failing the run (#627). Each names
+ * its rule, the screen it was seen on and a part of the element's selector,
+ * and says why it stays; an entry that matches nothing is reported, so the
+ * list cannot outlive what it accepts.
+ *
+ * @type {Array<{rule: string, screen: string, target: string, reason: string}>}
+ */
+const ACCEPTED = [];
+
+/** The impacts that fail the run; minor and moderate are only printed. */
+const BLOCKING = [ 'serious', 'critical' ];
+
+const accepted = new Set();
+
+/**
+ * Run axe-core over what a page shows now (#627). A serious or critical
+ * finding fails the run unless ACCEPTED names it; every other finding is
+ * printed, so the log is the audit.
+ *
+ * A page of the plugin's own (a device, the follow page) is checked whole. The
+ * console is a shortcode inside the theme's page, so only its own root is: the
+ * theme's navigation, its landmarks and the admin bar are not the plugin's to
+ * fix, and the page-level rules then do not run.
+ *
+ * @param {import('playwright').Page} page     The page.
+ * @param {string}                    screen   What the page shows, for the report.
+ * @param {string}                    [within] A selector for the plugin's part of a page it does not own.
+ */
+async function accessible( page, screen, within ) {
+	await page.evaluate( axeSource );
+	const { violations } = await page.evaluate( ( selector ) => window.axe.run( selector ? { include: [ selector ] } : document, { resultTypes: [ 'violations' ] } ), within || '' );
+	let blocking = 0;
+	for ( const violation of violations ) {
+		for ( const node of violation.nodes ) {
+			const target = node.target.join( ' ' );
+			const exception = ACCEPTED.find( ( entry ) => entry.rule === violation.id && entry.screen === screen && target.includes( entry.target ) );
+			if ( exception ) {
+				accepted.add( exception );
+			}
+			const blocks = BLOCKING.includes( violation.impact ) && ! exception;
+			blocking += blocks ? 1 : 0;
+			console.log( `${ blocks ? 'A11Y' : 'note' }  ${ screen }: ${ violation.id } (${ violation.impact }${ exception ? ', accepted' : '' }) ${ target }` );
+		}
+	}
+	check( `${ screen }: no serious accessibility finding`, 0 === blocking, `${ blocking } element(s)` );
 }
 
 /**
@@ -139,6 +191,7 @@ try {
 	// 1. The panel.
 	const panel = await device( browser, tokens.panel, { width: 1920, height: 1080 }, 'panel' );
 	check( 'the panel shows the board', await held( panel.locator( '[data-waitcast-panel="call"]' ).first().waitFor( { state: 'visible', timeout: WAIT } ) ) );
+	await accessible( panel, 'panel' );
 
 	// 2. The issuer issues a ticket.
 	const issuer = await device( browser, tokens.issuer, { width: 1280, height: 800 }, 'issuer' );
@@ -148,14 +201,22 @@ try {
 			ticket = await response.json().catch( () => null );
 		}
 	} );
+	await issuer.locator( '[data-wc-screen="type"] [data-wc-type="general"]' ).waitFor( { state: 'visible', timeout: WAIT } );
+	await accessible( issuer, 'issuer: type' );
 	await issuer.locator( '[data-wc-screen="type"] [data-wc-type="general"]' ).click( { timeout: WAIT } );
+	await issuer.locator( '[data-wc-issuer="services"] .wc-issuer-service' ).first().waitFor( { state: 'visible', timeout: WAIT } );
+	await accessible( issuer, 'issuer: services' );
 	await issuer.locator( '[data-wc-issuer="services"] .wc-issuer-service' ).first().click( { timeout: WAIT } );
 	await issuer.locator( '[data-wc-issuer="name"]' ).fill( 'Smoke Test Person' );
+	await accessible( issuer, 'issuer: name' );
 	await issuer.locator( '[data-wc-issuer="issue"]' ).click();
 	const code = issuer.locator( '[data-wc-screen="issued"] [data-wc-issuer="code"]' );
 	const issued = await held( code.waitFor( { state: 'visible', timeout: WAIT } ) );
 	const shown = issued ? ( await code.textContent() ).trim() : '';
 	check( 'the issuer issues a ticket and shows its code', issued && /^[A-Z]+\d+$/.test( shown ), shown );
+	if ( issued ) {
+		await accessible( issuer, 'issuer: issued' );
+	}
 
 	// 3. Its follow page.
 	const follow = ticket && ( ticket.follow || ( ticket.ticket && ticket.ticket.follow ) );
@@ -167,6 +228,7 @@ try {
 		const followCode = phone.locator( '[data-wc-follow="code"]' );
 		const followed = await held( followCode.waitFor( { state: 'visible', timeout: WAIT } ) );
 		check( 'the follow page shows the ticket', followed && ( await followCode.textContent() ).trim() === shown, followed ? await followCode.textContent() : '' );
+		await accessible( phone, 'follow page' );
 	}
 
 	// 4 and 5. The console, signed in.
@@ -196,6 +258,7 @@ try {
 	// mark ("80+") as an element: only the text is the code.
 	const calledCode = called ? await serving.evaluate( ( el ) => ( el.firstChild && 3 === el.firstChild.nodeType ? el.firstChild.textContent : '' ).trim() ) : '';
 	check( 'the console finishes and calls the next ticket', called, calledCode );
+	await accessible( desk, 'console', '[data-wc-console="root"]' );
 
 	if ( calledCode ) {
 		const onPanel = await held( panel.waitForFunction( ( wanted ) => [ ...document.querySelectorAll( '.wc-panel-ticket' ) ].some( ( el ) => el.textContent.trim() === wanted ), calledCode, { timeout: WAIT } ) );
@@ -241,6 +304,7 @@ try {
 		check( 'Devices makes a printer setup code', /^\d{6}$/.test( setup ), setup );
 		const opened = await held( station.locator( '[data-wc-printer="panel"]' ).waitFor( { state: 'visible', timeout: WAIT } ) );
 		if ( opened ) {
+			await accessible( station, 'issuer: printer setup' );
 			for ( const digit of setup ) {
 				await station.locator( `[data-wc-printer="keys"] [data-wc-key="${ digit }"]` ).click();
 			}
@@ -248,6 +312,9 @@ try {
 		}
 		const listed = await held( station.locator( '[data-wc-printer-name="Smoke Receipt"]' ).waitFor( { state: 'visible', timeout: WAIT } ) );
 		check( 'the printer panel finds the bridge and lists its printer', opened && listed );
+		if ( listed ) {
+			await accessible( station, 'issuer: printers' );
+		}
 		if ( listed ) {
 			await station.locator( '[data-wc-printer-name="Smoke Receipt"]' ).click();
 			await station.locator( '[data-wc-printer="test"]' ).click( { timeout: WAIT } );
@@ -257,6 +324,10 @@ try {
 	}
 } finally {
 	await browser.close();
+}
+
+for ( const entry of ACCEPTED ) {
+	check( `accepted finding still seen: ${ entry.rule } on ${ entry.screen }`, accepted.has( entry ) );
 }
 
 if ( failures.length ) {

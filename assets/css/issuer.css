@@ -360,7 +360,17 @@
 	gap: 14px;
 }
 
+/*
+ * The prompt is the screen's heading (#627); the label inside it keeps the
+ * look it had, so the heading takes nothing from the device's h1 rule.
+ */
+.waitcast-device .wc-issuer-prompt {
+	font: inherit;
+	letter-spacing: inherit;
+}
+
 .wc-issuer-name label {
+	display: block;
 	font-family: var(--wc-font-display);
 	font-size: 2.1rem;
 	font-weight: 700;
@@ -430,13 +440,17 @@
 
 /* Step 4: the ticket */
 
-.wc-issuer-issued-head {
+/* A heading on the ticket and receipt screens (#627), drawn as the line it was. */
+.waitcast-device .wc-issuer-issued-head {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	margin: 0;
+	font-family: inherit;
 	font-size: 1.1rem;
 	font-weight: 700;
+	line-height: inherit;
+	letter-spacing: inherit;
 }
 
 .wc-issuer-ticket {
