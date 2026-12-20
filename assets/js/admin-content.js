@@ -684,6 +684,29 @@
 			add: function ( field ) {
 				return { url: field( 'url' ) };
 			},
+			// A page saved before an online video was its own kind may hold
+			// a video's address (#652): it still plays, and the form says so.
+			fill: function ( form, item ) {
+				form.querySelector( '[data-wc-stream-address]' ).hidden = ! item.stream_address;
+			},
+		},
+		stream: {
+			// Its address, how it ends and its sound (#652).
+			read: function ( value, form ) {
+				var sound = form.elements.namedItem( 'video_sound' );
+				return {
+					url: value( 'stream_url' ),
+					stream_end: value( 'stream_end' ) || 'video',
+					video_sound: sound && sound.checked ? 1 : 0,
+				};
+			},
+			add: function ( field ) {
+				return { url: field( 'url' ) };
+			},
+			fill: function ( form, item, set ) {
+				set( 'stream_url', item.url );
+				set( 'stream_end', item.stream_end || 'video' );
+			},
 		},
 		link: {
 			// A link card's fields carry their own names in the rules form,

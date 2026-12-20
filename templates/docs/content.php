@@ -25,6 +25,7 @@ $waitcast_sections = array(
 	'images' => __( 'Images', 'waitcast' ),
 	'pdf'    => __( 'PDFs', 'waitcast' ),
 	'pages'  => __( 'Web pages', 'waitcast' ),
+	'online' => __( 'Online videos', 'waitcast' ),
 	'posts'  => __( 'Posts', 'waitcast' ),
 	'cards'  => __( 'Cards of your own', 'waitcast' ),
 	'ticker' => __( 'Headlines ticker', 'waitcast' ),
@@ -37,14 +38,14 @@ $waitcast_sections = array(
 	'copy'   => __( 'Copying to other locations', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, PDFs, web pages, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
+DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, PDFs, web pages, online videos, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
 DocMarkup::toc( 'content', $waitcast_sections );
 
 DocMarkup::heading( 'content', 'add', 'plus', $waitcast_sections['add'] );
 DocMarkup::steps(
 	array(
 		__( 'Pick the location in **Location**, at the top. With a single location, its lists show at once.', 'waitcast' ),
-		__( 'Under the screen list, open **Add** and pick **Images, videos or PDFs** (the Media Library opens), **Web page**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
+		__( 'Under the screen list, open **Add** and pick **Images, videos or PDFs** (the Media Library opens), **Web page**, **Online video**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
 		__( 'The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it.', 'waitcast' ),
 	)
 );
@@ -168,6 +169,48 @@ DocMarkup::options(
 	)
 );
 DocMarkup::para( __( 'The picture is used once the rules are saved. A capture is deleted from the Media Library once nothing shows it: captured again before saving, saved with another picture or none, or its item or location removed. A chosen image is never deleted, and a capture still used elsewhere (the logo, the posts\' picture) is kept.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'online', 'monitor', $waitcast_sections['online'] );
+DocMarkup::para( __( 'An online video plays from where it is published, without a copy on this site: a YouTube or Vimeo video, a live broadcast, or an HLS stream (an address ending in `.m3u8`), such as a camera\'s through a gateway.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, or the stream\'s playlist.', 'waitcast' ),
+		__( '**Add** checks the address. A YouTube or Vimeo address is read as it is; an HLS stream is asked for once, as a panel would, and refused with the reason when it would not play.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'In the video\'s rules', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Video address', 'waitcast' )           => __( 'Another address of the same kinds. A new HLS address is checked again.', 'waitcast' ),
+		__( 'Ends', 'waitcast' )                    => __( '**With the video** (the default) shows the next item when the video ends, and at its seconds at most. **After its seconds** plays it again until they pass. A live stream always plays for its seconds.', 'waitcast' ),
+		__( 'Seconds on screen', 'waitcast' )       => sprintf(
+			/* translators: %d: the seconds an online video starts with. */
+			__( 'Starts at %d.', 'waitcast' ),
+			Media::STREAM_SECONDS
+		),
+		__( 'Play the video\'s sound', 'waitcast' ) => __( 'Off, it plays muted under the music. On, it starts muted and takes its sound once it plays, while the music pauses; a call mutes it and a message pauses it.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A panel opens the provider\'s own player, muted and without its controls, and YouTube\'s from `youtube-nocookie.com`. The provider then receives the panel\'s address, as it would from any visitor.', 'waitcast' ),
+		__( 'An online video is never kept offline. A panel without a connection skips it; a video that must play offline goes to the Media Library and plays as a video.', 'waitcast' ),
+		__( 'A video that has not started in 20 seconds, or that its player reports as failing, gives way to the next item at once, and **Devices** says so for an hour.', 'waitcast' ),
+		__( 'In a sync group every panel plays it for its seconds, and only the first plays its sound.', 'waitcast' ),
+		__( 'Reports count one play each time it starts.', 'waitcast' ),
+		__( 'A web page saved earlier with a video\'s address still plays as a page, and its rules say so: add it again as an online video and remove the page.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'An HLS stream and a camera', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The stream\'s server must let other sites play it: it sends the header `Access-Control-Allow-Origin` with `*` or this site\'s address. **Add** names the header when it is missing.', 'waitcast' ),
+		__( 'A site over HTTPS needs the stream over HTTPS too, because the browser blocks the rest.', 'waitcast' ),
+		__( 'A stream on the school\'s network, at a local IP address (such as 192.168.0.10), is saved without the check, because the site cannot reach it; the panels on that network can.', 'waitcast' ),
+		__( 'A browser cannot play a camera\'s RTSP: a gateway such as MediaMTX, on the local network, receives it and publishes it as HLS.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A camera that shows people is personal data under the LGPD: show only what the place has a reason to show, say so where it is filmed, and keep it off panels in public view where it would expose someone.', 'waitcast' ) );
 
 DocMarkup::heading( 'content', 'posts', 'news', $waitcast_sections['posts'] );
 DocMarkup::para( __( 'A post of this site plays as a card: the featured image, the title and a QR code of its short link, which a person reads with a phone to take the post along.', 'waitcast' ) );
