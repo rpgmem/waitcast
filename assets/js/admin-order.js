@@ -13,6 +13,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * An item's own move buttons, not those of a list inside it.
 	 *
@@ -119,18 +121,14 @@
 		if ( list.hasAttribute( 'data-wc-order-queue' ) ) {
 			body.queue = parseInt( list.getAttribute( 'data-wc-order-queue' ), 10 );
 		}
-		if ( typeof win.fetch !== 'function' || ! config.url ) {
-			return Promise.resolve( false );
+		if ( ! config.url ) {
+			return Promise.resolve( { ok: false, status: 0, data: null } );
 		}
-		return win.fetch( config.url + list.getAttribute( 'data-wc-order-location' ) + '/order?_locale=user', {
+		return Rest.request( config.url + list.getAttribute( 'data-wc-order-location' ) + '/order', {
+			window: win,
 			method: 'POST',
-			credentials: 'same-origin',
-			headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce || '' },
-			body: JSON.stringify( body ),
-		} ).then( function ( answer ) {
-			return answer.ok;
-		}, function () {
-			return false;
+			nonce: config.nonce,
+			body: body,
 		} );
 	}
 
@@ -169,13 +167,14 @@
 			button.focus();
 		}
 		list.setAttribute( 'aria-busy', 'true' );
-		return save( win, list ).then( function ( ok ) {
+		return save( win, list ).then( function ( answer ) {
+			var ok = answer.ok;
 			list.removeAttribute( 'aria-busy' );
 			if ( ! ok ) {
 				place( list, before );
 				edges( list );
 			}
-			status( win.document, ok ? config.saved || '' : config.failed || '', ! ok );
+			status( win.document, ok ? config.saved || '' : Rest.message( answer, config.failed || '' ), ! ok );
 			return ok;
 		} );
 	}
