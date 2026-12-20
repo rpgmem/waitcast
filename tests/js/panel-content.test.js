@@ -218,7 +218,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -3540,6 +3540,63 @@ describe( 'an agenda (#477)', () => {
 	} );
 } );
 
+describe( 'what the panel showed (#649)', () => {
+	const counting = require( '../../assets/js/panel-plays.js' );
+	const counter = () => counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+	const rows = ( plays ) => Object.fromEntries( ( plays.report().plays || [] ).map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+	const COUNTS = { image: 'plays', video: 'plays', music: 'plays', post: 'post', ticker: 'time' };
+
+	it( 'counts each time a thing reaches the screen, and the music by the time it plays', async () => {
+		const plays = counter();
+		const { content } = setup( { plays, request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], counts: COUNTS } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		audio.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		await flush();
+		// A pause for a call stops its time; going on adds no play.
+		audio.emit( 'pause' );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		audio.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		audio.emit( 'ended' );
+		await flush();
+		FakeAudio.last.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		content.stop();
+		await vi.advanceTimersByTimeAsync( 60000 );
+		expect( rows( plays ) ).toEqual( {
+			// Placed at 0, 10 and 20 seconds: the same image again is another play.
+			'image:1': [ 3, 22 ],
+			'music:4': [ 1, 15 ],
+			'music:5': [ 1, 2 ],
+		} );
+	} );
+
+	it( 'counts a post by its item and post, and a kind the manifest does not name as plays', async () => {
+		document.body.innerHTML = POST_TEMPLATE;
+		const plays = counter();
+		const { content } = setup( { plays, request: () => answer( manifest( { items: [ postEntry( 7, 70 ), entry( 2, 'image' ) ], music: [], counts: { post: 'post' } } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		await flush();
+		content.stop();
+		expect( Object.keys( rows( plays ) ) ).toEqual( [ 'post:7:70', 'image:2' ] );
+		expect( rows( plays )[ 'image:2' ][ 0 ] ).toBe( 1 );
+		document.body.innerHTML = '';
+	} );
+
+	it( 'plays on without a counter', async () => {
+		const { content, media } = setup( { plays: { start: 'no' } } );
+		await content.start();
+		await flush();
+		expect( media.hidden ).toBe( false );
+		content.stop();
+	} );
+} );
+
 describe( 'the headlines ticker (#476)', () => {
 	const STAGE = '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div>'
 		+ '<div class="wc-panel-ticker" data-waitcast-ticker hidden><span>Latest</span>'
@@ -3582,6 +3639,29 @@ describe( 'the headlines ticker (#476)', () => {
 		expect( passes[ 1 ].getAttribute( 'aria-hidden' ) ).toBe( 'true' );
 		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '20s' );
 		content.stop();
+	} );
+
+	it( 'counts the ticker by its time on the screen, new headlines and all (#649)', async () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+		Object.defineProperty( document.querySelector( '.wc-panel-band' ), 'offsetHeight', { value: 90 } );
+		const media = document.querySelector( '[data-m]' );
+		let version = 't8';
+		const made = setup( { plays, request: () => answer( manifest( { music: [], items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, [ 'One' ], { version } ) ], counts: { text: 'plays', ticker: 'time' } } ), 200, '"e' + version + '"' ) } );
+		made.content.attach( { media, playlist: null } );
+		await made.content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		version = 't8b';
+		await made.content.poll();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		made.content.stop();
+		await vi.advanceTimersByTimeAsync( 60000 );
+		const sent = Object.fromEntries( plays.report().plays.map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+		expect( sent[ 'ticker:8' ] ).toEqual( [ 0, 30 ] );
+		expect( sent[ 'text:1' ][ 0 ] + sent[ 'text:2' ][ 0 ] ).toBeGreaterThanOrEqual( 2 );
 	} );
 
 	it( 'runs longer with longer headlines', async () => {

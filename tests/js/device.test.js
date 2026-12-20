@@ -364,6 +364,28 @@ describe( 'the device page', () => {
 		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
 	} );
 
+	it( 'tells each reporter which report the site took, and only that one (#649)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [
+			() => ( { status: 500, body: {} } ),
+			() => new Error( 'offline' ),
+			() => ( { status: 200, body: {} } ),
+		] );
+		const page = device( fetch );
+		const taken = [];
+		page.report( () => ( { plays: [ 1 ] } ), ( body ) => taken.push( body ) );
+		page.report( () => ( {} ), () => {
+			throw new Error( 'broken' );
+		} );
+		page.report( () => ( {} ), 'not a function' );
+		await page.health();
+		await page.health();
+		expect( taken ).toHaveLength( 0 );
+		await page.health();
+		expect( taken ).toHaveLength( 1 );
+		expect( taken[ 0 ] ).toEqual( JSON.parse( fetch.calls[ 2 ].init.body ) );
+	} );
+
 	it( 'reads the health without sending it, and says who it is without the token (#292)', async () => {
 		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
 		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
