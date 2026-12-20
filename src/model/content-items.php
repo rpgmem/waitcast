@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Model;
 
 use WaitCast\Content\Capture;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Subtitles;
 use WaitCast\Content\TickerFeeds;
@@ -529,10 +530,7 @@ final class ContentItems extends TableRepository {
 	 * @return list<string>
 	 */
 	public static function fits( string $kind ): array {
-		if ( self::KIND_VIDEO === $kind ) {
-			return array( self::FIT_BLUR, self::FIT_FRAME, self::FIT_CONTAIN, self::FIT_COVER );
-		}
-		return self::KIND_IMAGE === $kind ? array( self::FIT_CONTAIN, self::FIT_COVER ) : array( self::FIT_CONTAIN );
+		return Kinds::value( $kind, 'fits', array( self::FIT_CONTAIN ) );
 	}
 
 	/**
@@ -544,8 +542,8 @@ final class ContentItems extends TableRepository {
 	 * @return int|WP_Error The new id, or what was wrong.
 	 */
 	public static function insert( array $data ): int|WP_Error {
-		if ( self::KIND_VIDEO === ( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
-			$data['image_fit'] = self::FIT_BLUR;
+		if ( is_string( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
+			$data['image_fit'] = self::fits( $data['kind'] )[0];
 		}
 		$id = parent::insert( $data );
 		if ( is_int( $id ) ) {
@@ -563,7 +561,7 @@ final class ContentItems extends TableRepository {
 	 */
 	private static function readFeeds( int $id ): void {
 		$item = self::find( $id );
-		if ( null !== $item && self::KIND_TICKER === $item['kind'] && self::TICKER_POSTS !== $item['ticker_source'] ) {
+		if ( null !== $item && Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) && self::TICKER_POSTS !== $item['ticker_source'] ) {
 			TickerFeeds::schedule();
 		}
 	}
@@ -704,7 +702,7 @@ final class ContentItems extends TableRepository {
 		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
 			return 0 === $every ? null : 'normal';
 		}
-		if ( in_array( $row['kind'], array( self::KIND_MUSIC, self::KIND_TICKER ), true ) ) {
+		if ( ! Kinds::can( (string) $row['kind'], 'frequency' ) ) {
 			return 'music';
 		}
 		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
@@ -721,68 +719,62 @@ final class ContentItems extends TableRepository {
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
-		$posts = self::KIND_POST === $row['kind'];
-		$link  = self::KIND_LINK === $row['kind'];
+		$kind = (string) $row['kind'];
 		// A headlines ticker (#476): the latest posts, outside the screen list.
-		$ticker = self::KIND_TICKER === $row['kind'];
-		if ( $ticker && ( null !== $row['post_id'] || null !== $row['duration'] ) ) {
+		$ticker = Kinds::owns( $kind, Kinds::COLUMNS_TICKER );
+		if ( Kinds::from( $kind, Kinds::SOURCE_POSTS ) && ( ( ! Kinds::can( $kind, 'single' ) && null !== $row['post_id'] ) || ( ! Kinds::can( $kind, 'duration' ) && null !== $row['duration'] ) ) ) {
 			return self::invalid( null !== $row['post_id'] ? 'post_id' : 'duration' );
 		}
 		$error = self::checkTicker( $row, $ticker );
 		if ( null !== $error ) {
 			return $error;
 		}
-		// Today's figures (#186): no file, no address, an optional title.
-		$figures = self::KIND_FIGURES === $row['kind'];
-		// A countdown (#196): no file, no address, a title and a moment.
-		$countdown = self::KIND_COUNTDOWN === $row['kind'];
-		// Text only (#475): no file, no address, a title and a text.
-		$text = self::KIND_TEXT === $row['kind'];
 		// An agenda (#477): no file, no address, a title and its filters.
-		$agenda = self::KIND_AGENDA === $row['kind'];
-		$error  = self::checkAgenda( $row, $agenda );
+		$error = self::checkAgenda( $row, Kinds::owns( $kind, Kinds::COLUMNS_AGENDA ) );
 		if ( null !== $error ) {
 			return $error;
 		}
+		// A countdown (#196): no file, no address, a title and a moment.
+		$countdown = Kinds::owns( $kind, Kinds::COLUMNS_COUNTDOWN );
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
 		}
-		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		if ( null !== $row['card_image'] && ( ! Kinds::can( $kind, 'card_image' ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		// A video carries a lower third (#473): its text and the ground under
-		// it, always at the bottom, and when it shows.
-		$video = self::KIND_VIDEO === $row['kind'];
 		// An image fits whole or cropped, a video also over its own blurred
 		// copy (#494), and nothing else fits at all.
-		if ( ! in_array( $row['image_fit'], self::fits( $row['kind'] ), true ) ) {
+		if ( ! in_array( $row['image_fit'], self::fits( $kind ), true ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ( 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
+		// The caption's parts a kind does not take keep their defaults: an
+		// image places its text, a video carries a lower third (#473), a card
+		// or a text has a title and a text, the figures and an agenda a title.
+		if ( ( ! Kinds::captions( $kind, 'place' ) && 'bottom' !== $row['caption_place'] ) || ( ! Kinds::captions( $kind, 'ground' ) && self::GROUND_BAND !== $row['caption_ground'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ! $text && ( ( ! $figures && ! $agenda && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( ( ! Kinds::captions( $kind, 'title' ) && '' !== $row['caption_title'] ) || ( ! Kinds::captions( $kind, 'text' ) && '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
+		if ( ! Kinds::captions( $kind, 'show' ) && self::SHOW_START !== $row['caption_show'] ) {
 			return self::invalid( 'caption_show' );
 		}
-		if ( null !== $row['subtitle_id'] && ( ! $video || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
+		$subtitles = Kinds::can( $kind, 'subtitles' );
+		if ( null !== $row['subtitle_id'] && ( ! $subtitles || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
 			return self::invalid( 'subtitle_id' );
 		}
-		if ( ! $video && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
+		if ( ! $subtitles && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
 			return self::invalid( 'subtitle_color' );
 		}
 		// Only a card draws over its picture (#472), and the fallback means
 		// something only then.
-		$carded = in_array( $row['kind'], array( self::KIND_POST, self::KIND_LINK, self::KIND_PAGE ), true );
-		if ( ! $carded && self::STYLE_CARD !== $row['card_style'] ) {
+		if ( ! Kinds::can( $kind, 'card' ) && self::STYLE_CARD !== $row['card_style'] ) {
 			return self::invalid( 'card_style' );
 		}
 		if ( self::STYLE_OVER !== $row['card_style'] && self::FALLBACK_PLAIN !== $row['card_fallback'] ) {
 			return self::invalid( 'card_fallback' );
 		}
-		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
+		if ( 0 !== (int) $row['video_sound'] && ! Kinds::can( $kind, 'sound' ) ) {
 			return self::invalid( 'video_sound' );
 		}
 		$frequency = self::checkFrequency( $row );
@@ -792,40 +784,9 @@ final class ContentItems extends TableRepository {
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
 		}
-		if ( ! $posts && ! $ticker && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
-			return self::invalid( 'post_id' );
-		}
-		if ( $posts || $ticker ) {
-			$error = self::checkPosts( $row );
-			if ( null !== $error ) {
-				return $error;
-			}
-		} elseif ( $figures || $countdown || $text || $agenda ) {
-			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
-				return self::invalid( 'attachment_id' );
-			}
-			if ( ( $countdown || $text || $agenda ) && '' === trim( (string) $row['caption_title'] ) ) {
-				return self::invalid( 'caption_title' );
-			}
-			if ( $countdown && null === $row['countdown_at'] ) {
-				return self::invalid( 'countdown_at' );
-			}
-		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
-			$url = (string) $row['url'];
-			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
-				return self::invalid( 'url' );
-			}
-			if ( $link && '' === trim( (string) $row['caption_title'] ) ) {
-				return self::invalid( 'caption_title' );
-			}
-		} else {
-			if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
-				return self::invalid( 'attachment_id' );
-			}
-			$media = Media::check( (int) $row['attachment_id'], (string) $row['kind'] );
-			if ( $media instanceof WP_Error ) {
-				return $media;
-			}
+		$error = self::checkSource( $row, $kind );
+		if ( null !== $error ) {
+			return $error;
 		}
 		if ( null !== $row['starts_on'] && null !== $row['ends_on'] && $row['ends_on'] < $row['starts_on'] ) {
 			return self::invalid( 'ends_on' );
@@ -840,6 +801,50 @@ final class ContentItems extends TableRepository {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The rules of where an item's content comes from: a posts kind reads
+	 * posts and names no file, a kind of its own columns names neither a file
+	 * nor an address, an address is a web address, and a file fits its kind.
+	 * A kind that needs a title has one, and a countdown its moment.
+	 *
+	 * @param array<string, mixed> $row  The row as it would be stored.
+	 * @param string               $kind The row's kind.
+	 */
+	private static function checkSource( array $row, string $kind ): ?WP_Error {
+		$posts = Kinds::from( $kind, Kinds::SOURCE_POSTS );
+		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
+			return self::invalid( 'post_id' );
+		}
+		$untitled = Kinds::can( $kind, 'title' ) && '' === trim( (string) $row['caption_title'] );
+		if ( $posts ) {
+			return self::checkPosts( $row );
+		}
+		if ( Kinds::from( $kind, Kinds::SOURCE_NONE ) ) {
+			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
+				return self::invalid( 'attachment_id' );
+			}
+			if ( $untitled ) {
+				return self::invalid( 'caption_title' );
+			}
+			if ( Kinds::owns( $kind, Kinds::COLUMNS_COUNTDOWN ) && null === $row['countdown_at'] ) {
+				return self::invalid( 'countdown_at' );
+			}
+			return null;
+		}
+		if ( Kinds::from( $kind, Kinds::SOURCE_URL ) ) {
+			$url = (string) $row['url'];
+			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
+				return self::invalid( 'url' );
+			}
+			return $untitled ? self::invalid( 'caption_title' ) : null;
+		}
+		if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
+			return self::invalid( 'attachment_id' );
+		}
+		$media = Media::check( (int) $row['attachment_id'], $kind );
+		return $media instanceof WP_Error ? $media : null;
 	}
 
 	/**

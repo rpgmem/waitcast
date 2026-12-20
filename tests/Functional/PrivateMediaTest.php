@@ -198,6 +198,25 @@ final class PrivateMediaTest extends WP_UnitTestCase {
 		self::assertSame( 404, $this->media( $open, wp_basename( (string) get_attached_file( $public ) ), $this->token )->get_status(), 'A public file has its own address.' );
 	}
 
+	public function test_the_route_serves_a_countdowns_own_picture(): void {
+		$picture = $this->protectedImage();
+		$item    = ContentItems::insert(
+			array(
+				'location_id'  => $this->location,
+				'kind'         => ContentItems::KIND_COUNTDOWN,
+				'caption_title' => 'Enrolment',
+				'countdown_at' => wp_date( 'Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS ),
+				'card_image'   => $picture,
+			)
+		);
+		self::assertIsInt( $item );
+
+		$response = $this->media( $item, wp_basename( (string) get_attached_file( $picture ) ), $this->token );
+
+		self::assertInstanceOf( FileResponse::class, $response, 'A countdown has no file but its picture, which the panel downloads from its column.' );
+		self::assertSame( 200, $response->get_status() );
+	}
+
 	public function test_a_file_answer_writes_the_file(): void {
 		$path     = (string) get_attached_file( $this->protectedImage() );
 		$response = new FileResponse( $path, 'image/jpeg' );

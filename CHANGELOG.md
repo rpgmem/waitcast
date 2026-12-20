@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Mutation testing runs weekly as an alarm** (#626). `mutation.yml` runs Infection over the functional suite and Stryker over `assets/js` on Saturday mornings and on demand, never on a pull request, and opens an issue with each score and the files with the most surviving mutants; no threshold fails it.
 - **The testes deploy checks the Free Form Certificate contract** (#642). After the smoke, that plugin's `waitcast-integration-check.php` runs `--read-only` on the testes site; it writes nothing, says SKIPPED without Free Form Certificate, and a timeout only warns.
 - **The readme presents WaitCast as digital signage first** (#646). Both readmes and the README open with what a panel plays, when, its limits and what it does not do, with service tickets as an addition; new pictures and animations come from `signage.php` and `capture.mjs` on invented data.
+- **Each kind of content item is declared once** (#655). `Content\Kinds` says where a kind's content comes from, which list of the panel's day it joins and what it accepts; the model, the schedule and the routes ask it instead of comparing names, and a guard refuses a new comparison. Nothing a manager or a panel sees changed.
 
 ### Fixed
 

@@ -140,7 +140,7 @@ final class LocationCopy {
 		// asks the page as a new item does.
 		foreach ( $made as $id ) {
 			$item = ContentItems::find( $id );
-			if ( null !== $item && ContentItems::KIND_PAGE === $item['kind'] && is_string( $item['url'] ) && '' !== $item['url'] ) {
+			if ( null !== $item && Kinds::can( $item['kind'], 'preview' ) && is_string( $item['url'] ) && '' !== $item['url'] ) {
 				PagePreview::refresh( $id, $item['url'] );
 			}
 		}
