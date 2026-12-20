@@ -367,7 +367,7 @@ final class DevicesPage {
 		foreach ( DeviceHealth::counters() as $key => $counter ) {
 			if ( $counter['warning'] === $warning ) {
 				$failures = max( 1, $count( $key ) );
-				return sprintf( translate_nooped_plural( $counter['message'], $failures, 'waitcast' ), $failures, $time( $counter['at'] ) );
+				return sprintf( ( $counter['message'] )( $failures ), $failures, $time( $counter['at'] ) );
 			}
 		}
 		if ( DeviceHealth::WARN_PENDING_MEDIA === $warning && $count( 'pending_items' ) > 0 && '' !== $time( 'pending_since' ) ) {
