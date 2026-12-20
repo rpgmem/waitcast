@@ -2486,30 +2486,35 @@ describe( 'a video with its sound (#188)', () => {
 	} );
 
 	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
-		const { content, media } = await start( true );
+		const { content, media, playlist } = await start( true );
 		const video = media.querySelector( 'video' );
 		expect( video.muted ).toBe( false );
 		expect( video.hasAttribute( 'muted' ) ).toBe( false );
 		expect( played ).toEqual( [ false ] );
 		expect( content.state().voiced ).toBe( true );
 		expect( FakeAudio.last.paused ).toBe( true );
+		expect( playlist.hidden ).toBe( true, 'No track is named while nobody hears it (#677).' );
 
 		video.dispatchEvent( new Event( 'ended' ) );
 		await flush();
 		expect( media.querySelector( 'img' ) ).not.toBe( null );
 		expect( content.state().voiced ).toBe( false );
 		expect( FakeAudio.last.paused ).toBe( false );
+		expect( playlist.hidden ).toBe( false, 'The name comes back with the music.' );
+		expect( playlist.textContent ).not.toBe( '' );
 		content.stop();
 	} );
 
 	it( 'leaves the music alone under a muted video', async () => {
-		const { content, media } = await start( false );
+		const { content, media, playlist } = await start( false );
 		const video = media.querySelector( 'video' );
 		expect( video.muted ).toBe( true );
 		expect( played ).toEqual( [] );
 		expect( FakeAudio.last.paused ).toBe( false );
+		expect( playlist.hidden ).toBe( false );
 		content.hold();
 		expect( paused ).toEqual( [], 'A muted video plays through a call.' );
+		expect( playlist.hidden ).toBe( false, 'A call only holds the music, so its name stays (#677).' );
 		content.release();
 		content.stop();
 	} );
@@ -4657,7 +4662,7 @@ describe( 'an online video (#652)', () => {
 	const PAGE = () => entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } );
 
 	it( 'opens the player on the stage, unmutes it once it plays and moves on when the video ends', async () => {
-		const { content, media, streams } = run( [ video( 1 ), PAGE() ] );
+		const { content, media, streams, playlist } = run( [ video( 1 ), PAGE() ], { request: () => answer( manifest( { items: [ video( 1 ), PAGE() ], music: [ entry( 4, 'music' ) ] } ) ) } );
 		await content.start();
 		const player = streams.opened[ 0 ];
 		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
@@ -4665,6 +4670,7 @@ describe( 'an online video (#652)', () => {
 		expect( player.env.loop ).toBe( false );
 		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
 		expect( content.state().voiced ).toBe( true, 'Its sound holds the music.' );
+		expect( playlist.hidden ).toBe( true, 'Nor is the paused track named (#677).' );
 		player.env.onStart();
 		expect( player.calls ).toEqual( [ 'mute:false' ] );
 		player.env.onEnd();
