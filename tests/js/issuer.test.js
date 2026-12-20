@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const issuerApi = require( '../../assets/js/issuer.js' );
 const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
 const { TIMEOUT: SIGNAL_TIMEOUT } = require( '../../assets/js/signal.js' );
@@ -410,7 +411,7 @@ describe( 'the issuer', () => {
 			svg.setAttribute( 'data-text', text );
 			return svg;
 		} );
-		window.WaitCast = { qr };
+		window.WaitCast = { lastHour, qr };
 		try {
 			const { issuer, device } = await started();
 			click( '[data-wc-type="general"] span' );
@@ -735,6 +736,37 @@ describe( 'the issuer', () => {
 		await vi.advanceTimersByTimeAsync( 1000 );
 		expect( device.request ).toHaveBeenCalledTimes( answered + 2 );
 		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
+	it( 'reports its unanswered asks and the errors the site answered of the last hour, never a refused token (#688)', async () => {
+		const device = fakeDevice( [
+			() => ( { status: 200, data: OPEN } ),
+			() => ( { status: 503, data: null } ),
+			() => ( { status: 401, data: null } ),
+			() => ( { status: 403, data: null } ),
+			() => new Error( 'offline' ),
+		] );
+		let reporter = null;
+		device.report = ( fn ) => {
+			reporter = fn;
+		};
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		expect( reporter() ).toEqual( { failures: 0, site_errors: 0 }, 'An issuer that answers reports zero, so Devices clears its warnings.' );
+
+		while ( device.calls.length < 5 ) {
+			await vi.advanceTimersByTimeAsync( 1000 );
+		}
+		await vi.advanceTimersByTimeAsync( 2000 );
+		const report = reporter();
+		expect( report.site_errors ).toBe( 1, 'A 401 or a 403 is the token, not the site.' );
+		expect( report.failures ).toBe( 1 );
+		expect( report.site_error_ago ).toBeGreaterThan( 0 );
+		expect( report.failure_ago ).toBeGreaterThanOrEqual( 2 );
+
+		await vi.advanceTimersByTimeAsync( LAST_HOUR );
+		expect( reporter() ).toMatchObject( { failures: 0, site_errors: 0 } );
 		issuer.stop();
 	} );
 
@@ -1354,7 +1386,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	} );
 
 	it( 'walks a booking to its receipt and forgets what was typed', async () => {
-		window.WaitCast = { qr: () => document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) };
+		window.WaitCast = { lastHour, qr: () => document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) };
 		const { device, issuer } = await booking( 'both', [ CALENDAR ], [
 			answer( 200, [ { day: '2026-12-10', free: 3 } ] ),
 			answer( 200, [ SLOT ] ),

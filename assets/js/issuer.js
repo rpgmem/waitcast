@@ -40,6 +40,7 @@
 	// How often the change signal is read (#520), through signal.js (#687).
 	var SIGNAL_EVERY = 5 * 1000;
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -379,6 +380,11 @@
 		var failures = 0;
 		// When the first of those failures happened (elapsed time), or 0.
 		var failingSince = 0;
+		// The asks of the last hour that got no answer and those the site
+		// answered with an error, for the health report (#688), as a panel
+		// counts its polls, so Devices warns of an issuer's connection too.
+		var unanswered = LastHour( 'failures', 'failure_ago' );
+		var siteErrors = LastHour( 'site_errors', 'site_error_ago' );
 		// The change signal and when the route was last asked; whether a
 		// request to it is out; and the `changes_at` already asked for (#520).
 		var signal = Signals.create( {
@@ -2291,6 +2297,10 @@
 			asking = true;
 			return env.device.request( 'issuer' ).then( function ( answer ) {
 				if ( ! answer.ok || ! answer.data ) {
+					if ( 401 !== answer.status && 403 !== answer.status ) {
+						// The site answered: an error of the site, not the connection.
+						siteErrors.add();
+					}
 					return null;
 				}
 				return loadCalendars( answer.data ).then( function () {
@@ -2303,6 +2313,7 @@
 				renew();
 			}, function () {
 				asking = false;
+				unanswered.add();
 				// The last state stays until the site answers again.
 				retry( true );
 			} );
@@ -2562,8 +2573,22 @@
 			return true;
 		}
 
+		/**
+		 * What the issuer adds to the device's health report (#688): its asks
+		 * of the last hour that got no answer, and those the site answered
+		 * with an error, each with the seconds since the last.
+		 *
+		 * @return {Object} The fields.
+		 */
+		function health() {
+			return Object.assign( unanswered.fields(), siteErrors.fields() );
+		}
+
 		function bind() {
 			bound = true;
+			if ( env.device && 'function' === typeof env.device.report ) {
+				env.device.report( health );
+			}
 			var section = part( 'root' );
 			var keys = part( 'name-keys' );
 			if ( keys ) {

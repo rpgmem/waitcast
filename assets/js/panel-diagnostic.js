@@ -117,7 +117,7 @@
 			} catch {
 				// Unknown without storage.
 			}
-			return {
+			var all = {
 				location: current ? current.location || '' : '',
 				panel: about.label || '',
 				version: about.version || '',
@@ -126,8 +126,6 @@
 				site_time: new Date( now ).toLocaleTimeString(),
 				clock_offset: isFinite( offset ) && '' !== health.clock_offset && undefined !== health.clock_offset ? format( words( 'seconds' ), [ offset ] ) : words( 'unknown' ),
 				answered: panel.answered ? format( words( 'ago' ), [ Math.max( 0, Math.round( ( Date.now() - panel.answered ) / 1000 ) ) ] ) : words( 'unknown' ),
-				failures: String( Number( panel.failures ) || 0 ),
-				site_errors: String( Number( panel.site_errors ) || 0 ),
 				network: connection || words( 'unknown' ),
 				storage: undefined === health.cache_bytes ? words( 'unknown' ) : format( words( 'of' ), [ megabytes( health.cache_bytes ), megabytes( health.cache_limit ) ] ),
 				pending: String( Number( health.pending_items ) || 0 ),
@@ -136,12 +134,19 @@
 				stalled: stalled ? stalled + ( health.stall_step ? ' · ' + health.stall_step : '' ) : '0',
 				playing: shown ? [ shown.kind, shown.title, step ].filter( Boolean ).join( ' · ' ) : ( step || words( 'unknown' ) ),
 				voice: yes( undefined === health.voice ? null : !! health.voice ),
-				voice_failures: String( Number( health.voice_failures ) || 0 ),
 				sound: sound ? yes( 'free' === sound ) : words( 'unknown' ),
 				fullscreen: yes( undefined === health.fullscreen ? null : !! health.fullscreen ),
 				awake: yes( !! ( site && site.api >= 1 && 'function' === typeof site.keepAwake ) ),
 				resolution: ( screen.width || 0 ) + ' × ' + ( screen.height || 0 ) + ( win.devicePixelRatio ? ' @' + win.devicePixelRatio + 'x' : '' ),
 			};
+			// Every failure counter of the report (#688), one line each as
+			// the page lists them: the panel's own figure while it has it,
+			// otherwise the report's.
+			Array.prototype.forEach.call( card.querySelectorAll( '[data-wc-diag-count]' ), function ( el ) {
+				var key = el.getAttribute( 'data-wc-diag' );
+				all[ key ] = String( Number( undefined === panel[ key ] ? health[ key ] : panel[ key ] ) || 0 );
+			} );
+			return all;
 		}
 
 		/**

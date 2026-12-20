@@ -225,8 +225,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		$device = $this->reload( (int) $device['id'] );
 		self::assertSame( array( DeviceHealth::WARN_SITE_ERRORS ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
-		self::assertTrue( DeviceHealth::siteErrors( $kept, self::NOW + 31 ) );
-		self::assertFalse( DeviceHealth::siteErrors( $kept, (int) $kept['site_error_at'] + HOUR_IN_SECONDS ) );
+		self::assertTrue( DeviceHealth::failing( $kept, 'site_errors', self::NOW + 31 ) );
+		self::assertFalse( DeviceHealth::failing( $kept, 'site_errors', (int) $kept['site_error_at'] + HOUR_IN_SECONDS ) );
 
 		// Both kinds at once raise both warnings, the connection first.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 1, 'failure_ago' => 10, 'site_errors' => 1, 'site_error_ago' => 20 ), self::NOW + 40 );
@@ -255,8 +255,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		$device = $this->reload( (int) $device['id'] );
 		self::assertSame( array( DeviceHealth::WARN_VOICE_FAILED ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
-		self::assertTrue( DeviceHealth::voiceFailed( $kept, (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS - 1 ) );
-		self::assertFalse( DeviceHealth::voiceFailed( $kept, (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS ) );
+		self::assertTrue( DeviceHealth::failing( $kept, 'voice_failures', (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS - 1 ) );
+		self::assertFalse( DeviceHealth::failing( $kept, 'voice_failures', (int) $kept['voice_failure_at'] + HOUR_IN_SECONDS ) );
 
 		// An issuer speaks nothing, so the same report raises nothing there.
 		self::assertSame( array(), DeviceHealth::describe( array( 'kind' => Devices::KIND_ISSUER ) + $device, self::NOW + 31 )['warnings'] );
@@ -284,9 +284,9 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		$device = $this->reload( (int) $device['id'] );
 		self::assertSame( array( DeviceHealth::WARN_STREAM_FAILED ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
-		self::assertTrue( DeviceHealth::streamFailed( $kept, (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS - 1 ) );
-		self::assertFalse( DeviceHealth::streamFailed( $kept, (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS ) );
-		self::assertFalse( DeviceHealth::streamFailed( array( 'stream_failure_at' => null ) + $kept, self::NOW + 31 ) );
+		self::assertTrue( DeviceHealth::failing( $kept, 'stream_failures', (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS - 1 ) );
+		self::assertFalse( DeviceHealth::failing( $kept, 'stream_failures', (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS ) );
+		self::assertFalse( DeviceHealth::failing( array( 'stream_failure_at' => null ) + $kept, 'stream_failures', self::NOW + 31 ) );
 
 		// An issuer plays nothing, so the same report raises nothing there.
 		self::assertSame( array(), DeviceHealth::describe( array( 'kind' => Devices::KIND_ISSUER ) + $device, self::NOW + 31 )['warnings'] );
@@ -294,6 +294,33 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 		// No failure in the last hour clears it at once.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'stream_failures' => 0 ), self::NOW + 50 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
+	}
+
+	public function test_every_failure_count_of_the_health_is_one_counter_of_the_table(): void {
+		$clean  = DeviceHealth::clean( array() );
+		$counts = array_values( array_filter( array_keys( $clean ), static fn( string $key ): bool => 1 === preg_match( '/(^failures|_failures|_errors)$/', $key ) ) );
+		self::assertNotSame( array(), $counts, 'The scan of the health fields read nothing.' );
+		self::assertSame( $counts, array_keys( DeviceHealth::counters() ), 'A failure count the device reports is one entry of DeviceHealth::counters(), in the same order (#688).' );
+
+		$warnings = array();
+		foreach ( DeviceHealth::counters() as $key => $counter ) {
+			self::assertArrayHasKey( $counter['at'], $clean, $key );
+			self::assertNotSame( array(), $counter['kinds'], $key );
+			self::assertNotSame( '', $counter['label'], $key );
+			$warnings[] = $counter['warning'];
+		}
+		self::assertSame( $warnings, array_unique( $warnings ), 'Each counter raises a warning of its own.' );
+	}
+
+	public function test_an_issuer_warns_of_its_connection_and_the_site_errors_but_not_of_a_panel_counter(): void {
+		$device = $this->device( Devices::KIND_ISSUER );
+		$report = array( 'version' => Plugin::VERSION );
+		foreach ( DeviceHealth::counters() as $key => $counter ) {
+			$report[ $key ]             = 2;
+			$report[ $counter['ago'] ] = 30;
+		}
+		DeviceHealth::report( $device, $report, self::NOW );
+		self::assertSame( array( DeviceHealth::WARN_UNSTABLE, DeviceHealth::WARN_SITE_ERRORS ), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 1 )['warnings'], 'An issuer reports its asks like a panel; it says and plays nothing (#688).' );
 	}
 
 	public function test_a_panel_warns_of_files_that_do_not_match_the_site(): void {

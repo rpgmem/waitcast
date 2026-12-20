@@ -22,7 +22,7 @@ version=$(grep -m1 -E 'Version:' waitcast.php | sed -E 's/.*Version:[[:space:]]*
 xgettext --force-po --language=PHP --from-code=UTF-8 --sort-by-file --no-wrap \
 	--keyword=__ --keyword=_e --keyword=esc_html__ --keyword=esc_html_e \
 	--keyword=esc_attr__ --keyword=esc_attr_e --keyword=_x:1,2c --keyword=_ex:1,2c \
-	--keyword=esc_html_x:1,2c --keyword=esc_attr_x:1,2c --keyword=_n:1,2 --keyword=_nx:1,2,4c \
+	--keyword=esc_html_x:1,2c --keyword=esc_attr_x:1,2c --keyword=_n:1,2 --keyword=_nx:1,2,4c --keyword=_n_noop:1,2 --keyword=_nx_noop:1,2,3c \
 	--add-comments=translators: \
 	--package-name="WaitCast" --package-version="$version" \
 	--msgid-bugs-address="https://github.com/rpgmem/waitcast/issues" \

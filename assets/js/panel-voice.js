@@ -76,8 +76,16 @@
 	var WAKE_PEAK = 0.6;
 	var WAKE_LENGTH = 1300;
 
-	// How long a word the browser never said stays in the health report.
-	var SILENT_FOR = 60 * 60 * 1000;
+	// The device's failure counter (#688); the settings screen lends the
+	// voice for its sound test without the device, and reports nothing.
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : ( root.WaitCast && root.WaitCast.lastHour ) || function () {
+		return {
+			add: function () {},
+			fields: function () {
+				return {};
+			},
+		};
+	};
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
 	/**
@@ -166,7 +174,7 @@
 		var timers = [];
 		var urgent = null;
 		var hushed = false;
-		var silent = [];
+		var silent = LastHour( 'voice_failures', 'voice_failure_ago' );
 		var waitingTest = null;
 		var alarm = null;
 		// The chime file, fetched and decoded once with its normalising gain
@@ -513,11 +521,11 @@
 			}
 			return Promise.resolve( api.speak( text, { interrupt: true, volume: 'number' === typeof gainAt ? gainAt : 1 } ) ).then( function ( result ) {
 				if ( result && ! result.ok && 'failed' === result.error ) {
-					silent.push( Date.now() );
+					silent.add();
 				}
 				return ! ( result && ! result.ok && 'denied' === result.error );
 			}, function () {
-				silent.push( Date.now() );
+				silent.add();
 				return true;
 			} );
 		}
@@ -532,15 +540,7 @@
 		 * @return {Object} The fields.
 		 */
 		function health() {
-			var now = Date.now();
-			silent = silent.filter( function ( at ) {
-				return now - at < SILENT_FOR;
-			} );
-			var fields = { voice_failures: silent.length };
-			if ( silent.length ) {
-				fields.voice_failure_ago = Math.max( 0, Math.round( ( now - silent[ silent.length - 1 ] ) / 1000 ) );
-			}
-			return fields;
+			return silent.fields();
 		}
 
 		function play( call, left, run ) {
@@ -843,7 +843,6 @@
 		WAKE_NOTES: WAKE_NOTES,
 		WAKE_PEAK: WAKE_PEAK,
 		WAKE_LENGTH: WAKE_LENGTH,
-		SILENT_FOR: SILENT_FOR,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
