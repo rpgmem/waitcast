@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The readme presents WaitCast as digital signage first** (#646). Both readmes and the README open with what a panel plays, when, its limits and what it does not do, with service tickets as an addition; new pictures and animations come from `signage.php` and `capture.mjs` on invented data.
 - **Each kind of content item is declared once** (#655). `Content\Kinds` says where a kind's content comes from, which list of the panel's day it joins and what it accepts; the model, the schedule and the routes ask it instead of comparing names, and a guard refuses a new comparison. Nothing a manager or a panel sees changed.
 - **The panel's player asks each kind what it is** (#655). A `KINDS` map in `panel-content.js` says which file a kind downloads, whether its sound plays, whether it shows live or as a card, and the guard refuses a new comparison on a kind's name there too. Nothing a panel shows changed.
+- **The content screen asks each kind what it takes** (#655). `ContentPage::kinds()` hands the script each kind's list and shared fields from the same registry, the form marks a shared field with `data-wc-can`, and a kind's own fields sit in one table; the guard covers this script too.
 
 ### Fixed
 

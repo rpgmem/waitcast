@@ -5,7 +5,12 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
+const { createScreen, fileKind, listOf, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
+
+// What the site says each kind can do: the file ContentPageTest holds to
+// ContentPage::kinds() (#655).
+const CAN = JSON.parse( readFileSync( require.resolve( '../fixtures/content-kinds.json' ), 'utf8' ) );
+const rules = ( form, kind ) => rulesOf( form, kind, CAN );
 
 // The shape of templates/admin/content.php: what the script reads.
 const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
@@ -124,7 +129,7 @@ const MARKUP = `
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
-			<label data-wc-for="image page post link figures countdown text agenda"><input type="number" name="duration"></label>
+			<label data-wc-can="timed"><input type="number" name="duration"></label>
 			<div data-wc-for="agenda" data-wc-agenda-rules>${ AGENDA( 'agenda_title' ) }</div>
 			<fieldset data-wc-for="text"><input type="text" name="text_title"><input type="text" name="text_text"></fieldset>
 			<fieldset data-wc-for="figures"><input type="text" name="figures_title"></fieldset>
@@ -155,28 +160,28 @@ const MARKUP = `
 				<input type="radio" name="caption_ground" value="band"><input type="radio" name="caption_ground" value="fade">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
 			</fieldset>
-			<fieldset data-wc-for="page link countdown" data-wc-picture>
+			<fieldset data-wc-can="card_image" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
 				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="link">None</p><p data-wc-picture-label="countdown">No background</p><p data-wc-picture-label="chosen" hidden>Yours</p>
 				<button type="button" data-wc-picture-choose>Choose an image</button>
 				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
 			</fieldset>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_count"></label>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_offset"></label>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_days"></label>
-			<fieldset data-wc-for="post link page">
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_count"></label>
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_offset"></label>
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_days"></label>
+			<fieldset data-wc-can="card">
 				<input type="radio" name="card_style" value="card"><input type="radio" name="card_style" value="over">
 				<div data-wc-card-fallback><input type="radio" name="card_fallback" value="plain"><input type="radio" name="card_fallback" value="default"></div>
 			</fieldset>
-			<fieldset data-wc-for="post ticker" data-wc-latest data-wc-ticker-posts>${ CATEGORIES }</fieldset>
+			<fieldset data-wc-can="latest" data-wc-latest data-wc-ticker-posts>${ CATEGORIES }</fieldset>
 			<div data-wc-for="ticker">${ TICKER_FIELDS }</div>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
 			<select name="play_when" data-wc-play-when><option value="always">Always</option><option value="open">During</option><option value="busy">Busy</option><option value="closed">Outside</option></select>
 			<label data-wc-waiting-field hidden><input type="number" name="waiting_min" disabled></label>
-			<fieldset data-wc-for="image video page post link figures countdown">
+			<fieldset data-wc-can="frequency">
 				<select name="frequency" data-wc-frequency><option value="normal">Normal</option><option value="more">More</option><option value="less">Less</option></select>
 				<label data-wc-frequency-field hidden data-max-more="20" data-max-less="10"><span data-wc-frequency-label="more">Between</span><span data-wc-frequency-label="less">Rounds</span><input type="number" name="frequency_every" min="2" disabled></label>
 			</fieldset>
@@ -197,6 +202,7 @@ const CONFIG = {
 		{ id: 2, name: 'Library', panels: [] },
 	],
 	types: { screen: [ 'image/jpeg', 'video/mp4' ], music: [ 'audio/mpeg' ] },
+	kinds: CAN,
 };
 
 function item( id, kind, extra ) {
@@ -309,10 +315,29 @@ afterEach( () => {
 } );
 
 describe( 'helpers', () => {
-	it( 'plays a video as a video and anything else on screen as an image', () => {
-		expect( screenKind( 'video/mp4' ) ).toBe( 'video' );
-		expect( screenKind( 'image/webp' ) ).toBe( 'image' );
-		expect( screenKind( undefined ) ).toBe( 'image' );
+	it( 'plays a file as the kind of its list whose types share its family', () => {
+		expect( fileKind( 'video/mp4', 'screen', CAN ) ).toBe( 'video' );
+		expect( fileKind( 'video/quicktime', 'screen', CAN ) ).toBe( 'video' );
+		expect( fileKind( 'image/webp', 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'audio/mpeg', 'music', CAN ) ).toBe( 'music' );
+		// Anything else is the list's first file kind, which the site refuses with its reason.
+		expect( fileKind( undefined, 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'audio/mpeg', 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'image/png', 'ticker', CAN ) ).toBe( '' );
+		expect( fileKind( 'image/png', 'screen', null ) ).toBe( '' );
+	} );
+
+	it( 'puts an item in the list its kind names', () => {
+		expect( listOf( { kind: 'music' }, CAN ) ).toBe( 'music' );
+		expect( listOf( { kind: 'ticker' }, CAN ) ).toBe( 'ticker' );
+		expect( listOf( { kind: 'link' }, CAN ) ).toBe( 'screen' );
+		expect( listOf( { kind: 'gone' }, CAN ) ).toBe( 'screen' );
+	} );
+
+	it( 'keeps own fields only for kinds the site knows', () => {
+		const bare = document.createElement( 'form' );
+		// An unknown kind takes no shared field and none of its own.
+		expect( Object.keys( rulesOf( bare, 'gone', CAN ) ).sort() ).toEqual( [ 'ends_on', 'panels', 'play_when', 'starts_on', 'time_from', 'time_to', 'waiting_min', 'weekdays' ] );
 	} );
 
 	it( 'tells an item with a rule from one that plays always', () => {
@@ -671,7 +696,7 @@ describe( 'an item', () => {
 
 		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
-		expect( video.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-can="timed"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
 		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
@@ -1043,6 +1068,11 @@ describe( 'an item', () => {
 		await startAt( music.screen );
 		const track = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( track.querySelector( '[data-wc-frequency-field]' ).parentElement.hidden ).toBe( true, 'music takes no frequency' );
+		const odd = setup( { list: [ item( 5, 'music', { frequency: 'more', frequency_every: 3 } ) ] } );
+		await startAt( odd.screen );
+		const kept = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( kept.querySelector( '[data-wc-frequency-field]' ).hidden ).toBe( true, 'a kind without a frequency never opens N' );
+		expect( kept.elements.namedItem( 'frequency_every' ).disabled ).toBe( true );
 	} );
 
 	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
@@ -1186,7 +1216,7 @@ describe( 'posts', () => {
 		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
 		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
 		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
-		expect( form.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-can="timed"]' ).hidden ).toBe( false );
 
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
 		form.elements.namedItem( 'post_count' ).value = '10';
@@ -1603,6 +1633,7 @@ describe( 'a page\'s card picture', () => {
 		const form = pageForm();
 		const capture = form.querySelector( '[data-wc-picture-capture]' );
 		expect( capture.hidden ).toBe( false );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-picture-capture]' ).hidden ).toBe( true, 'only a kind with a preview captures' );
 
 		fetch.answers.push( () => ( { status: 201, body: { id: 90, url: 'https://site.test/c-300.jpg' } } ) );
 		await screen.capturePicture( item( 3, 'page' ), form );
