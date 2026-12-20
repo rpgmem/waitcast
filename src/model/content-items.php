@@ -912,8 +912,11 @@ final class ContentItems extends TableRepository {
 
 	/**
 	 * A ticker's feeds (#648), in its order, or null when the column holds
-	 * none or anything but one to FEEDS_MAX distinct http(s) addresses of
-	 * the public web, each with a plain name or none.
+	 * none or anything but one to FEEDS_MAX distinct http(s) addresses,
+	 * each with a plain name or none. Nothing here asks the network: the
+	 * manifest reads this on every build, and an address of the local
+	 * network is refused when the site reads it (`wp_safe_remote_request()`
+	 * through `fetch_feed()`), which then shows as a failing feed.
 	 *
 	 * @param array<string, mixed> $item The item or the row.
 	 * @return list<array{url: string, name: string}>|null
@@ -930,7 +933,7 @@ final class ContentItems extends TableRepository {
 			}
 			$url  = $feed['url'];
 			$name = (string) ( $feed['name'] ?? '' );
-			if ( mb_strlen( $url ) > self::FEED_URL_MAX || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url || false === wp_http_validate_url( $url )
+			if ( mb_strlen( $url ) > self::FEED_URL_MAX || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url || '' === (string) wp_parse_url( $url, PHP_URL_HOST )
 				|| mb_strlen( $name ) > self::FEED_NAME_MAX || sanitize_text_field( $name ) !== $name || isset( $feeds[ $url ] ) ) {
 				return null;
 			}

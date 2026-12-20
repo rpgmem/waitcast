@@ -190,10 +190,14 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'content', 'ticker', 'news', $waitcast_sections['ticker'] );
-DocMarkup::para( __( 'Runs the titles of the latest posts along the bottom of the panel, under the label **Latest**, whatever plays, during a call too. It has its own card under **On screen**.', 'waitcast' ) );
+DocMarkup::para( __( 'Runs the latest headlines along the bottom of the panel, under the label **Latest**, whatever plays, during a call too: the titles of this site\'s posts, of up to five outside feeds, or both. It has its own card under **On screen**.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( '**Add a ticker** sets **How many** (up to 10), **Skip the newest**, **Only the last days** and the **Categories**, as for the latest posts.', 'waitcast' ),
+		__( '**Headlines from** picks **This site\'s posts**, **Feeds** or **Both**. **How many** (up to 10), **Skip the newest** and **Only the last days** count per source: for the posts as for the latest posts, and for each feed on its own titles. The **Categories** narrow the posts only.', 'waitcast' ),
+		__( 'A feed is an RSS or Atom address with an optional **Name (optional)**; without one it goes by the feed\'s own title. **Add a feed** takes up to five.', 'waitcast' ),
+		__( 'The site reads the feeds every **Read the feeds every** minutes (30 to 240) and keeps their headlines, so a panel never reaches an outside site: it gets them with the rest of its content, and only when they change. Below each feed the rules show when it was last read, or since when it fails.', 'waitcast' ),
+		__( 'A feed that cannot be read keeps its last headlines on the panels, is tried again after 10 minutes, and shows in **Needs a look** on the Overview to whoever manages content. An address of the local network is never read.', 'waitcast' ),
+		__( '**Name for this site\'s posts** is what the posts go by; empty, the site\'s name. **Each headline shows** adds **Where it comes from** and **How long ago it was published**, which the panel counts on its own clock and says in its own language.', 'waitcast' ),
 		__( 'Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list.', 'waitcast' ),
 		__( 'It steps aside while a post, a link card or a page\'s card plays (the card shows its own title) and stays off when no post matches.', 'waitcast' ),
 		__( 'When several tickers can play, the first in their list shows: order them with ↑ and ↓.', 'waitcast' ),

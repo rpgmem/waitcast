@@ -29,7 +29,7 @@ use WaitCast\Panel\Signal;
  *
  * The request is WordPress's `fetch_feed()`, whose file class goes through
  * `wp_safe_remote_request()`, so an address of the local network is refused
- * at the request as well as when the item is saved. SimplePie's own cache is
+ * when the site reads it, and shows as a failing feed. SimplePie's own cache is
  * turned off for the request: the option is the cache, and its age is the
  * ticker's interval.
  *
@@ -265,7 +265,9 @@ final class TickerFeeds {
 		}
 		$items = array();
 		foreach ( $feed->get_items( 0, self::KEEP ) as $entry ) {
-			$title = Posts::plain( (string) $entry->get_title() );
+			// A feed often escapes its markup once more than it means to,
+			// so what decoding lays bare is stripped again.
+			$title = trim( wp_strip_all_tags( Posts::plain( (string) $entry->get_title() ) ) );
 			if ( '' === $title ) {
 				continue;
 			}
@@ -333,6 +335,13 @@ final class TickerFeeds {
 			return __( 'Not read yet: the site reads it in the next minutes.', 'waitcast' );
 		}
 		$time = (string) get_option( 'time_format' );
+		if ( $entry['failing_since'] > 0 && array() === $entry['items'] ) {
+			return sprintf(
+				/* translators: %s: a time. */
+				__( 'Failing since %s; it has no headline to show yet.', 'waitcast' ),
+				wp_date( $time, $entry['failing_since'] )
+			);
+		}
 		if ( $entry['failing_since'] > 0 ) {
 			return sprintf(
 				/* translators: 1: a time, 2: how many titles stay on the panels. */
