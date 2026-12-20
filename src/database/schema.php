@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 52;
+	public const REVISION = 53;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -52,7 +52,8 @@ final class Schema {
 	public const RATINGS        = 'waitcast_ratings';
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES );
+	public const PLAYS          = 'waitcast_plays';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -470,6 +471,24 @@ KEY visitor_id (visitor_id),
 KEY location_entered (location_id,entered_at),
 KEY issuer_entered (issuer_id,entered_at),
 KEY entered_at (entered_at)
+) $collate;",
+			// What a panel showed (#649): one row per day, panel and thing
+			// shown, the panel's running totals kept by the greater value.
+			// The title is kept because the item may be deleted before the
+			// report is read; the location is the panel's when it reported.
+			"CREATE TABLE {$t[self::PLAYS]} (
+day date NOT NULL,
+device_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL,
+ref varchar(40) NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+title varchar(120) NOT NULL DEFAULT '',
+plays int(10) unsigned NOT NULL DEFAULT 0,
+seconds int(10) unsigned NOT NULL DEFAULT 0,
+first_at bigint(20) unsigned NOT NULL,
+last_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (day,device_id,kind,ref),
+KEY location_day (location_id,day)
 ) $collate;",
 		);
 	}

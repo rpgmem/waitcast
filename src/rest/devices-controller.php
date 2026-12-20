@@ -18,6 +18,7 @@ use WaitCast\Devices\Transport;
 use WaitCast\Issuer\PrintTest;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\SoundTest;
+use WaitCast\Reports\Plays;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -351,6 +352,8 @@ final class DevicesController {
 
 	/**
 	 * A device reports its health: version, voice, fullscreen, media cache.
+	 * A panel's report also carries what it showed (`plays`, #649), kept
+	 * apart from its health.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -360,8 +363,14 @@ final class DevicesController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
-		$body = $request->get_json_params();
-		return self::withNext( self::private( DeviceHealth::report( $auth['device'], is_array( $body ) ? $body : array(), time() ) ), $auth['next'] );
+		$body   = $request->get_json_params();
+		$body   = is_array( $body ) ? $body : array();
+		$device = $auth['device'];
+		$now    = time();
+		if ( Devices::KIND_PANEL === $device['kind'] && isset( $body['plays'] ) ) {
+			Plays::record( $device['id'], $device['location_id'], $body['plays'], $now );
+		}
+		return self::withNext( self::private( DeviceHealth::report( $device, $body, $now ) ), $auth['next'] );
 	}
 
 	/**

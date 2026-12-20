@@ -37,6 +37,7 @@ final class FigureRetention {
 		Schema::OPERATOR_STATS,
 		Schema::PAUSE_STATS,
 		Schema::RATINGS,
+		Schema::PLAYS,
 	);
 
 	/**
