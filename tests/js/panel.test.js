@@ -184,6 +184,28 @@ describe( 'the panel', () => {
 		vi.useRealTimers();
 	} );
 
+	it( 'keeps the first and last time each message and notice was on the screen (#649)', () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const counted = createPanel( { window, config: CONFIG, device, plays } );
+		const note = { id: '0123456789abcdef', title: 'Vaccination today', body: '', seconds: 600 };
+		const alarm = { id: 'fedcba9876543210', title: 'Drill', body: '', seconds: 600, level: 'red', label: 'Red' };
+		counted.draw( board( { message: note, emergency: alarm } ) );
+		vi.advanceTimersByTime( 60000 );
+		counted.draw( board( { message: note, emergency: alarm } ) );
+		vi.advanceTimersByTime( 60000 );
+		// Taken off: the board that drops them closes them.
+		counted.draw( board( { message: null, emergency: null } ) );
+		vi.advanceTimersByTime( 60000 );
+		counted.draw( board( { message: null, emergency: null } ) );
+		const rows = plays.report().plays;
+		expect( rows.map( ( row ) => [ row.kind, row.ref, row.title, row.plays, row.seconds, row.first_ago, row.last_ago ] ) ).toEqual( [
+			[ 'message', note.id, note.title, 0, 0, 180, 60 ],
+			[ 'emergency', alarm.id, alarm.title, 0, 0, 180, 60 ],
+		] );
+		counted.stop();
+	} );
+
 	it( 'takes the screen over and draws layout A from the first board', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();

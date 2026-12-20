@@ -343,6 +343,7 @@
 	 * @param {Window} env.window The window.
 	 * @param {Object} env.config The page's data (locale, timezone, logo, site).
 	 * @param {Object} env.device The device controller.
+	 * @param {Object} [env.plays] The counter of what the panel showed (#649).
 	 * @return {Object} The controller.
 	 */
 	function createPanel( env ) {
@@ -398,6 +399,10 @@
 		var lastAnswer = 0;
 		var emergencyId = '';
 		var drawn = false;
+		// What the panel showed (#649): a message or a notice keeps the first
+		// and the last time it was on the screen, by kind.
+		var plays = env.plays && 'function' === typeof env.plays.seen ? env.plays : null;
+		var noticed = { message: null, emergency: null };
 		var clockFormat = null;
 		var loading = false;
 		var loadingAt = 0;
@@ -1102,6 +1107,7 @@
 		 */
 		function message( current ) {
 			var shown = !! ( current && current.id && current.seconds > 0 );
+			witness( 'message', current, shown );
 			fill( 'message', shown ? { title: current.title, body: current.body } : {}, shown );
 			var id = shown ? String( current.id ) : '';
 			if ( id === messageId ) {
@@ -1122,6 +1128,30 @@
 				}, current.seconds * 1000 );
 			}
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:message', { detail: shown ? Object.assign( {}, current, { fresh: drawn } ) : null } ) );
+		}
+
+		/**
+		 * Keep the time a message or a notice is on the screen (#649): each
+		 * board that still carries it moves its last time, and the one that
+		 * takes it off closes it.
+		 *
+		 * @param {string}  kind    `message` or `emergency`.
+		 * @param {?Object} current The board's one, or null.
+		 * @param {boolean} shown   Whether it is on the screen.
+		 */
+		function witness( kind, current, shown ) {
+			if ( ! plays ) {
+				return;
+			}
+			var before = noticed[ kind ];
+			var id = shown ? String( current.id ) : '';
+			if ( before && before.id !== id ) {
+				plays.seen( kind, before.id, before.title );
+			}
+			noticed[ kind ] = shown ? { id: id, title: String( current.title || '' ) } : null;
+			if ( shown ) {
+				plays.seen( kind, id, noticed[ kind ].title );
+			}
 		}
 
 		/**
@@ -1195,6 +1225,7 @@
 		 */
 		function emergency( current ) {
 			var shown = !! ( current && current.id && current.seconds > 0 );
+			witness( 'emergency', current, shown );
 			var id = shown ? String( current.id ) : '';
 			if ( id === emergencyId ) {
 				return;
@@ -1713,6 +1744,8 @@
 			window: root,
 			config: root.waitcastPanel || {},
 			device: waitcast.device,
+			// The counter the content player shares (#649).
+			plays: waitcast.plays ? waitcast.plays.panel( waitcast.device, root.waitcastPanel || {}, root ) : null,
 		} );
 		panel.media( mediaState );
 		panel.playing( playingState );

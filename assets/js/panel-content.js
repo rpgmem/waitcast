@@ -698,6 +698,11 @@
 		var held = false;
 		var quiet = false;
 		var waitingTouch = false;
+		// What the panel showed (#649): the shared counter, and the track
+		// whose play was counted, so a track resumed after a pause adds its
+		// time and no new play.
+		var plays = env.plays && 'function' === typeof env.plays.start ? env.plays : null;
+		var countedTrack = null;
 		// A video playing its sound holds the music (#188).
 		var voiced = false;
 		// What a voiced video had left of its time when a call paused it.
@@ -1501,8 +1506,33 @@
 			reached = { name: name, item: entry ? entry.id : null, kind: entry ? entry.kind : null, at: Date.now() };
 		}
 
+		/**
+		 * Count what reached the screen, the music or the ticker (#649), as
+		 * its kind counts by the manifest: a post's card by its item and
+		 * post, anything else by its item.
+		 *
+		 * @param {Object}  entry     What is shown.
+		 * @param {string}  channel   `screen`, `music` or `ticker`.
+		 * @param {boolean} [resumed] It goes on after a pause.
+		 */
+		function counted( entry, channel, resumed ) {
+			if ( ! plays || ! entry ) {
+				return;
+			}
+			var counts = ( manifest && manifest.counts && manifest.counts[ entry.kind ] ) || 'plays';
+			plays.start( {
+				kind: entry.kind,
+				ref: 'post' === counts ? entry.id + ':' + ( entry.post || 0 ) : String( entry.id ),
+				title: entry.title || '',
+				counts: counts,
+			}, channel, resumed );
+		}
+
 		function idle() {
 			reach( 'idle', null );
+			if ( plays ) {
+				plays.stop( 'screen' );
+			}
 			voice( false );
 			clear( 'item' );
 			clear( 'watch' );
@@ -1858,6 +1888,9 @@
 			}
 			headlines();
 			reach( 'placed', shown );
+			// It reached the screen: a play counts now, and again when the same
+			// thing is placed again (#649).
+			counted( shown, 'screen' );
 			// The panel steps its burn-in orbit on a change the eye expects
 			// (#276): another item, never the same one placed again.
 			var placed = shown ? entryKey( shown ) : null;
@@ -2720,6 +2753,9 @@
 			stage.classList.toggle( 'has-ticker', !! chosen );
 			bar.hidden = ! chosen;
 			if ( ! chosen ) {
+				if ( tickerKey && plays ) {
+					plays.stop( 'ticker' );
+				}
 				tickerKey = '';
 				return;
 			}
@@ -2735,6 +2771,9 @@
 				return;
 			}
 			tickerKey = key;
+			// A ticker counts its time only, so new headlines of the same one
+			// just go on counting (#649).
+			counted( chosen, 'ticker' );
 			var lines = chosen.headlines.map( headline );
 			var pass = function () {
 				var part = doc.createElement( 'span' );
@@ -2998,6 +3037,21 @@
 					music();
 				}
 			} );
+			// The music's time is the time it played (#649): a pause for a
+			// video with sound or a call stops it, and the same track going on
+			// adds its time and no new play.
+			made.addEventListener( 'playing', function () {
+				if ( made === audio && track ) {
+					var resumed = countedTrack === track.token;
+					countedTrack = track.token;
+					counted( track, 'music', resumed );
+				}
+			} );
+			made.addEventListener( 'pause', function () {
+				if ( made === audio && plays ) {
+					plays.stop( 'music' );
+				}
+			} );
 			made.addEventListener( 'error', function () {
 				if ( made === audio ) {
 					// A track the device cannot play shows no name (#69).
@@ -3228,6 +3282,9 @@
 		}
 
 		function stopMusic() {
+			if ( plays ) {
+				plays.stop( 'music' );
+			}
 			finishFade();
 			drop();
 			preparing = null;
@@ -3819,6 +3876,8 @@
 				device: waitcast.device,
 				fetch: root.fetch.bind( root ),
 				qr: waitcast.qr,
+				// The board's counter too (#649), joined to the health report once.
+				plays: waitcast.plays ? waitcast.plays.panel( waitcast.device, root.waitcastPanel || {}, root ) : null,
 			} );
 			if ( waitcast.device.report ) {
 				waitcast.device.report( content.report );

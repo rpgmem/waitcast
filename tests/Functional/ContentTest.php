@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\ContentPage;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\DeviceAuth;
@@ -381,6 +382,11 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 186, $manifest['music'][0]['seconds'] );
 		self::assertSame( Media::bytes( $this->image ) + 4 * Media::MB + 3542, $manifest['bytes'] );
 		self::assertFalse( $manifest['over_limit'] );
+		// How each kind counts comes from its descriptor (#649).
+		self::assertSame( Kinds::names(), array_keys( $manifest['counts'] ) );
+		self::assertSame( Kinds::COUNTS_TIME, $manifest['counts']['ticker'] );
+		self::assertSame( Kinds::COUNTS_POST, $manifest['counts']['post'] );
+		self::assertSame( Kinds::COUNTS_PLAYS, $manifest['counts']['video'] );
 
 		// A schedule past the limit says so.
 		$big = $this->attachment( 'audio/mpeg', 19 * Media::MB );

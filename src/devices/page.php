@@ -286,7 +286,9 @@ final class Page {
 	 */
 	private static function enqueuePanel(): void {
 		wp_enqueue_style( 'waitcast-panel', Plugin::asset( 'css/panel.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/panel.css' ) );
-		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel.js' ), true );
+		// What the panel showed (#649), counted by the board and the content player alike.
+		wp_register_script( 'waitcast-panel-plays', Plugin::asset( 'js/panel-plays.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel-plays.js' ), true );
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays' ), Plugin::assetVersion( 'js/panel.js' ), true );
 		wp_localize_script(
 			'waitcast-panel',
 			'waitcastPanel',

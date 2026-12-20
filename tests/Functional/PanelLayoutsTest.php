@@ -191,7 +191,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( '', $config['logo'] );
 		self::assertSame( 'Escola Municipal', $config['site'] );
 		self::assertSame( '', $config['loading'], 'Without a logo the loading screen shows WaitCast\'s mark.' );
-		self::assertSame( array( 'waitcast-device' ), wp_scripts()->registered['waitcast-panel']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-panel-plays' ), wp_scripts()->registered['waitcast-panel']->deps );
 
 		// The loading screen (#307): hidden in the markup, with its words and WaitCast's mark.
 		self::assertStringContainsString( 'data-wc-panel="loading"', $html );

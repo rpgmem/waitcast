@@ -37,7 +37,7 @@ use WaitCast\Model\Locations;
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, auth?: bool}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>}
  */
 final class Schedule {
 
@@ -111,7 +111,23 @@ final class Schedule {
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
+			// How each kind counts what the panel showed (#649), so the
+			// player never keeps its own copy of the rule.
+			'counts'      => self::counts(),
 		);
+	}
+
+	/**
+	 * How each kind counts on a panel, from its descriptor (#649).
+	 *
+	 * @return array<string, string> A COUNTS_* value by kind.
+	 */
+	public static function counts(): array {
+		$counts = array();
+		foreach ( Kinds::names() as $kind ) {
+			$counts[ $kind ] = (string) Kinds::value( $kind, 'counts', Kinds::COUNTS_PLAYS );
+		}
+		return $counts;
 	}
 
 	/**

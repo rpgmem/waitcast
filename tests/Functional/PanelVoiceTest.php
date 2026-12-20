@@ -93,6 +93,8 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
 		self::assertSame( array( 'waitcast-panel', Qr::HANDLE, Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/qr', $html );
+		// The plays counter (#649) loads before the board and the player that feed it.
+		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-plays', $html );
 		self::assertStringContainsString( '<template data-waitcast-post>', $html );
 		self::assertStringContainsString( 'data-waitcast-media', $html );
 

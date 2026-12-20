@@ -136,6 +136,7 @@
 		var healthTimer = null;
 		var bound = false;
 		var reporters = [];
+		var takers = [];
 		var samples = [];
 		var offset = storedOffset();
 		var latest = '';
@@ -387,7 +388,19 @@
 
 		function health() {
 			return voice().then( function ( speaks ) {
-				return request( 'devices/health', { method: 'POST', body: bodyOf( speaks ) } );
+				var body = bodyOf( speaks );
+				return request( 'devices/health', { method: 'POST', body: body } ).then( function ( result ) {
+					if ( ! result || ! result.ok ) {
+						return;
+					}
+					takers.forEach( function ( taken ) {
+						try {
+							taken( body );
+						} catch {
+							// One app's failure never touches another's.
+						}
+					} );
+				} );
 			} ).catch( function () {} );
 		}
 
@@ -555,13 +568,19 @@
 
 		/**
 		 * Add fields to every health report: an app of the device's kind
-		 * (the panel's content, #34) reports what only it knows.
+		 * (the panel's content, #34) reports what only it knows. `taken`
+		 * hears the body of each report the site answered, so what the site
+		 * already has need not go again (the plays, #649).
 		 *
-		 * @param {Function} reporter Returns an object of fields.
+		 * @param {Function} reporter  Returns an object of fields.
+		 * @param {Function} [taken]   Called with a report's body once the site took it.
 		 */
-		function report( reporter ) {
+		function report( reporter, taken ) {
 			if ( 'function' === typeof reporter && reporters.indexOf( reporter ) === -1 ) {
 				reporters.push( reporter );
+				if ( 'function' === typeof taken ) {
+					takers.push( taken );
+				}
 			}
 		}
 
