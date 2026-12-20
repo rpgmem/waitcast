@@ -40,7 +40,7 @@ final class ContentKindsRegistryTest extends \WP_UnitTestCase {
 
 			self::assertContains( $one['source'], array( Kinds::SOURCE_FILE, Kinds::SOURCE_URL, Kinds::SOURCE_POSTS, Kinds::SOURCE_NONE ), $kind );
 			self::assertContains( $one['list'], array( Kinds::LIST_SCREEN, Kinds::LIST_MUSIC, Kinds::LIST_TICKERS ), $kind );
-			self::assertContains( $one['columns'], array( '', Kinds::COLUMNS_TICKER, Kinds::COLUMNS_AGENDA, Kinds::COLUMNS_COUNTDOWN ), $kind );
+			self::assertContains( $one['columns'], array( '', Kinds::COLUMNS_TICKER, Kinds::COLUMNS_AGENDA, Kinds::COLUMNS_COUNTDOWN, Kinds::COLUMNS_STREAM ), $kind );
 			self::assertNotSame( array(), $one['fits'], "{$kind} has no default fit." );
 			self::assertSame( array(), array_diff( $one['fits'], array( ContentItems::FIT_CONTAIN, ContentItems::FIT_COVER, ContentItems::FIT_BLUR, ContentItems::FIT_FRAME ) ), $kind );
 			self::assertSame( array(), array_diff( $one['caption'], Kinds::CAPTION_PARTS ), $kind );

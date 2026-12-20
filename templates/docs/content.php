@@ -153,6 +153,7 @@ DocMarkup::items(
 		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
 		__( '**Reload every** reloads a page that stays long on screen; 0 never reloads it.', 'waitcast' ),
 		__( 'A panel offline skips a page shown as itself, which needs the connection, and keeps playing a page\'s card.', 'waitcast' ),
+		__( 'The address of a YouTube or Vimeo video, or of an HLS stream (ending in `.m3u8`), is refused here: it is an **Online video**, which ends with the video instead of after the item\'s seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'A page of this site', 'waitcast' ) );

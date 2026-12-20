@@ -36,7 +36,7 @@ use WaitCast\Model\SyncGroups;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool}}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
  * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
@@ -465,6 +465,10 @@ final class Schedule {
 		}
 		if ( 'countdown' === $build ) {
 			return self::countdown( $item, $window );
+		}
+		if ( 'stream' === $build ) {
+			// An online video (#652): a provider's player or an HLS stream.
+			return Streams::entry( $item, $window );
 		}
 		if ( 'agenda' === $build ) {
 			// An agenda (#477): Free Form Certificate's coming events.

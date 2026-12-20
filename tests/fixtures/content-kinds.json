@@ -231,5 +231,21 @@
             "title"
         ],
         "types": []
+    },
+    "stream": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": []
     }
 }

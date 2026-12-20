@@ -99,6 +99,11 @@ final class Kinds {
 	public const COLUMNS_COUNTDOWN = 'countdown';
 
 	/**
+	 * The online video's own column, when it ends (#652).
+	 */
+	public const COLUMNS_STREAM = 'stream';
+
+	/**
 	 * Each time it reaches the screen counts as a play (#649).
 	 */
 	public const COUNTS_PLAYS = 'plays';
@@ -438,6 +443,30 @@ final class Kinds {
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_TIME,
 		),
+		ContentItems::KIND_STREAM    => array(
+			'source'     => self::SOURCE_URL,
+			'list'       => self::LIST_SCREEN,
+			'entry'      => 'stream',
+			'label'      => 'file',
+			'fits'       => array( ContentItems::FIT_CONTAIN ),
+			'caption'    => array(),
+			'title'      => false,
+			'single'     => false,
+			'card'       => false,
+			'card_image' => false,
+			'panel_file' => 'attachment_id',
+			'sound'      => true,
+			'subtitles'  => false,
+			'sources'    => false,
+			'track'      => false,
+			'preview'    => false,
+			'frequency'  => true,
+			'duration'   => true,
+			'columns'    => self::COLUMNS_STREAM,
+			'measured'   => false,
+			'seconds'    => Media::STREAM_SECONDS,
+			'counts'     => self::COUNTS_PLAYS,
+		),
 	);
 
 	/**
@@ -469,6 +498,7 @@ final class Kinds {
 			ContentItems::KIND_TEXT      => __( 'Text only', 'waitcast' ),
 			ContentItems::KIND_TICKER    => __( 'Headlines ticker', 'waitcast' ),
 			ContentItems::KIND_AGENDA    => __( 'Agenda', 'waitcast' ),
+			ContentItems::KIND_STREAM    => __( 'Online video', 'waitcast' ),
 		);
 	}
 

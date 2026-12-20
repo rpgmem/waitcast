@@ -54,6 +54,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'video'     => array( 'attachment_id' => $this->video ),
 			'music'     => array( 'attachment_id' => $this->music ),
 			'page'      => array( 'url' => 'https://example.org/news' ),
+			'stream'    => array( 'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' ),
 			'post'      => array( 'post_count' => 3 ),
 			'link'      => array(
 				'url'           => 'https://example.org/news',
@@ -113,6 +114,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 				'ticker_every'  => 60,
 			),
 			'agenda_days'    => array( 'agenda_days' => 5 ),
+			'stream_end'     => array( 'stream_end' => ContentItems::STREAM_END_TIME ),
 		);
 	}
 
@@ -195,6 +197,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 		'music'     => 'music music: album,artist,bytes,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'page'      => 'items page: bytes,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'post'      => 'items post: bytes,card,frequency,from,id,kind,post,reload,same,seconds,sources,title,to,url,version,waiting,when',
+		'stream'    => 'items stream: bytes,frequency,from,id,kind,reload,same,seconds,sound,stream,title,to,url,version,waiting,when',
 		'text'      => 'items text: bytes,frequency,from,id,kind,reload,same,seconds,text,title,to,url,version,waiting,when',
 		'ticker'    => 'tickers ticker: frequency,from,headlines,id,kind,to,version,waiting,when',
 		'video'     => 'items video: bytes,caption,fit,frequency,from,id,kind,reload,same,seconds,sound,title,to,url,version,waiting,when',
@@ -226,6 +229,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'video' => array(
 			'none'           => 'ok',
@@ -252,6 +256,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'music' => array(
 			'none'           => 'ok',
@@ -278,6 +283,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'frequency',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'page' => array(
 			'none'           => 'ok',
@@ -304,6 +310,34 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
+		),
+		'stream' => array(
+			'none'           => 'ok',
+			'url'            => 'url',
+			'attachment'     => 'url',
+			'post_id'        => 'post_id',
+			'post_count'     => 'post_id',
+			'duration'       => 'ok',
+			'reload'         => 'ok',
+			'countdown_at'   => 'countdown_at',
+			'countdown_show' => 'countdown_at',
+			'card_image'     => 'card_image',
+			'fit_cover'      => 'image_fit',
+			'fit_blur'       => 'image_fit',
+			'place_top'      => 'image_fit',
+			'ground_fade'    => 'image_fit',
+			'title'          => 'image_fit',
+			'no_title'       => 'ok',
+			'text'           => 'image_fit',
+			'show_whole'     => 'caption_show',
+			'subtitle_color' => 'subtitle_color',
+			'style_over'     => 'card_style',
+			'video_sound'    => 'ok',
+			'frequency'      => 'ok',
+			'ticker_source'  => 'ticker_source',
+			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'ok',
 		),
 		'post' => array(
 			'none'           => 'ok',
@@ -330,6 +364,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'link' => array(
 			'none'           => 'ok',
@@ -356,6 +391,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'figures' => array(
 			'none'           => 'ok',
@@ -382,6 +418,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'countdown' => array(
 			'none'           => 'ok',
@@ -408,6 +445,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'text' => array(
 			'none'           => 'ok',
@@ -434,6 +472,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'ticker' => array(
 			'none'           => 'ok',
@@ -460,6 +499,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'frequency',
 			'ticker_source'  => 'ok',
 			'agenda_days'    => 'agenda_days',
+			'stream_end'     => 'stream_end',
 		),
 		'agenda' => array(
 			'none'           => 'ok',
@@ -486,6 +526,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 			'frequency'      => 'ok',
 			'ticker_source'  => 'ticker_source',
 			'agenda_days'    => 'ok',
+			'stream_end'     => 'stream_end',
 		),
 	);
 }

@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The content screen adds a PDF and shows its pages** (#650). **Images, videos or PDFs** takes a PDF; its rules show each page numbered, its fit and how long the whole PDF stays, the list shows that total, and a server that cannot convert says so under the list.
 - **Panels can join a sync group** (#651). A group's members share one screen list, the items every member plays, and read the status of all their queues together, so their rules decide alike; in sync only the first member plays a video's sound. Each member finds its slot from the site's clock, so one that starts late or ends a call joins the others, and a video is kept within half a second. Groups are made under Devices → Sync groups; the Devices list shows each panel's place, and Content warns about an item marked on only part of a group.
 
+- **The site knows online videos: YouTube, Vimeo and HLS streams** (#652). A new content kind takes a video's or a live stream's address and says whether it ends with the video or after its seconds; a panel gets the provider's muted player, never its script. An HLS address is asked for once on save, and a stream on the school's network is saved without it; Web page now refuses a video's address.
+
 ### Changed
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.

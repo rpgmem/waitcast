@@ -132,6 +132,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'site_error_at'  => null,
 				'voice_failures' => null,
 				'voice_failure_at' => null,
+				'stream_failures' => null,
+				'stream_failure_at' => null,
 				'update_hold'    => null,
 				'printer'        => null,
 				'printed_at'     => null,
@@ -261,6 +263,36 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		// No failure in the last hour clears it at once.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'voice_failures' => 0 ), self::NOW + 50 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
+	}
+
+	public function test_a_panel_whose_online_video_failed_warns_for_an_hour(): void {
+		$device = $this->device();
+		$kept   = DeviceHealth::report(
+			$device,
+			array(
+				'version'            => Plugin::VERSION,
+				'stream_failures'    => 3,
+				'stream_failure_ago' => 120,
+				'stream_failure_at'  => 5,
+			),
+			self::NOW + 30
+		);
+		self::assertSame( 3, $kept['stream_failures'] );
+		self::assertSame( intdiv( self::NOW + 30 - 120, 60 ) * 60, $kept['stream_failure_at'] );
+		self::assertArrayNotHasKey( 'stream_failure_ago', $kept );
+
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( array( DeviceHealth::WARN_STREAM_FAILED ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
+		self::assertTrue( DeviceHealth::streamFailed( $kept, (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS - 1 ) );
+		self::assertFalse( DeviceHealth::streamFailed( $kept, (int) $kept['stream_failure_at'] + HOUR_IN_SECONDS ) );
+		self::assertFalse( DeviceHealth::streamFailed( array( 'stream_failure_at' => null ) + $kept, self::NOW + 31 ) );
+
+		// An issuer plays nothing, so the same report raises nothing there.
+		self::assertSame( array(), DeviceHealth::describe( array( 'kind' => Devices::KIND_ISSUER ) + $device, self::NOW + 31 )['warnings'] );
+
+		// No failure in the last hour clears it at once.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'stream_failures' => 0 ), self::NOW + 50 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
 	}
 
