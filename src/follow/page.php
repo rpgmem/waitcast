@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Follow;
 
+use WaitCast\Format;
 use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
@@ -110,7 +111,8 @@ final class Page {
 		}
 		wp_enqueue_style( 'waitcast-follow', Plugin::asset( 'css/follow.css' ), array(), Plugin::assetVersion( 'css/follow.css' ) );
 		Signal::registerScript();
-		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
+		Format::registerScript();
+		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
 		wp_localize_script(
 			'waitcast-follow',
 			'waitcastFollow',

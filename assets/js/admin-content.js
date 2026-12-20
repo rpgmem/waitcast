@@ -45,6 +45,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+
 	var EVERY_DAY = 127;
 	var MB = 1048576;
 	var SEARCH_DELAY = 300;
@@ -693,7 +695,7 @@
 			var img = form.ownerDocument.createElement( 'img' );
 			var number = form.ownerDocument.createElement( 'span' );
 			img.src = url;
-			img.alt = String( strip.getAttribute( 'data-alt' ) ).replace( '%d', String( index + 1 ) );
+			img.alt = format( strip.getAttribute( 'data-alt' ), [ index + 1 ] );
 			img.loading = 'lazy';
 			number.textContent = String( index + 1 );
 			number.setAttribute( 'aria-hidden', 'true' );
@@ -702,7 +704,7 @@
 			strip.appendChild( li );
 		} );
 		form.setAttribute( 'data-wc-page-count', String( pages.length ) );
-		count.textContent = String( count.getAttribute( 'data-format' ) ).replace( '%d', String( pages.length ) );
+		count.textContent = format( count.getAttribute( 'data-format' ), [ pages.length ] );
 		count.hidden = 0 === pages.length;
 		strip.hidden = 0 === pages.length;
 		none.hidden = pages.length > 0;
@@ -724,7 +726,7 @@
 		// An empty field plays the kind's default, which the site's figure says.
 		var each = Number( duration.value ) || Number( form.getAttribute( 'data-wc-page-seconds' ) ) || 0;
 		var seconds = each * ( Number( form.getAttribute( 'data-wc-page-count' ) ) || 0 );
-		total.textContent = String( total.getAttribute( 'data-format' ) ).replace( '%d', String( seconds ) );
+		total.textContent = format( total.getAttribute( 'data-format' ), [ seconds ] );
 		total.hidden = 0 === seconds;
 	}
 

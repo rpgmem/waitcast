@@ -12,6 +12,7 @@ namespace WaitCast\Console;
 use WaitCast\Access\Identity;
 use WaitCast\Access\Roles;
 use WaitCast\Follow\Qr;
+use WaitCast\Format;
 use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
@@ -102,7 +103,8 @@ final class Shortcode {
 		// The follow QR (#40) of a ticket issued here, and the change signal (#518).
 		Qr::register();
 		Signal::registerScript();
-		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT ), Plugin::assetVersion( 'js/console.js' ), true );
+		Format::registerScript();
+		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/console.js' ), true );
 		// The entry form (#377), for an operator who may register access while Free Form Certificate offers it.
 		$access = current_user_can( Roles::REGISTER_ACCESS ) && Identity::available();
 		if ( $access ) {

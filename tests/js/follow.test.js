@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
-const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
+const { createFollow, tokenOf, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
 const Signals = require( '../../assets/js/signal.js' );
 const { HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER, TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
@@ -130,8 +130,6 @@ describe( 'follow page', () => {
 		expect( tokenOf( '#%E0%A4%A' ) ).toBe( '' );
 		expect( tokenOf( '' ) ).toBe( '' );
 		expect( tokenOf( undefined ) ).toBe( '' );
-		expect( format( '%d people', 4 ) ).toBe( '4 people' );
-		expect( format( undefined, 4 ) ).toBe( '' );
 	} );
 
 	it( 'sends the token in its header, never in the address, and draws a waiting ticket', async () => {

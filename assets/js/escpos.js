@@ -24,6 +24,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+
 	var ESC = 0x1b;
 	var GS = 0x1d;
 	var LF = 0x0a;
@@ -469,7 +471,7 @@
 		out.text( [ test.label || '', codepage.toUpperCase() ].filter( Boolean ).join( ' - ' ) ).feed( 1 );
 		var saved = savedNumber( options || {}, codepage );
 		if ( test.saved ) {
-			out.text( test.saved.split( '%1$s' ).join( String( saved ) ).split( '%2$s' ).join( test.brand || '-' ) ).feed( 1 );
+			out.text( format( test.saved, [ String( saved ), test.brand || '-' ] ) ).feed( 1 );
 		}
 		out.text( test.before || '' ).text( '-'.repeat( out.columns ) ).align( 'left' );
 		for ( var n = 0; n < TABLE_COUNT; n++ ) {

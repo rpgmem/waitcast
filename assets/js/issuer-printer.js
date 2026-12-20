@@ -39,6 +39,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+
 	// How long the logo is held before the panel opens, and when the ring
 	// that shows it is being held appears.
 	var HOLD = 5000;
@@ -407,10 +409,6 @@
 			if ( viaBridge() ) {
 				findBridge();
 			}
-		}
-
-		function format( template, value ) {
-			return String( template || '' ).replace( '%s', value ).replace( '%d', value );
 		}
 
 		/**

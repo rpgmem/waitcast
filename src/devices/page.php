@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Format;
 use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\PrinterProfiles;
@@ -257,6 +258,7 @@ final class Page {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 		}
 		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
+		Format::registerScript();
 		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
 		wp_localize_script(
 			'waitcast-device',
@@ -321,9 +323,9 @@ final class Page {
 		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
 		// An online video's player (#652), driven by the content player.
 		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
-		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
 		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
@@ -374,9 +376,9 @@ final class Page {
 		// The printer panel (#599) and the paper it prints, whose QR image
 		// is drawn by the encoder (#610); it loads before the issuer, so it
 		// hears the first state the issuer applies.
-		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER ), Plugin::assetVersion( 'js/escpos.js' ), true );
+		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER, Format::SCRIPT ), Plugin::assetVersion( 'js/escpos.js' ), true );
 		wp_register_script( 'waitcast-printer-link', Plugin::asset( 'js/printer-link.js' ), array(), Plugin::assetVersion( 'js/printer-link.js' ), true );
-		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
+		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link', Format::SCRIPT ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer-printer',
 			'waitcastPrinter',
@@ -433,7 +435,7 @@ final class Page {
 				),
 			)
 		);
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',

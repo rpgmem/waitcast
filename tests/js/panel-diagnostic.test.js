@@ -5,7 +5,8 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-diagnostic.js' );
-const { createDiagnostic, megabytes, format, REFRESH } = require( path );
+const { createDiagnostic, megabytes, REFRESH } = require( path );
+const { format } = require( '../../assets/js/format.js' );
 
 const WORDS = 'data-wc-yes="Yes" data-wc-no="No" data-wc-unknown="?" data-wc-seconds="%s s" data-wc-ago="%s s ago" data-wc-of="%1$s of %2$s"';
 const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'site_errors', 'voice_failures', 'stream_failures', 'storage', 'stalled', 'playing', 'voice', 'sound', 'fullscreen' ];
@@ -60,14 +61,7 @@ afterEach( () => {
 	delete window.WaitCast;
 } );
 
-describe( 'format and megabytes', () => {
-	it( 'fills plain and numbered places', () => {
-		expect( format( '%s s', [ 3 ] ) ).toBe( '3 s' );
-		expect( format( '%2$s / %1$s', [ 'a', 'b' ] ) ).toBe( 'b / a' );
-		expect( format( '%s %s', [ 1 ] ) ).toBe( '1 ' );
-		expect( format( undefined, [] ) ).toBe( '' );
-	} );
-
+describe( 'megabytes', () => {
 	it( 'writes megabytes with one decimal, never below zero', () => {
 		expect( megabytes( 1048576 * 1.25 ) ).toBe( '1.3 MB' );
 		expect( megabytes( -5 ) ).toBe( '0.0 MB' );
@@ -172,7 +166,7 @@ describe( 'in the page', () => {
 	it( 'listens for the panel and redraws on a call', async () => {
 		markup();
 		const device = fakeDevice();
-		window.WaitCast = { device };
+		window.WaitCast = { device, format };
 		runInThisContext( readFileSync( path, 'utf8' ).replace( /typeof module === 'object' && module\.exports/, 'false' ), { filename: path } );
 
 		document.dispatchEvent( new CustomEvent( 'waitcast:diagnostic', { detail: detail( 'a' ) } ) );
