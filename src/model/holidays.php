@@ -123,19 +123,54 @@ final class Holidays {
 	 */
 	public static function add( string $day, string $kind, string $label ): bool|WP_Error {
 		if ( self::fromFfc() ) {
-			return new WP_Error( 'waitcast_holidays_ffc', '', array( 'field' => 'form' ) );
+			return new WP_Error(
+				'waitcast_holidays_ffc',
+				'',
+				array(
+					'status' => 400,
+					'field'  => 'form',
+				)
+			);
 		}
 		if ( ! self::isDay( $day ) ) {
-			return new WP_Error( 'waitcast_holiday_day', '', array( 'field' => 'day' ) );
+			return new WP_Error(
+				'waitcast_holiday_day',
+				'',
+				array(
+					'status' => 400,
+					'field'  => 'day',
+				)
+			);
 		}
 		if ( in_array( $day, array_column( self::own(), 'day' ), true ) ) {
-			return new WP_Error( 'waitcast_holiday_taken', '', array( 'field' => 'day' ) );
+			return new WP_Error(
+				'waitcast_holiday_taken',
+				'',
+				array(
+					'status' => 409,
+					'field'  => 'day',
+				)
+			);
 		}
 		if ( ! in_array( $kind, self::KINDS, true ) ) {
-			return new WP_Error( 'waitcast_holiday_kind', '', array( 'field' => 'kind' ) );
+			return new WP_Error(
+				'waitcast_holiday_kind',
+				'',
+				array(
+					'status' => 400,
+					'field'  => 'kind',
+				)
+			);
 		}
 		if ( mb_strlen( $label ) > self::LABEL_MAX ) {
-			return new WP_Error( 'waitcast_holiday_label', '', array( 'field' => 'label' ) );
+			return new WP_Error(
+				'waitcast_holiday_label',
+				'',
+				array(
+					'status' => 400,
+					'field'  => 'label',
+				)
+			);
 		}
 		$list   = self::own();
 		$list[] = array(

@@ -111,7 +111,14 @@ final class HolidaysTest extends WP_UnitTestCase {
 		foreach ( $cases as $case => $args ) {
 			$error = Holidays::add( ...$args );
 			self::assertInstanceOf( WP_Error::class, $error, $case );
-			self::assertSame( array( 'field' => $fields[ $case ] ), $error->get_error_data(), $case );
+			self::assertSame(
+				array(
+					'status' => 'taken' === $case ? 409 : 400,
+					'field'  => $fields[ $case ],
+				),
+				$error->get_error_data(),
+				$case
+			);
 		}
 		self::assertTrue( Holidays::add( '2027-12-24', Holidays::KIND_HOLIDAY, str_repeat( 'á', Holidays::LABEL_MAX ) ), 'The limit counts characters.' );
 		self::assertCount( 2, Holidays::own() );

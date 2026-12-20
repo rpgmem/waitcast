@@ -342,7 +342,16 @@ final class ContentController {
 			return null;
 		}
 		if ( ! Kinds::can( $item['kind'], 'track' ) ) {
-			return DevicesController::badRequest( new WP_Error( 'waitcast_invalid', __( 'Only a piece of music has a track name, artist and album.', 'waitcast' ), array( 'column' => 'track_title' ) ) );
+			return DevicesController::badRequest(
+				new WP_Error(
+					'waitcast_invalid',
+					__( 'Only a piece of music has a track name, artist and album.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'track_title',
+					)
+				)
+			);
 		}
 		if ( ! current_user_can( 'edit_post', (int) $item['attachment_id'] ) ) {
 			return new WP_Error( 'waitcast_forbidden', __( 'You may not edit this file in the Media Library.', 'waitcast' ), array( 'status' => 403 ) );

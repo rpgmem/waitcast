@@ -381,7 +381,14 @@ final class Streams {
 	 * @param string $message What is wrong and what to do.
 	 */
 	private static function refuse( string $message ): WP_Error {
-		return new WP_Error( 'waitcast_invalid', $message, array( 'column' => 'url' ) );
+		return new WP_Error(
+			'waitcast_invalid',
+			$message,
+			array(
+				'status' => 400,
+				'column' => 'url',
+			)
+		);
 	}
 
 	/**
