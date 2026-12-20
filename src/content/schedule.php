@@ -67,7 +67,8 @@ final class Schedule {
 		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
-			if ( ContentItems::KIND_TICKER === $item['kind'] ) {
+			$list = Kinds::value( $item['kind'], 'list' );
+			if ( Kinds::LIST_TICKERS === $list ) {
 				// A headlines ticker (#476) runs beside the screen list, never in it.
 				$ticker = self::ticker( $item );
 				if ( null !== $ticker ) {
@@ -75,7 +76,7 @@ final class Schedule {
 				}
 				continue;
 			}
-			if ( ContentItems::KIND_POST === $item['kind'] ) {
+			if ( Kinds::from( $item['kind'], Kinds::SOURCE_POSTS ) ) {
 				// A posts item plays as one card per post (#100), and a post
 				// another item of this panel plays in an overlapping time
 				// window is left to that item (#261, #303).
@@ -92,7 +93,7 @@ final class Schedule {
 				continue;
 			}
 			$bytes += $entry['bytes'];
-			if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
+			if ( Kinds::LIST_MUSIC === $list ) {
 				$music[] = $entry;
 			} else {
 				$visual[] = $entry;
@@ -125,7 +126,7 @@ final class Schedule {
 	private static function fixedPosts( array $items ): array {
 		$fixed = array();
 		foreach ( $items as $item ) {
-			if ( ContentItems::KIND_POST !== $item['kind'] || null === $item['post_id'] ) {
+			if ( ! Kinds::can( $item['kind'], 'single' ) || null === $item['post_id'] ) {
 				continue;
 			}
 			foreach ( Posts::posts( $item ) as $post ) {
@@ -336,17 +337,18 @@ final class Schedule {
 	 */
 	private static function entry( array $item, string $day ): ?array {
 		$window = self::window( $item );
-		if ( ContentItems::KIND_LINK === $item['kind'] ) {
+		$build  = Kinds::value( $item['kind'], 'entry' );
+		if ( 'link' === $build ) {
 			return self::link( $item, $window );
 		}
-		if ( ContentItems::KIND_COUNTDOWN === $item['kind'] ) {
+		if ( 'countdown' === $build ) {
 			return self::countdown( $item, $window );
 		}
-		if ( ContentItems::KIND_AGENDA === $item['kind'] ) {
+		if ( 'agenda' === $build ) {
 			// An agenda (#477): Free Form Certificate's coming events.
 			return Agenda::entry( $item, $day, $window );
 		}
-		if ( ContentItems::KIND_TEXT === $item['kind'] ) {
+		if ( 'text' === $build ) {
 			// Text only (#475): the title and the text are the whole item.
 			return array(
 				'id'      => $item['id'],
@@ -361,7 +363,7 @@ final class Schedule {
 				'text'    => $item['caption_text'],
 			) + $window;
 		}
-		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+		if ( 'figures' === $build ) {
 			// The numbers are the board's, live (#186): the entry holds only
 			// what the card says above them.
 			return array(
@@ -376,7 +378,7 @@ final class Schedule {
 				'same'    => false,
 			) + $window;
 		}
-		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
+		if ( 'page' === $build ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
 			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {
 				// The page refuses the frame, but its embeddable version (a
@@ -422,7 +424,7 @@ final class Schedule {
 		$post    = get_post( $attachment );
 		$version = substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 );
 		$sources = null;
-		if ( ContentItems::KIND_IMAGE === $item['kind'] ) {
+		if ( Kinds::can( $item['kind'], 'sources' ) ) {
 			$sources = Media::sources( $attachment );
 			$largest = end( $sources );
 			if ( false === $largest ) {
@@ -457,34 +459,34 @@ final class Schedule {
 				);
 			}
 		}
-		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
+		if ( Kinds::can( $item['kind'], 'sound' ) ) {
 			// Its sound plays, and the music waits for it (#188).
 			$entry['sound'] = 1 === (int) $item['video_sound'];
 			// Whole over its blurred copy, whole, or cropped (#494).
 			$entry['fit'] = $item['image_fit'];
-			// Its lower third, and when it shows (#473).
-			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
-				$entry['caption'] = array(
-					'title'  => $item['caption_title'],
-					'text'   => $item['caption_text'],
-					'place'  => 'bottom',
-					'ground' => $item['caption_ground'],
-					'show'   => $item['caption_show'],
-				);
-			}
-			// Its subtitles' cues, drawn by the panel (#474); a file gone or
-			// holding none adds nothing.
-			$cues = null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
-			if ( array() !== $cues ) {
-				$entry['subtitles'] = array(
-					'cues'  => $cues,
-					'color' => $item['subtitle_color'],
-					'size'  => $item['subtitle_size'],
-					'when'  => $item['subtitle_when'],
-				);
-			}
 		}
-		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
+		if ( Kinds::captions( $item['kind'], 'show' ) && ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) ) {
+			// Its lower third, and when it shows (#473).
+			$entry['caption'] = array(
+				'title'  => $item['caption_title'],
+				'text'   => $item['caption_text'],
+				'place'  => 'bottom',
+				'ground' => $item['caption_ground'],
+				'show'   => $item['caption_show'],
+			);
+		}
+		// Its subtitles' cues, drawn by the panel (#474); a file gone or
+		// holding none adds nothing.
+		$cues = ! Kinds::can( $item['kind'], 'subtitles' ) || null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
+		if ( array() !== $cues ) {
+			$entry['subtitles'] = array(
+				'cues'  => $cues,
+				'color' => $item['subtitle_color'],
+				'size'  => $item['subtitle_size'],
+				'when'  => $item['subtitle_when'],
+			);
+		}
+		if ( Kinds::can( $item['kind'], 'track' ) ) {
 			// What the playlist may add to the name, as the panel chooses (#121).
 			$track           = Media::track( $attachment );
 			$entry['artist'] = $track['artist'];

@@ -300,7 +300,8 @@ final class Media {
 	 * @param array<string, mixed> $item The item.
 	 */
 	public static function seconds( array $item ): int {
-		if ( in_array( $item['kind'], array( ContentItems::KIND_VIDEO, ContentItems::KIND_MUSIC ), true ) ) {
+		$kind = (string) $item['kind'];
+		if ( Kinds::can( $kind, 'measured' ) ) {
 			$meta = wp_get_attachment_metadata( (int) $item['attachment_id'] );
 			$long = is_array( $meta ) && isset( $meta['length'] ) && is_numeric( $meta['length'] ) ? (int) ceil( (float) $meta['length'] ) : 0;
 			if ( $long > 0 ) {
@@ -310,15 +311,7 @@ final class Media {
 		if ( is_int( $item['duration'] ?? null ) ) {
 			return $item['duration'];
 		}
-		return array(
-			ContentItems::KIND_PAGE      => self::PAGE_SECONDS,
-			ContentItems::KIND_POST      => self::POST_SECONDS,
-			ContentItems::KIND_LINK      => self::POST_SECONDS,
-			ContentItems::KIND_FIGURES   => self::POST_SECONDS,
-			ContentItems::KIND_COUNTDOWN => self::POST_SECONDS,
-			ContentItems::KIND_TEXT      => self::POST_SECONDS,
-			ContentItems::KIND_AGENDA    => self::POST_SECONDS,
-		)[ $item['kind'] ] ?? self::IMAGE_SECONDS;
+		return (int) Kinds::value( $kind, 'seconds', self::IMAGE_SECONDS );
 	}
 
 	/**
