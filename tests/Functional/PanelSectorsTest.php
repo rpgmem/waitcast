@@ -36,6 +36,8 @@ use WP_UnitTestCase;
  */
 final class PanelSectorsTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
+
 	private int $location;
 	private int $hr;
 	private int $finance;
@@ -155,6 +157,7 @@ final class PanelSectorsTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_forwarded_ticket_names_the_sector_it_came_from_on_a_panel_of_one_queue(): void {
+		$this->siteClockAtNoon();
 		$hr      = $this->desk( array( $this->hr ) );
 		$finance = $this->desk( array( $this->finance ) );
 		$ticket  = $this->issue( $this->leave );

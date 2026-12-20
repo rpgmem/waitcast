@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.
+- **The functional tests hold at any day and hour** (#624). Eleven tests that read the real clock failed in the first two minutes or the last seconds of a day; they now move the site's offset to about noon (`SiteClockAtNoon`), and a probe of the whole suite under a faked clock at each day, turnover and DST boundary found no other.
 
 ### Fixed
 

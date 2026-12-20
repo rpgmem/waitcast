@@ -32,6 +32,8 @@ use WP_UnitTestCase;
  */
 final class IssuerTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
+
 	private int $location;
 	private int $service;
 
@@ -322,6 +324,7 @@ final class IssuerTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_state_names_the_signal_and_when_issuing_turns(): void {
+		$this->siteClockAtNoon();
 		$token = $this->token();
 		$data  = $this->call( 'GET', '/issuer', $token )->get_data();
 		self::assertSame( Issuer::SIGNAL_HEARTBEAT, $data['signal']['heartbeat'] );
