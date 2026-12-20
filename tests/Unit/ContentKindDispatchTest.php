@@ -13,7 +13,9 @@ use PHPUnit\Framework\TestCase;
  * content kind's name is a branch a new kind would have to find and extend.
  *
  * The panel's player is held the same way: `panel-content.js` asks its
- * `KINDS` map, never compares an entry's `kind`.
+ * `KINDS` map, never compares an entry's `kind`. So is the admin's
+ * `admin-content.js`: it asks `config.kinds`, which ContentPage reads off
+ * Kinds, and keeps a kind's own fields in its `OWN` table.
  *
  * Naming a kind as data stays allowed: a query for one kind's rows
  * (`where( array( 'kind' => ContentItems::KIND_AGENDA ) )`), the kind an
@@ -60,14 +62,8 @@ final class ContentKindDispatchTest extends TestCase {
 	}
 
 	public function test_the_player_asks_its_kinds_map(): void {
-		$file  = (string) realpath( __DIR__ . '/../../assets/js/panel-content.js' );
-		$lines = explode( "\n", (string) file_get_contents( $file ) );
-		$found = array();
-		foreach ( $lines as $number => $line ) {
-			if ( self::branchesInScript( $line ) ) {
-				$found[] = 'panel-content.js:' . ( $number + 1 ) . ': ' . trim( $line );
-			}
-		}
+		$lines = self::script( 'panel-content.js' );
+		$found = self::branchesIn( 'panel-content.js', $lines );
 
 		self::assertGreaterThan( 1000, count( $lines ), 'The scan did not read the player.' );
 		self::assertSame( array(), $found, "Ask kindOf() / cardOf() instead:\n" . implode( "\n", $found ) );
@@ -81,15 +77,76 @@ final class ContentKindDispatchTest extends TestCase {
 		}
 	}
 
+	public function test_the_admin_asks_the_site_s_kinds(): void {
+		$lines = self::script( 'admin-content.js' );
+		$found = self::branchesIn( 'admin-content.js', $lines );
+
+		self::assertGreaterThan( 1000, count( $lines ), 'The scan did not read the admin script.' );
+		self::assertSame( array(), $found, "Ask about() / OWN instead:\n" . implode( "\n", $found ) );
+		self::assertStringContainsString( 'var OWN = {', implode( "\n", $lines ), 'The admin script lost its own fields table.' );
+
+		$branches = array(
+			"if ( 'page' === kind || 'link' === kind ) {",
+			"} else if ( 'figures' === kind ) {",
+			"var place = q( 'ticker' === type ? '[data-wc-ticker-drafts]' : '[data-wc-drafts]' );",
+			"field.hidden = 'normal' === mode || 'music' === form.getAttribute( 'data-wc-item-kind' );",
+			"if ( -1 !== [ 'post', 'link', 'page' ].indexOf( kind ) ) {",
+			"capture.hidden = ! canCapture( win ) || 'page' !== item.kind;",
+		);
+		foreach ( $branches as $branch ) {
+			self::assertTrue( self::branchesInScript( $branch ), $branch );
+		}
+		$data = array(
+			"var kind = form.getAttribute( 'data-wc-item-kind' ) || 'page';",
+			"el.hidden = el.getAttribute( 'data-wc-kind' ) !== item.kind;",
+			"var place = q( 'ticker' === about( config.kinds, type ).list ? '[data-wc-ticker-drafts]' : '[data-wc-drafts]' );",
+			"if ( 'text' === input.type ) {",
+			"if ( 'video' === kind.element ) {",
+		);
+		foreach ( $data as $line ) {
+			self::assertFalse( self::branchesInScript( $line ), $line );
+		}
+	}
+
 	/**
-	 * Whether a line of the player compares an entry's kind with a name.
+	 * A script's lines.
+	 *
+	 * @param string $name Its file under assets/js.
+	 * @return list<string>
+	 */
+	private static function script( string $name ): array {
+		return explode( "\n", (string) file_get_contents( (string) realpath( __DIR__ . '/../../assets/js/' . $name ) ) );
+	}
+
+	/**
+	 * The lines of a script that branch on a kind.
+	 *
+	 * @param string       $name  Its file.
+	 * @param list<string> $lines Its lines.
+	 * @return list<string>
+	 */
+	private static function branchesIn( string $name, array $lines ): array {
+		$found = array();
+		foreach ( $lines as $number => $line ) {
+			if ( self::branchesInScript( $line ) ) {
+				$found[] = $name . ':' . ( $number + 1 ) . ': ' . trim( $line );
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * Whether a line of a script compares a kind with a name: an entry's
+	 * `kind`, a bare `kind` or `type`, or the kind a form carries, against
+	 * a name or a list of names.
 	 *
 	 * @param string $line A line of source.
 	 */
 	private static function branchesInScript( string $line ): bool {
-		$name = "'(?:" . self::NAMES . ")'";
-		$kind = '[\w.]+\.kind\b';
-		return 1 === preg_match( '/' . $name . '\s*[!=]==?\s*' . $kind . '|' . $kind . '\s*[!=]==?\s*' . $name . '/', $line );
+		$name  = "'(?:" . self::NAMES . ")'";
+		$kind  = "(?:[\\w.]+\\.kind\\b|(?<![\\w.'])(?:kind|type)\\b(?![.\\w])|[\\w.]*getAttribute\\( 'data-wc-item-kind' \\))";
+		$names = '\\[ ' . $name . '(?:, ' . $name . ')* \\]\\.indexOf\\( ' . $kind;
+		return 1 === preg_match( '/' . $name . '\\s*[!=]==?\\s*' . $kind . '|' . $kind . '\\s*[!=]==?\\s*' . $name . '|' . $names . '/', $line );
 	}
 
 	/**

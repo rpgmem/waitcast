@@ -1024,7 +1024,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post link figures countdown text agenda">
+					<label data-wc-can="timed">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -1032,15 +1032,15 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Reload every (seconds, 0 for never)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="reload" required min="0" max="<?php echo esc_attr( (string) ContentItems::RELOAD_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1">
 					</label>
@@ -1078,7 +1078,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
-				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown text agenda">
+				<fieldset class="wc-content-choices" data-wc-can="frequency">
 					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<label>
@@ -1181,7 +1181,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours or on a dark gradient, so the same picture can carry different messages.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link countdown" data-wc-picture>
+				<fieldset class="wc-content-choices wc-content-picture" data-wc-can="card_image" data-wc-picture>
 					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>
 					<input type="hidden" name="card_image" value="">
 					<img src="" alt="" data-wc-picture-preview hidden>
@@ -1206,7 +1206,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices" data-wc-for="post link page">
+				<fieldset class="wc-content-choices" data-wc-can="card">
 					<legend><?php esc_html_e( 'Card style', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<div class="wc-content-setting">
@@ -1229,7 +1229,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'The page itself plays unchanged; the style is for the card shown when it refuses the panel\'s frame.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices" data-wc-for="post ticker" data-wc-latest data-wc-ticker-posts>
+					<fieldset class="wc-content-choices" data-wc-can="latest" data-wc-latest data-wc-ticker-posts>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>

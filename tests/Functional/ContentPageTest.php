@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\ContentPage;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\Pairing;
@@ -96,6 +97,35 @@ final class ContentPageTest extends WP_UnitTestCase {
 		);
 		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4' ), $data['types']['screen'] );
 		self::assertSame( Media::TYPES['music'], $data['types']['music'] );
+		self::assertSame( ContentPage::kinds(), $data['kinds'] );
+	}
+
+	/**
+	 * The script's tests read the same file (#655), so a kind or a
+	 * capability that changes here changes what the script is tested with.
+	 */
+	public function test_the_kinds_the_script_asks_are_the_fixture_its_tests_read(): void {
+		$path    = dirname( __DIR__ ) . '/fixtures/content-kinds.json';
+		$fixture = json_decode( (string) file_get_contents( $path ), true );
+		self::assertSame( $fixture, ContentPage::kinds(), 'Regenerate tests/fixtures/content-kinds.json from ContentPage::kinds().' );
+		self::assertSame( Kinds::names(), array_keys( ContentPage::kinds() ) );
+	}
+
+	public function test_each_kind_says_its_list_and_the_shared_fields_it_takes(): void {
+		$kinds = ContentPage::kinds();
+		self::assertSame( 'music', $kinds[ ContentItems::KIND_MUSIC ]['list'] );
+		self::assertSame( 'ticker', $kinds[ ContentItems::KIND_TICKER ]['list'] );
+		self::assertSame( 'screen', $kinds[ ContentItems::KIND_IMAGE ]['list'] );
+		// A measured file says its own duration; a person sets the rest's.
+		self::assertTrue( $kinds[ ContentItems::KIND_VIDEO ]['duration'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_VIDEO ]['timed'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_IMAGE ]['timed'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_TICKER ]['timed'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_TICKER ]['latest'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_POST ]['latest'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_PAGE ]['latest'] );
+		self::assertSame( Media::TYPES[ ContentItems::KIND_VIDEO ], $kinds[ ContentItems::KIND_VIDEO ]['types'] );
+		self::assertSame( array(), $kinds[ ContentItems::KIND_PAGE ]['types'] );
 	}
 
 	public function test_the_posts_form_offers_the_categories_and_what_the_card_shows(): void {

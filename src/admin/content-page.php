@@ -11,6 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Content\Agenda;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
@@ -94,7 +95,47 @@ final class ContentPage {
 				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ] ),
 				'music'  => Media::TYPES[ ContentItems::KIND_MUSIC ],
 			),
+			'kinds'     => self::kinds(),
 		);
+	}
+
+	/**
+	 * What each kind can do, as the screen's script asks it (#655), read
+	 * off {@see Kinds} so the script and the site never disagree: the list
+	 * it sits in, which shared fields it takes and the files it is made of.
+	 * The script compares no kind's name; a kind's own fields are its own.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function kinds(): array {
+		$lists = array(
+			Kinds::LIST_SCREEN  => 'screen',
+			Kinds::LIST_MUSIC   => 'music',
+			Kinds::LIST_TICKERS => 'ticker',
+		);
+		$kinds = array();
+		foreach ( Kinds::names() as $name ) {
+			$kind = Kinds::get( $name );
+			if ( null === $kind ) {
+				continue;
+			}
+			$kinds[ $name ] = array(
+				'list'       => $lists[ $kind['list'] ],
+				'frequency'  => $kind['frequency'],
+				'duration'   => $kind['duration'],
+				// The duration a person sets: a measured file says its own.
+				'timed'      => $kind['duration'] && ! $kind['measured'],
+				'card'       => $kind['card'],
+				'card_image' => $kind['card_image'],
+				'preview'    => $kind['preview'],
+				'latest'     => Kinds::SOURCE_POSTS === $kind['source'],
+				'track'      => $kind['track'],
+				'fits'       => $kind['fits'],
+				'caption'    => $kind['caption'],
+				'types'      => Media::TYPES[ $name ] ?? array(),
+			);
+		}
+		return $kinds;
 	}
 
 	/**
