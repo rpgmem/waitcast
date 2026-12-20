@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **A fresh install is activated, compared and uninstalled against a real database** (#625). A new Fresh install job activates WaitCast into an empty MariaDB, replays its tables through `dbDelta()`, seeds the site, deletes the plugin and fails on any table, option, transient, role, meta row, event or folder left behind.
+- **The browser smoke checks accessibility** (#627). axe-core runs on every screen the smoke stops at, and a serious or critical finding fails it unless a listed exception gives its reason. The issuer's prompts and ticket line and the follow page's Your ticket became headings, drawn as before.
 
 ### Changed
 
