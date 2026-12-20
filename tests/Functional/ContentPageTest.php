@@ -8,6 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Admin\ContentPage;
 use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
@@ -28,6 +29,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		AssetQueues::reset();
+		delete_option( PdfPages::CHECK_OPTION );
 	}
 
 	private function manager(): int {
@@ -95,7 +97,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 			$data['locations'],
 			'Only panels still paired are offered, never an issuer or a revoked panel (#117).'
 		);
-		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4' ), $data['types']['screen'] );
+		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'application/pdf' ), $data['types']['screen'] );
 		self::assertSame( Media::TYPES['music'], $data['types']['music'] );
 		self::assertSame( ContentPage::kinds(), $data['kinds'] );
 	}
@@ -188,6 +190,29 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '{{seconds}} s', $html );
 		self::assertStringContainsString( 'Removed. The file stays in the Media Library.', $html );
 		self::assertStringNotContainsString( 'Reception', $html, 'The locations reach the script, not the markup.' );
+	}
+
+	public function test_a_pdf_has_its_fields_and_a_server_without_a_reader_says_so(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		$render = static function ( bool $ok ): string {
+			update_option(
+				PdfPages::CHECK_OPTION,
+				array(
+					'ok' => $ok,
+					'at' => time(),
+				)
+			);
+			ob_start();
+			ContentPage::render();
+			return (string) ob_get_clean();
+		};
+		$html = $render( true );
+		self::assertStringContainsString( 'data-wc-for="pdf" data-wc-pdf', $html );
+		self::assertSame( 2, substr_count( $html, 'name="pdf_fit"' ) );
+		self::assertStringContainsString( 'data-wc-pages-total', $html );
+		self::assertStringNotContainsString( esc_html( PdfPages::unavailable() ), $html );
+		self::assertStringContainsString( esc_html( PdfPages::unavailable() ), $render( false ), 'The screen says why a PDF would be refused before one is picked.' );
 	}
 
 	public function test_the_agenda_is_offered_only_while_free_form_certificate_answers(): void {

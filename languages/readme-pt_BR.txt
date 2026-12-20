@@ -18,6 +18,7 @@ O WaitCast transforma qualquer TV ou monitor com navegador numa tela que você c
 * **Música**: MP3 ou M4A, até 20 MB, numa lista própria.
   * as faixas se emendam em fade, e o volume é nivelado em −18 LUFS, para nenhuma faixa se destacar;
   * o nome, o artista e o álbum podem aparecer na tela.
+* **PDFs**: até 20 páginas, cada uma gerada como imagem ao ser adicionada e passada em sequência com um "2 / 4" no canto, sem conexão como uma imagem. Precisa do Imagick com Ghostscript no servidor.
 * **Páginas da web**: mostradas ao vivo. Quando um site recusa ser mostrado dentro de outro, o painel usa o player que o site oferece (um vídeo do YouTube, por exemplo) ou um cartão com a imagem da página e um QR code. Uma página do seu próprio site sempre aparece.
 * **Posts**: os últimos posts das categorias escolhidas, ou um post ou página, como um cartão com a imagem destacada e um QR code para ler no celular.
 * **Cartões seus**:

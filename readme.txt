@@ -26,6 +26,7 @@ WaitCast turns any TV or monitor with a browser into a screen you run from WordP
 * **Music**: MP3 or M4A, up to 20 MB, in its own list.
   * tracks fade into one another, and loudness is evened to −18 LUFS, so no track jumps out;
   * the name, artist and album can show on screen.
+* **PDFs**: up to 20 pages, each drawn as a picture when added and played in a row with a "2 / 4" in the corner, offline like an image. It needs Imagick with Ghostscript on the server.
 * **Web pages**: shown live. When a site refuses to be shown inside another, the panel uses the player the site offers (a YouTube video, say), or a card with the page's picture and a QR code. A page of your own site always shows.
 * **Posts**: the latest posts of chosen categories, or a single post or page, as a card with the featured image and a QR code to read it on the phone.
 * **Cards of your own**:

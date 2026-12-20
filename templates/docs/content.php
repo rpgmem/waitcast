@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WaitCast\Admin\DocMarkup;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Schedule;
 use WaitCast\Content\Subtitles;
 use WaitCast\Model\ContentItems;
@@ -22,6 +23,7 @@ use WaitCast\Model\ContentItems;
 $waitcast_sections = array(
 	'add'    => __( 'Adding content', 'waitcast' ),
 	'images' => __( 'Images', 'waitcast' ),
+	'pdf'    => __( 'PDFs', 'waitcast' ),
 	'pages'  => __( 'Web pages', 'waitcast' ),
 	'posts'  => __( 'Posts', 'waitcast' ),
 	'cards'  => __( 'Cards of your own', 'waitcast' ),
@@ -35,14 +37,14 @@ $waitcast_sections = array(
 	'copy'   => __( 'Copying to other locations', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
+DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, PDFs, web pages, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
 DocMarkup::toc( 'content', $waitcast_sections );
 
 DocMarkup::heading( 'content', 'add', 'plus', $waitcast_sections['add'] );
 DocMarkup::steps(
 	array(
 		__( 'Pick the location in **Location**, at the top. With a single location, its lists show at once.', 'waitcast' ),
-		__( 'Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
+		__( 'Under the screen list, open **Add** and pick **Images, videos or PDFs** (the Media Library opens), **Web page**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
 		__( 'The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it.', 'waitcast' ),
 	)
 );
@@ -63,8 +65,8 @@ DocMarkup::items(
 			size_format( Media::MUSIC_BYTES )
 		),
 		sprintf(
-			/* translators: 1: an image's seconds on screen, 2: a web page's, 3: every other item's, 4: the most seconds. */
-			__( '**Seconds on screen** starts at %1$d for an image, %2$d for a web page and %3$d for the rest, and takes from 1 to %4$d.', 'waitcast' ),
+			/* translators: 1: an image's or a PDF page's seconds on screen, 2: a web page's, 3: every other item's, 4: the most seconds. */
+			__( '**Seconds on screen** starts at %1$d for an image or a PDF\'s page, %2$d for a web page and %3$d for the rest, and takes from 1 to %4$d.', 'waitcast' ),
 			Media::IMAGE_SECONDS,
 			Media::PAGE_SECONDS,
 			Media::POST_SECONDS,
@@ -100,6 +102,39 @@ DocMarkup::options(
 	)
 );
 DocMarkup::note( __( 'One background picture can be added several times, each with a different message. The list names such an image by its title after the file\'s name.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'content', 'pdf', 'file', $waitcast_sections['pdf'] );
+DocMarkup::para( __( 'A PDF plays as pictures of its pages, one after another, in the screen list\'s place of one item: a menu, a notice of several pages, a timetable.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		sprintf(
+			/* translators: 1: the most pages, 2: the largest PDF file, such as "20 MB", 3: the longer side of a page's picture in pixels. */
+			__( 'A PDF can have up to %1$d pages and %2$s. When it is added, each page is drawn as a picture of %3$d pixels on its longer side, kept in the Media Library under the PDF and hidden from its lists.', 'waitcast' ),
+			PdfPages::MAX_PAGES,
+			size_format( Media::PDF_BYTES ),
+			PdfPages::SIDE
+		),
+		__( 'The item\'s rules show the pictures, numbered. A PDF replaced in the Media Library is drawn again in the background, and its old pages play until then.', 'waitcast' ),
+		__( '**Seconds on screen** is each page\'s; the rules say how long the whole PDF stays, and the list shows that total.', 'waitcast' ),
+		__( 'On a panel the pages always play in a row under one dot, in order, even in a shuffled list or one played more often, with a "2 / 4" in a corner. A panel offline plays them as it plays an image.', 'waitcast' ),
+		__( 'Reports count one play for each time the whole PDF plays.', 'waitcast' ),
+		__( 'Making the PDF panels only makes its pages panels only too, and removing the PDF from the Media Library deletes them.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Pages**, in the PDF\'s rules', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Fit', 'waitcast' ) => __( '**Whole page** (the default) shows all of it, with bars at its sides; **Fill the screen** crops it.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'When a PDF is refused', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		PdfPages::unavailable() . ' ' . __( 'The content screen says so under the screen list. A host can enable it: Ghostscript installed, and ImageMagick\'s policy allowing it to read PDF.', 'waitcast' ),
+		__( 'A PDF over the page or size limit is refused and names the limit: split it, or save it smaller.', 'waitcast' ),
+		__( 'A PDF protected by a password, or damaged, is refused: save it again without the password.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'content', 'pages', 'globe', $waitcast_sections['pages'] );
 DocMarkup::para( __( 'Many sites do not let other sites show them inside a frame. WaitCast asks each web page when it is saved and again every night, and the list says how it plays:', 'waitcast' ) );
