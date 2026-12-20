@@ -3621,6 +3621,78 @@ describe( 'the headlines ticker (#476)', () => {
 		content.stop();
 	} );
 
+	it( 'shows where each headline comes from and how long ago, on the site\'s clock (#648)', async () => {
+		document.documentElement.lang = 'en';
+		const at = ( seconds ) => Math.floor( NOW.getTime() / 1000 ) - seconds;
+		const said = new Intl.RelativeTimeFormat( 'en', { numeric: 'always', style: 'short' } );
+		const headlines = [
+			{ text: 'Flu shots', source: 'Health', at: at( 300 ) },
+			{ text: 'New hours', source: '', at: null },
+			{ text: 'Old one', source: 'Site', at: at( 3 * 3600 + 60 ) },
+			{ text: 'Older', source: '', at: at( 2 * 86400 + 5 ) },
+			{ text: 'Just now', source: '', at: at( 10 ) },
+			{ text: 'Ahead', source: '', at: at( -600 ) },
+		];
+		const made = mount( { items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, headlines ) ] } );
+		made.env.Intl = Intl;
+		await made.content.start();
+		await flush();
+		const items = [ ...made.track.querySelector( '.wc-panel-ticker-pass' ).children ];
+		expect( items[ 0 ].querySelector( '.wc-panel-ticker-source' ).textContent ).toBe( 'Health' );
+		expect( items[ 1 ].querySelector( '.wc-panel-ticker-source' ) ).toBe( null );
+		expect( items[ 1 ].querySelector( '.wc-panel-ticker-age' ) ).toBe( null );
+		const age = ( index ) => items[ index ].querySelector( '.wc-panel-ticker-age' );
+		expect( age( 0 ).textContent ).toBe( said.format( -5, 'minute' ) );
+		expect( age( 2 ).textContent ).toBe( said.format( -3, 'hour' ) );
+		expect( age( 3 ).textContent ).toBe( said.format( -2, 'day' ) );
+		expect( age( 4 ).textContent ).toBe( said.format( -1, 'minute' ) );
+		expect( age( 5 ).hidden ).toBe( true );
+		expect( age( 0 ).hidden ).toBe( false );
+		// The headline's own text sits between the two, as text.
+		expect( items[ 0 ].childNodes[ 1 ].nodeType ).toBe( 3 );
+		expect( items[ 0 ].childNodes[ 1 ].nodeValue ).toBe( 'Flu shots' );
+		// Text and source count for the speed: 52 characters × 0.22 is under the floor.
+		expect( made.track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '20s' );
+
+		const first = made.track.firstElementChild;
+		await vi.advanceTimersByTimeAsync( 15 * 60000 );
+		await flush();
+		expect( made.track.firstElementChild ).toBe( first );
+		expect( age( 0 ).textContent ).not.toBe( said.format( -5, 'minute' ) );
+		expect( age( 0 ).textContent ).toBe( said.format( -Math.floor( ( Date.now() / 1000 - at( 300 ) ) / 60 ), 'minute' ) );
+		made.content.stop();
+		document.documentElement.lang = '';
+	} );
+
+	it( 'counts the source in the speed (#648)', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'x'.repeat( 100 ), source: 'y'.repeat( 100 ), at: null } ] ) ] } );
+		await content.start();
+		await flush();
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '44s' );
+		content.stop();
+	} );
+
+	it( 'shows no age where the browser cannot say one (#648)', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'One', source: '', at: Math.floor( NOW.getTime() / 1000 ) - 120 } ] ) ] } );
+		await content.start();
+		await flush();
+		const age = track.querySelector( '.wc-panel-ticker-age' );
+		expect( age.hidden ).toBe( true );
+		expect( age.textContent ).toBe( '' );
+		content.stop();
+	} );
+
+	it( 'shows no age where the panel\'s language is one the browser refuses (#648)', async () => {
+		document.documentElement.lang = 'not a language!';
+		const made = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'One', source: '', at: Math.floor( NOW.getTime() / 1000 ) - 120 } ] ) ] } );
+		made.env.Intl = Intl;
+		await made.content.start();
+		await flush();
+		expect( made.track.querySelector( '.wc-panel-ticker-age' ).hidden ).toBe( true );
+		made.content.stop();
+		document.documentElement.lang = '';
+	} );
+
 	it( 'leaves a stage without the strip alone', async () => {
 		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 1 ) ], music: [], tickers: [ ticker( 8, [ 'One' ] ) ] } ), 200, '"e1"' ) } );
 		document.body.innerHTML = TEXT_TEMPLATE;

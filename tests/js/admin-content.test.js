@@ -22,6 +22,13 @@ const AGENDA = ( title ) => `<input type="text" name="${ title }">
 	</fieldset>
 	<label><input type="checkbox" name="agenda_audiences" value="7"></label><label><input type="checkbox" name="agenda_audiences" value="8"></label>
 	<label><input type="checkbox" name="agenda_show" value="1" checked></label><label><input type="checkbox" name="agenda_show" value="2" checked></label>`;
+const TICKER_FIELDS = `<input type="radio" name="ticker_source" value="posts" checked><input type="radio" name="ticker_source" value="feeds"><input type="radio" name="ticker_source" value="both">
+	<fieldset data-wc-ticker-feeds hidden><ol data-wc-feeds></ol><button type="button" data-wc-feed-add data-max="3">Add a feed</button>
+		<input type="number" name="ticker_every" value="60"></fieldset>
+	<div data-wc-ticker-posts><input type="text" name="ticker_site"></div>
+	<label><input type="checkbox" name="ticker_show" value="1"></label><label><input type="checkbox" name="ticker_show" value="2"></label>`;
+const FEED_ROW = `<template data-wc-feed-row><li><input type="url" name="ticker_feed_url"><input type="text" name="ticker_feed_name">
+	<button type="button" data-wc-feed-remove>Remove</button><p data-wc-feed-status hidden></p></li></template>`;
 const MARKUP = `
 <div data-wc-content>
 	<div data-wc-error hidden><p data-wc-error-text></p></div>
@@ -81,9 +88,9 @@ const MARKUP = `
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="ticker"><li><form data-wc-draft-form>
-		<input type="hidden" name="kind" value="ticker">
+		<input type="hidden" name="kind" value="ticker">${ TICKER_FIELDS }
 		<input type="number" name="post_count" value="5"><input type="number" name="post_offset" value="0"><input type="number" name="post_days" value="0">
-		<fieldset>${ CATEGORIES }</fieldset>
+		<fieldset data-wc-ticker-posts>${ CATEGORIES }</fieldset>
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="countdown"><li><form data-wc-draft-form>
@@ -105,6 +112,7 @@ const MARKUP = `
 		${ SHOWS( true ) }
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
+	${ FEED_ROW }
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
@@ -161,7 +169,8 @@ const MARKUP = `
 				<input type="radio" name="card_style" value="card"><input type="radio" name="card_style" value="over">
 				<div data-wc-card-fallback><input type="radio" name="card_fallback" value="plain"><input type="radio" name="card_fallback" value="default"></div>
 			</fieldset>
-			<fieldset data-wc-for="post ticker" data-wc-latest>${ CATEGORIES }</fieldset>
+			<fieldset data-wc-for="post ticker" data-wc-latest data-wc-ticker-posts>${ CATEGORIES }</fieldset>
+			<div data-wc-for="ticker">${ TICKER_FIELDS }</div>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
@@ -1717,7 +1726,7 @@ describe( 'a headlines ticker (#476)', () => {
 		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		await screen.submitDraft( form );
-		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ] } );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ], ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: '', ticker_show: 0 } );
 		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 0 );
 	} );
 
@@ -1759,6 +1768,85 @@ describe( 'a headlines ticker (#476)', () => {
 		[ 'post_show', 'frequency', 'frequency_every', 'duration' ].forEach( ( key ) => {
 			expect( key in body ).toBe( false, key );
 		} );
+	} );
+
+	it( 'reads feeds (#648): one row to start, up to the most, posts-only fields out', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		const feeds = form.querySelector( '[data-wc-feeds]' );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( true );
+		expect( feeds.children.length ).toBe( 0 );
+		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
+		const feedsRadio = form.querySelector( 'input[name="ticker_source"][value="feeds"]' );
+		feedsRadio.checked = true;
+		feedsRadio.dispatchEvent( new Event( 'change' ) );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-ticker-posts]' ).hidden ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_site"]' ).disabled ).toBe( true );
+		expect( form.querySelector( 'input[name="post_categories"][value="3"]' ).disabled ).toBe( true );
+		expect( feeds.children.length ).toBe( 1 );
+		const add = form.querySelector( '[data-wc-feed-add]' );
+		add.click();
+		add.click();
+		expect( feeds.children.length ).toBe( 3 );
+		expect( add.disabled ).toBe( true );
+		feeds.children[ 2 ].querySelector( '[data-wc-feed-remove]' ).click();
+		expect( feeds.children.length ).toBe( 2 );
+		expect( add.disabled ).toBe( false );
+		feeds.children[ 0 ].querySelector( 'input[name="ticker_feed_url"]' ).value = ' https://news.test/feed ';
+		feeds.children[ 0 ].querySelector( 'input[name="ticker_feed_name"]' ).value = 'News';
+		form.elements.namedItem( 'ticker_every' ).value = '90';
+		form.querySelectorAll( 'input[name="ticker_show"]' ).forEach( ( box ) => {
+			box.checked = true;
+		} );
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 5, post_offset: 0, post_days: 0, post_categories: [], ticker_source: 'feeds', ticker_feeds: [ { url: 'https://news.test/feed', name: 'News' } ], ticker_every: 90, ticker_site: '', ticker_show: 3 } );
+	} );
+
+	it( 'fills a ticker with feeds (#648), each with what the site last read of it', async () => {
+		const status = [ { url: 'https://a.test/rss', ok: true, text: 'Read at 10:00.' }, { url: 'https://b.test/rss', ok: false, text: 'Failing since 09:00.' } ];
+		const feeds = JSON.stringify( [ { url: 'https://a.test/rss', name: '' }, { url: 'https://b.test/rss', name: 'B' }, { url: 'https://c.test/rss', name: '' } ] );
+		const { screen, fetch } = setup( { list: [ TICKER( 7, { ticker_source: 'both', ticker_feeds: feeds, ticker_every: 120, ticker_site: 'Our school', ticker_show: 2, feeds_status: status } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		const rowsOf = form.querySelectorAll( '[data-wc-feeds] > li' );
+		expect( rowsOf.length ).toBe( 3 );
+		expect( rowsOf[ 1 ].querySelector( 'input[name="ticker_feed_name"]' ).value ).toBe( 'B' );
+		expect( rowsOf[ 0 ].querySelector( '[data-wc-feed-status]' ).textContent ).toBe( 'Read at 10:00.' );
+		expect( rowsOf[ 0 ].querySelector( '[data-wc-feed-status]' ).classList.contains( 'is-failing' ) ).toBe( false );
+		expect( rowsOf[ 1 ].querySelector( '[data-wc-feed-status]' ).classList.contains( 'is-failing' ) ).toBe( true );
+		expect( rowsOf[ 2 ].querySelector( '[data-wc-feed-status]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-feed-add]' ).disabled ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_source"]:checked' ).value ).toBe( 'both' );
+		expect( form.elements.namedItem( 'ticker_every' ).value ).toBe( '120' );
+		expect( form.elements.namedItem( 'ticker_site' ).value ).toBe( 'Our school' );
+		expect( form.querySelector( 'input[name="ticker_show"][value="2"]' ).checked ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_show"][value="1"]' ).checked ).toBe( false );
+		expect( form.querySelector( 'input[name="post_categories"][value="9"]' ).disabled ).toBe( false );
+
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 0 ], form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_source: 'both', ticker_every: 120, ticker_site: 'Our school', ticker_show: 2, post_categories: [ 9 ], ticker_feeds: [ { url: 'https://a.test/rss', name: '' }, { url: 'https://b.test/rss', name: 'B' }, { url: 'https://c.test/rss', name: '' } ] } );
+
+		const posts = form.querySelector( 'input[name="ticker_source"][value="posts"]' );
+		posts.checked = true;
+		posts.dispatchEvent( new Event( 'change' ) );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( true );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 0 ], form );
+		expect( fetch.body( fetch.mock.calls.findLastIndex( ( call ) => call[ 1 ] && call[ 1 ].body ) ) ).toMatchObject( { ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: 'Our school' } );
+	} );
+
+	it( 'reads a stored list of feeds it cannot parse as none (#648)', async () => {
+		const { screen } = setup( { list: [ TICKER( 7, { ticker_source: 'feeds', ticker_feeds: '{broken' } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		// None stored: one empty row to fill.
+		expect( form.querySelectorAll( '[data-wc-feeds] > li' ).length ).toBe( 1 );
+		expect( form.elements.namedItem( 'ticker_every' ).value ).toBe( '60' );
 	} );
 
 	it( 'moves within its own list, keeping the others in place', async () => {

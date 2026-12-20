@@ -305,9 +305,10 @@
 	 * posts nor blocks the form. A new list of feeds opens with one row, and
 	 * Add a feed stops at the most a ticker reads.
 	 *
-	 * @param {Element} form The form.
+	 * @param {Element} form     The form.
+	 * @param {Element} template The feed row's template.
 	 */
-	function tickerParts( form ) {
+	function tickerParts( form, template ) {
 		var source = tickerSource( form );
 		var parts = [ [ '[data-wc-ticker-feeds]', 'posts' !== source ], [ '[data-wc-ticker-posts]', 'feeds' !== source ] ];
 		parts.forEach( function ( pair ) {
@@ -323,7 +324,7 @@
 			return;
 		}
 		if ( 'posts' !== source && 0 === list.children.length ) {
-			feedRow( form, { url: '', name: '' }, null );
+			feedRow( form, template, { url: '', name: '' }, null );
 		}
 		var add = form.querySelector( '[data-wc-feed-add]' );
 		add.disabled = list.children.length >= ( Number( add.getAttribute( 'data-max' ) ) || 1 );
@@ -333,13 +334,13 @@
 	 * Add a feed's row to a ticker's form (#648), with what the site last
 	 * read of it when there is a reading.
 	 *
-	 * @param {Element}  form   The form.
-	 * @param {Object}   feed   `url` and `name`.
-	 * @param {?Object}  status `ok` and `text`, or null.
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object}   feed     `url` and `name`.
+	 * @param {?Object}  status   `ok` and `text`, or null.
 	 * @return {Element} The row.
 	 */
-	function feedRow( form, feed, status ) {
-		var template = form.ownerDocument.querySelector( 'template[data-wc-feed-row]' );
+	function feedRow( form, template, feed, status ) {
 		var li = template.content.firstElementChild.cloneNode( true );
 		li.querySelector( 'input[name="ticker_feed_url"]' ).value = feed.url || '';
 		li.querySelector( 'input[name="ticker_feed_name"]' ).value = feed.name || '';
@@ -351,7 +352,7 @@
 		}
 		li.querySelector( '[data-wc-feed-remove]' ).addEventListener( 'click', function () {
 			li.remove();
-			tickerParts( form );
+			tickerParts( form, template );
 		} );
 		form.querySelector( '[data-wc-feeds]' ).appendChild( li );
 		return li;
@@ -360,10 +361,11 @@
 	/**
 	 * Fill a ticker's stored source in its rules form (#648).
 	 *
-	 * @param {Element} form The form.
-	 * @param {Object}  item The item.
+	 * @param {Element} form     The form.
+	 * @param {Element} template The feed row's template.
+	 * @param {Object}  item     The item.
 	 */
-	function fillTicker( form, item ) {
+	function fillTicker( form, template, item ) {
 		var source = item.ticker_source || 'posts';
 		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
 			radio.checked = radio.value === source;
@@ -381,7 +383,7 @@
 			var status = statuses.filter( function ( entry ) {
 				return entry.url === feed.url;
 			} )[ 0 ] || null;
-			feedRow( form, feed, status );
+			feedRow( form, template, feed, status );
 		} );
 		form.querySelector( 'input[name="ticker_every"]' ).value = String( Number( item.ticker_every ) || 60 );
 		form.querySelector( 'input[name="ticker_site"]' ).value = item.ticker_site || '';
@@ -394,20 +396,21 @@
 	/**
 	 * Follow a ticker's source and its Add a feed (#648).
 	 *
-	 * @param {Element} form The form.
+	 * @param {Element} form     The form.
+	 * @param {Element} template The feed row's template.
 	 */
-	function watchTicker( form ) {
+	function watchTicker( form, template ) {
 		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
 			radio.addEventListener( 'change', function () {
-				tickerParts( form );
+				tickerParts( form, template );
 			} );
 		} );
 		form.querySelector( '[data-wc-feed-add]' ).addEventListener( 'click', function () {
-			var li = feedRow( form, { url: '', name: '' }, null );
-			tickerParts( form );
+			var li = feedRow( form, template, { url: '', name: '' }, null );
+			tickerParts( form, template );
 			li.querySelector( 'input' ).focus();
 		} );
-		tickerParts( form );
+		tickerParts( form, template );
 	}
 
 	/**
@@ -832,8 +835,8 @@
 				watchAgenda( form );
 			}
 			if ( 'ticker' === item.kind ) {
-				fillTicker( form, item );
-				watchTicker( form );
+				fillTicker( form, q( 'template[data-wc-feed-row]' ), item );
+				watchTicker( form, q( 'template[data-wc-feed-row]' ) );
 			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
@@ -1560,7 +1563,7 @@
 				watchAgenda( form );
 			}
 			if ( 'ticker' === type ) {
-				watchTicker( form );
+				watchTicker( form, q( 'template[data-wc-feed-row]' ) );
 			}
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
