@@ -91,6 +91,7 @@
 	// The content signal (#452, #687): its address and the heartbeat come in
 	// the manifest's headers, and signal.js reads it.
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -123,9 +124,6 @@
 	// screen; a sequence that stopped altogether is started again at the
 	// next manifest check.
 	var STALL_AFTER = 20 * 1000;
-	// How long an online video that would not play stays in the health
-	// report, as the voice's failures do (#652).
-	var STREAM_FAILED_FOR = 60 * 60 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
 	// The next track is made ready this long before the one playing ends,
 	// so the change never waits on reading a file.
@@ -946,7 +944,8 @@
 		// panel-stream.js, and when one would not play in the last hour.
 		var streams = env.stream && 'function' === typeof env.stream.open ? env.stream : null;
 		var stream = null;
-		var streamFails = [];
+		// The online videos that would not play (#652), for the health report.
+		var streamFails = LastHour( 'stream_failures', 'stream_failure_ago' );
 
 		/**
 		 * The time on the site's clock (#266): the device's measure of it, or
@@ -1440,7 +1439,7 @@
 			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
-			var fields = Object.assign( stallReport(), streamReport() );
+			var fields = Object.assign( stallReport(), streamFails.fields() );
 			if ( caches && ! read ) {
 				return fields;
 			}
@@ -2189,7 +2188,7 @@
 					if ( ! current() ) {
 						return;
 					}
-					streamFails.push( siteNow() );
+					streamFails.add();
 					reach( 'stream-failed', entry );
 					advance();
 				},
@@ -2212,26 +2211,6 @@
 			}
 		}
 
-		/**
-		 * The online videos that would not play in the last hour (#652),
-		 * with the seconds since the last, for the health report; none
-		 * while there were none, as the stalled items.
-		 *
-		 * @return {{stream_failures?: number, stream_failure_ago?: number}} The fields.
-		 */
-		function streamReport() {
-			var at = siteNow();
-			streamFails = streamFails.filter( function ( when ) {
-				return at - when < STREAM_FAILED_FOR;
-			} );
-			if ( ! streamFails.length ) {
-				return {};
-			}
-			return {
-				stream_failures: streamFails.length,
-				stream_failure_ago: Math.max( 0, Math.round( ( at - streamFails[ streamFails.length - 1 ] ) / 1000 ) ),
-			};
-		}
 
 		/**
 		 * What tells one item on screen from another of its kind: an image

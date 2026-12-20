@@ -88,6 +88,7 @@
 	// The change signal (#450, #687): its address and the heartbeat come in
 	// the route's headers, and signal.js reads it.
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	// The call queue (#543): each call stays on screen AFTER_SOUND past the
@@ -98,7 +99,6 @@
 	// A new-ticket alert (#546) left waiting longer than this is old news.
 	var WAKE_STALE = 60 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
-	var FAILURES_FOR = 60 * 60 * 1000;
 	var ORBIT_EVERY = 30 * 1000;
 	var ORBIT_MIN = 15 * 1000;
 	var ORBIT_KEY = 'waitcast-orbit';
@@ -379,8 +379,8 @@
 		var board = null;
 		var failures = 0;
 		var dropped = 0;
-		var lost = [];
-		var refused = [];
+		var lost = LastHour( 'failures', 'failure_ago' );
+		var refused = LastHour( 'site_errors', 'site_error_ago' );
 		var media = { downloading: false, progress: 0, full: false };
 		var playing = false;
 		var dark = false;
@@ -613,20 +613,7 @@
 		 * @return {Object} The fields.
 		 */
 		function health() {
-			var now = Date.now();
-			var recent = function ( at ) {
-				return now - at < FAILURES_FOR;
-			};
-			lost = lost.filter( recent );
-			refused = refused.filter( recent );
-			var fields = { failures: lost.length, site_errors: refused.length };
-			if ( lost.length ) {
-				fields.failure_ago = Math.max( 0, Math.round( ( now - lost[ lost.length - 1 ] ) / 1000 ) );
-			}
-			if ( refused.length ) {
-				fields.site_error_ago = Math.max( 0, Math.round( ( now - refused[ refused.length - 1 ] ) / 1000 ) );
-			}
-			return fields;
+			return Object.assign( lost.fields(), refused.fields() );
 		}
 
 		function region( name ) {
@@ -1331,10 +1318,10 @@
 			}
 			failures++;
 			if ( true === answered ) {
-				refused.push( Date.now() );
+				refused.add();
 			} else {
 				dropped++;
-				lost.push( Date.now() );
+				lost.add();
 			}
 			if ( failures >= OFFLINE_AFTER ) {
 				offline( true );
@@ -1647,7 +1634,7 @@
 			},
 			health: health,
 			state: function () {
-				return { queued: pending.length, showing: showing ? ( showing.wake ? 'wake:' + showing.wake.id : showing.call.key ) : null, loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount, signal: signal.url(), heartbeat: signal.heartbeat() };
+				return { queued: pending.length, showing: showing ? ( showing.wake ? 'wake:' + showing.wake.id : showing.call.key ) : null, loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.size(), refused: refused.size(), media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount, signal: signal.url(), heartbeat: signal.heartbeat() };
 			},
 		};
 	}
@@ -1664,7 +1651,6 @@
 		AFTER_SOUND: AFTER_SOUND,
 		SHOW_CAP: SHOW_CAP,
 		WAKE_STALE: WAKE_STALE,
-		FAILURES_FOR: FAILURES_FOR,
 		ORBIT_EVERY: ORBIT_EVERY,
 		ORBIT_MIN: ORBIT_MIN,
 		ORBIT_KEY: ORBIT_KEY,

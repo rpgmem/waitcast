@@ -5,6 +5,7 @@ import { runInThisContext } from 'node:vm';
 import { Blob as NodeBlob } from 'node:buffer';
 
 const require = createRequire( import.meta.url );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const path = require.resolve( '../../assets/js/panel-content.js' );
 const {
 	createContent,
@@ -109,7 +110,7 @@ function entry( id, kind, extra ) {
  * @return {Object} The report.
  */
 function reported( bytes, pending, extra ) {
-	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0, rejected_items: 0 }, extra || {} );
+	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0, rejected_items: 0, stream_failures: 0 }, extra || {} );
 }
 
 function manifest( extra ) {
@@ -994,7 +995,7 @@ describe( 'the manifest and the cache', () => {
 	it( 'reports no cache figures until a sync has listed the cache, then asks for one report (#316)', async () => {
 		const { content, device } = setup();
 		device.health = vi.fn();
-		expect( content.report() ).toEqual( {}, 'Before the cache is read, nothing is known.' );
+		expect( content.report() ).toEqual( { stream_failures: 0 }, 'Before the cache is read, nothing is known.' );
 		await content.start();
 		await flush();
 		expect( content.report() ).toEqual( reported( 400, 0 ) );
@@ -1015,7 +1016,7 @@ describe( 'the manifest and the cache', () => {
 		const fetch = vi.fn( async ( url ) => served( url ) );
 		const again = createContent( { window: first.env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
 		again.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
-		expect( again.report() ).toEqual( {} );
+		expect( again.report() ).toEqual( { stream_failures: 0 } );
 		await again.start();
 		await flush();
 		expect( fetch ).not.toHaveBeenCalled();
@@ -1044,7 +1045,7 @@ describe( 'the manifest and the cache', () => {
 		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
 		await failing.content.start();
 		expect( failing.content.state().manifest ).toBe( null );
-		expect( failing.content.report() ).toEqual( {}, 'Without a manifest the cache was never listed (#316).' );
+		expect( failing.content.report() ).toEqual( { stream_failures: 0 }, 'Without a manifest the cache was never listed (#316).' );
 		failing.content.stop();
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -2189,6 +2190,7 @@ describe( 'wiring', () => {
 		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ];
 		const music = [ entry( 4, 'music' ) ];
 		window.WaitCast = {
+			lastHour,
 			signal: Signals,
 			device: {
 				device: () => null,
@@ -2409,6 +2411,7 @@ describe( 'the play rule (#189)', () => {
 		window.fetch = vi.fn( async ( url ) => served( url ) );
 		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
 		window.WaitCast = {
+			lastHour,
 			signal: Signals,
 			device: {
 				device: () => null,
@@ -4813,7 +4816,8 @@ describe( 'an online video (#652)', () => {
 		player.env.onFail();
 		await flush();
 		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
-		expect( content.report() ).not.toHaveProperty( 'stream_failures' );
+		expect( content.report() ).toMatchObject( { stream_failures: 0 } );
+		expect( content.report() ).not.toHaveProperty( 'stream_failure_ago' );
 		content.stop();
 	} );
 
@@ -4876,7 +4880,8 @@ describe( 'an online video (#652)', () => {
 		await vi.advanceTimersByTimeAsync( 90 * 1000 );
 		expect( content.report() ).toMatchObject( { stream_failures: 1, stream_failure_ago: 90 } );
 		await vi.advanceTimersByTimeAsync( 60 * 60 * 1000 - 90 * 1000 );
-		expect( content.report() ).not.toHaveProperty( 'stream_failures' );
+		expect( content.report() ).toMatchObject( { stream_failures: 0 } );
+		expect( content.report() ).not.toHaveProperty( 'stream_failure_ago' );
 		content.stop();
 	} );
 

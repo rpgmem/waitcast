@@ -364,6 +364,12 @@ final class DevicesPage {
 	public static function warning( string $warning, array $health = array() ): string {
 		$count = static fn( string $key ): int => is_int( $health[ $key ] ?? null ) ? $health[ $key ] : 0;
 		$time  = static fn( string $key ): string => is_int( $health[ $key ] ?? null ) ? (string) wp_date( (string) get_option( 'time_format' ), $health[ $key ] ) : '';
+		foreach ( DeviceHealth::counters() as $key => $counter ) {
+			if ( $counter['warning'] === $warning ) {
+				$failures = max( 1, $count( $key ) );
+				return sprintf( ( $counter['message'] )( $failures ), $failures, $time( $counter['at'] ) );
+			}
+		}
 		if ( DeviceHealth::WARN_PENDING_MEDIA === $warning && $count( 'pending_items' ) > 0 && '' !== $time( 'pending_since' ) ) {
 			/* translators: 1: a number of media files, 2: a time of day. */
 			return sprintf( _n( 'Downloading %1$d file since %2$s', 'Downloading %1$d files since %2$s', $count( 'pending_items' ), 'waitcast' ), $count( 'pending_items' ), $time( 'pending_since' ) );
@@ -407,22 +413,6 @@ final class DevicesPage {
 				? sprintf( __( 'The computer\'s clock is %s behind the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span )
 				/* translators: %s: a length of time, such as "5 minutes". */
 				: sprintf( __( 'The computer\'s clock is %s ahead of the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span );
-		}
-		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
-			/* translators: 1: a number of failed requests, 2: a time of day. */
-			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
-		}
-		if ( DeviceHealth::WARN_SITE_ERRORS === $warning ) {
-			/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
-			return sprintf( _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', max( 1, $count( 'site_errors' ) ), 'waitcast' ), max( 1, $count( 'site_errors' ) ), $time( 'site_error_at' ) );
-		}
-		if ( DeviceHealth::WARN_VOICE_FAILED === $warning ) {
-			/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
-			return sprintf( _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', max( 1, $count( 'voice_failures' ) ), 'waitcast' ), max( 1, $count( 'voice_failures' ) ), $time( 'voice_failure_at' ) );
-		}
-		if ( DeviceHealth::WARN_STREAM_FAILED === $warning ) {
-			/* translators: 1: a number of times an online video would not play, 2: a time of day. */
-			return sprintf( _n( 'An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', max( 1, $count( 'stream_failures' ) ), 'waitcast' ), max( 1, $count( 'stream_failures' ) ), $time( 'stream_failure_at' ) );
 		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),

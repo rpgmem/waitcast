@@ -8,11 +8,13 @@ const path = require.resolve( '../../assets/js/panel-diagnostic.js' );
 const { createDiagnostic, megabytes, format, REFRESH } = require( path );
 
 const WORDS = 'data-wc-yes="Yes" data-wc-no="No" data-wc-unknown="?" data-wc-seconds="%s s" data-wc-ago="%s s ago" data-wc-of="%1$s of %2$s"';
-const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'storage', 'stalled', 'playing', 'voice', 'voice_failures', 'sound', 'fullscreen' ];
+const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'site_errors', 'voice_failures', 'stream_failures', 'storage', 'stalled', 'playing', 'voice', 'sound', 'fullscreen' ];
+// The failure counters the page lists from `DeviceHealth::counters()` (#688).
+const COUNTS = [ 'failures', 'site_errors', 'voice_failures', 'stream_failures' ];
 
 function markup() {
 	document.body.innerHTML = `<div data-wc-panel="root" class="wc-panel"></div>
-<aside data-wc-panel="diagnostic" hidden ${ WORDS }><dl>${ KEYS.map( ( key ) => `<dd data-wc-diag="${ key }"></dd>` ).join( '' ) }</dl></aside>`;
+<aside data-wc-panel="diagnostic" hidden ${ WORDS }><dl>${ KEYS.map( ( key ) => `<dd data-wc-diag="${ key }"${ COUNTS.includes( key ) ? ' data-wc-diag-count' : '' }></dd>` ).join( '' ) }</dl></aside>`;
 }
 
 const field = ( key ) => document.querySelector( `[data-wc-diag="${ key }"]` ).textContent;
@@ -25,6 +27,7 @@ function fakeDevice( body ) {
 			clock_offset: 2,
 			voice: true,
 			voice_failures: 3,
+			stream_failures: 4,
 			fullscreen: false,
 			cache_bytes: 1048576 * 3,
 			cache_limit: 1048576 * 10,
@@ -93,6 +96,10 @@ describe( 'the card', () => {
 		expect( field( 'playing' ) ).toBe( 'video · Welcome · play' );
 		expect( field( 'voice' ) ).toBe( 'Yes' );
 		expect( field( 'voice_failures' ) ).toBe( '3' );
+		// Every counter of the report has its line (#688): the panel's own
+		// figure first, the report's for the rest.
+		expect( field( 'site_errors' ) ).toBe( '0' );
+		expect( field( 'stream_failures' ) ).toBe( '4' );
 		expect( field( 'sound' ) ).toBe( 'Yes' );
 		expect( field( 'fullscreen' ) ).toBe( 'No' );
 		expect( card().textContent ).not.toContain( 'secret-token' );

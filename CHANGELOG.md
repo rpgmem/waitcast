@@ -38,6 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The content screen asks each kind what it takes** (#655). `ContentPage::kinds()` hands the script each kind's list and shared fields from the same registry, the form marks a shared field with `data-wc-can`, and a kind's own fields sit in one table; the guard covers this script too.
 - **Report figures and survey scores are kept for 366 days** (#656). The daily job deletes, in batches, the days of the five figure and score tables older than the report screen can read; `Report::MAX_DAYS` reads the same constant, so the two cannot drift.
 - **The panel, content player, issuer, console and follow page read the change signal through one loop** (#687). The server answers through `Signal::respond()` and the scripts share `WaitCast.signal`, so each heartbeat is one constant, counted from the last ask, and a read that cannot be aborted still gives up.
+- **A device's failure counters of the last hour are one table** (#688). `DeviceHealth::counters()` feeds the report, the warnings, Devices' text and the panel's diagnostic card, and `WaitCast.lastHour()` keeps each count on the device, sending 0 after a quiet hour.
 
 ### Fixed
 
@@ -49,6 +50,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A revoked panel's configuration can no longer be read or saved** (#681). The Panel settings save and `GET` / `PUT devices/{id}/panel` checked only the kind; every check of an active device of a kind now goes through `Devices::active()`.
 - **"Tomorrow" in a location's next opening is the next calendar date** (#682). It was the date a day of seconds later, so near midnight on the days the clocks change it named tomorrow by its weekday.
 - **↑ / ↓ on the content screen can no longer undo a move** (#683). The row moves at once and keeps focus, the list is busy until the site answers, and a refused move is put back, as the locations' lists already did.
+- **An issuer that cannot reach the site now warns on Devices** (#688). It counted its failed asks without reporting them; it now sends them and the site's errors like a panel, and a panel's diagnostic card shows its online videos that did not play.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

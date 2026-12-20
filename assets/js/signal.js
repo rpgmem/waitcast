@@ -96,10 +96,19 @@
 		var win = root || {};
 		var env = {
 			fetch: given.fetch || ( 'function' === typeof win.fetch ? win.fetch.bind( win ) : null ),
-			setTimeout: given.setTimeout || setTimeout,
-			clearTimeout: given.clearTimeout || clearTimeout,
+			// The timers are the window's own functions, called through a
+			// closure: called as methods of this object they throw "Illegal
+			// invocation" in a browser.
+			setTimeout: given.setTimeout || function ( fn, ms ) {
+				return setTimeout( fn, ms );
+			},
+			clearTimeout: given.clearTimeout || function ( id ) {
+				clearTimeout( id );
+			},
 			AbortController: Object.prototype.hasOwnProperty.call( given, 'AbortController' ) ? given.AbortController : win.AbortController,
-			now: given.now || Date.now,
+			now: given.now || function () {
+				return Date.now();
+			},
 		};
 		var url = null;
 		var heartbeat = 0;
