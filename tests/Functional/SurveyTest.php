@@ -41,6 +41,9 @@ final class SurveyTest extends WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
+		// The follow page localizes its script on the shared registry: a page printed by an earlier test leaves its data there, and a second localize appends to it (#634).
+		$GLOBALS['wp_scripts'] = null;
+		$GLOBALS['wp_styles']  = null;
 		Roles::sync();
 		do_action( 'rest_api_init', rest_get_server() );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );

@@ -358,7 +358,8 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="queue_operators[' . $this->secretaria . '][]" value="' . $this->bia . '">', $html, 'Nothing stored is every queue.' );
 		self::assertStringContainsString( 'data-wc-transfer-only="selected">All queues', $html, 'Bia serves every queue and says so.' );
 		self::assertMatchesRegularExpression( '/class="wc-transfer-item is-fixed"[^>]*data-wc-transfer-item="' . $manager . '".*?Manager<\/span><\/li>/s', $html, 'A manager serves every queue: fixed, with its badge.' );
-		self::assertStringNotContainsString( 'value="' . $manager . '"', $html, 'A fixed manager posts nothing.' );
+		// Only the operators' field: a queue, service or desk id equal to the manager's id elsewhere on the tab is not the manager (#634).
+		self::assertDoesNotMatchRegularExpression( '/name="queue_operators\[\d+\]\[\]" value="' . $manager . '"/', $html, 'A fixed manager posts nothing.' );
 		self::assertMatchesRegularExpression( '/class="wc-transfer-item is-fixed"[^>]*data-wc-transfer-item="' . $admin . '".*?Zed Admin.*?Administrator<\/span><\/li>/s', $html, 'A WordPress administrator holds the capabilities through a filter, and is shown fixed too.' );
 		self::assertSame( array( $this->ana => 'Ana', $this->bia => 'Bia' ), LocationStructure::limitable( $this->location ) );
 
