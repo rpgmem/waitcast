@@ -60,6 +60,11 @@ final class Menu {
 
 	public const PANELS = 'panels';
 
+	/**
+	 * Devices → Sync groups (#651).
+	 */
+	public const SYNC_GROUPS = 'sync-groups';
+
 	public const CALL_ORDER = 'call-order';
 
 	public const DOCS = 'docs';
@@ -126,56 +131,56 @@ final class Menu {
 	 */
 	public static function sections(): array {
 		return array(
-			self::OVERVIEW   => array(
+			self::OVERVIEW    => array(
 				'group' => 'operation',
 				'label' => __( 'Overview', 'waitcast' ),
 				'icon'  => 'home',
 				'cap'   => OverviewPage::CAPABILITY,
 				'page'  => OverviewPage::class,
 			),
-			self::TICKETS    => array(
+			self::TICKETS     => array(
 				'group' => 'operation',
 				'label' => __( 'Tickets', 'waitcast' ),
 				'icon'  => 'ticket',
 				'cap'   => TicketsPage::CAPABILITY,
 				'page'  => TicketsPage::class,
 			),
-			self::ACCESS     => array(
+			self::ACCESS      => array(
 				'group' => 'operation',
 				'label' => __( 'Access records', 'waitcast' ),
 				'icon'  => 'id-card',
 				'cap'   => AccessPage::CAPABILITY,
 				'page'  => AccessPage::class,
 			),
-			self::REPORTS    => array(
+			self::REPORTS     => array(
 				'group' => 'operation',
 				'label' => __( 'Reports', 'waitcast' ),
 				'icon'  => 'chart',
 				'cap'   => ReportsPage::CAPABILITY,
 				'page'  => ReportsPage::class,
 			),
-			self::LOCATIONS  => array(
+			self::LOCATIONS   => array(
 				'group' => 'service',
 				'label' => __( 'Locations', 'waitcast' ),
 				'icon'  => 'building',
 				'cap'   => LocationsPage::CAPABILITY,
 				'page'  => LocationsPage::class,
 			),
-			self::CONSOLE    => array(
+			self::CONSOLE     => array(
 				'group' => 'service',
 				'label' => __( 'Operator console', 'waitcast' ),
 				'icon'  => 'user',
 				'cap'   => ConsolePage::CAPABILITY,
 				'page'  => ConsolePage::class,
 			),
-			self::DEVICES    => array(
+			self::DEVICES     => array(
 				'group' => 'screens',
 				'label' => __( 'Devices', 'waitcast' ),
 				'icon'  => 'monitor',
 				'cap'   => DevicesPage::CAPABILITY,
 				'page'  => DevicesPage::class,
 			),
-			self::PANELS     => array(
+			self::PANELS      => array(
 				'group' => 'screens',
 				'label' => __( 'Panel defaults', 'waitcast' ),
 				'icon'  => 'layout',
@@ -183,7 +188,7 @@ final class Menu {
 				'page'  => SettingsPage::class,
 				'under' => self::DEVICES,
 			),
-			self::ISSUING    => array(
+			self::ISSUING     => array(
 				'group' => 'screens',
 				'label' => __( 'Device rules', 'waitcast' ),
 				'icon'  => 'gauge',
@@ -191,35 +196,43 @@ final class Menu {
 				'page'  => SettingsPage::class,
 				'under' => self::DEVICES,
 			),
-			self::CONTENT    => array(
+			self::SYNC_GROUPS => array(
+				'group' => 'screens',
+				'label' => __( 'Sync groups', 'waitcast' ),
+				'icon'  => 'sync',
+				'cap'   => SyncGroupsPage::CAPABILITY,
+				'page'  => SyncGroupsPage::class,
+				'under' => self::DEVICES,
+			),
+			self::CONTENT     => array(
 				'group' => 'screens',
 				'label' => __( 'Content', 'waitcast' ),
 				'icon'  => 'list',
 				'cap'   => ContentPage::CAPABILITY,
 				'page'  => ContentPage::class,
 			),
-			self::ALERTS     => array(
+			self::ALERTS      => array(
 				'group' => 'screens',
 				'label' => __( 'Alerts', 'waitcast' ),
 				'icon'  => 'megaphone',
 				'cap'   => AlertsPage::CAPABILITIES,
 				'page'  => AlertsPage::class,
 			),
-			self::GENERAL    => array(
+			self::GENERAL     => array(
 				'group' => 'settings',
 				'label' => __( 'General', 'waitcast' ),
 				'icon'  => 'settings',
 				'cap'   => SettingsPage::CAPABILITY,
 				'page'  => SettingsPage::class,
 			),
-			self::CALL_ORDER => array(
+			self::CALL_ORDER  => array(
 				'group' => 'settings',
 				'label' => __( 'Priorities and order', 'waitcast' ),
 				'icon'  => 'priority',
 				'cap'   => CallOrderPage::CAPABILITY,
 				'page'  => CallOrderPage::class,
 			),
-			self::DOCS       => array(
+			self::DOCS        => array(
 				'group' => 'settings',
 				'label' => __( 'Documentation', 'waitcast' ),
 				'icon'  => 'book',

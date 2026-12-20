@@ -442,6 +442,35 @@
 	}
 
 	/**
+	 * The sync groups an item is marked on only in part (#651): a screen
+	 * item kept to some panels plays on none of a group's members unless it
+	 * is kept to every one of them, so each such group comes back with how
+	 * many of its panels the item names. Music and tickers stay each
+	 * panel's, so they never come back.
+	 *
+	 * @param {Object}   item   The item.
+	 * @param {Object[]} groups The location's groups, `{ label, members }`.
+	 * @param {?Object}  kinds  `config.kinds`.
+	 * @return {Object[]} `{ label, marked, count }` per group.
+	 */
+	function partial( item, groups, kinds ) {
+		var panels = String( item.panels || '' ).split( ',' ).filter( Boolean ).map( Number );
+		if ( 'screen' !== listOf( item, kinds ) ) {
+			return [];
+		}
+		var found = [];
+		( groups || [] ).forEach( function ( group ) {
+			var marked = group.members.filter( function ( id ) {
+				return panels.indexOf( id ) !== -1;
+			} ).length;
+			if ( marked > 0 && marked < group.members.length ) {
+				found.push( { label: group.label, marked: marked, count: group.members.length } );
+			}
+		} );
+		return found;
+	}
+
+	/**
 	 * The kind a Media Library file plays as on a list (#655): the kind of
 	 * that list whose types share the file's family (`image/`, `video/`),
 	 * else the list's first kind made of a file, which the site then
@@ -1019,6 +1048,13 @@
 			only.textContent = names.length ? only.textContent.trim().replace( '{{panels}}', names.join( ', ' ) ) : '';
 			only.hidden = 0 === names.length;
 			li.classList.toggle( 'is-only', names.length > 0 );
+			var sync = li.querySelector( '[data-wc-sync]' );
+			var text = sync.getAttribute( 'data-wc-sync' );
+			var groups = partial( item, ( current() || {} ).groups, config.kinds );
+			sync.textContent = groups.map( function ( group ) {
+				return text.replace( '{{marked}}', String( group.marked ) ).replace( '{{count}}', String( group.count ) ).replace( '{{group}}', group.label );
+			} ).join( ' ' );
+			sync.hidden = 0 === groups.length;
 			li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
 			li.querySelector( '[data-wc-move="1"]' ).disabled = index === count - 1;
 
@@ -2098,6 +2134,7 @@
 		fileKind: fileKind,
 		ruled: ruled,
 		listOf: listOf,
+		partial: partial,
 		size: size,
 		rules: rules,
 		postFields: postFields,

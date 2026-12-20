@@ -17,6 +17,7 @@ use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Model\SyncGroups;
 use WaitCast\Plugin;
 use WaitCast\Settings;
 use WaitCast\Rest\DevicesController;
@@ -53,6 +54,29 @@ final class ContentPage {
 	}
 
 	/**
+	 * A location's sync groups that play together (#651), each with its
+	 * members' ids, so the list can warn about an item marked on only part
+	 * of one: a group under two members plays as each panel alone.
+	 *
+	 * @param int $location The location's id.
+	 * @return list<array{label: string, members: list<int>}>
+	 */
+	public static function groups( int $location ): array {
+		$groups = array();
+		foreach ( SyncGroups::where( array( 'location_id' => $location ), 'label' ) as $group ) {
+			$members = array_map( static fn( array $row ): int => (int) $row['id'], SyncGroups::members( $group ) );
+			if ( count( $members ) < 2 ) {
+				continue;
+			}
+			$groups[] = array(
+				'label'   => (string) $group['label'],
+				'members' => $members,
+			);
+		}
+		return $groups;
+	}
+
+	/**
 	 * What the script starts from: the routes, the REST nonce, the locations
 	 * with their panels still paired, and the limits it explains.
 	 *
@@ -83,6 +107,7 @@ final class ContentPage {
 				'order'  => (string) $location['play_order'],
 				'music'  => (string) $location['music_order'],
 				'panels' => $panels,
+				'groups' => self::groups( (int) $location['id'] ),
 			);
 		}
 		return array(

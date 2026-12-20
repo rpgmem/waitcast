@@ -34,11 +34,12 @@ $waitcast_sections = array(
 	'defaults'   => __( 'Panel defaults', 'waitcast' ),
 	'volumes'    => __( 'Sound', 'waitcast' ),
 	'rules'      => __( 'Device rules', 'waitcast' ),
+	'sync'       => __( 'Sync groups', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
 	'https'      => __( 'HTTPS only', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows. An administrator also sees two more tabs: **Panel defaults**, what every panel starts from, and **Device rules**.', 'waitcast' ) );
+DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows. The **Sync groups** tab makes panels play their screen list together. An administrator also sees two more tabs: **Panel defaults**, what every panel starts from, and **Device rules**.', 'waitcast' ) );
 DocMarkup::toc( 'devices', $waitcast_sections );
 
 DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
@@ -441,6 +442,31 @@ DocMarkup::options(
 		__( 'Tickets per minute per issuer', 'waitcast' ) => __( 'From 1 to 60, 6 by default: how many tickets an issuer may issue a minute, refused attempts included, so a device cannot try names faster than it could issue.', 'waitcast' ),
 		__( 'Bookings per hour per issuer', 'waitcast' )  => __( 'How many bookings an issuer may make an hour, refused attempts included; 10 by default.', 'waitcast' ),
 		__( 'Revoke a device not seen for (days)', 'waitcast' ) => __( 'From 1 to 30, 7 by default: after how many days without a visit the daily job revokes a device. A revoked device is paired again with a new code.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'devices', 'sync', 'sync', $waitcast_sections['sync'] );
+DocMarkup::para( __( 'Under Devices → **Sync groups**. Panels of one location in a group work out what to show from the site\'s clock instead of each one\'s own timer, so they keep together however far apart they were switched on.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Same item', 'waitcast' ) => __( 'Every panel of the group shows the same item at the same moment, a video at the same second. Only the first panel plays a video\'s sound, so two screens never echo; the music and the voice stay each panel\'s.', 'waitcast' ),
+		__( 'Spread', 'waitcast' )    => __( 'The panels show the same list an equal share of the round apart, so a corridor of screens shows different items. Each plays its own sound.', 'waitcast' ),
+	)
+);
+DocMarkup::steps(
+	array(
+		__( 'Give the group a **Name** and choose its **Location** and **Mode**.', 'waitcast' ),
+		__( 'Tick the **Panels of this location** that join it, and press **Save group**.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A panel is in one group only: a panel already in another group shows its group\'s name and cannot be ticked.', 'waitcast' ),
+		__( 'The panels count their place in the order they were paired; the Devices list shows each one\'s place under its name.', 'waitcast' ),
+		__( 'A group plays only the screen items every member plays. An item kept to some panels (Content → the item\'s rules) plays on none of the group\'s panels unless it names all of them, and the Content screen says so under the item.', 'waitcast' ),
+		__( 'A panel whose file has not finished downloading shows the next item it has, and joins the group again at the next item.', 'waitcast' ),
+		__( 'With fewer than two panels, a group does not sync: a revoked panel, or one moved to another location, leaves it without anything to do.', 'waitcast' ),
+		__( 'Deleting a group lets its panels play alone at their next request.', 'waitcast' ),
 	)
 );
 

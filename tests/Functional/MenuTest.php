@@ -124,7 +124,7 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertSame( Menu::DEVICES, Menu::lit( Menu::PANELS ) );
 		self::assertSame( Menu::DEVICES, Menu::lit( Menu::ISSUING ) );
 		self::assertSame( Menu::GENERAL, Menu::lit( Menu::GENERAL ), 'A section that is no tab lights itself.' );
-		self::assertSame( array( Menu::DEVICES, Menu::PANELS, Menu::ISSUING ), array_keys( Menu::tabs( Menu::ISSUING ) ) );
+		self::assertSame( array( Menu::DEVICES, Menu::PANELS, Menu::ISSUING, Menu::SYNC_GROUPS ), array_keys( Menu::tabs( Menu::ISSUING ) ) );
 		self::assertSame( array(), Menu::tabs( Menu::GENERAL ), 'A section with no tabs prints no strip.' );
 
 		$_GET['section'] = Menu::DEVICES;
@@ -143,13 +143,13 @@ final class MenuTest extends WP_UnitTestCase {
 
 	public function test_a_manager_sees_devices_without_the_settings_tabs(): void {
 		$this->user( Roles::MANAGER );
-		self::assertSame( array(), Menu::tabs( Menu::DEVICES ), 'Only Devices is left, so no strip.' );
+		self::assertSame( array( Menu::DEVICES, Menu::SYNC_GROUPS ), array_keys( Menu::tabs( Menu::DEVICES ) ), 'A manager of devices keeps the sync groups (#651).' );
 		self::assertFalse( Menu::can( Menu::PANELS ) );
 		$_GET['section'] = Menu::PANELS;
 		self::assertSame( Menu::allowed()[0], Menu::current(), 'The tab falls back like any section the user may not open.' );
 		$_GET['section'] = Menu::DEVICES;
 		$html            = $this->page();
-		self::assertStringNotContainsString( 'wc-admin-subtabs', $html );
+		self::assertStringContainsString( 'section=' . Menu::SYNC_GROUPS . '"', $html );
 		self::assertStringNotContainsString( 'section=' . Menu::PANELS . '"', $html );
 	}
 
