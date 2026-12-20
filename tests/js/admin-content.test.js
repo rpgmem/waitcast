@@ -390,7 +390,7 @@ describe( 'the screen', () => {
 	it( 'draws the first location\'s lists, in order, with the space they take', async () => {
 		const { screen, fetch } = setup();
 		await startAt( screen );
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].credentials ).toBe( 'same-origin' );
 		expect( q( '[data-wc-screen]' ).hidden ).toBe( false );
@@ -446,7 +446,7 @@ describe( 'the screen', () => {
 		select.value = '2';
 		select.dispatchEvent( new Event( 'change' ) );
 		await flush();
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2&_locale=user' );
 		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
 		expect( q( '[data-wc-location-prompt]' ).hidden ).toBe( true );
 		expect( q( '[data-wc-location-none]' ) ).toBe( null );
@@ -456,7 +456,7 @@ describe( 'the screen', () => {
 	it( 'draws the only location at once (#418)', async () => {
 		const { screen, fetch } = setup( { config: { locations: [ CONFIG.locations[ 0 ] ] } } );
 		await screen.start();
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
 	} );
 
@@ -472,7 +472,7 @@ describe( 'the screen', () => {
 		select.value = '2';
 		select.dispatchEvent( new Event( 'change' ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2&_locale=user' );
 		expect( screen.state().location ).toBe( 2 );
 	} );
 
@@ -489,7 +489,7 @@ describe( 'the screen', () => {
 		order.dispatchEvent( new Event( 'change' ) );
 		await flush();
 		let sent = fetch.mock.calls.length - 1;
-		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order' );
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order?_locale=user' );
 		expect( fetch.body( sent ) ).toEqual( { location_id: 1, play_order: 'sequential' } );
 		expect( locations[ 0 ].order ).toBe( 'sequential' );
 
@@ -540,7 +540,7 @@ describe( 'adding', () => {
 		await flush();
 		await flush();
 		expect( media.frames[ 0 ].options ).toEqual( { title: 'Pick', button: { text: 'Add' }, multiple: true, library: { type: CONFIG.types.screen } } );
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'image', attachment_id: 31 } );
 		expect( fetch.body( 2 ) ).toEqual( { kind: 'video', attachment_id: 32 } );
@@ -678,7 +678,7 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
 		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order?_locale=user' );
 		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 4, 5 ] } );
 
 		await flush();
@@ -806,7 +806,7 @@ describe( 'an item', () => {
 		form.elements.namedItem( 'track_album' ).value = 'Tour';
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
 		expect( fetch.body( 1 ) ).toMatchObject( { track_title: 'Song (live)', track_artist: 'Band', track_album: 'Tour' } );
 		expect( fetch.body( 1 ) ).not.toHaveProperty( 'duration' );
 	} );
@@ -835,7 +835,7 @@ describe( 'an item', () => {
 		form.querySelector( '[name="caption_place"][value="middle"]' ).checked = true;
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1?_locale=user' );
 		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Saturday.', caption_place: 'middle', caption_ground: 'band' } );
 		expect( fetch.body( 1 ) ).not.toHaveProperty( 'card_style' );
 	} );
@@ -990,7 +990,7 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of time_to is not valid.', data: { column: 'time_to', status: 400 } } } ) );
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/3' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/3?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( fetch.body( 1 ) ).toEqual( {
 			starts_on: '',
@@ -1151,7 +1151,7 @@ describe( 'an item', () => {
 		expect( ask.querySelector( '[data-wc-protect-yes]' ).disabled ).toBe( true );
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/102/protect' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/102/protect?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Now panels only.' );
 
@@ -1167,7 +1167,7 @@ describe( 'an item', () => {
 		rows( 'music' )[ 0 ].querySelector( '[data-wc-remove]' ).click();
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'DELETE' );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Removed.' );
 
@@ -1200,7 +1200,7 @@ describe( 'posts', () => {
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_offset: 3, post_days: 14, post_categories: [ 9 ] } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
 		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
@@ -1210,10 +1210,10 @@ describe( 'posts', () => {
 		try {
 			const { screen, fetch } = setup();
 			await startAt( screen );
-			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
+			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=&_locale=user' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
 			const form = screen.draft( 'one' );
 			await vi.advanceTimersByTimeAsync( 0 );
-			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=' );
+			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=&_locale=user' );
 			expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 			const select = form.querySelector( '[data-wc-post-select]' );
 			expect( Array.from( select.options ).map( ( o ) => [ o.value, o.textContent ] ) ).toEqual( [ [ '42', 'Spring & fair' ], [ '43', 'About' ] ] );
@@ -1825,7 +1825,7 @@ describe( 'a page\'s card picture', () => {
 		expect( displayMedia.getDisplayMedia ).toHaveBeenCalledWith( { video: true, audio: false } );
 		expect( grabbed ).toHaveBeenCalledWith( stream );
 		const call = fetch.mock.calls[ 1 ];
-		expect( call[ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) );
+		expect( call[ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&_locale=user' );
 		expect( call[ 1 ].method ).toBe( 'POST' );
 		expect( call[ 1 ].body ).toBe( blob );
 		expect( call[ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
@@ -1835,7 +1835,7 @@ describe( 'a page\'s card picture', () => {
 
 		fetch.answers.push( () => ( { status: 201, body: { id: 91, url: 'https://site.test/d-300.jpg' } } ) );
 		await screen.capturePicture( item( 3, 'page' ), form );
-		expect( fetch.mock.calls[ 2 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&replaces=90' );
+		expect( fetch.mock.calls[ 2 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&replaces=90&_locale=user' );
 		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '91' );
 	} );
 
@@ -1860,7 +1860,7 @@ describe( 'a page\'s card picture', () => {
 		await startAt( screen );
 		fetch.answers.push( () => ( { status: 400, body: { message: 'Too large.' } } ) );
 		await screen.capturePicture( item( 3, 'page', { url: '' } ), pageForm() );
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Too large.' );
 		expect( pageForm().elements.namedItem( 'card_image' ).value ).toBe( '' );
@@ -2134,7 +2134,7 @@ describe( 'copy to other locations (#500)', () => {
 		q( '[data-wc-copy-go]' ).click();
 		await flush();
 		const sent = fetch.mock.calls.length - 1;
-		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy' );
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy?_locale=user' );
 		expect( fetch.body( sent ) ).toEqual( { location_id: 1, to: [ 3 ], mode: 'add', orders: false } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Copied.' );
 		expect( q( '[data-wc-copy-targets] input[value="3"]' ).checked ).toBe( false );

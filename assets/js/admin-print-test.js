@@ -128,10 +128,10 @@
 			if ( ! rest.root || ! id || 'function' !== typeof win.fetch ) {
 				return Promise.reject( new Error( 'no route' ) );
 			}
-			return win.fetch( rest.root + encodeURIComponent( id ) + '/print-test', {
+			return win.fetch( rest.root + encodeURIComponent( id ) + '/print-test?_locale=user', {
 				method: method,
 				credentials: 'same-origin',
-				headers: paper ? { 'X-WP-Nonce': rest.nonce || '', 'Content-Type': 'application/json' } : { 'X-WP-Nonce': rest.nonce || '' },
+				headers: paper ? { Accept: 'application/json', 'X-WP-Nonce': rest.nonce || '', 'Content-Type': 'application/json' } : { Accept: 'application/json', 'X-WP-Nonce': rest.nonce || '' },
 				body: paper ? JSON.stringify( { paper: paper } ) : undefined,
 			} ).then( function ( response ) {
 				return response.json().then( function ( data ) {

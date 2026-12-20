@@ -75,10 +75,10 @@
 				return Promise.resolve( 0 );
 			}
 			say( 'searching' );
-			var address = url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'name=' + encodeURIComponent( name );
+			var address = url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'name=' + encodeURIComponent( name ) + '&_locale=user';
 			return win.fetch( address, {
 				credentials: 'same-origin',
-				headers: { 'X-WP-Nonce': nonce },
+				headers: { Accept: 'application/json', 'X-WP-Nonce': nonce },
 			} ).then( function ( response ) {
 				if ( ! response.ok ) {
 					throw new Error( 'search' );
