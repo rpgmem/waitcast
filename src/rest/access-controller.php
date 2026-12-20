@@ -133,8 +133,8 @@ final class AccessController {
 	 */
 	public static function record( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$user   = get_current_user_id();
-		$issuer = Devices::find( (int) $request['issuer'] );
-		if ( null === $issuer || Devices::KIND_ISSUER !== $issuer['kind'] || null !== $issuer['revoked_at'] || ! Capture::records( $issuer ) || ! OperatorLocations::allows( $user, $issuer['location_id'] ) ) {
+		$issuer = Devices::active( (int) $request['issuer'], Devices::KIND_ISSUER );
+		if ( null === $issuer || ! Capture::records( $issuer ) || ! OperatorLocations::allows( $user, $issuer['location_id'] ) ) {
 			return new WP_Error( 'waitcast_access_station', __( 'This station does not record access, or is not one you may use.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$stored = Capture::record(

@@ -60,8 +60,8 @@ final class SoundTest {
 		if ( ! current_user_can( Roles::MANAGE_DEVICES ) ) {
 			return new WP_Error( 'waitcast_sound_test_forbidden', __( 'You do not have permission to manage devices.', 'waitcast' ), array( 'status' => 403 ) );
 		}
-		$device = Devices::find( $panel );
-		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $panel, Devices::KIND_PANEL );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_sound_test_panel', __( 'This device is not an active panel.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		if ( ! in_array( $what, self::KINDS, true ) ) {

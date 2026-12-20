@@ -126,8 +126,8 @@ final class PanelController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function configuration( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$device = Devices::find( (int) $request['id'] );
-		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] ) {
+		$device = Devices::active( (int) $request['id'], Devices::KIND_PANEL );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		return new WP_REST_Response( Config::of( $device ), 200, array( 'Cache-Control' => 'no-store' ) );
