@@ -72,6 +72,12 @@ final class UninstallTest extends TestCase {
 		foreach ( array_keys( \WaitCast\Access\Roles::definitions() ) as $role ) {
 			self::assertStringContainsString( "remove_role( '{$role}' )", $uninstall );
 		}
+		// The members lose their membership row too, or remove_role() leaves
+		// the role's name in each one's capabilities meta (#625).
+		self::assertSame( 1, preg_match( '/\$waitcast_roles\s*=\s*array\(([^)]*)\)/', $uninstall, $list ), 'uninstall.php lists no roles whose members it strips.' );
+		preg_match_all( "/'([a-z_]+)'/", $list[1], $names );
+		self::assertSame( array_keys( \WaitCast\Access\Roles::definitions() ), $names[1], 'uninstall.php must strip the members of exactly the roles Roles defines.' );
+		self::assertStringContainsString( '$waitcast_user->remove_role( $waitcast_role )', $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\Shift::META . "', '', true )", $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorLocations::META . "', '', true )", $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorQueues::META . "', '', true )", $uninstall );
