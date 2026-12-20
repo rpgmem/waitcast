@@ -110,6 +110,7 @@ final class LocationsPage {
 		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-transfer', Plugin::asset( 'js/admin-transfer.js' ), array(), Plugin::assetVersion( 'js/admin-transfer.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-desks', Plugin::asset( 'js/admin-desks.js' ), array(), Plugin::assetVersion( 'js/admin-desks.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',
@@ -227,13 +228,20 @@ final class LocationsPage {
 		$operators = OperatorLocations::forLocation( $id );
 		// What the operators' queue limits leave uncovered (#363), on the tabs that set them.
 		$queue_notices = in_array( $tab, array( self::TAB_QUEUES, self::TAB_DESKS ), true ) ? LocationStructure::queueNotices( $id ) : array();
-		// Who serves each queue (#575), on the Queues tab only.
+		// Who serves each queue (#575), on the Queues tab only; the managers and administrators allowed here serve every queue, shown fixed (#621).
 		$queue_operators = array();
+		$queue_fixed     = array();
 		if ( self::TAB_QUEUES === $tab ) {
 			foreach ( LocationStructure::limitable( $id ) as $user => $name ) {
 				$queue_operators[ $user ] = array(
 					'name'   => $name,
 					'queues' => OperatorQueues::stored( $user, $id ),
+				);
+			}
+			foreach ( OperatorLocations::servingAll( $id ) as $user => $name ) {
+				$queue_fixed[ $user ] = array(
+					'name' => $name,
+					'role' => self::roleBadge( $user ),
 				);
 			}
 		}
@@ -247,6 +255,21 @@ final class LocationsPage {
 		// What the order in force does with the day's leftovers and with an absent ticket (#564), on the tabs that show them.
 		$order_notes = in_array( $tab, array( self::TAB_HOURS, self::TAB_CALL ), true ) ? CallOrderPage::locationNotes( $id ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
+	}
+
+	/**
+	 * The badge of an operator who serves every queue (#621): Administrator
+	 * for a WordPress administrator, Manager for anyone else who manages
+	 * locations, and nothing for a limited operator.
+	 *
+	 * @param int $user The account.
+	 * @return string The translated badge, or ''.
+	 */
+	public static function roleBadge( int $user ): string {
+		if ( user_can( $user, 'manage_options' ) ) {
+			return __( 'Administrator', 'waitcast' );
+		}
+		return OperatorQueues::unlimited( $user ) ? __( 'Manager', 'waitcast' ) : '';
 	}
 
 	/**

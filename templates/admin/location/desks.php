@@ -16,6 +16,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\TransferList;
 use WaitCast\Console\OperatorLocations;
 use WaitCast\Model\Desks;
 
@@ -209,7 +210,7 @@ foreach ( $waitcast_refused && is_array( $old['new_desks'] ?? null ) ? $old['new
 		<?php echo $waitcast_icon( 'users' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Operators of this location', 'waitcast' ); ?></span>
 	</h2>
-	<p class="description"><?php esc_html_e( 'A ticked operator chooses only among the desks of the locations they are ticked at. An operator ticked at no location may choose a desk at any location.', 'waitcast' ); ?></p>
+	<p class="description"><?php esc_html_e( 'An operator under Work here chooses only among the desks of the locations they work at. An operator set at no location may choose a desk at any location. Move a name with the arrows, a double click or Enter.', 'waitcast' ); ?></p>
 	<p class="description">
 		<?php esc_html_e( 'Which queues each operator serves is set on each queue, on the Queues and services tab.', 'waitcast' ); ?>
 		<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_QUEUES ) ); ?>"><?php echo esc_html( $waitcast_term( 'open' ) ); ?></a>
@@ -229,42 +230,53 @@ foreach ( $waitcast_refused && is_array( $old['new_desks'] ?? null ) ? $old['new
 		<p class="wc-structure-empty"><?php esc_html_e( 'No account may call tickets yet. Give the WaitCast - Operator role to the people who work at the desks.', 'waitcast' ); ?></p>
 	<?php else : ?>
 		<?php
-		$waitcast_works = array(
-			OperatorLocations::WORKS_HERE      => __( 'Works here', 'waitcast' ),
-			OperatorLocations::WORKS_ELSEWHERE => __( 'Works at another location', 'waitcast' ),
-			OperatorLocations::WORKS_ANYWHERE  => __( 'No location set: may serve at any location', 'waitcast' ),
-		);
+		// Where each operator stands, shown beside the name (#621): a badge that only says where someone works elsewhere shows on the left only.
+		$waitcast_items = array();
+		foreach ( $operators as $waitcast_operator ) {
+			$waitcast_badges = array();
+			$waitcast_role   = LocationsPage::roleBadge( $waitcast_operator['id'] );
+			if ( '' !== $waitcast_role ) {
+				$waitcast_badges[] = array( 'text' => $waitcast_role );
+			}
+			if ( OperatorLocations::WORKS_ELSEWHERE === $waitcast_operator['works'] ) {
+				$waitcast_badges[] = array(
+					'text' => __( 'At another location', 'waitcast' ),
+					'only' => 'available',
+				);
+			} elseif ( OperatorLocations::WORKS_ANYWHERE === $waitcast_operator['works'] ) {
+				$waitcast_badges[] = array(
+					'text' => __( 'No location set', 'waitcast' ),
+					'only' => 'available',
+				);
+			} elseif ( $waitcast_operator['elsewhere'] ) {
+				$waitcast_badges[] = array( 'text' => __( 'Also at other locations', 'waitcast' ) );
+			}
+			$waitcast_items[] = array(
+				'id'     => $waitcast_operator['id'],
+				'name'   => $waitcast_operator['name'],
+				'badges' => $waitcast_badges,
+			);
+		}
 		?>
 		<input type="hidden" name="operators_posted" value="1">
-		<div class="wc-structure-scroll">
-			<table class="wc-structure-table wc-operators">
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'Operator', 'waitcast' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Where they may serve', 'waitcast' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $operators as $waitcast_operator ) : ?>
-						<?php $waitcast_oid = $waitcast_operator['id']; ?>
-						<tr data-wc-operator="<?php echo esc_attr( (string) $waitcast_oid ); ?>">
-							<td>
-								<label>
-									<input type="checkbox" name="operators[]" value="<?php echo esc_attr( (string) $waitcast_oid ); ?>" <?php checked( $waitcast_operator['here'] ); ?>>
-									<span><?php echo esc_html( $waitcast_operator['name'] ); ?></span>
-								</label>
-							</td>
-							<td data-wc-works="<?php echo esc_attr( $waitcast_operator['works'] ); ?>">
-								<?php echo esc_html( $waitcast_works[ $waitcast_operator['works'] ] ?? '' ); ?>
-								<?php if ( $waitcast_operator['here'] && $waitcast_operator['elsewhere'] ) : ?>
-									<small><?php esc_html_e( 'also at other locations', 'waitcast' ); ?></small>
-								<?php endif; ?>
-							</td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
+		<?php
+		$waitcast_transfer = TransferList::html(
+			array(
+				'name'      => 'operators[]',
+				'label'     => __( 'Operators of this location', 'waitcast' ),
+				'available' => __( 'Available', 'waitcast' ),
+				'selected'  => __( 'Work here', 'waitcast' ),
+				'items'     => $waitcast_items,
+				'chosen'    => array_values(
+					array_map(
+						static fn( array $operator ): int => $operator['id'],
+						array_filter( $operators, static fn( array $operator ): bool => $operator['here'] )
+					)
+				),
+			)
+		);
+		echo $waitcast_transfer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TransferList::html() escapes every value it prints.
+		?>
 	<?php endif; ?>
 	</section>
 </form>

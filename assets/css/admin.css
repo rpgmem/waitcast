@@ -1398,18 +1398,132 @@ p.wc-structure-none {
 	margin: 12px 0 0;
 }
 
-/* A location's operators (#210), where each may serve and their queues (#363). */
-.wc-operators {
-	margin: 0 0 1rem;
+/* The two-column picker (#621): what is not chosen on the left, what is on the right. */
+.wc-transfer {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 12px;
+	align-items: stretch;
+	margin: 12px 0 0;
 }
 
-.wc-operators label {
+.wc-transfer-col {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+}
+
+.wc-transfer-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--wc-admin-line);
+	font-weight: 600;
+}
+
+.wc-transfer-count {
+	color: var(--wc-admin-muted);
+	font-weight: 400;
+}
+
+.waitcast-admin .wc-transfer-filter {
+	width: auto;
+	margin: 8px 12px;
+}
+
+.wc-transfer-items {
+	flex: 1;
+	min-height: 120px;
+	max-height: 280px;
+	margin: 0;
+	padding: 0 4px 8px;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.wc-transfer-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin: 2px 0;
+	padding: 6px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.wc-transfer-item:hover {
+	background: var(--wc-admin-track);
+}
+
+.wc-transfer-item:focus-visible {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: -2px;
+}
+
+.wc-transfer-item[aria-selected="true"] {
+	border-color: var(--wc-admin-accent);
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+}
+
+.wc-transfer-item.is-fixed {
+	color: var(--wc-admin-muted);
+	cursor: default;
+}
+
+.wc-transfer-item .waitcast-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.wc-transfer-name {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wc-transfer-badge {
+	padding: 0 6px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 10px;
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-muted);
+	font-size: 0.85em;
 	white-space: nowrap;
 }
 
-.wc-operators small {
-	display: block;
-	color: var(--wc-admin-muted);
+[data-wc-transfer-side="selected"] .wc-transfer-badge[data-wc-transfer-only="available"],
+[data-wc-transfer-side="available"] .wc-transfer-badge[data-wc-transfer-only="selected"] {
+	display: none;
+}
+
+.wc-transfer-actions {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+}
+
+@media (max-width: 782px) {
+	.wc-transfer {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wc-transfer-actions {
+		flex-direction: row;
+		justify-content: center;
+	}
+
+	.wc-transfer-actions .waitcast-icon {
+		transform: rotate(90deg);
+	}
 }
 
 @media (max-width: 1280px) {

@@ -26,8 +26,6 @@ final class AdminToggleTest extends TestCase {
 	private const NOT_A_SETTING = array(
 		'[queues][]'                    => 'picks the queues a desk calls from a list',
 		'[groups][]'                    => 'picks the groups of a priority level from a list',
-		'name="operators[]"'            => 'picks the operators of a location from a list',
-		'name="queue_operators['        => 'picks the operators who serve a queue from a list',
 		'data-wc-remove'                => 'marks a row for deletion on save, not a setting',
 		'name="post_categories"'        => 'picks the categories of a posts item from a list',
 		'name="weekdays"'               => 'picks days from a list',
