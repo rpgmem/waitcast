@@ -227,7 +227,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 	public function test_an_address_that_is_no_online_video_is_refused_with_what_to_paste(): void {
 		$refused = $this->save( 'https://example.org/news' );
 		self::assertSame( 'Paste the address of a YouTube or Vimeo video, or of an HLS stream (an address ending in .m3u8).', $this->refusal( $refused ) );
-		self::assertSame( array( 'column' => 'url' ), $refused instanceof WP_Error ? $refused->get_error_data() : null );
+		self::assertSame( array( 'status' => 400, 'column' => 'url' ), $refused instanceof WP_Error ? $refused->get_error_data() : null );
 		self::assertNotSame( '', $this->refusal( $this->save( 'not an address' ) ) );
 	}
 
@@ -321,7 +321,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 				)
 			);
 			self::assertSame( $message, $this->refusal( $refused ), $url );
-			self::assertSame( array( 'column' => 'url' ), $refused instanceof WP_Error ? $refused->get_error_data() : null );
+			self::assertSame( array( 'status' => 400, 'column' => 'url' ), $refused instanceof WP_Error ? $refused->get_error_data() : null );
 		}
 
 		// A link card only points at the video, so it may name one.
@@ -394,7 +394,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 		self::assertIsInt( $this->save( 'https://youtu.be/dQw4w9WgXcQ', array( 'stream_end' => ContentItems::STREAM_END_TIME ) ) );
 		$never = $this->save( 'https://youtu.be/dQw4w9WgXcQ', array( 'stream_end' => 'never' ) );
 		self::assertInstanceOf( WP_Error::class, $never );
-		self::assertSame( array( 'column' => 'stream_end' ), $never->get_error_data() );
+		self::assertSame( array( 'status' => 400, 'column' => 'stream_end' ), $never->get_error_data() );
 		self::assertSame( array( 'video', 'time' ), ContentItems::STREAM_ENDS );
 
 		$page = ContentItems::insert(
@@ -406,7 +406,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 			)
 		);
 		self::assertInstanceOf( WP_Error::class, $page );
-		self::assertSame( array( 'column' => 'stream_end' ), $page->get_error_data() );
+		self::assertSame( array( 'status' => 400, 'column' => 'stream_end' ), $page->get_error_data() );
 	}
 
 	public function test_a_manager_sets_how_it_ends_through_the_route(): void {

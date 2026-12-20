@@ -94,7 +94,7 @@ final class TicketService {
 	public static function issue( int $service, string $type, string $name, string $source, array $extra = array(), ?int $now = null ): array|WP_Error {
 		$now = $now ?? time();
 		if ( ! in_array( $type, array( self::TYPE_GENERAL, self::TYPE_PRIORITY ), true ) || ! in_array( $source, array( self::SOURCE_ISSUER, self::SOURCE_CONSOLE, self::SOURCE_BOOKING ), true ) ) {
-			return new WP_Error( 'waitcast_invalid', __( 'The ticket request is not valid.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_invalid', __( 'The ticket request is not valid.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 
 		$row      = Services::find( $service );
@@ -113,12 +113,12 @@ final class TicketService {
 
 		$name = self::cleanName( $name );
 		if ( '' === $name && self::SOURCE_ISSUER === $source ) {
-			return new WP_Error( 'waitcast_name_required', __( 'Type your full name.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_name_required', __( 'Type your full name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		$day  = LocationDay::day( (int) $location['id'], $now );
 		$hash = self::nameHash( $name );
 		if ( self::SOURCE_ISSUER === $source && '' !== $hash && Tickets::activeWithName( $service, $day, $hash, $now - self::DUPLICATE_WINDOW ) ) {
-			return new WP_Error( 'waitcast_duplicate', __( 'A ticket under this name was just issued. If it is yours, ask the staff.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_duplicate', __( 'A ticket under this name was just issued. If it is yours, ask the staff.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 
 		$tier = self::TYPE_PRIORITY === $type ? PriorityTiers::resolve( (string) ( $extra['tier'] ?? '' ) ) : null;
@@ -155,7 +155,7 @@ final class TicketService {
 		);
 		$ticket = 0 === $id ? null : Tickets::find( $id );
 		if ( null === $ticket ) {
-			return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ), array( 'status' => 500 ) );
 		}
 		TicketEvents::fire( $ticket, TicketEvents::ISSUE, '' );
 		return array(
@@ -181,10 +181,10 @@ final class TicketService {
 		$now = $now ?? time();
 		$row = Desks::find( $desk );
 		if ( null === $row || ! $row['is_open'] ) {
-			return new WP_Error( 'waitcast_desk_closed', __( 'Open the desk before calling a ticket.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_desk_closed', __( 'Open the desk before calling a ticket.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( null !== Tickets::servingAt( $desk ) ) {
-			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		$day = LocationDay::day( (int) $row['location_id'], $now );
 		// The location's day, or the day of every queue the desk serves, was
@@ -224,7 +224,7 @@ final class TicketService {
 				return $ticket;
 			}
 		}
-		return new WP_Error( 'waitcast_contended', __( 'Other desks took the waiting tickets first. Try again.', 'waitcast' ) );
+		return new WP_Error( 'waitcast_contended', __( 'Other desks took the waiting tickets first. Try again.', 'waitcast' ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -275,7 +275,7 @@ final class TicketService {
 			return $row;
 		}
 		if ( $now - (int) ( $row['recalled_at'] ?? $row['called_at'] ) < self::RECALL_GAP ) {
-			return new WP_Error( 'waitcast_recall_soon', __( 'The ticket was just called. Wait a few seconds before calling it again.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_recall_soon', __( 'The ticket was just called. Wait a few seconds before calling it again.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( ! Tickets::claim( $ticket, self::STATUS_CALLED, array( 'recalled_at' => $now ) ) ) {
 			return self::notServed();
@@ -680,7 +680,7 @@ final class TicketService {
 	 * The error for a ticket the desk is not serving.
 	 */
 	private static function notServed(): WP_Error {
-		return new WP_Error( 'waitcast_not_served', __( 'This ticket is not being served at this desk.', 'waitcast' ) );
+		return new WP_Error( 'waitcast_not_served', __( 'This ticket is not being served at this desk.', 'waitcast' ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -705,7 +705,7 @@ final class TicketService {
 			? __( 'Ticket not issued: the location is outside its issuing hours.', 'waitcast' )
 			/* translators: %s: when issuing resumes, such as "at 07:00" or "tomorrow at 07:00". */
 			: sprintf( __( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes %s.', 'waitcast' ), OpeningHours::inWords( $next, $now ) );
-		return new WP_Error( 'waitcast_closed', $message );
+		return new WP_Error( 'waitcast_closed', $message, array( 'status' => 409 ) );
 	}
 
 	/**
@@ -719,6 +719,6 @@ final class TicketService {
 	 * The error for a service that is missing or switched off.
 	 */
 	private static function unavailable(): WP_Error {
-		return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ) );
+		return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 409 ) );
 	}
 }

@@ -154,7 +154,7 @@ abstract class TableRepository {
 
 		$current = static::find( $id );
 		if ( null === $current ) {
-			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$changes = array_intersect_key( $data, static::COLUMNS );
 		$row     = self::validate( array_merge( array_intersect_key( $current, static::COLUMNS ), $changes ), $id );
@@ -381,7 +381,10 @@ abstract class TableRepository {
 			'waitcast_invalid',
 			/* translators: %s: the column's name, such as "prefix_general". */
 			sprintf( __( 'The value of %s is not valid.', 'waitcast' ), $column ),
-			array( 'column' => $column )
+			array(
+				'status' => 400,
+				'column' => $column,
+			)
 		);
 	}
 
@@ -389,7 +392,7 @@ abstract class TableRepository {
 	 * The error for a write the database refused, such as a duplicate key.
 	 */
 	private static function failed(): WP_Error {
-		return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ) );
+		return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ), array( 'status' => 500 ) );
 	}
 
 	/**

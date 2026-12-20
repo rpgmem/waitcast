@@ -136,7 +136,7 @@ final class StructureOrderController {
 			}
 		}
 		if ( array() === $queued || array() !== array_diff( $ids, $queued ) ) {
-			return new WP_Error( 'waitcast_invalid', __( 'The order names a service of another queue.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_invalid', __( 'The order names a service of another queue.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		$order = array_values( array_unique( array_merge( $ids, $queued ) ) );
 		$whole = array();
