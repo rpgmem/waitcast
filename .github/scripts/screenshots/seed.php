@@ -282,6 +282,25 @@ if ( '1' === getenv( 'WAITCAST_SMOKE' ) ) {
 		}
 		$tokens[ $key ] = $claimed['token'];
 	}
+
+	// A panel of a room of its own whose one item is an online video (#652):
+	// the HLS stream the workflow makes under the site's root, so the smoke
+	// plays a real playlist without reaching the network.
+	$room   = (int) Locations::insert( array( 'name' => 'Stream room' ) );
+	$stream = ContentItems::insert(
+		array(
+			'location_id' => $room,
+			'kind'        => ContentItems::KIND_STREAM,
+			'url'         => home_url( '/smoke-hls/index.m3u8' ),
+		)
+	);
+	$pairing = Pairing::create( 'panel', $room, 'Stream room TV', 1, $now );
+	$claimed = is_array( $pairing ) ? Pairing::claim( $pairing['code'], '192.0.2.50', $now ) : $pairing;
+	if ( ! is_int( $stream ) || ! is_array( $claimed ) ) {
+		fwrite( STDERR, "Could not add the online video's panel.\n" );
+		exit( 1 );
+	}
+	$tokens['stream'] = $claimed['token'];
 }
 
 // The operators' page.
