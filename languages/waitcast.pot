@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 20:21+0000\n"
+"POT-Creation-Date: 2026-12-20 20:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2563,6 +2563,10 @@ msgstr ""
 #: src/content/kinds.php:500 templates/admin/content.php:357
 #: templates/docs/content.php:31
 msgid "Agenda"
+msgstr ""
+
+#: src/content/kinds.php:501
+msgid "Online video"
 msgstr ""
 
 #: src/content/location-copy.php:59

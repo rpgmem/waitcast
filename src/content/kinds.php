@@ -498,6 +498,7 @@ final class Kinds {
 			ContentItems::KIND_TEXT      => __( 'Text only', 'waitcast' ),
 			ContentItems::KIND_TICKER    => __( 'Headlines ticker', 'waitcast' ),
 			ContentItems::KIND_AGENDA    => __( 'Agenda', 'waitcast' ),
+			ContentItems::KIND_STREAM    => __( 'Online video', 'waitcast' ),
 		);
 	}
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 20:21+0000\n"
+"POT-Creation-Date: 2026-12-20 20:23+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -2562,6 +2562,10 @@ msgstr "Faixa de manchetes"
 #: templates/docs/content.php:31
 msgid "Agenda"
 msgstr "Agenda"
+
+#: src/content/kinds.php:501
+msgid "Online video"
+msgstr "Vídeo online"
 
 #: src/content/location-copy.php:59
 msgid "The location to copy from no longer exists."
