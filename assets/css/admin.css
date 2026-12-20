@@ -388,6 +388,30 @@
 	list-style: none;
 }
 
+.wc-content-under-items {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-content-passes {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 24px;
+}
+
+.wc-content-passes label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
 .wc-content-feed {
 	display: flex;
 	flex-wrap: wrap;

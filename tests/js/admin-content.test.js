@@ -31,7 +31,13 @@ const TICKER_FIELDS = `<input type="radio" name="ticker_source" value="posts" ch
 	<fieldset data-wc-ticker-feeds hidden><ol data-wc-feeds></ol><button type="button" data-wc-feed-add data-max="3">Add a feed</button>
 		<input type="number" name="ticker_every" value="60"></fieldset>
 	<div data-wc-ticker-posts><input type="text" name="ticker_site"></div>
-	<label><input type="checkbox" name="ticker_show" value="1"></label><label><input type="checkbox" name="ticker_show" value="2"></label>`;
+	<label><input type="checkbox" name="ticker_show" value="1"></label><label><input type="checkbox" name="ticker_show" value="2"></label>
+	<input type="radio" name="ticker_order" value="date" checked><input type="radio" name="ticker_order" value="alternate"><input type="radio" name="ticker_order" value="grouped">
+	<input type="radio" name="ticker_under" value="all" checked><input type="radio" name="ticker_under" value="kinds"><input type="radio" name="ticker_under" value="items">
+	<fieldset data-wc-ticker-under="kinds" hidden><input type="checkbox" name="ticker_kinds" value="image"><input type="checkbox" name="ticker_kinds" value="video"></fieldset>
+	<fieldset data-wc-ticker-under="items" hidden><ul data-wc-ticker-items></ul><p data-wc-ticker-items-empty hidden>Nothing</p></fieldset>
+	<input type="checkbox" name="ticker_cycle" value="1">
+	<div data-wc-ticker-cycle hidden><input type="number" name="ticker_on" value="2"><input type="number" name="ticker_off" value="1"></div>`;
 const FEED_ROW = `<template data-wc-feed-row><li><input type="url" name="ticker_feed_url"><input type="text" name="ticker_feed_name">
 	<button type="button" data-wc-feed-remove>Remove</button><p data-wc-feed-status hidden></p></li></template>`;
 const MARKUP = `
@@ -1942,7 +1948,7 @@ describe( 'a headlines ticker (#476)', () => {
 		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		await screen.submitDraft( form );
-		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ], ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: '', ticker_show: 0 } );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ], ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: '', ticker_show: 0, ticker_order: 'date', ticker_under: 'all', ticker_kinds: [], ticker_items: [], ticker_on: 0, ticker_off: 0 } );
 		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 0 );
 	} );
 
@@ -2020,7 +2026,88 @@ describe( 'a headlines ticker (#476)', () => {
 		} );
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		await screen.submitDraft( form );
-		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 5, post_offset: 0, post_days: 0, post_categories: [], ticker_source: 'feeds', ticker_feeds: [ { url: 'https://news.test/feed', name: 'News' } ], ticker_every: 90, ticker_site: '', ticker_show: 3 } );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 5, post_offset: 0, post_days: 0, post_categories: [], ticker_source: 'feeds', ticker_feeds: [ { url: 'https://news.test/feed', name: 'News' } ], ticker_every: 90, ticker_site: '', ticker_show: 3, ticker_order: 'date', ticker_under: 'all', ticker_kinds: [], ticker_items: [], ticker_on: 0, ticker_off: 0 } );
+	} );
+
+	it( 'sends where a new ticker runs and its turns (#675), each step\'s fields only with that step', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { title: 'Welcome' } ), item( 2, 'video', { title: '' } ), item( 4, 'music' ) ] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		const kinds = form.querySelector( '[data-wc-ticker-under="kinds"]' );
+		const items = form.querySelector( '[data-wc-ticker-under="items"]' );
+		const cycle = form.querySelector( '[data-wc-ticker-cycle]' );
+		expect( kinds.hidden ).toBe( true );
+		expect( items.hidden ).toBe( true );
+		expect( cycle.hidden ).toBe( true );
+		expect( form.elements.namedItem( 'ticker_on' ).disabled ).toBe( true );
+		const boxes = items.querySelectorAll( 'input[name="ticker_items"]' );
+		expect( Array.from( boxes ).map( ( box ) => box.value ) ).toEqual( [ '1', '2' ] );
+		expect( boxes[ 0 ].closest( 'label' ).textContent.trim() ).toBe( 'Welcome' );
+		expect( form.querySelector( '[data-wc-ticker-items-empty]' ).hidden ).toBe( true );
+
+		const pick = ( value ) => {
+			const radio = form.querySelector( 'input[name="ticker_under"][value="' + value + '"]' );
+			radio.checked = true;
+			radio.dispatchEvent( new Event( 'change' ) );
+		};
+		pick( 'kinds' );
+		expect( kinds.hidden ).toBe( false );
+		expect( items.hidden ).toBe( true );
+		form.querySelector( 'input[name="ticker_kinds"][value="video"]' ).checked = true;
+		boxes[ 1 ].checked = true;
+		pick( 'items' );
+		expect( kinds.hidden ).toBe( true );
+		expect( items.hidden ).toBe( false );
+		expect( form.querySelector( 'input[name="ticker_kinds"][value="video"]' ).disabled ).toBe( true );
+		const turns = form.elements.namedItem( 'ticker_cycle' );
+		turns.checked = true;
+		turns.dispatchEvent( new Event( 'change' ) );
+		expect( cycle.hidden ).toBe( false );
+		form.elements.namedItem( 'ticker_on' ).value = '3';
+		form.elements.namedItem( 'ticker_off' ).value = '2';
+		form.querySelector( 'input[name="ticker_order"][value="grouped"]' ).checked = true;
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'grouped', ticker_under: 'items', ticker_kinds: [], ticker_items: [ 2 ], ticker_on: 3, ticker_off: 2 } );
+	} );
+
+	it( 'says when nothing plays on screen to run under (#675)', async () => {
+		const { screen } = setup( { list: [ item( 4, 'music' ) ] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		expect( form.querySelectorAll( 'input[name="ticker_items"]' ).length ).toBe( 0 );
+		expect( form.querySelector( '[data-wc-ticker-items-empty]' ).hidden ).toBe( false );
+	} );
+
+	it( 'fills where a stored ticker runs and its turns (#675), and sends them back', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { title: 'Welcome' } ), item( 2, 'video' ), TICKER( 7, { ticker_order: 'alternate', ticker_under: 'kinds', ticker_kinds: 'image,video', ticker_items: '', ticker_on: 4, ticker_off: 2 } ), TICKER( 8, { ticker_under: 'items', ticker_items: '2' } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( 'input[name="ticker_order"]:checked' ).value ).toBe( 'alternate' );
+		expect( form.querySelector( 'input[name="ticker_under"]:checked' ).value ).toBe( 'kinds' );
+		expect( form.querySelector( '[data-wc-ticker-under="kinds"]' ).hidden ).toBe( false );
+		expect( Array.from( form.querySelectorAll( 'input[name="ticker_kinds"]:checked' ) ).map( ( box ) => box.value ) ).toEqual( [ 'image', 'video' ] );
+		expect( form.elements.namedItem( 'ticker_cycle' ).checked ).toBe( true );
+		expect( form.querySelector( '[data-wc-ticker-cycle]' ).hidden ).toBe( false );
+		expect( form.elements.namedItem( 'ticker_on' ).value ).toBe( '4' );
+		expect( form.elements.namedItem( 'ticker_off' ).value ).toBe( '2' );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 2 ], form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'alternate', ticker_under: 'kinds', ticker_kinds: [ 'image', 'video' ], ticker_items: [], ticker_on: 4, ticker_off: 2 } );
+
+		const other = rows( 'ticker' )[ 1 ].querySelector( '[data-wc-rules]' );
+		expect( other.querySelector( '[data-wc-ticker-under="items"]' ).hidden ).toBe( false );
+		expect( Array.from( other.querySelectorAll( 'input[name="ticker_items"]:checked' ) ).map( ( box ) => box.value ) ).toEqual( [ '2' ] );
+		expect( other.elements.namedItem( 'ticker_cycle' ).checked ).toBe( false );
+		expect( other.elements.namedItem( 'ticker_on' ).disabled ).toBe( true );
+		const turns = other.elements.namedItem( 'ticker_cycle' );
+		turns.checked = true;
+		turns.dispatchEvent( new Event( 'change' ) );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 3 ], other );
+		expect( fetch.body( 3 ) ).toMatchObject( { ticker_under: 'items', ticker_items: [ 2 ], ticker_on: 2, ticker_off: 1 } );
 	} );
 
 	it( 'fills a ticker with feeds (#648), each with what the site last read of it', async () => {

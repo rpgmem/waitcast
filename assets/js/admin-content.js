@@ -299,7 +299,103 @@
 		data.ticker_show = ticked( form, 'ticker_show' ).reduce( function ( sum, bit ) {
 			return sum + bit;
 		}, 0 );
+		var order = form.querySelector( 'input[name="ticker_order"]:checked' );
+		data.ticker_order = order ? order.value : 'date';
+		// The other step's boxes are disabled, so they send nothing.
+		data.ticker_under = tickerUnder( form );
+		data.ticker_kinds = picked( form, 'ticker_kinds' );
+		data.ticker_items = picked( form, 'ticker_items' ).map( Number );
+		var cycle = form.querySelector( 'input[name="ticker_cycle"]' );
+		var on = cycle && cycle.checked;
+		data.ticker_on = on ? Number( form.querySelector( 'input[name="ticker_on"]' ).value ) || 0 : 0;
+		data.ticker_off = on ? Number( form.querySelector( 'input[name="ticker_off"]' ).value ) || 0 : 0;
 		return data;
+	}
+
+	/**
+	 * The values of the boxes ticked under a name, as text, leaving a
+	 * disabled one out.
+	 *
+	 * @param {Element} form The form.
+	 * @param {string}  name The boxes' name.
+	 * @return {string[]} The values.
+	 */
+	function picked( form, name ) {
+		var out = [];
+		form.querySelectorAll( 'input[name="' + name + '"]:checked' ).forEach( function ( box ) {
+			if ( ! box.disabled ) {
+				out.push( String( box.value ) );
+			}
+		} );
+		return out;
+	}
+
+	/**
+	 * Which screen items a ticker runs under (#675): `all`, `kinds` or
+	 * `items`.
+	 *
+	 * @param {Element} form The form.
+	 * @return {string} The scale's step ticked.
+	 */
+	function tickerUnder( form ) {
+		var under = form.querySelector( 'input[name="ticker_under"]:checked' );
+		return under ? under.value : 'all';
+	}
+
+	/**
+	 * List this location's screen items in a ticker's form (#675), each a
+	 * box to tick, keeping the ones ticked.
+	 *
+	 * @param {Element}  form    The form.
+	 * @param {Object[]} choices `id` and `title` of each screen item.
+	 * @param {number[]} chosen  The ids to tick.
+	 */
+	function tickerItems( form, choices, chosen ) {
+		var list = form.querySelector( '[data-wc-ticker-items]' );
+		if ( ! list ) {
+			return;
+		}
+		var doc = list.ownerDocument;
+		list.replaceChildren();
+		choices.forEach( function ( choice ) {
+			var li = doc.createElement( 'li' );
+			var label = doc.createElement( 'label' );
+			var box = doc.createElement( 'input' );
+			box.type = 'checkbox';
+			box.name = 'ticker_items';
+			box.value = String( choice.id );
+			box.checked = chosen.indexOf( Number( choice.id ) ) >= 0;
+			label.appendChild( box );
+			label.appendChild( doc.createTextNode( ' ' + choice.title ) );
+			li.appendChild( label );
+			list.appendChild( li );
+		} );
+		form.querySelector( '[data-wc-ticker-items-empty]' ).hidden = choices.length > 0;
+	}
+
+	/**
+	 * Show the kinds or the items a ticker runs under only with that step of
+	 * the scale, and the passes only while it takes turns (#675); a hidden
+	 * field is disabled, so it neither posts nor blocks the form.
+	 *
+	 * @param {Element} form The form.
+	 */
+	function tickerPlace( form ) {
+		var under = tickerUnder( form );
+		var cycle = form.querySelector( 'input[name="ticker_cycle"]' );
+		var parts = [];
+		form.querySelectorAll( '[data-wc-ticker-under]' ).forEach( function ( el ) {
+			parts.push( [ el, el.getAttribute( 'data-wc-ticker-under' ) === under ] );
+		} );
+		form.querySelectorAll( '[data-wc-ticker-cycle]' ).forEach( function ( el ) {
+			parts.push( [ el, !! ( cycle && cycle.checked ) ] );
+		} );
+		parts.forEach( function ( pair ) {
+			pair[ 0 ].hidden = ! pair[ 1 ];
+			pair[ 0 ].querySelectorAll( 'input' ).forEach( function ( input ) {
+				input.disabled = ! pair[ 1 ];
+			} );
+		} );
 	}
 
 	/**
@@ -364,11 +460,12 @@
 	/**
 	 * Fill a ticker's stored source in its rules form (#648).
 	 *
-	 * @param {Element} form     The form.
-	 * @param {Element} template The feed row's template.
-	 * @param {Object}  item     The item.
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object}   item     The item.
+	 * @param {Object[]} choices  `id` and `title` of this location's screen items.
 	 */
-	function fillTicker( form, template, item ) {
+	function fillTicker( form, template, item, choices ) {
 		var source = item.ticker_source || 'posts';
 		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
 			radio.checked = radio.value === source;
@@ -394,15 +491,37 @@
 		form.querySelectorAll( 'input[name="ticker_show"]' ).forEach( function ( box ) {
 			box.checked = 0 !== ( show & Number( box.value ) );
 		} );
+		var order = item.ticker_order || 'date';
+		form.querySelectorAll( 'input[name="ticker_order"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === order;
+		} );
+		var under = item.ticker_under || 'all';
+		form.querySelectorAll( 'input[name="ticker_under"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === under;
+		} );
+		var kinds = String( item.ticker_kinds || '' ).split( ',' ).filter( Boolean );
+		form.querySelectorAll( 'input[name="ticker_kinds"]' ).forEach( function ( box ) {
+			box.checked = kinds.indexOf( box.value ) >= 0;
+		} );
+		tickerItems( form, choices, String( item.ticker_items || '' ).split( ',' ).filter( Boolean ).map( Number ) );
+		var on = Number( item.ticker_on ) || 0;
+		form.querySelector( 'input[name="ticker_cycle"]' ).checked = on > 0;
+		if ( on > 0 ) {
+			form.querySelector( 'input[name="ticker_on"]' ).value = String( on );
+			form.querySelector( 'input[name="ticker_off"]' ).value = String( Number( item.ticker_off ) || 1 );
+		}
+		tickerPlace( form );
 	}
 
 	/**
-	 * Follow a ticker's source and its Add a feed (#648).
+	 * Follow a ticker's source and its Add a feed (#648), and where it runs
+	 * and whether it takes turns (#675).
 	 *
-	 * @param {Element} form     The form.
-	 * @param {Element} template The feed row's template.
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object[]} choices  `id` and `title` of this location's screen items.
 	 */
-	function watchTicker( form, template ) {
+	function watchTicker( form, template, choices ) {
 		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
 			radio.addEventListener( 'change', function () {
 				tickerParts( form, template );
@@ -414,6 +533,16 @@
 			li.querySelector( 'input' ).focus();
 		} );
 		tickerParts( form, template );
+		form.querySelectorAll( 'input[name="ticker_under"], input[name="ticker_cycle"]' ).forEach( function ( input ) {
+			input.addEventListener( 'change', function () {
+				tickerPlace( form );
+			} );
+		} );
+		var list = form.querySelector( '[data-wc-ticker-items]' );
+		if ( list && 0 === list.children.length ) {
+			tickerItems( form, choices || [], [] );
+		}
+		tickerPlace( form );
 	}
 
 	/**
@@ -793,10 +922,10 @@
 				return tickerFields( form );
 			},
 			fill: function ( form, item, set, screen ) {
-				fillTicker( form, screen.feed, item );
+				fillTicker( form, screen.feed, item, screen.choices );
 			},
-			watch: function ( form, feed ) {
-				watchTicker( form, feed );
+			watch: function ( form, feed, choices ) {
+				watchTicker( form, feed, choices );
 			},
 		},
 		music: {
@@ -1103,7 +1232,7 @@
 				} );
 			} );
 			if ( OWN[ item.kind ] && OWN[ item.kind ].watch ) {
-				OWN[ item.kind ].watch( form, q( 'template[data-wc-feed-row]' ) );
+				OWN[ item.kind ].watch( form, q( 'template[data-wc-feed-row]' ), choices() );
 			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
@@ -1332,7 +1461,7 @@
 			frequencyField( form );
 			cardField( form );
 			if ( OWN[ item.kind ] && OWN[ item.kind ].fill ) {
-				OWN[ item.kind ].fill( form, item, set, { subtitle: subtitle, feed: q( 'template[data-wc-feed-row]' ) } );
+				OWN[ item.kind ].fill( form, item, set, { subtitle: subtitle, feed: q( 'template[data-wc-feed-row]' ), choices: choices() } );
 			}
 			videoField( form );
 			if ( can.card_image ) {
@@ -1594,6 +1723,20 @@
 		}
 
 		/**
+		 * This location's screen items, in their order, as a ticker's form
+		 * lists them (#675): each one's id and what the list calls it.
+		 *
+		 * @return {Object[]} `id` and `title` of each.
+		 */
+		function choices() {
+			return items.filter( function ( entry ) {
+				return 'screen' === listOf( entry, config.kinds );
+			} ).map( function ( entry ) {
+				return { id: Number( entry.id ), title: String( entry.title || entry.filename || entry.url || '#' + entry.id ) };
+			} );
+		}
+
+		/**
 		 * Move an item one place within its list.
 		 *
 		 * @param {Object} item The item.
@@ -1803,7 +1946,7 @@
 				source( form );
 			}
 			if ( OWN[ type ] && OWN[ type ].watch ) {
-				OWN[ type ].watch( form, q( 'template[data-wc-feed-row]' ) );
+				OWN[ type ].watch( form, q( 'template[data-wc-feed-row]' ), choices() );
 			}
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();

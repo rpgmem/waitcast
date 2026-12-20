@@ -36,6 +36,7 @@ final class AdminToggleTest extends TestCase {
 		'name="agenda_schedules"'      => 'picks the calendars of an agenda from a list',
 		'name="agenda_spaces"'         => 'picks the spaces of an agenda from a list',
 		'name="agenda_audiences"'      => 'picks the audiences of an agenda from a tree',
+		'name="ticker_kinds"'          => 'picks the kinds a ticker runs under from a list',
 		'name="attention"'              => 'narrows a list as a filter, sent with the Filter button',
 		'id="waitcast-location-confirm"' => 'acknowledges a deletion, not a setting',
 		'id="waitcast-location-inherit-confirm"' => 'acknowledges deleting a location\'s own call order, not a setting',
