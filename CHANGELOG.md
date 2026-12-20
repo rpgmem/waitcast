@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Panels count what they show** (#649). `panel-plays.js` keeps the day's plays and screen time per item, post, track and ticker, and the first and last time of each message and notice, in the browser until the site takes them with the health report; each kind's way of counting comes from the manifest.
 - **Reports show what the panels showed** (#649). Reports gains Plays by content and Plays by content and panel, with their CSV: each item, post, message and emergency notice with its panels, plays, time on screen and first and last time, over closed days only; the screen shows 15 rows a page, under one shared pager with Tickets and Access records.
 - **A PDF in the Media Library becomes its pages, played in a row** (#650). Saving a PDF item draws each page, 20 at most, as a 1920 px JPEG kept as a hidden image of the PDF; a changed file is drawn again in the background, and the pages go panels only and are deleted with their PDF. It needs Imagick with Ghostscript allowed to read PDF.
+- **A panel plays a PDF's pages in a row, under one dot** (#650). Each page shows for the item's seconds, a corner says "2 / 4", and the run counts as one play; a shuffled or more-often list never splits it.
 
 ### Changed
 

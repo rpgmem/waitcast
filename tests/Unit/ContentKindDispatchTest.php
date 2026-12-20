@@ -30,9 +30,9 @@ final class ContentKindDispatchTest extends TestCase {
 	 */
 	private const REGISTRIES = array( 'content/kinds.php', 'content/media.php' );
 
-	private const KINDS = 'IMAGE|VIDEO|PAGE|MUSIC|POST|LINK|FIGURES|COUNTDOWN|TEXT|TICKER|AGENDA';
+	private const KINDS = 'IMAGE|VIDEO|PDF|PAGE|MUSIC|POST|LINK|FIGURES|COUNTDOWN|TEXT|TICKER|AGENDA';
 
-	private const NAMES = 'image|video|page|music|post|link|figures|countdown|text|ticker|agenda';
+	private const NAMES = 'image|video|pdf|page|music|post|link|figures|countdown|text|ticker|agenda';
 
 	public function test_no_layer_outside_the_registries_branches_on_a_content_kind(): void {
 		$src      = (string) realpath( __DIR__ . '/../../src' );

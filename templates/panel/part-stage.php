@@ -22,7 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="wc-panel-content" data-waitcast-panel="content">
 	<span class="wc-panel-placeholder">{{location}}</span>
 </div>
-<div class="wc-panel-media" data-waitcast-media hidden></div>
+<?php /* translators: 1: the page on screen, 2: how many pages the PDF has (#650). */ ?>
+<div class="wc-panel-media" data-waitcast-media data-waitcast-page-format="<?php echo esc_attr_x( '%1$d / %2$d', 'page of pages', 'waitcast' ); ?>" hidden></div>
 <div class="wc-panel-ticker" data-waitcast-ticker hidden>
 	<span class="wc-panel-ticker-label"><?php esc_html_e( 'Latest', 'waitcast' ); ?></span>
 	<div class="wc-panel-ticker-window"><div class="wc-panel-ticker-track" data-waitcast-ticker-track></div></div>

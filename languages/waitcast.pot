@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.9.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-20 18:26+0000\n"
+"POT-Creation-Date: 2026-12-20 18:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13421,11 +13421,18 @@ msgstr ""
 msgid "Last call"
 msgstr ""
 
-#: templates/panel/part-stage.php:27
+#. translators: 1: the page on screen, 2: how many pages the PDF has (#650).
+#: templates/panel/part-stage.php:26
+#, php-format
+msgctxt "page of pages"
+msgid "%1$d / %2$d"
+msgstr ""
+
+#: templates/panel/part-stage.php:28
 msgid "Latest"
 msgstr ""
 
-#: templates/panel/part-stage.php:32
+#: templates/panel/part-stage.php:33
 msgid "Now playing:"
 msgstr ""
 
