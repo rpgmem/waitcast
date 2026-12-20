@@ -28,6 +28,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Content\Media
  * @covers \WaitCast\Content\Schedule
  * @covers \WaitCast\Content\PrivateMedia
+ * @covers \WaitCast\Rest\ContentController
  */
 final class PdfPagesTest extends WP_UnitTestCase {
 
@@ -358,5 +359,41 @@ final class PdfPagesTest extends WP_UnitTestCase {
 		}
 		self::assertNull( PrivateMedia::file( $pdf, '' ) );
 		self::assertNull( PrivateMedia::file( $pdf, 'other.jpg' ) );
+	}
+	public function test_the_manager_s_list_shows_each_page_and_the_whole_pdf_s_time(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$pdf  = $this->upload( $this->pdf( 3 ), true );
+		$item = ContentItems::insert(
+			array(
+				'location_id'   => $this->location,
+				'kind'          => ContentItems::KIND_PDF,
+				'attachment_id' => $pdf,
+				'duration'      => 12,
+			)
+		);
+		self::assertIsInt( $item );
+		$list = new \WP_REST_Request( 'GET', '/waitcast/v1/content' );
+		$list->set_param( 'location_id', $this->location );
+		$rows = array_values( array_filter( rest_do_request( $list )->get_data()['items'], static fn( array $row ): bool => (int) $row['id'] === $item ) );
+		self::assertCount( 1, $rows );
+		self::assertSame( 36, $rows[0]['seconds'], 'The list says how long the whole PDF plays: each page for the item\'s seconds.' );
+		self::assertCount( 3, $rows[0]['pages'] );
+		foreach ( PdfPages::ids( $pdf ) as $index => $page ) {
+			self::assertSame( PrivateMedia::image( $page, 'medium' ), $rows[0]['pages'][ $index ], 'A panels-only page is previewed through the manager\'s route, in order.' );
+			self::assertStringContainsString( rawurlencode( '/waitcast/v1/content/media/' . $page ), $rows[0]['pages'][ $index ] );
+		}
+
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$other = ContentItems::insert(
+			array(
+				'location_id'   => $this->location,
+				'kind'          => ContentItems::KIND_IMAGE,
+				'attachment_id' => $image,
+				'duration'      => 12,
+			)
+		);
+		$rows = array_values( array_filter( rest_do_request( $list )->get_data()['items'], static fn( array $row ): bool => (int) $row['id'] === $other ) );
+		self::assertSame( 12, $rows[0]['seconds'], 'Any other kind plays its seconds once.' );
+		self::assertSame( array(), $rows[0]['pages'] );
 	}
 }

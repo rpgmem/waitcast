@@ -92,7 +92,7 @@ final class ContentPage {
 			'locations' => $locations,
 			'limit'     => Schedule::LIMIT_BYTES,
 			'types'     => array(
-				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ] ),
+				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ], Media::TYPES[ ContentItems::KIND_PDF ] ),
 				'music'  => Media::TYPES[ ContentItems::KIND_MUSIC ],
 			),
 			'kinds'     => self::kinds(),

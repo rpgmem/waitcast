@@ -516,6 +516,61 @@
 	}
 
 	/**
+	 * A PDF's pages on its rules form (#650): one picture each, numbered,
+	 * and how many there are; a PDF not converted yet says so.
+	 *
+	 * @param {HTMLFormElement} form  The rules form.
+	 * @param {Array<string>}   pages Each page's picture.
+	 */
+	function pdfPages( form, pages ) {
+		var strip = form.querySelector( '[data-wc-pages]' );
+		var count = form.querySelector( '[data-wc-pages-count]' );
+		var none = form.querySelector( '[data-wc-pages-none]' );
+		if ( ! strip || ! count || ! none ) {
+			return;
+		}
+		strip.textContent = '';
+		pages.forEach( function ( url, index ) {
+			var li = form.ownerDocument.createElement( 'li' );
+			var img = form.ownerDocument.createElement( 'img' );
+			var number = form.ownerDocument.createElement( 'span' );
+			img.src = url;
+			img.alt = String( strip.getAttribute( 'data-alt' ) ).replace( '%d', String( index + 1 ) );
+			img.loading = 'lazy';
+			number.textContent = String( index + 1 );
+			number.setAttribute( 'aria-hidden', 'true' );
+			li.appendChild( img );
+			li.appendChild( number );
+			strip.appendChild( li );
+		} );
+		form.setAttribute( 'data-wc-page-count', String( pages.length ) );
+		count.textContent = String( count.getAttribute( 'data-format' ) ).replace( '%d', String( pages.length ) );
+		count.hidden = 0 === pages.length;
+		strip.hidden = 0 === pages.length;
+		none.hidden = pages.length > 0;
+		pdfTotal( form );
+	}
+
+	/**
+	 * How long a whole PDF stays on screen: its seconds on screen are each
+	 * page's (#650).
+	 *
+	 * @param {HTMLFormElement} form The rules form.
+	 */
+	function pdfTotal( form ) {
+		var total = form.querySelector( '[data-wc-pages-total]' );
+		var duration = form.elements.namedItem( 'duration' );
+		if ( ! total || ! duration ) {
+			return;
+		}
+		// An empty field plays the kind's default, which the site's figure says.
+		var each = Number( duration.value ) || Number( form.getAttribute( 'data-wc-page-seconds' ) ) || 0;
+		var seconds = each * ( Number( form.getAttribute( 'data-wc-page-count' ) ) || 0 );
+		total.textContent = String( total.getAttribute( 'data-format' ) ).replace( '%d', String( seconds ) );
+		total.hidden = 0 === seconds;
+	}
+
+	/**
 	 * What each kind keeps in fields of its own (#655), named apart in the
 	 * rules form: `read` gives the columns its rules send, `add` what a new
 	 * item of it sends, `fill` puts a stored item in its rules and `watch`
@@ -570,6 +625,27 @@
 				set( 'subtitle_size', item.subtitle_size || 'normal' );
 				set( 'subtitle_when', item.subtitle_when || 'always' );
 				screen.subtitle( form, item.subtitle_id || 0, item.subtitle_name || '', !! item.subtitle_match );
+			},
+		},
+		pdf: {
+			// Its pages, drawn on the site (#650), and how they fit the screen.
+			read: function ( value ) {
+				return { image_fit: 'cover' === value( 'pdf_fit' ) ? 'cover' : 'contain' };
+			},
+			fill: function ( form, item, set ) {
+				var pages = item.pages || [];
+				set( 'pdf_fit', 'cover' === item.image_fit ? 'cover' : 'contain' );
+				// The site's seconds are the whole PDF's.
+				form.setAttribute( 'data-wc-page-seconds', String( pages.length ? Math.round( ( Number( item.seconds ) || 0 ) / pages.length ) : 0 ) );
+				pdfPages( form, pages );
+			},
+			watch: function ( form ) {
+				var duration = form.elements.namedItem( 'duration' );
+				if ( duration ) {
+					duration.addEventListener( 'input', function () {
+						pdfTotal( form );
+					} );
+				}
 			},
 		},
 		page: {
@@ -2016,6 +2092,8 @@
 	}
 
 	var api = {
+		pdfPages: pdfPages,
+		pdfTotal: pdfTotal,
 		createScreen: createScreen,
 		fileKind: fileKind,
 		ruled: ruled,

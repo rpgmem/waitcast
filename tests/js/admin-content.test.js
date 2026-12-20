@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, fileKind, listOf, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
+const { createScreen, pdfPages, fileKind, listOf, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // What the site says each kind can do: the file ContentPageTest holds to
 // ContentPage::kinds() (#655).
@@ -13,7 +13,7 @@ const CAN = JSON.parse( readFileSync( require.resolve( '../fixtures/content-kind
 const rules = ( form, kind ) => rulesOf( form, kind, CAN );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'pdf', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
@@ -159,6 +159,13 @@ const MARKUP = `
 				<input type="radio" name="caption_place" value="top"><input type="radio" name="caption_place" value="middle"><input type="radio" name="caption_place" value="bottom">
 				<input type="radio" name="caption_ground" value="band"><input type="radio" name="caption_ground" value="fade">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
+			</fieldset>
+			<fieldset data-wc-for="pdf" data-wc-pdf>
+				<p data-wc-pages-count data-format="Pages converted to images: %d"></p>
+				<ol data-wc-pages data-alt="Page %d"></ol>
+				<p data-wc-pages-none>Not converted yet.</p>
+				<input type="radio" name="pdf_fit" value="contain"><input type="radio" name="pdf_fit" value="cover">
+				<p data-wc-pages-total data-format="The whole PDF stays %d seconds."></p>
 			</fieldset>
 			<fieldset data-wc-can="card_image" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
@@ -319,6 +326,7 @@ describe( 'helpers', () => {
 		expect( fileKind( 'video/mp4', 'screen', CAN ) ).toBe( 'video' );
 		expect( fileKind( 'video/quicktime', 'screen', CAN ) ).toBe( 'video' );
 		expect( fileKind( 'image/webp', 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'application/pdf', 'screen', CAN ) ).toBe( 'pdf' );
 		expect( fileKind( 'audio/mpeg', 'music', CAN ) ).toBe( 'music' );
 		// Anything else is the list's first file kind, which the site refuses with its reason.
 		expect( fileKind( undefined, 'screen', CAN ) ).toBe( 'image' );
@@ -1464,6 +1472,76 @@ describe( 'a text-only item (#475)', () => {
 		expect( 'url' in fetch.body( 1 ) ).toBe( false );
 		expect( 'card_image' in fetch.body( 1 ) ).toBe( false );
 		expect( form.elements.namedItem( 'text_title' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+	} );
+} );
+
+describe( 'a PDF (#650)', () => {
+	const PAGES = [ '/p1.jpg', '/p2.jpg', '/p3.jpg' ];
+	const PDF = item( 12, 'pdf', { duration: 12, seconds: 36, image_fit: 'cover', pages: PAGES, title: 'Menu.pdf', bytes: 2000 } );
+
+	it( 'shows each page, its count and how long the whole PDF plays', async () => {
+		const { screen } = setup( { list: [ item( 1, 'image' ), PDF ] } );
+		await startAt( screen );
+		const row = rows( 'screen' )[ 1 ];
+		expect( row.querySelector( '[data-wc-kind="pdf"]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-seconds]' ).textContent ).toBe( '36 s' );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( '[data-wc-pdf]' ).hidden ).toBe( false );
+		const pictures = form.querySelectorAll( '[data-wc-pages] img' );
+		expect( Array.from( pictures, ( img ) => img.getAttribute( 'src' ) ) ).toEqual( PAGES );
+		expect( Array.from( pictures, ( img ) => img.alt ) ).toEqual( [ 'Page 1', 'Page 2', 'Page 3' ] );
+		expect( Array.from( form.querySelectorAll( '[data-wc-pages] span' ), ( span ) => span.textContent ) ).toEqual( [ '1', '2', '3' ] );
+		expect( form.querySelector( '[data-wc-pages-count]' ).textContent ).toBe( 'Pages converted to images: 3' );
+		expect( form.querySelector( '[data-wc-pages-none]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 36 seconds.' );
+		expect( form.elements.namedItem( 'pdf_fit' ).value ).toBe( 'cover' );
+		expect( form.querySelector( 'input[name="image_fit"]' ).disabled ).toBe( true, 'an image\'s fit is not its' );
+
+		const duration = form.elements.namedItem( 'duration' );
+		duration.value = '5';
+		duration.dispatchEvent( new window.Event( 'input' ) );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 15 seconds.' );
+		duration.value = '';
+		duration.dispatchEvent( new window.Event( 'input' ) );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 36 seconds.', 'an empty field plays what the site says' );
+	} );
+
+	it( 'saves its fit as the item\'s and nothing of an image\'s', async () => {
+		const { screen, fetch } = setup( { list: [ PDF ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		form.elements.namedItem( 'pdf_fit' ).value = 'contain';
+		fetch.answers.push( () => ( { status: 200, body: PDF } ) );
+		await screen.save( PDF, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'contain', duration: 12 } );
+		expect( 'caption_title' in fetch.body( 1 ) ).toBe( false );
+		form.elements.namedItem( 'pdf_fit' ).value = 'cover';
+		fetch.answers.push( () => ( { status: 200, body: PDF } ) );
+		await screen.save( PDF, form );
+		const posted = fetch.mock.calls.map( ( call, index ) => index ).filter( ( index ) => fetch.mock.calls[ index ][ 1 ].body );
+		expect( posted.length ).toBe( 2 );
+		expect( fetch.body( posted[ 1 ] ) ).toMatchObject( { image_fit: 'cover' } );
+	} );
+
+	it( 'draws the pages again from nothing', () => {
+		document.body.innerHTML = `<form><input name="duration" value="4"><p data-wc-pages-count data-format="%d"></p><ol data-wc-pages data-alt="P%d"></ol><p data-wc-pages-none></p><p data-wc-pages-total data-format="%d"></p></form>`;
+		const form = document.querySelector( 'form' );
+		pdfPages( form, [ '/a.jpg', '/b.jpg' ] );
+		pdfPages( form, [ '/c.jpg' ] );
+		expect( Array.from( form.querySelectorAll( '[data-wc-pages] img' ), ( img ) => img.getAttribute( 'src' ) ) ).toEqual( [ '/c.jpg' ] );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( '4' );
+	} );
+
+	it( 'says when no page is converted yet', async () => {
+		const bare = item( 13, 'pdf', { pages: [], seconds: 10 } );
+		const { screen } = setup( { list: [ bare ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( '[data-wc-pages-none]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-pages]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-count]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-total]' ).hidden ).toBe( true );
+		expect( form.elements.namedItem( 'pdf_fit' ).value ).toBe( 'contain' );
 	} );
 } );
 

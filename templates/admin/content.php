@@ -17,6 +17,7 @@ use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
@@ -42,6 +43,7 @@ $waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_icons = array(
 	ContentItems::KIND_IMAGE     => 'logo',
 	ContentItems::KIND_VIDEO     => 'monitor',
+	ContentItems::KIND_PDF       => 'file',
 	ContentItems::KIND_PAGE      => 'globe',
 	ContentItems::KIND_MUSIC     => 'music-track',
 	ContentItems::KIND_POST      => 'file',
@@ -308,15 +310,18 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
+				<?php if ( ! PdfPages::available( time() ) ) : ?>
+					<p class="description wc-content-no-pdf"><?php echo esc_html( PdfPages::unavailable() ); ?></p>
+				<?php endif; ?>
 				<div class="wc-admin-actions wc-content-add">
 					<button type="button" class="wc-btn wc-btn-create" data-wc-add-menu aria-haspopup="true" aria-expanded="false" aria-controls="waitcast-add-options">
 						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
 					</button>
 					<div class="wc-content-add-options" id="waitcast-add-options" data-wc-add-options hidden>
-						<button type="button" class="wc-content-add-option" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images and videos for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
+						<button type="button" class="wc-content-add-option" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images, videos and PDFs for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
 							<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Images or videos', 'waitcast' ); ?></span>
+							<span><?php esc_html_e( 'Images, videos or PDFs', 'waitcast' ); ?></span>
 						</button>
 						<button type="button" class="wc-content-add-option" data-wc-draft="page">
 							<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -1184,6 +1189,23 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours or on a dark gradient, so the same picture can carry different messages.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices wc-content-pages" data-wc-for="pdf" data-wc-pdf>
+					<legend><?php esc_html_e( 'Pages', 'waitcast' ); ?></legend>
+					<?php /* translators: %d: how many of a PDF's pages were converted. */ ?>
+					<p class="wc-content-pages-count" data-wc-pages-count data-format="<?php esc_attr_e( 'Pages converted to images: %d', 'waitcast' ); ?>"></p>
+					<?php /* translators: %d: a page's number in its PDF. */ ?>
+					<ol class="wc-content-pages-strip" data-wc-pages data-alt="<?php esc_attr_e( 'Page %d', 'waitcast' ); ?>"></ol>
+					<p class="description" data-wc-pages-none><?php esc_html_e( 'No page is converted yet: the pages are drawn when the file is added, or in the background after it changes.', 'waitcast' ); ?></p>
+					<div class="wc-content-setting">
+						<span class="wc-content-label"><?php esc_html_e( 'Fit', 'waitcast' ); ?></span>
+						<div class="wc-segmented">
+							<label class="wc-segmented-option"><input type="radio" name="pdf_fit" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'Whole page', 'waitcast' ); ?></span></label>
+							<label class="wc-segmented-option"><input type="radio" name="pdf_fit" value="cover"><span class="wc-segmented-label"><?php esc_html_e( 'Fill the screen', 'waitcast' ); ?></span></label>
+						</div>
+					</div>
+					<?php /* translators: %d: how many seconds a PDF stays on screen, all its pages together. */ ?>
+					<p class="description" data-wc-pages-total data-format="<?php esc_attr_e( 'The seconds on screen are each page\'s: the whole PDF stays on screen for %d seconds.', 'waitcast' ); ?>"></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-picture" data-wc-can="card_image" data-wc-picture>
 					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>

@@ -16,6 +16,7 @@ use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
 use WaitCast\Content\Subtitles;
@@ -627,11 +628,21 @@ final class ContentController {
 				'track_album'  => $track['album'],
 			);
 		}
+		// A PDF's pages (#650), which play one after another, each for the
+		// item's seconds.
+		$pages = 'pages' === Kinds::value( $item['kind'], 'entry' ) && $attachment > 0 ? PdfPages::ids( $attachment ) : array();
 		return $item + array(
 			'title'          => self::title( $item, $attachment ),
 			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
-			'seconds'        => Media::seconds( $item ),
+			'seconds'        => Media::seconds( $item ) * max( 1, count( $pages ) ),
+			// Each page's picture, for the rules form's strip.
+			'pages'          => array_map(
+				static function ( int $page ): string {
+					return PrivateMedia::image( $page, 'medium' );
+				},
+				$pages
+			),
 			// Whether panels play the page's card (#52) or its embeddable
 			// version (#150) in its place.
 			'card'           => 'card' === $shown,

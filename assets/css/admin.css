@@ -634,6 +634,44 @@
 	margin: 0;
 }
 
+/* A PDF's pages on its rules form (#650): numbered pictures in a row that wraps. */
+.wc-content-pages-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-content-pages-strip li {
+	position: relative;
+	width: 88px;
+	margin: 0;
+}
+
+.wc-content-pages-strip img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	object-fit: contain;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 6px;
+}
+
+.wc-content-pages-strip span {
+	position: absolute;
+	right: 6px;
+	bottom: 4px;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
 /* Copy to other locations: one control per row, so the card reads the same in the narrow side column (#558). */
 .wc-content-copy > .wc-segmented,
 .wc-content-copy > .wc-toggle,
