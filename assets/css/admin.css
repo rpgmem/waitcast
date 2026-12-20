@@ -376,8 +376,14 @@
 
 /* A ticker's feeds (#648): one row per feed, the address beside its name,
  * and what the site last read of it under them. */
+.wc-content-choices.wc-content-feeds {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
 .wc-content-feed-list {
-	margin: 0 0 12px;
+	align-self: stretch;
+	margin: 0;
 	padding: 0;
 	list-style: none;
 }
@@ -411,7 +417,6 @@
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 4px;
-	margin-top: 12px;
 }
 
 .wc-content-none {
