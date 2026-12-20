@@ -102,6 +102,19 @@ final class TickerFeeds {
 	 * @return list<Line>
 	 */
 	public static function lines( array $item, int $now ): array {
+		return array_merge( array(), ...self::groups( $item, $now ) );
+	}
+
+	/**
+	 * A ticker's titles from its feeds as {@see self::lines()} reads them,
+	 * one list per feed in the ticker's order (#675), so the titles can be
+	 * ordered by source; a feed never read yet has none.
+	 *
+	 * @param array<string, mixed> $item The ticker.
+	 * @param int                  $now  Unix UTC seconds.
+	 * @return list<list<Line>>
+	 */
+	public static function groups( array $item, int $now ): array {
 		$feeds = ContentItems::feeds( $item );
 		if ( null === $feeds || ContentItems::TICKER_POSTS === ( $item['ticker_source'] ?? '' ) ) {
 			return array();
@@ -125,12 +138,16 @@ final class TickerFeeds {
 			);
 			$titles = array_slice( self::newestFirst( $titles ), (int) ( $item['post_offset'] ?? 0 ), max( 1, (int) ( $item['post_count'] ?? 1 ) ) );
 			$source = '' !== $feed['name'] ? $feed['name'] : ( '' !== $entry['title'] ? $entry['title'] : (string) wp_parse_url( $feed['url'], PHP_URL_HOST ) );
+			$group  = array();
 			foreach ( $titles as $headline ) {
-				$lines[] = array(
+				$group[] = array(
 					'text'   => $headline['title'],
 					'source' => $source,
 					'at'     => $headline['at'],
 				);
+			}
+			if ( array() !== $group ) {
+				$lines[] = $group;
 			}
 		}
 		if ( $due ) {

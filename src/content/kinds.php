@@ -43,7 +43,8 @@ use WaitCast\Model\ContentItems;
  *     columns: string,
  *     measured: bool,
  *     seconds: int,
- *     counts: string
+ *     counts: string,
+ *     headlines: bool
  * }
  */
 final class Kinds {
@@ -150,7 +151,10 @@ final class Kinds {
 	 * - `frequency` / `duration`: whether it takes a frequency and a duration;
 	 * - `columns`: the group of columns only it owns (a COLUMNS_* value), or '';
 	 * - `measured` / `seconds`: whether its file says how long it plays, and its default;
-	 * - `counts`: how a panel counts what it showed (a COUNTS_* value, #649).
+	 * - `counts`: how a panel counts what it showed (a COUNTS_* value, #649);
+	 * - `headlines`: whether a headlines ticker may run under it (#675): a
+	 *   post's card fills the stage with its own, and the music and the
+	 *   tickers are not on the screen list.
 	 *
 	 * @var array<string, Kind>
 	 */
@@ -178,6 +182,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_VIDEO     => array(
 			'source'     => self::SOURCE_FILE,
@@ -202,6 +207,7 @@ final class Kinds {
 			'measured'   => true,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_PDF       => array(
 			'source'     => self::SOURCE_FILE,
@@ -226,6 +232,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_RUN,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_PAGE      => array(
 			'source'     => self::SOURCE_URL,
@@ -250,6 +257,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::PAGE_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_MUSIC     => array(
 			'source'     => self::SOURCE_FILE,
@@ -274,6 +282,7 @@ final class Kinds {
 			'measured'   => true,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => false,
 		),
 		ContentItems::KIND_POST      => array(
 			'source'     => self::SOURCE_POSTS,
@@ -298,6 +307,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_POST,
+			'headlines'  => false,
 		),
 		ContentItems::KIND_LINK      => array(
 			'source'     => self::SOURCE_URL,
@@ -322,6 +332,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => false,
 		),
 		ContentItems::KIND_FIGURES   => array(
 			'source'     => self::SOURCE_NONE,
@@ -346,6 +357,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_COUNTDOWN => array(
 			'source'     => self::SOURCE_NONE,
@@ -370,6 +382,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_TEXT      => array(
 			'source'     => self::SOURCE_NONE,
@@ -394,6 +407,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_TICKER    => array(
 			'source'     => self::SOURCE_POSTS,
@@ -418,6 +432,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::IMAGE_SECONDS,
 			'counts'     => self::COUNTS_TIME,
+			'headlines'  => false,
 		),
 		ContentItems::KIND_AGENDA    => array(
 			'source'     => self::SOURCE_NONE,
@@ -442,6 +457,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_TIME,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_STREAM    => array(
 			'source'     => self::SOURCE_URL,
@@ -466,6 +482,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::STREAM_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
+			'headlines'  => true,
 		),
 	);
 
@@ -571,5 +588,15 @@ final class Kinds {
 	 */
 	public static function withSource( string $source ): array {
 		return array_keys( array_filter( self::KINDS, static fn( array $kind ): bool => $source === $kind['source'] ) );
+	}
+
+	/**
+	 * The kinds a headlines ticker may be kept to (#675), in the order the
+	 * screens offer them.
+	 *
+	 * @return list<string>
+	 */
+	public static function underHeadlines(): array {
+		return array_keys( array_filter( self::KINDS, static fn( array $kind ): bool => $kind['headlines'] ) );
 	}
 }
