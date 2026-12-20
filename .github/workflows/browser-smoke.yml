@@ -4,10 +4,11 @@ name: Browser smoke
 # script under jsdom, which has no layout, no media and no server; this job
 # proves what only a browser against a running site shows: the panel boots,
 # the issuer issues, the follow page follows, the console pages its list and
-# calls, and the panel shows the call. It installs a throwaway WordPress,
-# fills it with `.github/scripts/screenshots/seed.php`, serves it with PHP's
-# built-in server and runs `.github/scripts/browser-smoke/smoke.mjs` in
-# Chromium.
+# calls, and the panel shows the call. On each screen it stops at it runs
+# axe-core, and a serious or critical finding fails it (#627). It installs a
+# throwaway WordPress, fills it with `.github/scripts/screenshots/seed.php`,
+# serves it with PHP's built-in server and runs
+# `.github/scripts/browser-smoke/smoke.mjs` in Chromium.
 #
 # It is not a required check until it has a clean record: a browser job can
 # fail for reasons of its own (a download, a Chromium change), and a required
@@ -28,9 +29,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Playwright is not a dependency of the plugin (the zip ships none); the
-  # smoke uses this exact version, installed for the job alone.
+  # Playwright and axe-core are not dependencies of the plugin (the zip ships
+  # none); the smoke uses these exact versions, installed for the job alone.
   PLAYWRIGHT_VERSION: '1.66.0'
+  AXE_CORE_VERSION: '4.14.1'
 
 jobs:
   smoke:
@@ -62,12 +64,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: Install Playwright and Chromium
+      - name: Install Playwright, axe-core and Chromium
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
           cd "$RUNNER_TEMP/pw"
           npm init -y > /dev/null
-          npm install --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          npm install --no-audit --no-fund --save-exact "playwright@$PLAYWRIGHT_VERSION" "axe-core@$AXE_CORE_VERSION"
           npx playwright install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
       - name: Install WP-CLI

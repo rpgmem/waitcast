@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The browser smoke checks accessibility** (#627). axe-core runs on every screen the smoke stops at, and a serious or critical finding fails it unless a listed exception gives its reason. The issuer's prompts and ticket line and the follow page's Your ticket became headings, drawn as before.
+
 ### Changed
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.

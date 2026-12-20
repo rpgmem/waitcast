@@ -150,7 +150,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="wc-issuer-screen" data-wc-screen="name" hidden>
 		<form class="wc-issuer-name" data-wc-issuer="name-form" novalidate>
-			<label for="wc-issuer-name"><?php esc_html_e( 'Type your full name', 'waitcast' ); ?></label>
+			<h1 class="wc-issuer-prompt"><label for="wc-issuer-name"><?php esc_html_e( 'Type your full name', 'waitcast' ); ?></label></h1>
 			<div class="wc-issuer-name-row">
 				<input id="wc-issuer-name" class="wc-issuer-name-input" data-wc-issuer="name" type="text" inputmode="none" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="100">
 				<button type="submit" class="wc-btn wc-btn-primary" data-wc-issuer="issue">
@@ -184,10 +184,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 
 	<div class="wc-issuer-screen wc-issuer-issued" data-wc-screen="issued" hidden>
-		<p class="wc-issuer-issued-head">
+		<h1 class="wc-issuer-issued-head">
 			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Ticket issued', 'waitcast' ); ?></span>
-		</p>
+		</h1>
 		<div class="wc-issuer-ticket" data-wc-issuer="ticket" role="status">
 			<span class="wc-priority-badge" data-wc-issuer="priority-badge" hidden>
 				<?php echo Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -250,7 +250,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="wc-issuer-screen" data-wc-screen="email" hidden>
 		<form class="wc-issuer-name" data-wc-issuer="email-form" novalidate>
-			<label for="wc-issuer-email"><?php esc_html_e( 'Type your e-mail', 'waitcast' ); ?></label>
+			<h1 class="wc-issuer-prompt"><label for="wc-issuer-email"><?php esc_html_e( 'Type your e-mail', 'waitcast' ); ?></label></h1>
 			<div class="wc-issuer-name-row">
 				<input id="wc-issuer-email" class="wc-issuer-name-input" data-wc-issuer="email" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" readonly>
 				<button type="submit" class="wc-btn wc-btn-primary" data-wc-issuer="email-next">
@@ -287,7 +287,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="wc-issuer-screen" data-wc-screen="document" hidden>
 		<form class="wc-issuer-name wc-issuer-document" data-wc-issuer="document-form" novalidate>
-			<label for="wc-issuer-document"><?php esc_html_e( 'Type your CPF or RF, digits only', 'waitcast' ); ?></label>
+			<h1 class="wc-issuer-prompt"><label for="wc-issuer-document"><?php esc_html_e( 'Type your CPF or RF, digits only', 'waitcast' ); ?></label></h1>
 			<div class="wc-issuer-name-row">
 				<output id="wc-issuer-document" class="wc-issuer-name-input wc-issuer-masked" data-wc-issuer="document" aria-live="off"></output>
 				<button type="submit" class="wc-btn wc-btn-primary" data-wc-issuer="document-next">
@@ -421,10 +421,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 
 	<div class="wc-issuer-screen wc-issuer-issued" data-wc-screen="receipt" hidden>
-		<p class="wc-issuer-issued-head">
+		<h1 class="wc-issuer-issued-head">
 			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span data-wc-issuer="receipt-head"></span>
-		</p>
+		</h1>
 		<div class="wc-issuer-ticket" role="status">
 			<span class="wc-issuer-ticket-label" data-wc-issuer="receipt-calendar"></span>
 			<span class="wc-issuer-receipt-day" data-wc-issuer="receipt-day"></span>
