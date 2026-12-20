@@ -682,16 +682,63 @@ describe( 'an item', () => {
 		const { screen, fetch } = setup();
 		await startAt( screen );
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
-		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
+		const down = rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' );
+		down.click();
+		// The row moves at once, keeps focus and the list is busy until the site answers.
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '2', '1', '3' ] );
+		expect( document.activeElement ).toBe( down );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( true );
+		expect( down.closest( 'li' ).querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( false );
+		expect( document.querySelector( '[data-wc-list="screen"]' ).getAttribute( 'aria-busy' ) ).toBe( 'true' );
 		await flush();
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order?_locale=user' );
 		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 4, 5 ] } );
+		expect( document.querySelector( '[data-wc-list="screen"]' ).hasAttribute( 'aria-busy' ) ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
 
-		await flush();
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
 		rows( 'music' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
 		await flush();
-		expect( fetch.body( 3 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 3, 5, 4 ] } );
+		expect( fetch.body( 2 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 5, 4 ] } );
+	} );
+
+	it( 'ignores a click while a move saves, so the order sent is the one on screen', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).click();
+		await flush();
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).click();
+		await flush();
+		expect( fetch.body( 2 ) ).toEqual( { location_id: 1, ids: [ 2, 3, 1, 4, 5 ] } );
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '2', '3', '1' ] );
+	} );
+
+	it( 'puts a refused move back and says why', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 409, body: { message: 'Not now.' } } ) );
+		rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="-1"]' ).click();
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '1', '3', '2' ] );
+		expect( rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( false );
+		expect( rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
+		await flush();
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '1', '2', '3' ] );
+		expect( rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
+		expect( document.querySelector( '[data-wc-error-text]' ).textContent ).toBe( 'Not now.' );
+		expect( screen.state().items.map( ( item ) => item.id ) ).toEqual( [ 1, 2, 3, 4, 5 ] );
+	} );
+
+	it( 'moves focus to the other button when a row reaches an end', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
+		expect( document.activeElement ).toBe( rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ) );
+		await flush();
 	} );
 
 	it( 'does not move past either end', async () => {

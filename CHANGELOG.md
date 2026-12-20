@@ -45,6 +45,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The settings screen test holds after the panel's voice test** (#643). It starts from an empty script registry, because WordPress keeps the first registration of a handle and the panel registers `waitcast-panel-voice` with the panel as a dependency.
 - **The admin's texts from the REST routes follow the administrator's language** (#654). Every admin script asks `waitcast/v1` with `_locale=user` and a JSON `Accept`, so an item's title or a feed's status no longer reads in the site's language beside a translated screen.
 - **A panel no longer names a paused track while a video or an online video plays its own sound** (#677). The "Now playing" region hides while an item takes the sound and comes back with the music; a call, which only holds the music for the voice, keeps it.
+- **↑ / ↓ on the content screen can no longer undo a move** (#683). The row moves at once and keeps focus, the list is busy until the site answers, and a refused move is put back, as the locations' lists already did.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 
