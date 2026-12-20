@@ -1,0 +1,158 @@
+name: Mutation
+
+# Mutation testing as an alarm, not a gate (#626), in the shape of
+# suite-order.yml. Coverage says a line ran; a mutation run changes the line
+# (a flipped comparison, a dropped return, a constant moved by one) and asks
+# whether a test fails. A mutant that survives is code the suite runs without
+# checking it, or an equivalent change that alters nothing.
+#
+# It never runs on a pull request and is not a required check: the scores
+# move with every change to the code and the tests, and the run takes far
+# longer than a pull request should wait. No threshold fails it; each job
+# writes its scores and the files with the most surviving mutants to the
+# summary, and the full reports to an artifact. A job fails only when the run
+# itself cannot start (a red initial test run, an unreadable report).
+#
+# Locally (CLAUDE.md "Quality gates" says what each needs):
+#   cp phpunit.functional.xml.dist phpunit.xml && vendor/bin/infection --threads=4
+#   npx stryker run
+
+on:
+  schedule:
+    # Weekly, Sunday 04:17 UTC: off the hour and outside business hours in
+    # Brazil, and a day apart from nothing else that runs long.
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  infection:
+    name: Infection (PHP 8.3, functional suite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      # Infection runs one PHPUnit process per mutant, THREADS at a time, and
+      # tells each its slot in TEST_TOKEN (1..THREADS). Each slot gets its own
+      # database, because the suites of two processes would otherwise share
+      # tables, and a process that dies on a missing database counts as a
+      # killed mutant: a broken set-up reads as a perfect score.
+      THREADS: '4'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp_waitcast_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: pcov
+          extensions: mysqli, openssl, mbstring, xml, dom, simplexml
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h127.0.0.1 -P3306 -uroot -proot --silent 2>/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MySQL did not become reachable in time." >&2
+          exit 1
+
+      - name: Bootstrap WP test environment
+        run: bash bin/install-wp-tests.sh wp_waitcast_tests root root 127.0.0.1:3306 true latest
+
+      - name: One database per Infection slot
+        run: |
+          # The initial run has no TEST_TOKEN and keeps wp_waitcast_tests.
+          sed -i "s/define( 'DB_NAME', *'wp_waitcast_tests' );/define( 'DB_NAME', 'wp_waitcast_tests' . ( getenv( 'TEST_TOKEN' ) ?: '' ) );/" wp-tests-config.php
+          grep -q "getenv( 'TEST_TOKEN' )" wp-tests-config.php || { echo "::error::wp-tests-config.php no longer names DB_NAME the way this step expects."; exit 1; }
+          # Infection reads phpunit.xml before phpunit.xml.dist; the copy is
+          # ignored by git and points it at the functional suite.
+          cp phpunit.functional.xml.dist phpunit.xml
+          # Install WordPress and the plugin's tables in every slot's database
+          # once, and prove each one answers, before any mutant runs there.
+          for token in '' $(seq 1 "$THREADS"); do
+            mysql -h127.0.0.1 -P3306 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS wp_waitcast_tests${token}"
+            TEST_TOKEN="$token" vendor/bin/phpunit --filter BootTest
+          done
+
+      - name: Run Infection
+        # Each mutant's process skips the WordPress install the step above did.
+        env:
+          WP_TESTS_SKIP_INSTALL: '1'
+        run: vendor/bin/infection --threads="$THREADS" --no-progress --no-interaction --logger-github=false
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: php .github/scripts/mutation-summary.php infection build/mutation/infection.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: infection-report
+          path: |
+            build/mutation/infection.html
+            build/mutation/infection.json
+            build/mutation/infection.log
+            build/mutation/infection-summary.log
+          if-no-files-found: warn
+
+  stryker:
+    name: Stryker (assets/js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+
+      - name: Run Stryker
+        run: npx stryker run
+
+      - name: Set up PHP for the summary
+        if: ${{ !cancelled() }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: php .github/scripts/mutation-summary.php stryker build/mutation/stryker.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stryker-report
+          path: |
+            build/mutation/stryker.html
+            build/mutation/stryker.json
+          if-no-files-found: warn

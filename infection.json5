@@ -1,0 +1,25 @@
+// Mutation testing of the PHP with Infection (#626): an alarm run weekly by
+// .github/workflows/mutation.yml, never a gate. See CLAUDE.md "Quality gates".
+//
+// It runs against the functional suite, which is the one that executes src/:
+// the unit suite holds the guards, which read the code rather than run it.
+// Infection reads phpunit.xml before phpunit.xml.dist, so the workflow copies
+// phpunit.functional.xml.dist to the ignored phpunit.xml before it starts.
+{
+	$schema: 'vendor/infection/infection/resources/schema.json',
+	source: {
+		directories: [ 'src' ],
+	},
+	timeout: 60,
+	logs: {
+		text: 'build/mutation/infection.log',
+		html: 'build/mutation/infection.html',
+		summary: 'build/mutation/infection-summary.log',
+		json: 'build/mutation/infection.json',
+	},
+	tmpDir: 'build/infection-tmp',
+	mutators: {
+		'@default': true,
+	},
+	// No minMsi / minCoveredMsi: the run reports, it does not judge (#626).
+}
