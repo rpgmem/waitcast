@@ -92,6 +92,8 @@ final class Plugin {
 		Rest\ContentController::register();
 		Content\Frame::register();
 		Content\PrivateMedia::register();
+		// A PDF's pages as images, hidden from the Media Library (#650).
+		Content\PdfPages::register();
 		// A subtitle upload becomes UTF-8 WebVTT (#474).
 		Content\Subtitles::register();
 		Content\Agenda::register();

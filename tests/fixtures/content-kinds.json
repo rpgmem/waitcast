@@ -51,6 +51,25 @@
             "video/mp4"
         ]
     },
+    "pdf": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain",
+            "cover"
+        ],
+        "caption": [],
+        "types": [
+            "application/pdf"
+        ]
+    },
     "page": {
         "list": "screen",
         "frequency": true,

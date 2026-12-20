@@ -155,6 +155,25 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// The mark on the captures WaitCast made (#160); the images stay in the
 	// Media Library, as every other file the plugin played does.
 	delete_metadata( 'post', 0, '_waitcast_capture', '', true );
+	// A PDF's pages (#650) are images made from a PDF the site keeps, hidden
+	// from the Media Library while the plugin runs: they go, and the PDF stays.
+	$waitcast_pages = get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'meta_key'       => '_waitcast_pdf_page', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- once, on uninstall.
+		)
+	);
+	foreach ( $waitcast_pages as $waitcast_page ) {
+		wp_delete_attachment( (int) $waitcast_page, true );
+	}
+	delete_metadata( 'post', 0, '_waitcast_pdf_page', '', true );
+	delete_metadata( 'post', 0, '_waitcast_pdf_pages', '', true );
+	delete_metadata( 'post', 0, '_waitcast_pdf_source', '', true );
+	delete_option( 'waitcast_pdf_converter' );
+	wp_unschedule_hook( 'waitcast_pdf_convert' );
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, auth?: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>}
  */
@@ -88,15 +88,13 @@ final class Schedule {
 				}
 				continue;
 			}
-			$entry = self::entry( $item, $day );
-			if ( null === $entry ) {
-				continue;
-			}
-			$bytes += $entry['bytes'];
-			if ( Kinds::LIST_MUSIC === $list ) {
-				$music[] = $entry;
-			} else {
-				$visual[] = $entry;
+			foreach ( self::entries( $item, $day ) as $entry ) {
+				$bytes += $entry['bytes'];
+				if ( Kinds::LIST_MUSIC === $list ) {
+					$music[] = $entry;
+				} else {
+					$visual[] = $entry;
+				}
 			}
 		}
 		$location = Locations::find( (int) $device['location_id'] );
@@ -341,6 +339,74 @@ final class Schedule {
 				'every' => $item['frequency_every'],
 			),
 		);
+	}
+
+	/**
+	 * An item's entries: one, or none when it cannot play, and one per page
+	 * for a PDF (#650).
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d`.
+	 * @phpstan-param Item $item
+	 * @return list<Entry>
+	 */
+	private static function entries( array $item, string $day ): array {
+		if ( 'pages' === Kinds::value( $item['kind'], 'entry' ) ) {
+			return self::pages( $item, self::window( $item ) );
+		}
+		$entry = self::entry( $item, $day );
+		return null === $entry ? array() : array( $entry );
+	}
+
+	/**
+	 * A PDF's pages, each played as a picture for the item's seconds and
+	 * carrying its place (`page`: its number and how many there are), so the
+	 * panel plays them in a row. The pages are those converted, even while
+	 * a changed file converts again in the background
+	 * ({@see PdfPages::pages()}); a page too large to play is left out.
+	 *
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Item $item
+	 * @phpstan-param Window $window
+	 * @return list<Entry>
+	 */
+	private static function pages( array $item, array $window ): array {
+		$pdf = (int) $item['attachment_id'];
+		if ( ! in_array( (string) get_post_mime_type( $pdf ), Media::TYPES[ $item['kind'] ] ?? array(), true ) ) {
+			return array();
+		}
+		$title  = html_entity_decode( get_the_title( $pdf ), ENT_QUOTES, 'UTF-8' );
+		$played = array();
+		foreach ( PdfPages::pages( $pdf ) as $page ) {
+			$sources = Media::sources( $page );
+			$largest = end( $sources );
+			if ( false !== $largest ) {
+				$played[] = array( $page, $sources, $largest );
+			}
+		}
+		$entries = array();
+		foreach ( $played as $index => [ $page, $sources, $largest ] ) {
+			$entry     = array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => $largest['url'],
+				'title'   => $title,
+				'bytes'   => $largest['bytes'],
+				'version' => substr( md5( $largest['url'] . '|' . $largest['bytes'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => 0,
+				'same'    => false,
+				'sources' => $sources,
+				'fit'     => $item['image_fit'],
+				'page'    => array(
+					'index' => $index + 1,
+					'of'    => count( $played ),
+				),
+			) + $window;
+			$entries[] = PrivateMedia::entry( $entry, (int) $item['id'], $page );
+		}
+		return $entries;
 	}
 
 	/**

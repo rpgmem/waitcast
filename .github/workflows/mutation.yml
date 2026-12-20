@@ -97,8 +97,19 @@ jobs:
         with:
           php-version: '8.3'
           coverage: pcov
-          extensions: mysqli, openssl, mbstring, xml, dom, simplexml
+          extensions: mysqli, openssl, mbstring, xml, dom, simplexml, imagick
           tools: composer:v2
+
+      # A PDF item is converted with Imagick and Ghostscript (#650), and
+      # Ubuntu's ImageMagick policy forbids reading PDF by default.
+      - name: Install the PDF reader
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ghostscript
+          for policy in /etc/ImageMagick-*/policy.xml; do
+            [ -f "$policy" ] && sudo sed -i '/pattern="PDF"/d' "$policy"
+          done
+          true
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
