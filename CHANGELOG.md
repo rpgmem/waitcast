@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **A location's operators and who serves each queue are chosen in two columns** (#621). Available on the left, chosen on the right, with arrows, a double click or Enter and a filter per column; managers and administrators show fixed and locked on every queue. What is stored is unchanged.
+- **Mutation testing runs weekly as an alarm** (#626). `mutation.yml` runs Infection over the functional suite and Stryker over `assets/js` on Sundays and on demand, never on a pull request, and writes each score and the files with the most surviving mutants to the summary; no threshold fails it.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

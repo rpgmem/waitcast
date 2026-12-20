@@ -91,7 +91,12 @@ jobs:
           grep -q "getenv( 'TEST_TOKEN' )" wp-tests-config.php || { echo "::error::wp-tests-config.php no longer names DB_NAME the way this step expects."; exit 1; }
           # Infection reads phpunit.xml before phpunit.xml.dist; the copy is
           # ignored by git and points it at the functional suite.
+          # Infection shuffles the initial run unless the configuration names
+          # an order; the declared one keeps an order dependency, which
+          # suite-order.yml is there to find, from reading as a broken run.
           cp phpunit.functional.xml.dist phpunit.xml
+          sed -i 's/<phpunit /<phpunit executionOrder="default" /' phpunit.xml
+          grep -q 'executionOrder="default"' phpunit.xml || { echo "::error::phpunit.xml takes no executionOrder."; exit 1; }
           # Install WordPress and the plugin's tables in every slot's database
           # once, and prove each one answers, before any mutant runs there.
           for token in '' $(seq 1 "$THREADS"); do
