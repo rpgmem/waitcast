@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Deleting the plugin takes its roles off their members** (#625). `remove_role()` left each operator's account naming a role that no longer existed; the uninstaller now removes the membership first.
 - **The functional tests hold in any order** (#634). The survey test resets the shared script registry before it reads the follow page's data, and the queue-card test looks for the manager only in the field that posts operators, where a queue or desk id equal to the manager's matched by chance.
+- **The settings screen test holds after the panel's voice test** (#643). It starts from an empty script registry, because WordPress keeps the first registration of a handle and the panel registers `waitcast-panel-voice` with the panel as a dependency.
 
 ## [1.9.0] (2026-12-19) — `ce4211b`
 

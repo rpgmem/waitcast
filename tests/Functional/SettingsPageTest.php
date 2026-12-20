@@ -32,7 +32,10 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		// The Settings API keeps its notices in a global that outlives a test,
 		// so a refusal one test provokes would be read by the next one.
 		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
-		AssetQueues::reset();
+		// Drop what an earlier test registered, too: WordPress keeps the first
+		// registration of a handle, so the device page's `waitcast-panel-voice`,
+		// which depends on the panel, would answer for this screen's (#643).
+		AssetQueues::reset( false );
 	}
 
 	public function tear_down(): void {
