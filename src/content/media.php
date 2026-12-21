@@ -265,7 +265,14 @@ final class Media {
 		);
 		foreach ( $values as $key => $value ) {
 			if ( mb_strlen( $value ) > self::TRACK_MAX || ( 'title' === $key && '' === $value ) ) {
-				return new WP_Error( 'waitcast_invalid', __( 'Give the track a name of up to 200 characters; the artist and the album take up to 200 too.', 'waitcast' ), array( 'column' => 'track_' . $key ) );
+				return new WP_Error(
+					'waitcast_invalid',
+					__( 'Give the track a name of up to 200 characters; the artist and the album take up to 200 too.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'track_' . $key,
+					)
+				);
 			}
 		}
 		return $values;

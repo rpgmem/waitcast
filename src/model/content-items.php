@@ -976,7 +976,14 @@ final class ContentItems extends TableRepository {
 			}
 			if ( Kinds::can( $kind, 'preview' ) && null !== Streams::parse( $url ) ) {
 				// A framed page never ends with a video: an online video does.
-				return new WP_Error( 'waitcast_invalid', __( 'This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page.', 'waitcast' ), array( 'column' => 'url' ) );
+				return new WP_Error(
+					'waitcast_invalid',
+					__( 'This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'url',
+					)
+				);
 			}
 			return $untitled ? self::invalid( 'caption_title' ) : null;
 		}
