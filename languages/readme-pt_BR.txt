@@ -116,5 +116,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.9.0 =
-Filas com horário, código e encerramento próprios, escolha do setor no emissor e impressão da senha pelo tablet ou, pela ponte local, por um computador. Cada guichê atende cada serviço a seu modo; operadores encerram só o dia de uma fila. Detalhes no CHANGELOG.md.
+= 1.10.0 =
+Mais sinalização: feeds RSS e Atom na faixa de manchetes, PDFs exibidos página a página, vídeos do YouTube, Vimeo e HLS, painéis em grupos sincronizados e relatórios do que cada painel exibiu. Limites e avisos únicos agora resistem a pedidos simultâneos. Detalhes no CHANGELOG.md.

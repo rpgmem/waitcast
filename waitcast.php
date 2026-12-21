@@ -3,7 +3,7 @@
  * Plugin Name:       WaitCast
  * Plugin URI:        https://github.com/rpgmem/waitcast
  * Description:       Digital signage for any room, corridor or lift, on the screens you already have. Add service tickets when a reception needs them.
- * Version:           1.9.0
+ * Version:           1.10.0
  * Requires at least: 6.8
  * Requires PHP:      8.3
  * Author:            Alex Meusburger
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The plugin version, beside the header WordPress reads as text. The two are
  * bumped together; readme.txt's Stable tag is the third site.
  */
-define( 'WAITCAST_VERSION', '1.9.0' );
+define( 'WAITCAST_VERSION', '1.10.0' );
 
 /*
  * Inline autoloader for the WaitCast\ namespace, so the plugin ships no
