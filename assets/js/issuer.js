@@ -2388,8 +2388,13 @@
 			return device.update( { waiting: busy ? [ 'busy' ] : [] } );
 		}
 
+		/**
+		 * Show the time of day on the site's clock (#266, #707), never the
+		 * tablet's, which may be off.
+		 */
 		function tick() {
-			text( 'clock', dateFormat( config, { hour: '2-digit', minute: '2-digit' } ).format( new Date() ) );
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			text( 'clock', dateFormat( config, { hour: '2-digit', minute: '2-digit' } ).format( new Date( now ) ) );
 		}
 
 		function showName() {

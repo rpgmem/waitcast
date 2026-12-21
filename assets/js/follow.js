@@ -346,7 +346,10 @@
 			var pausing = later && state.resume > 0;
 			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : format( pause.dataset.on, [ state.day, opens ] ) );
 			pause.hidden = ! pausing;
-			resumeAt = pausing ? state.resume * 1000 : 0;
+			// When it resumes, on this phone's clock (#707): the seconds left as
+			// the site counted them, never the site's instant against a clock
+			// that may be off.
+			resumeAt = pausing ? Date.now() + ( Number( state.resume_in ) || 0 ) * 1000 : 0;
 		}
 
 		/**

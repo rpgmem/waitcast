@@ -236,6 +236,17 @@ describe( 'the issuer', () => {
 		document.body.innerHTML = '';
 	} );
 
+	it( 'shows the time of day on the site\'s clock, not the tablet\'s (#707)', async () => {
+		vi.setSystemTime( new Date( '2026-12-07T13:00:00Z' ) );
+		const device = fakeDevice( [] );
+		// The site is 2 hours 5 minutes ahead of the tablet.
+		device.now = () => Date.now() + ( 2 * 60 + 5 ) * 60 * 1000;
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		// 15:05 UTC is 12:05 in São Paulo.
+		expect( el( 'clock' ).textContent ).toBe( '12:05' );
+	} );
+
 	it( 'takes the screen over and asks for the location', async () => {
 		const { device } = await started();
 		expect( el( 'root' ).hidden ).toBe( false );

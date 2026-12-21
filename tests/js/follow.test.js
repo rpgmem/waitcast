@@ -289,7 +289,7 @@ describe( 'follow page', () => {
 			listeners[ name ] = fn;
 		} } );
 		const opens = Math.floor( Date.now() / 1000 ) + 3 * 3600;
-		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens, resume_in: 3 * 3600 } ), '"v1"' ) );
 		await follow.start();
 		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
 
@@ -314,10 +314,24 @@ describe( 'follow page', () => {
 		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
 	} );
 
+	it( 'counts the wait for the opening on the phone\'s own clock, whatever the site\'s instant reads on it (#707)', async () => {
+		const follow = setup();
+		// The phone runs two hours ahead of the site: by its clock the
+		// site's opening has passed, yet it is three hours away.
+		const opens = Math.floor( Date.now() / 1000 ) - 2 * 3600 + 3 * 3600;
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens - 2 * 3600, resume_in: 3 * 3600 } ), '"v1"' ) );
+		await follow.start();
+		await vi.advanceTimersByTimeAsync( 3 * 3600 * 1000 - 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+		answers.push( reply( 304, null, '"v1"' ) );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+
 	it( 'asks at once when it comes back into sight or online after the opening (#591)', async () => {
 		const follow = setup();
 		const opens = Math.floor( Date.now() / 1000 ) + 60;
-		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens, resume_in: 60 } ), '"v1"' ) );
 		await follow.start();
 		// The phone slept past the opening: no timer fired.
 		vi.setSystemTime( Date.now() + 120 * 1000 );

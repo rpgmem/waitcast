@@ -5,11 +5,11 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-diagnostic.js' );
-const { createDiagnostic, megabytes, REFRESH } = require( path );
+const { createDiagnostic, megabytes, siteTime, REFRESH } = require( path );
 const { format } = require( '../../assets/js/format.js' );
 
 const WORDS = 'data-wc-yes="Yes" data-wc-no="No" data-wc-unknown="?" data-wc-seconds="%s s" data-wc-ago="%s s ago" data-wc-of="%1$s of %2$s"';
-const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'clock_offset', 'answered', 'failures', 'site_errors', 'voice_failures', 'stream_failures', 'storage', 'stalled', 'playing', 'voice', 'sound', 'fullscreen' ];
+const KEYS = [ 'location', 'panel', 'version', 'revision', 'site_pwa', 'site_time', 'clock_offset', 'answered', 'failures', 'site_errors', 'voice_failures', 'stream_failures', 'storage', 'stalled', 'playing', 'voice', 'sound', 'fullscreen' ];
 // The failure counters the page lists from `DeviceHealth::counters()` (#688).
 const COUNTS = [ 'failures', 'site_errors', 'voice_failures', 'stream_failures' ];
 
@@ -44,7 +44,7 @@ function fakeDevice( body ) {
 
 function setup( device ) {
 	markup();
-	const made = createDiagnostic( { window, device: device || fakeDevice(), card: card(), panel: panel() } );
+	const made = createDiagnostic( { window, device: device || fakeDevice(), card: card(), panel: panel(), config: { locale: 'pt-BR', timezone: 'America/Sao_Paulo' } } );
 	return made;
 }
 
@@ -69,6 +69,15 @@ describe( 'megabytes', () => {
 	} );
 } );
 
+describe( 'siteTime', () => {
+	it( 'writes the time of day in the site\'s zone, and the device\'s when the zone is unknown (#707)', () => {
+		const noon = Date.UTC( 2026, 0, 1, 12, 0, 0 );
+		expect( siteTime( noon, { locale: 'pt-BR', timezone: 'America/Sao_Paulo' } ) ).toBe( '09:00:00' );
+		expect( siteTime( noon, { locale: 'pt-BR', timezone: 'Asia/Tokyo' } ) ).toBe( '21:00:00' );
+		expect( siteTime( noon, { locale: 'pt-BR', timezone: '+99:99' } ) ).toBe( new Date( noon ).toLocaleTimeString() );
+	} );
+} );
+
 describe( 'the card', () => {
 	it( 'fills its fields from the device and the panel, and leaves at its end', async () => {
 		window.SitePwa = { api: 2, keepAwake: () => {} };
@@ -81,6 +90,8 @@ describe( 'the card', () => {
 		expect( field( 'location' ) ).toBe( 'Reception' );
 		expect( field( 'panel' ) ).toBe( 'Hall' );
 		expect( field( 'version' ) ).toBe( '1.3.0' );
+		// The device's 12:00 UTC, on the site's clock in the site's zone (#707).
+		expect( field( 'site_time' ) ).toBe( '09:00:00' );
 		expect( field( 'site_pwa' ) ).toBe( '2' );
 		expect( field( 'clock_offset' ) ).toBe( '2 s' );
 		expect( field( 'answered' ) ).toBe( '4 s ago' );
