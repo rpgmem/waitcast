@@ -56,6 +56,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A translation that reorders its placeholders reads right on every screen** (#689). Six scripts filled `%s` and `%d` their own way, some only the first or only `%s`; all go through `WaitCast.format()` now, with PHP's `sprintf()` rules, and a guard refuses a placeholder filled by hand.
 - **Every admin screen shows the site's reason when it refuses a request** (#690). Moving a location's list, testing a panel's sound and searching for a weather place showed only a generic failure; all nine admin requests go through one `WaitCast.adminRest`, and a guard refuses a script that calls `fetch()` itself.
 - **The issuer's clock, a carried ticket's follow page and the panel's diagnostic card follow the site's clock** (#707). They read the tablet's or the phone's, so a device off by minutes showed the wrong time or asked again at the wrong moment; a guard refuses a script that reads the time of day from the device.
+- **A booking's no-show is told to its source once, even when two daily runs overlap** (#709). Marking it reported is now the claim that decides who tells the source; a guard holds every once-mark (`near_sent`, `noshow_sent`) to that shape.
 
 ### Security
 

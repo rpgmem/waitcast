@@ -171,7 +171,10 @@ final class DailyJob {
 		list( $closed_t, $args_t ) = LocationDay::closedSql( $today, $held, 't.' );
 		$noshows                   = 0;
 		foreach ( Tickets::unreportedNoShows( $closed_t, $args_t ) as $booking ) {
-			Tickets::markNoShowSent( $booking['source_ref'], $booking['day'] );
+			// Another run that got here first already told it (#709).
+			if ( ! Tickets::markNoShowSent( $booking['source_ref'], $booking['day'] ) ) {
+				continue;
+			}
 			Sources::absent( $booking['source_ref'] );
 			++$noshows;
 		}

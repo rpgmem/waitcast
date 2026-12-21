@@ -837,25 +837,29 @@ final class Tickets {
 	}
 
 	/**
-	 * Mark a booking's tickets of a day as reported, so the next night does
-	 * not tell its source again. Only past days are marked, so no panel's
-	 * board changes.
+	 * Claim a booking's day for its no-show report: mark its tickets of that
+	 * day as reported, so the next night does not tell its source again. The
+	 * mark is the claim: only tickets not yet marked change, so when two runs
+	 * of the daily job overlap, only the one that changed a row tells the
+	 * source (#709). Only past days are marked, so no panel's board changes.
 	 *
 	 * @param string $source_ref The ticket's `source_ref`.
 	 * @param string $day        The day, `Y-m-d`.
+	 * @return bool Whether this call marked it, so the caller tells the source.
 	 */
-	public static function markNoShowSent( string $source_ref, string $day ): void {
+	public static function markNoShowSent( string $source_ref, string $day ): bool {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
-		$wpdb->update(
+		return 0 < (int) $wpdb->update(
 			self::table(),
 			array( 'noshow_sent' => 1 ),
 			array(
-				'source_ref' => $source_ref,
-				'day'        => $day,
+				'source_ref'  => $source_ref,
+				'day'         => $day,
+				'noshow_sent' => 0,
 			),
 			array( '%d' ),
-			array( '%s', '%s' )
+			array( '%s', '%s', '%d' )
 		);
 	}
 

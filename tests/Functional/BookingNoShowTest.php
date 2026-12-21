@@ -35,9 +35,16 @@ final class BookingNoShowTest extends WP_UnitTestCase {
 	 */
 	public static array $told = array();
 
+	/**
+	 * Whether the next `absent()` call starts a second run of the daily job
+	 * from inside the first, as an overlapping cron spawn would (#709).
+	 */
+	public static bool $overlap = false;
+
 	public function set_up(): void {
 		parent::set_up();
-		self::$told = array();
+		self::$told    = array();
+		self::$overlap = false;
 		Sources::reset();
 		remove_all_actions( Sources::ACTION );
 		add_action( Sources::ACTION, array( self::class, 'register' ), 10, 2 );
@@ -70,6 +77,10 @@ final class BookingNoShowTest extends WP_UnitTestCase {
 				'label'  => 'Fake',
 				'absent' => static function ( string $ref ): void {
 					self::$told[] = 'fake:' . $ref;
+					if ( self::$overlap ) {
+						self::$overlap = false;
+						DailyJob::run( self::NOW );
+					}
 				},
 			)
 		);
@@ -170,5 +181,31 @@ final class BookingNoShowTest extends WP_UnitTestCase {
 		Sources::absent( 'silent:31' );
 		self::assertSame( array( 'fake:30' ), self::$told );
 		self::assertNull( Sources::get( 'silent' )['absent'] ?? null );
+	}
+
+	public function test_overlapping_runs_tell_each_booking_once(): void {
+		$this->ticket( TicketService::STATUS_ABSENT, 'fake:40' );
+		$this->ticket( TicketService::STATUS_ABSENT, 'fake:41' );
+		$this->ticket( TicketService::STATUS_UNATTENDED, 'fake:42' );
+		$this->ticket( TicketService::STATUS_ABSENT, 'fake:42' );
+
+		// The first run's first report starts a second run, which reads the
+		// bookings the first has listed but not yet marked.
+		self::$overlap = true;
+		$result        = DailyJob::run( self::NOW );
+
+		$told = self::$told;
+		sort( $told );
+		self::assertSame( array( 'fake:40', 'fake:41', 'fake:42' ), $told, 'Each booking is told once, by whichever run marked it.' );
+		self::assertSame( 1, $result['noshows'], 'The outer run told only the booking it claimed.' );
+	}
+
+	public function test_the_mark_is_a_claim_only_the_first_call_wins(): void {
+		$this->ticket( TicketService::STATUS_ABSENT, 'fake:50' );
+		$this->ticket( TicketService::STATUS_UNATTENDED, 'fake:50' );
+
+		self::assertTrue( Tickets::markNoShowSent( 'fake:50', self::PAST ) );
+		self::assertFalse( Tickets::markNoShowSent( 'fake:50', self::PAST ), 'Already marked: nobody else tells the source.' );
+		self::assertFalse( Tickets::markNoShowSent( 'fake:51', self::PAST ), 'No ticket, nothing claimed.' );
 	}
 }
