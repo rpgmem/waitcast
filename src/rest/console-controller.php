@@ -387,7 +387,7 @@ final class ConsoleController {
 		}
 		$service = Services::find( (int) $request['service'] );
 		if ( null === $service || $service['location_id'] !== $desk['location_id'] ) {
-			return self::refused( new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ) ) );
+			return self::refused( new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 409 ) ) );
 		}
 		if ( ! Issuer::fullName( (string) $request['name'] ) ) {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type the person\'s full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
@@ -451,10 +451,6 @@ final class ConsoleController {
 	 * @param WP_Error $error The error.
 	 */
 	private static function refused( WP_Error $error ): WP_Error {
-		$data = $error->get_error_data();
-		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
-			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 409 ) ) );
-		}
-		return $error;
+		return Errors::withStatus( $error, 409 );
 	}
 }

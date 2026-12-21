@@ -430,11 +430,7 @@ final class DevicesController {
 	 * @param WP_Error $error The error.
 	 */
 	public static function badRequest( WP_Error $error ): WP_Error {
-		$data = $error->get_error_data();
-		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
-			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 400 ) ) );
-		}
-		return $error;
+		return Errors::withStatus( $error, 400 );
 	}
 
 	/**
