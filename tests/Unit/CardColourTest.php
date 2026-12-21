@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use WaitCast\Color;
 use WaitCast\Model\Services;
-use WaitCast\Panel\Config;
 use WaitCast\Queue\PriorityTiers;
 
 /**
  * A service's card colour (#345): the swatches the Services tab offers are
  * the ones admin.css paints, and the text a panel puts on any card colour,
- * black or white by `Config::ink()`, always reads at 4.5:1 or more.
+ * black or white by `Color::ink()`, always reads at 4.5:1 or more.
  *
- * @covers \WaitCast\Panel\Config
+ * @covers \WaitCast\Color
  */
 final class CardColourTest extends TestCase {
 
@@ -37,7 +37,7 @@ final class CardColourTest extends TestCase {
 	public function test_every_swatch_is_a_valid_card_colour_with_readable_text(): void {
 		foreach ( Services::CARD_COLORS as $slug => $color ) {
 			self::assertMatchesRegularExpression( '/^#[0-9a-f]{6}$/', $color, $slug );
-			self::assertGreaterThanOrEqual( self::MIN_RATIO, Config::contrast( $color, Config::ink( $color ) ), $slug );
+			self::assertGreaterThanOrEqual( self::MIN_RATIO, Color::contrast( $color, Color::ink( $color ) ), $slug );
 		}
 	}
 
@@ -53,7 +53,7 @@ final class CardColourTest extends TestCase {
 			for ( $g = 0; $g < 256; $g += 5 ) {
 				for ( $b = 0; $b < 256; $b += 5 ) {
 					$color = sprintf( '#%02x%02x%02x', $r, $g, $b );
-					$worst = min( $worst, Config::contrast( $color, Config::ink( $color ) ) );
+					$worst = min( $worst, Color::contrast( $color, Color::ink( $color ) ) );
 					++$counted;
 				}
 			}

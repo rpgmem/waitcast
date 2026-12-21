@@ -14,6 +14,7 @@ use WaitCast\Database\TableRepository;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
+use WaitCast\Color;
 
 /**
  * What a person comes for. Under Per service, a ticket's code is the
@@ -80,7 +81,7 @@ final class Services extends TableRepository {
 		'card_color'       => array(
 			'type'    => 'string',
 			'max'     => 7,
-			'pattern' => '/^(?:#[0-9a-f]{6})?$/',
+			'pattern' => Color::PATTERN_OR_EMPTY,
 			'default' => '',
 		),
 	);

@@ -36,7 +36,7 @@ final class InlineStyleTest extends TestCase {
 			'reason' => 'the Services tab previews the card colour being chosen, a value the administrator picks at run time',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-card-bg', color" => 1,
-				".style.setProperty: .style.setProperty( '--wc-card-ink', ink( color" => 1,
+				".style.setProperty: .style.setProperty( '--wc-card-ink', Colors.ink( color" => 1,
 			),
 		),
 		'assets/js/admin-content.js'    => array(
@@ -48,7 +48,7 @@ final class InlineStyleTest extends TestCase {
 		'assets/js/follow.js'           => array(
 			'reason' => 'the follow page\'s head takes the service\'s colour and its ink from the ticket\'s answer, or the follow accent from the settings, each checked as #rrggbb before it is set (#518)',
 			'found'  => array(
-				'.style.setProperty: .style.setProperty( name, value' => 1,
+				'.style.setProperty: .style.setProperty( name, color' => 1,
 			),
 		),
 		'assets/js/issuer.js'           => array(
@@ -65,7 +65,7 @@ final class InlineStyleTest extends TestCase {
 				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
-				".style.setProperty: .style.setProperty( '--wc-agenda-dot', audience.color" => 1,
+				".style.setProperty: .style.setProperty( '--wc-agenda-dot', dot" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-x', ( area ? area.x : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-y', ( area ? area.y : 0" => 1,
 			),

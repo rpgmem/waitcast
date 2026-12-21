@@ -93,6 +93,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var Format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -2998,9 +2999,10 @@
 			}
 			( event.audiences || [] ).forEach( function ( audience ) {
 				var chip = span( 'wc-agenda-chip', audience.name );
-				// The audience's colour, a hex the site checked, on its dot.
-				if ( /^#[0-9a-f]{3,8}$/i.test( audience.color || '' ) ) {
-					chip.style.setProperty( '--wc-agenda-dot', audience.color );
+				// The audience's colour, as the site stores it, on its dot.
+				var dot = Colors.hex( audience.color );
+				if ( dot ) {
+					chip.style.setProperty( '--wc-agenda-dot', dot );
 				}
 				meta.appendChild( chip );
 			} );

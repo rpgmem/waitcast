@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Color;
 use WaitCast\Format;
 use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
@@ -259,6 +260,7 @@ final class Page {
 		}
 		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
 		Format::registerScript();
+		Color::registerScript();
 		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
 		wp_localize_script(
 			'waitcast-device',
@@ -294,7 +296,7 @@ final class Page {
 		wp_register_script( 'waitcast-panel-plays', Plugin::asset( 'js/panel-plays.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel-plays.js' ), true );
 		// The change signal both the board and the content player read (#687).
 		Signal::registerScript();
-		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays', Signal::SCRIPT ), Plugin::assetVersion( 'js/panel.js' ), true );
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays', Signal::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel.js' ), true );
 		wp_localize_script(
 			'waitcast-panel',
 			'waitcastPanel',
@@ -323,7 +325,7 @@ final class Page {
 		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
 		// An online video's player (#652), driven by the content player.
 		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
@@ -435,7 +437,7 @@ final class Page {
 				),
 			)
 		);
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',

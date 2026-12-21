@@ -11,6 +11,7 @@ namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
 use WaitCast\Panel\Signal;
+use WaitCast\Color;
 
 /**
  * An agenda (#477) lists the coming events of Free Form Certificate's
@@ -506,7 +507,6 @@ final class Agenda {
 	 * @param mixed $value The value.
 	 */
 	private static function color( mixed $value ): string {
-		$color = is_string( $value ) ? sanitize_hex_color( $value ) : null;
-		return is_string( $color ) ? $color : '';
+		return Color::hex( $value ) ?? '';
 	}
 }

@@ -24,6 +24,7 @@ use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
+use WaitCast\Color;
 
 /**
  * A panel's whole answer (#26): its configuration, the call, the previous
@@ -98,8 +99,8 @@ final class Board {
 			'config'     => array_merge(
 				$config,
 				array(
-					'accent_ink'     => Config::ink( $config['accent'] ),
-					'background_ink' => Config::ink( $config['background'] ),
+					'accent_ink'     => Color::ink( $config['accent'] ),
+					'background_ink' => Color::ink( $config['background'] ),
 					'show_name'      => Config::showsName( $config ),
 				)
 			),
@@ -419,7 +420,7 @@ final class Board {
 		return array(
 			'service' => null === $service ? '' : (string) $service['name'],
 			'color'   => $color,
-			'ink'     => '' === $color ? '' : Config::ink( $color ),
+			'ink'     => '' === $color ? '' : Color::ink( $color ),
 		);
 	}
 

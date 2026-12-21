@@ -54,10 +54,10 @@
 	// The change signal (#518), read through signal.js as the panel reads it (#450, #687).
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
-	var HEX = /^#[0-9a-f]{6}$/i;
 
 	/**
 	 * Set or clear a colour property, only for a `#rrggbb` value.
@@ -70,8 +70,9 @@
 		if ( ! node || ! node.style ) {
 			return;
 		}
-		if ( HEX.test( String( value || '' ) ) ) {
-			node.style.setProperty( name, value );
+		var color = Colors.hex( value );
+		if ( color ) {
+			node.style.setProperty( name, color );
 		} else {
 			node.style.removeProperty( name );
 		}
@@ -195,7 +196,7 @@
 				service.textContent = [ label, state.service || '' ].filter( Boolean ).join( ' · ' );
 			}
 			var head = part( 'head' );
-			var ok = HEX.test( String( state.color || '' ) ) && HEX.test( String( state.ink || '' ) );
+			var ok = !! ( Colors.hex( state.color ) && Colors.hex( state.ink ) );
 			paint( head, '--wc-f-head', ok ? state.color : '' );
 			paint( head, '--wc-f-head-ink', ok ? state.ink : '' );
 		}
@@ -517,7 +518,7 @@
 		function start() {
 			// The site's accent, which the gone card's head takes too.
 			var html = doc.documentElement;
-			var accent = HEX.test( String( config.accent || '' ) ) && HEX.test( String( config.accent_ink || '' ) );
+			var accent = !! ( Colors.hex( config.accent ) && Colors.hex( config.accent_ink ) );
 			paint( html, '--wc-f-head', accent ? config.accent : '' );
 			paint( html, '--wc-f-head-ink', accent ? config.accent_ink : '' );
 			if ( ! token || ! config.rest ) {

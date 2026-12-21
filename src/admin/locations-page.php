@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Color;
 use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\OperatorQueues;
 use WaitCast\Issuer\PaperHeader;
@@ -106,9 +107,10 @@ final class LocationsPage {
 			return;
 		}
 		AdminRest::registerScript();
+		Color::registerScript();
 		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-weather.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-order.js' ), true );
-		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array( Color::SCRIPT ), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-transfer', Plugin::asset( 'js/admin-transfer.js' ), array(), Plugin::assetVersion( 'js/admin-transfer.js' ), true );

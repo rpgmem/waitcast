@@ -239,7 +239,7 @@ final class Settings {
 			'call_volume'     => $chime,
 			'content_volume'  => min( self::contentCap( $chime ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
 			'loading_logo'    => isset( $values['loading_logo'] ) ? in_array( $values['loading_logo'], array( true, 1, '1', 'on' ), true ) : $defaults['loading_logo'],
-			'follow_accent'   => is_string( $values['follow_accent'] ?? null ) && 1 === preg_match( '/^#[0-9a-f]{6}$/', strtolower( trim( $values['follow_accent'] ) ) ) ? strtolower( trim( $values['follow_accent'] ) ) : $defaults['follow_accent'],
+			'follow_accent'   => Color::hex( $values['follow_accent'] ?? null ) ?? $defaults['follow_accent'],
 			'console_wake'    => isset( $values['console_wake'] ) ? in_array( $values['console_wake'], array( true, 1, '1', 'on' ), true ) : $defaults['console_wake'],
 		);
 	}

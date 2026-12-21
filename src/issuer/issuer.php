@@ -20,7 +20,6 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
-use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Codes;
@@ -31,6 +30,7 @@ use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
 use WP_Error;
+use WaitCast\Color;
 
 /**
  * The issuer's two questions: what it may issue now, and issue one.
@@ -524,7 +524,7 @@ final class Issuer {
 			'type'        => $ticket['type'],
 			'service'     => (string) $row['name'],
 			'color'       => $color,
-			'ink'         => '' === $color ? '' : Config::ink( $color ),
+			'ink'         => '' === $color ? '' : Color::ink( $color ),
 			'ahead'       => $wait['ahead'],
 			'minutes'     => $wait['minutes'],
 			'follow'      => FollowPage::url( $issued['token'] ),
