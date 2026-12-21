@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.10.0] (2026-12-21)
+
 ### Added
 
 - **A fresh install is activated, compared and uninstalled against a real database** (#625). A new Fresh install job activates WaitCast into an empty MariaDB, replays its tables through `dbDelta()`, seeds the site, deletes the plugin and fails on any table, option, transient, role, meta row, event or folder left behind.
