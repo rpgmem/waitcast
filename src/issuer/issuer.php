@@ -29,6 +29,7 @@ use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
+use WaitCast\Security\RateWindow;
 use WP_Error;
 use WaitCast\Color;
 
@@ -55,11 +56,6 @@ final class Issuer {
 	 */
 	public const NAME_PATTERN = "/^\\p{L}[\\p{L}'’-]*(?: \\p{L}[\\p{L}'’-]*)+$/u";
 
-	/**
-	 * Prefix of the transient that counts a device's tickets in the current
-	 * minute; the device id follows.
-	 */
-	public const RATE_PREFIX = 'waitcast_issue_';
 
 	/**
 	 * What the issuer shows: its location, whether it issues now and, when
@@ -575,17 +571,7 @@ final class Issuer {
 	 * @param int $now    The moment, Unix UTC seconds.
 	 */
 	private static function withinRate( int $device, int $now ): bool {
-		$key    = self::RATE_PREFIX . $device;
-		$window = get_transient( $key );
-		if ( ! is_array( $window ) || ! isset( $window['start'], $window['count'] ) || $now - (int) $window['start'] >= MINUTE_IN_SECONDS ) {
-			$window = array(
-				'start' => $now,
-				'count' => 0,
-			);
-		}
-		$window['count'] = (int) $window['count'] + 1;
-		set_transient( $key, $window, MINUTE_IN_SECONDS );
-		return $window['count'] <= Settings::issueRate();
+		return RateWindow::hit( RateWindow::ISSUE, (string) $device, MINUTE_IN_SECONDS, $now ) <= Settings::issueRate();
 	}
 
 	/**

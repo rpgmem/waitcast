@@ -12,6 +12,7 @@ namespace WaitCast\Devices;
 use WaitCast\Model\DevicePairings;
 use WaitCast\Model\Devices;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Security\RateWindow;
 use WP_Error;
 
 /**
@@ -57,11 +58,6 @@ final class Pairing {
 	 * a screen is not mistaken.
 	 */
 	public const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-	/**
-	 * The prefix of a lockout transient; uninstall.php deletes them by it.
-	 */
-	public const LOCKOUT_PREFIX = 'waitcast_pair_';
 
 	/**
 	 * Create a pairing.
@@ -272,13 +268,13 @@ final class Pairing {
 	}
 
 	/**
-	 * The transient that counts an address's wrong codes. The address is
-	 * hashed with the site's key, so the options table names no address.
+	 * The subject an address's wrong codes are counted under. The address is
+	 * hashed with the site's key, so the table names no address.
 	 *
 	 * @param string $address The caller's address.
 	 */
-	private static function lockoutKey( string $address ): string {
-		return self::LOCKOUT_PREFIX . substr( Encryption::hash( $address, 'address' ), 0, 32 );
+	private static function subject( string $address ): string {
+		return substr( Encryption::hash( $address, 'address' ), 0, 32 );
 	}
 
 	/**
@@ -288,8 +284,7 @@ final class Pairing {
 	 * @param int    $now     Unix UTC timestamp.
 	 */
 	private static function locked( string $address, int $now ): bool {
-		$state = get_transient( self::lockoutKey( $address ) );
-		return is_array( $state ) && (int) ( $state['since'] ?? 0 ) + self::LOCKOUT_WINDOW > $now && (int) ( $state['count'] ?? 0 ) >= self::MAX_FAILURES;
+		return RateWindow::count( RateWindow::PAIRING, self::subject( $address ), self::LOCKOUT_WINDOW, $now ) >= self::MAX_FAILURES;
 	}
 
 	/**
@@ -300,15 +295,6 @@ final class Pairing {
 	 * @param int    $now     Unix UTC timestamp.
 	 */
 	private static function fail( string $address, int $now ): void {
-		$key   = self::lockoutKey( $address );
-		$state = get_transient( $key );
-		if ( ! is_array( $state ) || (int) ( $state['since'] ?? 0 ) + self::LOCKOUT_WINDOW <= $now ) {
-			$state = array(
-				'since' => $now,
-				'count' => 0,
-			);
-		}
-		++$state['count'];
-		set_transient( $key, $state, max( 1, (int) $state['since'] + self::LOCKOUT_WINDOW - $now ) );
+		RateWindow::hit( RateWindow::PAIRING, self::subject( $address ), self::LOCKOUT_WINDOW, $now );
 	}
 }

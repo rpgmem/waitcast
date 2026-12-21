@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\DevicePairings;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Security\RateWindow;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -136,14 +138,9 @@ final class DevicesTest extends WP_UnitTestCase {
 		Pairing::claim( 'WRONG', self::ADDRESS, self::NOW );
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a test reading what was stored.
-		$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s', $wpdb->options, '%' . $wpdb->esc_like( Pairing::LOCKOUT_PREFIX ) . '%' ) );
-		$cached = wp_using_ext_object_cache();
-		if ( ! $cached ) {
-			self::assertNotEmpty( $names );
-		}
-		foreach ( $names as $name ) {
-			self::assertStringNotContainsString( self::ADDRESS, (string) $name );
-		}
+		$subjects = $wpdb->get_col( $wpdb->prepare( 'SELECT subject FROM %i WHERE scope = %s', $wpdb->prefix . Schema::RATE_WINDOWS, RateWindow::PAIRING ) );
+		self::assertCount( 1, $subjects );
+		self::assertStringNotContainsString( self::ADDRESS, (string) $subjects[0] );
 	}
 
 	public function test_old_pairings_are_pruned_when_a_new_one_is_made(): void {

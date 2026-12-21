@@ -56,6 +56,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A translation that reorders its placeholders reads right on every screen** (#689). Six scripts filled `%s` and `%d` their own way, some only the first or only `%s`; all go through `WaitCast.format()` now, with PHP's `sprintf()` rules, and a guard refuses a placeholder filled by hand.
 - **Every admin screen shows the site's reason when it refuses a request** (#690). Moving a location's list, testing a panel's sound and searching for a weather place showed only a generic failure; all nine admin requests go through one `WaitCast.adminRest`, and a guard refuses a script that calls `fetch()` itself.
 
+### Security
+
+- **An attempt limit can no longer be passed by sending requests at once** (#703). The issue, booking, visitor-lookup and pairing limits read a count, added one and wrote it back, so parallel requests passed together; `Security\RateWindow` now counts in one statement, and a guard refuses a transient that counts.
+
 ## [1.9.0] (2026-12-19) — `ce4211b`
 
 ### Added
