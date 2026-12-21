@@ -1,0 +1,294 @@
+name: Mutation
+
+# Mutation testing as an alarm, not a gate (#626), in the shape of
+# suite-order.yml. Coverage says a line ran; a mutation run changes the line
+# (a flipped comparison, a dropped return, a constant moved by one) and asks
+# whether a test fails. A mutant that survives is code the suite runs without
+# checking it, or an equivalent change that alters nothing.
+#
+# It never runs on a pull request and is not a required check: the scores
+# move with every change to the code and the tests, and the run takes far
+# longer than a pull request should wait. No threshold fails it; each job
+# uploads its full report as an artifact, and the `report` job writes the
+# scores and the files with the most surviving mutants to the summary. A job
+# fails only when the run itself cannot start (a red initial test run, an
+# unreadable report).
+#
+# Infection is split into shards of src/, run side by side, each with the
+# whole functional suite as its initial run and only the test cases that
+# cover a mutated line per mutant (--only-covering-test-cases). In one job,
+# without either, the first measured run had not finished after 83 minutes
+# (#626 has the numbers).
+#
+# The findings become an issue, handled one by one later: the `report` job
+# opens "Mutation: surviving mutants on <date>" with both summaries and a link
+# to the run, or comments on the one still open. Nothing is fixed and no pull
+# request is opened automatically.
+#
+# Stryker is sharded the same way, by groups of scripts (--mutate).
+#
+# Locally, the steps below are the recipe for Infection (one database per
+# slot, phpunit.xml copied from the functional configuration); Stryker is
+# `npx stryker run`, or `--mutate <files>` for one shard.
+
+on:
+  schedule:
+    # Weekly, Saturday 04:00 in Brasília (07:00 UTC): an hour nobody is
+    # likely to be changing code, so the run reads a quiet develop.
+    - cron: '0 7 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  infection:
+    name: Infection (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shards of roughly the same size by lines of src/. Every directory
+        # of src/ outside infection.json5's excludes belongs to one shard; a
+        # new directory joins one here.
+        include:
+          - shard: admin
+            paths: src/admin
+          - shard: queue-console-follow
+            paths: src/queue src/console src/follow
+          - shard: model-rest
+            paths: src/model src/rest
+          - shard: content-panel
+            paths: src/content src/panel
+          - shard: issuer-access
+            paths: src/issuer src/access
+          - shard: other
+            paths: src/devices src/update src/reports src/push src/bookings src/privacy src/plugin.php src/settings.php src/icons.php src/format.php
+    env:
+      # Infection runs one PHPUnit process per mutant, THREADS at a time, and
+      # tells each its slot in TEST_TOKEN (1..THREADS). Each slot gets its own
+      # database, because the suites of two processes would otherwise share
+      # tables, and a process that dies on a missing database counts as a
+      # killed mutant: a broken set-up reads as a perfect score.
+      THREADS: '4'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp_waitcast_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: pcov
+          extensions: mysqli, openssl, mbstring, xml, dom, simplexml, imagick
+          tools: composer:v2
+
+      # A PDF item is converted with Imagick and Ghostscript (#650), and
+      # Ubuntu's ImageMagick policy forbids reading PDF by default.
+      - name: Install the PDF reader
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ghostscript
+          for policy in /etc/ImageMagick-*/policy.xml; do
+            [ -f "$policy" ] && sudo sed -i '/pattern="PDF"/d' "$policy"
+          done
+          true
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h127.0.0.1 -P3306 -uroot -proot --silent 2>/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MySQL did not become reachable in time." >&2
+          exit 1
+
+      - name: Bootstrap WP test environment
+        run: bash bin/install-wp-tests.sh wp_waitcast_tests root root 127.0.0.1:3306 true latest
+
+      - name: One database per Infection slot
+        run: |
+          # The initial run has no TEST_TOKEN and keeps wp_waitcast_tests.
+          sed -i "s/define( 'DB_NAME', *'wp_waitcast_tests' );/define( 'DB_NAME', 'wp_waitcast_tests' . ( getenv( 'TEST_TOKEN' ) ?: '' ) );/" wp-tests-config.php
+          grep -q "getenv( 'TEST_TOKEN' )" wp-tests-config.php || { echo "::error::wp-tests-config.php no longer names DB_NAME the way this step expects."; exit 1; }
+          # Infection reads phpunit.xml before phpunit.xml.dist; the copy is
+          # ignored by git and points it at the functional suite.
+          # Infection shuffles the initial run unless the configuration names
+          # an order; the declared one keeps an order dependency, which
+          # suite-order.yml is there to find, from reading as a broken run.
+          cp phpunit.functional.xml.dist phpunit.xml
+          # infection.json5 sends the initial run's error log here.
+          mkdir -p build/mutation
+          sed -i 's/<phpunit /<phpunit executionOrder="default" /' phpunit.xml
+          grep -q 'executionOrder="default"' phpunit.xml || { echo "::error::phpunit.xml takes no executionOrder."; exit 1; }
+          # Install WordPress and the plugin's tables in every slot's database
+          # once, and prove each one answers, before any mutant runs there.
+          for token in '' $(seq 1 "$THREADS"); do
+            mysql -h127.0.0.1 -P3306 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS wp_waitcast_tests${token}"
+            TEST_TOKEN="$token" vendor/bin/phpunit --filter BootTest
+          done
+
+      - name: Run Infection
+        # Each mutant's process skips the WordPress install the step above did.
+        env:
+          WP_TESTS_SKIP_INSTALL: '1'
+          SHARD_PATHS: ${{ matrix.paths }}
+        run: |
+          # shellcheck disable=SC2086 # the paths are split on purpose
+          vendor/bin/infection $SHARD_PATHS --threads="$THREADS" --only-covering-test-cases --no-progress --no-interaction --logger-github=false
+          # A run that ends early can still exit 0 (tests/mutation-bootstrap.php
+          # says how): no report is a failure.
+          test -s build/mutation/infection.json || { echo "::error::Infection ended without a report."; exit 1; }
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: infection-report-${{ matrix.shard }}
+          path: |
+            build/mutation/infection.html
+            build/mutation/infection.json
+            build/mutation/infection.log
+            build/mutation/infection-summary.log
+            build/mutation/initial-tests-error.log
+          if-no-files-found: warn
+
+  stryker:
+    name: Stryker (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      # Shards of assets/js of a similar size, run side by side: in one job
+      # the run took three and a half hours (#626 has the numbers).
+      # A new script joins the shard closest in size; the `other` shard's
+      # glob keeps one that joins none from being left out.
+      matrix:
+        include:
+          - shard: panel-content
+            mutate: assets/js/panel-content.js
+          - shard: issuer
+            mutate: assets/js/issuer.js,assets/js/issuer-printer.js
+          - shard: console
+            mutate: assets/js/console.js,assets/js/console-access.js,assets/js/follow.js
+          - shard: panel
+            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/loudness.js,assets/js/alert-tones.js
+          - shard: admin
+            mutate: assets/js/admin-*.js,!assets/js/admin-content.js
+          - shard: other
+            mutate: assets/js/*.js,!assets/js/*.min.js,!assets/js/panel*.js,!assets/js/issuer*.js,!assets/js/console*.js,!assets/js/follow.js,!assets/js/loudness.js,!assets/js/alert-tones.js,!assets/js/admin-*.js,assets/js/admin-content.js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+
+      - name: Run Stryker
+        env:
+          MUTATE: ${{ matrix.mutate }}
+        run: npx stryker run --mutate "$MUTATE"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stryker-report-${{ matrix.shard }}
+          path: |
+            build/mutation/stryker.html
+            build/mutation/stryker.json
+          if-no-files-found: warn
+
+  report:
+    name: Summary and findings issue
+    needs: [infection, stryker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Download the reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*-report*'
+          path: reports
+
+      - name: Summary
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INFECTION_RESULT: ${{ needs.infection.result }}
+          STRYKER_RESULT: ${{ needs.stryker.result }}
+        run: |
+          {
+            echo "The weekly mutation run of $(date -u +%Y-%m-%d): ${RUN_URL}"
+            echo
+            echo "Infection jobs: ${INFECTION_RESULT}. Stryker jobs: ${STRYKER_RESULT}. The full reports are the run's artifacts."
+            echo
+            shopt -s nullglob
+            infection=(reports/infection-report-*/infection.json)
+            echo "Infection shards with a report: ${#infection[@]} (one per shard of the matrix)."
+            echo
+            if [ "${#infection[@]}" -gt 0 ]; then
+              php .github/scripts/mutation-summary.php infection "${infection[@]}"
+            else
+              printf '### Infection (PHP)\n\n_No report: no shard got as far as a score. The logs say why._\n\n'
+            fi
+            stryker=(reports/stryker-report-*/stryker.json)
+            echo "Stryker shards with a report: ${#stryker[@]} (one per shard of the matrix)."
+            echo
+            if [ "${#stryker[@]}" -gt 0 ]; then
+              php .github/scripts/mutation-summary.php stryker "${stryker[@]}"
+            else
+              printf '### Stryker (JavaScript)\n\n_No report: the job did not get as far as a score. Its log says why._\n\n'
+            fi
+            echo "Each survivor worth a test becomes its own issue and pull request, one at a time; an equivalent mutant is not a gap (CLAUDE.md \"Quality gates\")."
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          prefix='Mutation: surviving mutants'
+          open=$(gh api "repos/${REPO}/issues?state=open&per_page=100" --paginate \
+            --jq ".[] | select(.pull_request | not) | select(.title | startswith(\"${prefix}\")) | .number" | head -n 1)
+          if [ -n "$open" ]; then
+            gh api "repos/${REPO}/issues/${open}/comments" -F body=@body.md --jq .html_url
+          else
+            gh api "repos/${REPO}/issues" -f title="${prefix} on $(date -u +%Y-%m-%d)" -F body=@body.md \
+              -f 'labels[]=task' -f 'labels[]=area:infra' --jq .html_url
+          fi

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Access;
 
 use WaitCast\Privacy\Encryption;
+use WaitCast\Security\RateWindow;
 use WP_Error;
 
 /**
@@ -28,10 +29,6 @@ final class Lookup {
 	 */
 	public const PER_HOUR = 30;
 
-	/**
-	 * The prefix of each issuer's count, a transient per device.
-	 */
-	public const RATE_PREFIX = 'waitcast_lookup_';
 
 	/**
 	 * The log action of a lookup.
@@ -97,17 +94,7 @@ final class Lookup {
 	 * @param int $now    Unix UTC seconds.
 	 */
 	private static function withinRate( int $issuer, int $now ): bool {
-		$key    = self::RATE_PREFIX . $issuer;
-		$window = get_transient( $key );
-		if ( ! is_array( $window ) || ! isset( $window['start'], $window['count'] ) || $now - (int) $window['start'] >= HOUR_IN_SECONDS ) {
-			$window = array(
-				'start' => $now,
-				'count' => 0,
-			);
-		}
-		$window['count'] = (int) $window['count'] + 1;
-		set_transient( $key, $window, HOUR_IN_SECONDS );
-		return $window['count'] <= self::PER_HOUR;
+		return RateWindow::hit( RateWindow::LOOKUP, (string) $issuer, HOUR_IN_SECONDS, $now ) <= self::PER_HOUR;
 	}
 
 	/**

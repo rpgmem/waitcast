@@ -48,7 +48,9 @@ use WaitCast\Settings;
  * A panel counts the calls its browser took and never said in the last
  * hour (`voice_failures`), kept like the other failures as the instant
  * `voice_failure_at`, so a voice that falls silent while the chime still
- * plays shows on Devices instead of passing unseen.
+ * plays shows on Devices instead of passing unseen. An online video that
+ * would not play (#652) is counted the same way, `stream_failures` kept as
+ * the instant `stream_failure_at`.
  *
  * An issuer that prints (#599) reports its printer's state in `printer`
  * ({@see self::PRINTER_STATES}) and the seconds since it last printed, kept
@@ -68,7 +70,7 @@ use WaitCast\Settings;
  * {@see self::clean()}, and a warning here.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, printer_vendor: int|null, bridge: string|null, bridge_version: string|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, voice_failures: int|null, voice_failure_at: int|null, stream_failures: int|null, stream_failure_at: int|null, update_hold: list<string>|null, printer: string|null, printed_at: int|null, printer_name: string|null, printer_vendor: int|null, bridge: string|null, bridge_version: string|null}
  */
 final class DeviceHealth {
 
@@ -81,6 +83,7 @@ final class DeviceHealth {
 	public const WARN_UNSTABLE       = 'unstable';
 	public const WARN_SITE_ERRORS    = 'site_errors';
 	public const WARN_VOICE_FAILED   = 'voice_failed';
+	public const WARN_STREAM_FAILED  = 'stream_failed';
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
 	public const WARN_CONTENT_STUCK  = 'content_stuck';
 	public const WARN_CLOCK_OFF      = 'clock_off';
@@ -162,6 +165,62 @@ final class DeviceHealth {
 	public const UNSTABLE_FOR = HOUR_IN_SECONDS;
 
 	/**
+	 * The failures a device counts over the last hour (#688), one entry each:
+	 * the count's key in the report, the server's instant of the last one
+	 * (`at`), the seconds since it that the device sends (`ago`), the warning
+	 * it raises for {@see self::UNSTABLE_FOR}, the device kinds it applies to,
+	 * the line of the panel's diagnostic card, and the Devices message for a
+	 * count, with the count and a time of day as its placeholders. Every reader goes through this table, so a new
+	 * counter is one entry here, its keys in the types below and in the
+	 * report's shape, and its increment in the device's script
+	 * (`WaitCast.lastHour()`).
+	 *
+	 * @return array<'failures'|'site_errors'|'voice_failures'|'stream_failures', array{at: 'failed_at'|'site_error_at'|'voice_failure_at'|'stream_failure_at', ago: string, warning: string, kinds: list<string>, label: string, message: \Closure(int): string}>
+	 */
+	public static function counters(): array {
+		$both  = array( Devices::KIND_PANEL, Devices::KIND_ISSUER );
+		$panel = array( Devices::KIND_PANEL );
+		return array(
+			'failures'        => array(
+				'at'      => 'failed_at',
+				'ago'     => 'failure_ago',
+				'warning' => self::WARN_UNSTABLE,
+				'kinds'   => $both,
+				'label'   => __( 'Unanswered polls, last hour', 'waitcast' ),
+				/* translators: 1: a number of failed requests, 2: a time of day. */
+				'message' => static fn( int $count ): string => _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', $count, 'waitcast' ),
+			),
+			'site_errors'     => array(
+				'at'      => 'site_error_at',
+				'ago'     => 'site_error_ago',
+				'warning' => self::WARN_SITE_ERRORS,
+				'kinds'   => $both,
+				'label'   => __( 'Site errors, last hour', 'waitcast' ),
+				/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
+				'message' => static fn( int $count ): string => _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', $count, 'waitcast' ),
+			),
+			'voice_failures'  => array(
+				'at'      => 'voice_failure_at',
+				'ago'     => 'voice_failure_ago',
+				'warning' => self::WARN_VOICE_FAILED,
+				'kinds'   => $panel,
+				'label'   => __( 'Calls not said, last hour', 'waitcast' ),
+				/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
+				'message' => static fn( int $count ): string => _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', $count, 'waitcast' ),
+			),
+			'stream_failures' => array(
+				'at'      => 'stream_failure_at',
+				'ago'     => 'stream_failure_ago',
+				'warning' => self::WARN_STREAM_FAILED,
+				'kinds'   => $panel,
+				'label'   => __( 'Online videos not played, last hour', 'waitcast' ),
+				/* translators: 1: a number of times an online video would not play, 2: a time of day. */
+				'message' => static fn( int $count ): string => _n( 'An online video did not play %1$d time in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', 'An online video did not play %1$d times in the last hour, the last at %2$s: the panel showed the next item. Check the video\'s address, and that the video or stream is still on', $count, 'waitcast' ),
+			),
+		);
+	}
+
+	/**
 	 * Record that a device was seen, once per interval at most.
 	 *
 	 * @param array<string, mixed> $device The device's row.
@@ -196,11 +255,11 @@ final class DeviceHealth {
 			$health['pending_since'] = ( $previous['pending_items'] ?? 0 ) > 0 && null !== ( $previous['pending_since'] ?? null ) ? $previous['pending_since'] : $now;
 		}
 
-		$health['failed_at']        = self::lastAt( $health['failures'], $input['failure_ago'] ?? null, $previous['failed_at'] ?? null, $now );
-		$health['site_error_at']    = self::lastAt( $health['site_errors'], $input['site_error_ago'] ?? null, $previous['site_error_at'] ?? null, $now );
-		$health['voice_failure_at'] = self::lastAt( $health['voice_failures'], $input['voice_failure_ago'] ?? null, $previous['voice_failure_at'] ?? null, $now );
-		$printed                    = self::count( $input['printed_ago'] ?? null );
-		$health['printed_at']       = null === $printed ? ( $previous['printed_at'] ?? null ) : intdiv( max( 0, $now - $printed ), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
+		foreach ( self::counters() as $key => $counter ) {
+			$health[ $counter['at'] ] = self::lastAt( $health[ $key ] ?? null, $input[ $counter['ago'] ] ?? null, $previous[ $counter['at'] ] ?? null, $now );
+		}
+		$printed              = self::count( $input['printed_ago'] ?? null );
+		$health['printed_at'] = null === $printed ? ( $previous['printed_at'] ?? null ) : intdiv( max( 0, $now - $printed ), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
 
 		$json = (string) wp_json_encode( $health );
 		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
@@ -216,15 +275,15 @@ final class DeviceHealth {
 	 *
 	 * @param int|null $count    The failures of the kind in the last hour.
 	 * @param mixed    $ago      The seconds since the last, as sent.
-	 * @param int|null $previous The instant stored before.
+	 * @param mixed    $previous The instant stored before.
 	 * @param int      $now      Unix UTC timestamp.
 	 */
-	private static function lastAt( ?int $count, mixed $ago, ?int $previous, int $now ): ?int {
+	private static function lastAt( ?int $count, mixed $ago, mixed $previous, int $now ): ?int {
 		$ago = self::count( $ago );
 		if ( ( $count ?? 0 ) > 0 && null !== $ago && $ago <= self::UNSTABLE_FOR ) {
 			return intdiv( $now - $ago, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
 		}
-		return $previous;
+		return self::count( $previous );
 	}
 
 	/**
@@ -238,32 +297,34 @@ final class DeviceHealth {
 	public static function clean( array $input ): array {
 		$version = $input['version'] ?? '';
 		return array(
-			'version'          => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
-			'voice'            => self::flag( $input['voice'] ?? null ),
-			'fullscreen'       => self::flag( $input['fullscreen'] ?? null ),
-			'cache_bytes'      => self::count( $input['cache_bytes'] ?? null ),
-			'cache_limit'      => self::count( $input['cache_limit'] ?? null ),
-			'pending_items'    => self::count( $input['pending_items'] ?? null ),
-			'excluded_items'   => self::count( $input['excluded_items'] ?? null ),
-			'short_bytes'      => self::count( $input['short_bytes'] ?? null ),
-			'rejected_items'   => self::count( $input['rejected_items'] ?? null ),
-			'stalled_items'    => self::count( $input['stalled_items'] ?? null ),
-			'stall_step'       => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
-			'failures'         => self::count( $input['failures'] ?? null ),
-			'site_errors'      => self::count( $input['site_errors'] ?? null ),
-			'clock_offset'     => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
-			'pending_since'    => self::count( $input['pending_since'] ?? null ),
-			'failed_at'        => self::count( $input['failed_at'] ?? null ),
-			'site_error_at'    => self::count( $input['site_error_at'] ?? null ),
-			'voice_failures'   => self::count( $input['voice_failures'] ?? null ),
-			'voice_failure_at' => self::count( $input['voice_failure_at'] ?? null ),
-			'update_hold'      => self::holds( $input['update_hold'] ?? null ),
-			'printer'          => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
-			'printed_at'       => self::count( $input['printed_at'] ?? null ),
-			'printer_name'     => self::name( $input['printer_name'] ?? null ),
-			'printer_vendor'   => is_int( $input['printer_vendor'] ?? null ) && $input['printer_vendor'] >= 0 && $input['printer_vendor'] <= 0xFFFF ? $input['printer_vendor'] : null,
-			'bridge'           => in_array( $input['bridge'] ?? null, self::BRIDGE_STATES, true ) ? $input['bridge'] : null,
-			'bridge_version'   => is_string( $input['bridge_version'] ?? null ) && 1 === preg_match( '/^[0-9A-Za-z.\-+]{1,32}$/', $input['bridge_version'] ) ? $input['bridge_version'] : null,
+			'version'           => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
+			'voice'             => self::flag( $input['voice'] ?? null ),
+			'fullscreen'        => self::flag( $input['fullscreen'] ?? null ),
+			'cache_bytes'       => self::count( $input['cache_bytes'] ?? null ),
+			'cache_limit'       => self::count( $input['cache_limit'] ?? null ),
+			'pending_items'     => self::count( $input['pending_items'] ?? null ),
+			'excluded_items'    => self::count( $input['excluded_items'] ?? null ),
+			'short_bytes'       => self::count( $input['short_bytes'] ?? null ),
+			'rejected_items'    => self::count( $input['rejected_items'] ?? null ),
+			'stalled_items'     => self::count( $input['stalled_items'] ?? null ),
+			'stall_step'        => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
+			'failures'          => self::count( $input['failures'] ?? null ),
+			'site_errors'       => self::count( $input['site_errors'] ?? null ),
+			'clock_offset'      => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
+			'pending_since'     => self::count( $input['pending_since'] ?? null ),
+			'failed_at'         => self::count( $input['failed_at'] ?? null ),
+			'site_error_at'     => self::count( $input['site_error_at'] ?? null ),
+			'voice_failures'    => self::count( $input['voice_failures'] ?? null ),
+			'voice_failure_at'  => self::count( $input['voice_failure_at'] ?? null ),
+			'stream_failures'   => self::count( $input['stream_failures'] ?? null ),
+			'stream_failure_at' => self::count( $input['stream_failure_at'] ?? null ),
+			'update_hold'       => self::holds( $input['update_hold'] ?? null ),
+			'printer'           => in_array( $input['printer'] ?? null, self::PRINTER_STATES, true ) ? $input['printer'] : null,
+			'printed_at'        => self::count( $input['printed_at'] ?? null ),
+			'printer_name'      => self::name( $input['printer_name'] ?? null ),
+			'printer_vendor'    => is_int( $input['printer_vendor'] ?? null ) && $input['printer_vendor'] >= 0 && $input['printer_vendor'] <= 0xFFFF ? $input['printer_vendor'] : null,
+			'bridge'            => in_array( $input['bridge'] ?? null, self::BRIDGE_STATES, true ) ? $input['bridge'] : null,
+			'bridge_version'    => is_string( $input['bridge_version'] ?? null ) && 1 === preg_match( '/^[0-9A-Za-z.\-+]{1,32}$/', $input['bridge_version'] ) ? $input['bridge_version'] : null,
 		);
 	}
 
@@ -330,9 +391,6 @@ final class DeviceHealth {
 				if ( false === $health['voice'] ) {
 					$warnings[] = self::WARN_NO_VOICE;
 				}
-				if ( self::voiceFailed( $health, $now ) ) {
-					$warnings[] = self::WARN_VOICE_FAILED;
-				}
 				if ( ( $health['pending_items'] ?? 0 ) > 0 ) {
 					$warnings[] = self::WARN_PENDING_MEDIA;
 				}
@@ -360,11 +418,10 @@ final class DeviceHealth {
 				}
 				array_push( $warnings, ...$bridge );
 			}
-			if ( self::unstable( $health, $now ) ) {
-				$warnings[] = self::WARN_UNSTABLE;
-			}
-			if ( self::siteErrors( $health, $now ) ) {
-				$warnings[] = self::WARN_SITE_ERRORS;
+			foreach ( self::counters() as $key => $counter ) {
+				if ( in_array( $device['kind'] ?? '', $counter['kinds'], true ) && self::failing( $health, $key, $now ) ) {
+					$warnings[] = $counter['warning'];
+				}
 			}
 		}
 
@@ -401,38 +458,20 @@ final class DeviceHealth {
 	}
 
 	/**
-	 * Whether a report tells of a connection failure within the last hour.
+	 * Whether a report tells of a failure of a counter within the last hour
+	 * ({@see self::counters()}): counted, and the last one recent.
 	 *
 	 * @param array<string, mixed> $health A cleaned report.
-	 * @phpstan-param Health $health
+	 * @param string               $key    The counter's key.
 	 * @param int                  $now    Unix UTC timestamp.
 	 */
-	public static function unstable( array $health, int $now ): bool {
-		return ( $health['failures'] ?? 0 ) > 0 && null !== $health['failed_at'] && $now - $health['failed_at'] < self::UNSTABLE_FOR;
-	}
-
-	/**
-	 * Whether a report tells of the site answering with an error within the
-	 * last hour (#281): not the device's connection.
-	 *
-	 * @param array<string, mixed> $health A cleaned report.
-	 * @phpstan-param Health $health
-	 * @param int                  $now    Unix UTC timestamp.
-	 */
-	public static function siteErrors( array $health, int $now ): bool {
-		return ( $health['site_errors'] ?? 0 ) > 0 && null !== $health['site_error_at'] && $now - $health['site_error_at'] < self::UNSTABLE_FOR;
-	}
-
-	/**
-	 * Whether a panel's browser took a call and never said it within the
-	 * last hour: a silent voice while the chime still plays.
-	 *
-	 * @param array<string, mixed> $health A cleaned report.
-	 * @phpstan-param Health $health
-	 * @param int                  $now    Unix UTC timestamp.
-	 */
-	public static function voiceFailed( array $health, int $now ): bool {
-		return ( $health['voice_failures'] ?? 0 ) > 0 && null !== $health['voice_failure_at'] && $now - $health['voice_failure_at'] < self::UNSTABLE_FOR;
+	public static function failing( array $health, string $key, int $now ): bool {
+		$counter = self::counters()[ $key ] ?? null;
+		if ( null === $counter ) {
+			return false;
+		}
+		$at = $health[ $counter['at'] ] ?? null;
+		return is_int( $health[ $key ] ?? null ) && $health[ $key ] > 0 && is_int( $at ) && $now - $at < self::UNSTABLE_FOR;
 	}
 
 	/**

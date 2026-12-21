@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 51;
+	public const REVISION = 57;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -52,7 +52,10 @@ final class Schema {
 	public const RATINGS        = 'waitcast_ratings';
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES );
+	public const PLAYS          = 'waitcast_plays';
+	public const SYNC_GROUPS    = 'waitcast_sync_groups';
+	public const RATE_WINDOWS   = 'waitcast_rate_windows';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -315,11 +318,13 @@ revoked_by bigint(20) unsigned DEFAULT NULL,
 last_seen_at bigint(20) unsigned DEFAULT NULL,
 health text DEFAULT NULL,
 settings text DEFAULT NULL,
+sync_group_id bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 KEY next_token_hash (next_token_hash),
 KEY previous_token_hash (previous_token_hash),
-KEY location_id (location_id)
+KEY location_id (location_id),
+KEY sync_group_id (sync_group_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::PAIRINGS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -375,6 +380,7 @@ waiting_min tinyint(3) unsigned NOT NULL DEFAULT 0,
 video_sound tinyint(1) unsigned NOT NULL DEFAULT 0,
 countdown_at datetime DEFAULT NULL,
 countdown_show varchar(4) NOT NULL DEFAULT 'd',
+stream_end varchar(5) NOT NULL DEFAULT 'video',
 frequency varchar(6) NOT NULL DEFAULT 'normal',
 frequency_every tinyint(3) unsigned NOT NULL DEFAULT 0,
 agenda_schedules varchar(255) NOT NULL DEFAULT '',
@@ -383,6 +389,17 @@ agenda_audiences varchar(255) NOT NULL DEFAULT '',
 agenda_days tinyint(3) unsigned NOT NULL DEFAULT 0,
 agenda_count tinyint(3) unsigned NOT NULL DEFAULT 0,
 agenda_show tinyint(3) unsigned NOT NULL DEFAULT 3,
+ticker_source varchar(5) NOT NULL DEFAULT 'posts',
+ticker_feeds text NOT NULL,
+ticker_every smallint(5) unsigned NOT NULL DEFAULT 0,
+ticker_site varchar(80) NOT NULL DEFAULT '',
+ticker_show tinyint(3) unsigned NOT NULL DEFAULT 0,
+ticker_order varchar(9) NOT NULL DEFAULT 'date',
+ticker_under varchar(5) NOT NULL DEFAULT 'all',
+ticker_kinds varchar(255) NOT NULL DEFAULT '',
+ticker_items varchar(255) NOT NULL DEFAULT '',
+ticker_on tinyint(3) unsigned NOT NULL DEFAULT 0,
+ticker_off tinyint(3) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
@@ -465,6 +482,43 @@ KEY visitor_id (visitor_id),
 KEY location_entered (location_id,entered_at),
 KEY issuer_entered (issuer_id,entered_at),
 KEY entered_at (entered_at)
+) $collate;",
+			// What a panel showed (#649): one row per day, panel and thing
+			// shown, the panel's running totals kept by the greater value.
+			// The title is kept because the item may be deleted before the
+			// report is read; the location is the panel's when it reported.
+			"CREATE TABLE {$t[self::PLAYS]} (
+day date NOT NULL,
+device_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL,
+ref varchar(40) NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+title varchar(120) NOT NULL DEFAULT '',
+plays int(10) unsigned NOT NULL DEFAULT 0,
+seconds int(10) unsigned NOT NULL DEFAULT 0,
+first_at bigint(20) unsigned NOT NULL,
+last_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (day,device_id,kind,ref),
+KEY location_day (location_id,day)
+) $collate;",
+			"CREATE TABLE {$t[self::SYNC_GROUPS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+label varchar(50) NOT NULL DEFAULT '',
+mode varchar(10) NOT NULL DEFAULT 'sync',
+PRIMARY KEY  (id),
+KEY location_id (location_id)
+) $collate;",
+			// Attempts counted in a fixed window (#703), one row per limit
+			// and subject, counted in one statement by `RateWindow::hit()`.
+			"CREATE TABLE {$t[self::RATE_WINDOWS]} (
+scope varchar(16) NOT NULL,
+subject varchar(64) NOT NULL,
+started_at bigint(20) unsigned NOT NULL,
+hits int(10) unsigned NOT NULL DEFAULT 0,
+expires_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (scope,subject),
+KEY expires_at (expires_at)
 ) $collate;",
 		);
 	}

@@ -57,7 +57,9 @@
 	var TICK_EVERY = 1000;
 	var HIDDEN_POLL = 30000;
 	var SIGNAL_EVERY = 2000;
-	var SIGNAL_TIMEOUT = 5000;
+	// The change signal (#518), read through signal.js (#687).
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	var HOLD_MS = 4000;
 	var TAB_NEXT = 'next';
 	var TAB_ABSENT = 'absent';
@@ -94,28 +96,6 @@
 			return none;
 		}
 		return 1 === count ? one : format( many, [ count ] );
-	}
-
-	/**
-	 * A translated string with its placeholders filled: `%s`, `%d`, the
-	 * positional `%1$s` and a zero-padded width such as `%02d`.
-	 *
-	 * @param {string} text The string.
-	 * @param {Array}  args The values.
-	 * @return {string} The string.
-	 */
-	function format( text, args ) {
-		var next = 0;
-		return String( text ).replace( /%(?:(\d+)\$)?(0(\d+))?([sd])/g, function ( match, position, pad, width, kind ) {
-			var value = args[ position ? Number( position ) - 1 : next++ ];
-			value = 'd' === kind ? String( Math.trunc( Number( value ) || 0 ) ) : String( value );
-			if ( pad ) {
-				while ( value.length < Number( width ) ) {
-					value = '0' + value;
-				}
-			}
-			return value;
-		} );
 	}
 
 	/**
@@ -210,9 +190,15 @@
 		var absentStale = false;
 		var undoUntil = 0;
 		var settleAsked = 0;
-		var asked = 0;
-		var signalLast = null;
-		var signalUrl = null;
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return env.fetch( url, options );
+			},
+			now: function () {
+				return env.now();
+			},
+			AbortController: doc.defaultView && doc.defaultView.AbortController,
+		} );
 		var wakeSeen = null;
 		var wakeTimer = null;
 
@@ -517,7 +503,7 @@
 				return Promise.resolve( null );
 			}
 			polling = true;
-			asked = env.now();
+			signal.polled();
 			var since = acted;
 			return request( 'GET', '' ).then( function ( data ) {
 				polling = false;
@@ -2038,43 +2024,6 @@
 		}
 
 		/**
-		 * The state's change signal, or null.
-		 *
-		 * @return {Object|null} `url` and `heartbeat`.
-		 */
-		function signal() {
-			var value = state && state.signal;
-			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
-		}
-
-		/**
-		 * Read the signal file, never from a cache.
-		 *
-		 * @param {string} url The file's address.
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal( url ) {
-			var win = doc.defaultView;
-			var controller = win && 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var guard = setTimeout( function () {
-				if ( controller ) {
-					controller.abort();
-				}
-			}, SIGNAL_TIMEOUT );
-			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + env.now();
-			return env.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
-				return response.ok ? response.text() : null;
-			} ).then( function ( body ) {
-				clearTimeout( guard );
-				var value = null === body ? '' : String( body ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				clearTimeout( guard );
-				return null;
-			} );
-		}
-
-		/**
 		 * One step of the signal loop (#518): the route at the heartbeat;
 		 * during a pause nothing else; otherwise the signal, and the route
 		 * only when it moved or could not be read.
@@ -2082,26 +2031,19 @@
 		 * @return {Promise<*>} Settles when the step is done.
 		 */
 		function beat() {
-			var current = signal();
-			if ( ! current ) {
+			var current = state && state.signal;
+			signal.follow( current && current.url, current && current.heartbeat );
+			if ( ! signal.url() ) {
 				return Promise.resolve( null );
 			}
-			if ( current.url !== signalUrl ) {
-				signalUrl = current.url;
-				signalLast = null;
-			}
-			if ( env.now() - asked >= current.heartbeat * 1000 ) {
+			if ( signal.due() ) {
 				return refresh();
 			}
 			if ( state.pause || busy || polling ) {
 				return Promise.resolve( null );
 			}
-			return readSignal( current.url ).then( function ( value ) {
-				if ( null !== value && value === signalLast ) {
-					return null;
-				}
-				signalLast = value;
-				return refresh();
+			return signal.check().then( function ( moved ) {
+				return moved ? refresh() : null;
 			} );
 		}
 
@@ -2109,7 +2051,8 @@
 			refresh: refresh,
 			beat: beat,
 			signalled: function () {
-				return null !== signal();
+				var current = state && state.signal;
+				return !! ( current && current.url && Number( current.heartbeat ) > 0 );
 			},
 			tick: tick,
 			actions: actions,
@@ -2206,7 +2149,7 @@
 		return app;
 	}
 
-	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, rule: rule, duration: duration, timeOf: timeOf, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

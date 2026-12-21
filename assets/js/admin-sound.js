@@ -18,6 +18,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * The highest content volume a chime volume allows.
 	 *
@@ -92,11 +94,11 @@
 		var target = card.querySelector( '[data-wc-sound-target]' );
 		var rest = win.waitcastSound || {};
 
-		function say( key ) {
+		function say( key, message ) {
 			if ( ! status ) {
 				return;
 			}
-			status.textContent = status.getAttribute( 'data-' + key ) || '';
+			status.textContent = message || status.getAttribute( 'data-' + key ) || '';
 			status.hidden = '' === status.textContent;
 		}
 
@@ -132,19 +134,17 @@
 		 * @return {Promise} Settles when the site answers.
 		 */
 		function remote( panel, what ) {
-			if ( ! rest.root || 'function' !== typeof win.fetch ) {
+			if ( ! rest.root ) {
 				say( 'failed' );
 				return Promise.resolve();
 			}
-			return win.fetch( rest.root + encodeURIComponent( panel ) + '/sound-test', {
+			return Rest.request( rest.root + encodeURIComponent( panel ) + '/sound-test', {
+				window: win,
 				method: 'POST',
-				credentials: 'same-origin',
-				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': rest.nonce || '' },
-				body: JSON.stringify( { what: what, chime: Number( chime.value ), content: Number( content.value ) } ),
-			} ).then( function ( response ) {
-				say( response.ok ? 'sent' : 'failed' );
-			}, function () {
-				say( 'failed' );
+				nonce: rest.nonce,
+				body: { what: what, chime: Number( chime.value ), content: Number( content.value ) },
+			} ).then( function ( answer ) {
+				say( answer.ok ? 'sent' : 'failed', answer.ok ? '' : Rest.message( answer, '' ) );
 			} );
 		}
 

@@ -15,6 +15,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\TransferList;
 use WaitCast\Model\Services;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
@@ -36,6 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $calendars
  * @var list<string> $calendar_notices
  * @var array<int, array{name: string, queues: list<int>}> $queue_operators
+ * @var array<int, array{name: string, role: string}> $queue_fixed
  * @var list<string> $queue_notices
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
@@ -172,7 +174,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 			</p>
 		<?php endif; ?>
 		<?php if ( array() !== $queue_operators ) : ?>
-			<p class="description"><?php esc_html_e( 'Who serves this queue: the operators who may work at this location, ticked on the queues they serve. Ticked on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue and are not listed.', 'waitcast' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Who serves this queue: the operators who may work at this location, moved under Serving on the queues they serve. Serving on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue: they are listed under Serving with a lock and cannot be moved.', 'waitcast' ); ?></p>
 		<?php endif; ?>
 	<?php endif; ?>
 
@@ -350,17 +352,48 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 					</button>
 				</p>
 
-				<?php if ( array() !== $queue_operators ) : ?>
+				<?php if ( array() !== $queue_operators || array() !== $queue_fixed ) : ?>
 					<fieldset class="wc-admin-field wc-queue-operators">
 						<legend><?php echo esc_html( $waitcast_term( 'whoServes' ) ); ?></legend>
-						<div class="wc-desk-queues">
-							<?php foreach ( $queue_operators as $waitcast_oid => $waitcast_operator ) : ?>
-								<label>
-									<input type="checkbox" name="queue_operators[<?php echo esc_attr( (string) $waitcast_qid ); ?>][]" value="<?php echo esc_attr( (string) $waitcast_oid ); ?>" <?php checked( $waitcast_serves( $waitcast_oid, $waitcast_qid ) ); ?>>
-									<?php echo esc_html( $waitcast_operator['name'] ); ?>
-								</label>
-							<?php endforeach; ?>
-						</div>
+						<?php
+						// Managers and administrators serve every queue: fixed on the right, never posted (#621).
+						$waitcast_items  = array();
+						$waitcast_chosen = array();
+						foreach ( $queue_fixed as $waitcast_oid => $waitcast_operator ) {
+							$waitcast_items[] = array(
+								'id'     => $waitcast_oid,
+								'name'   => $waitcast_operator['name'],
+								'fixed'  => true,
+								'badges' => array( array( 'text' => $waitcast_operator['role'] ) ),
+							);
+						}
+						foreach ( $queue_operators as $waitcast_oid => $waitcast_operator ) {
+							$waitcast_items[] = array(
+								'id'     => $waitcast_oid,
+								'name'   => $waitcast_operator['name'],
+								'badges' => array() === $waitcast_operator['queues'] ? array(
+									array(
+										'text' => $waitcast_term( 'every' ),
+										'only' => 'selected',
+									),
+								) : array(),
+							);
+							if ( $waitcast_serves( $waitcast_oid, $waitcast_qid ) ) {
+								$waitcast_chosen[] = $waitcast_oid;
+							}
+						}
+						$waitcast_transfer = TransferList::html(
+							array(
+								'name'      => 'queue_operators[' . $waitcast_qid . '][]',
+								'label'     => $waitcast_term( 'whoServes' ),
+								'available' => __( 'Available', 'waitcast' ),
+								'selected'  => __( 'Serving', 'waitcast' ),
+								'items'     => $waitcast_items,
+								'chosen'    => $waitcast_chosen,
+							)
+						);
+						echo $waitcast_transfer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TransferList::html() escapes every value it prints.
+						?>
 					</fieldset>
 				<?php endif; ?>
 

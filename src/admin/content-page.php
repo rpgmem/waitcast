@@ -11,11 +11,14 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Content\Agenda;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
+use WaitCast\Format;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Model\SyncGroups;
 use WaitCast\Plugin;
 use WaitCast\Settings;
 use WaitCast\Rest\DevicesController;
@@ -47,8 +50,33 @@ final class ContentPage {
 	public static function enqueue(): void {
 		wp_enqueue_media();
 		SettingsPage::enqueueImageField();
-		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-content.js' ), true );
+		Format::registerScript();
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor', Format::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
+	}
+
+	/**
+	 * A location's sync groups that play together (#651), each with its
+	 * members' ids, so the list can warn about an item marked on only part
+	 * of one: a group under two members plays as each panel alone.
+	 *
+	 * @param int $location The location's id.
+	 * @return list<array{label: string, members: list<int>}>
+	 */
+	public static function groups( int $location ): array {
+		$groups = array();
+		foreach ( SyncGroups::where( array( 'location_id' => $location ), 'label' ) as $group ) {
+			$members = array_map( static fn( array $row ): int => (int) $row['id'], SyncGroups::members( $group ) );
+			if ( count( $members ) < 2 ) {
+				continue;
+			}
+			$groups[] = array(
+				'label'   => (string) $group['label'],
+				'members' => $members,
+			);
+		}
+		return $groups;
 	}
 
 	/**
@@ -82,6 +110,7 @@ final class ContentPage {
 				'order'  => (string) $location['play_order'],
 				'music'  => (string) $location['music_order'],
 				'panels' => $panels,
+				'groups' => self::groups( (int) $location['id'] ),
 			);
 		}
 		return array(
@@ -91,10 +120,50 @@ final class ContentPage {
 			'locations' => $locations,
 			'limit'     => Schedule::LIMIT_BYTES,
 			'types'     => array(
-				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ] ),
+				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ], Media::TYPES[ ContentItems::KIND_PDF ] ),
 				'music'  => Media::TYPES[ ContentItems::KIND_MUSIC ],
 			),
+			'kinds'     => self::kinds(),
 		);
+	}
+
+	/**
+	 * What each kind can do, as the screen's script asks it (#655), read
+	 * off {@see Kinds} so the script and the site never disagree: the list
+	 * it sits in, which shared fields it takes and the files it is made of.
+	 * The script compares no kind's name; a kind's own fields are its own.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function kinds(): array {
+		$lists = array(
+			Kinds::LIST_SCREEN  => 'screen',
+			Kinds::LIST_MUSIC   => 'music',
+			Kinds::LIST_TICKERS => 'ticker',
+		);
+		$kinds = array();
+		foreach ( Kinds::names() as $name ) {
+			$kind = Kinds::get( $name );
+			if ( null === $kind ) {
+				continue;
+			}
+			$kinds[ $name ] = array(
+				'list'       => $lists[ $kind['list'] ],
+				'frequency'  => $kind['frequency'],
+				'duration'   => $kind['duration'],
+				// The duration a person sets: a measured file says its own.
+				'timed'      => $kind['duration'] && ! $kind['measured'],
+				'card'       => $kind['card'],
+				'card_image' => $kind['card_image'],
+				'preview'    => $kind['preview'],
+				'latest'     => Kinds::SOURCE_POSTS === $kind['source'],
+				'track'      => $kind['track'],
+				'fits'       => $kind['fits'],
+				'caption'    => $kind['caption'],
+				'types'      => Media::TYPES[ $name ] ?? array(),
+			);
+		}
+		return $kinds;
 	}
 
 	/**

@@ -148,22 +148,12 @@ $waitcast_create = $available && current_user_can( Roles::CREATE_ACCESS_USERS );
 					</table>
 				</div>
 				<?php if ( $pages > 1 ) : ?>
-					<nav class="wc-admin-actions wc-tickets-pages" aria-label="<?php esc_attr_e( 'Pages', 'waitcast' ); ?>">
-						<button type="submit" class="wc-btn wc-btn-neutral" name="page" value="<?php echo esc_attr( (string) ( $filter['page'] - 1 ) ); ?>" <?php disabled( $filter['page'] <= 1 ); ?>>
-							<?php echo $waitcast_icon( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Previous', 'waitcast' ); ?></span>
-						</button>
-						<span class="wc-admin-note">
-							<?php
-							/* translators: 1: the page shown, 2: how many pages there are. */
-							echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'waitcast' ), $filter['page'], $pages ) );
-							?>
-						</span>
-						<button type="submit" class="wc-btn wc-btn-neutral" name="page" value="<?php echo esc_attr( (string) ( $filter['page'] + 1 ) ); ?>" <?php disabled( $filter['page'] >= $pages ); ?>>
-							<span><?php esc_html_e( 'Next', 'waitcast' ); ?></span>
-							<?php echo $waitcast_icon( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						</button>
-					</nav>
+					<?php
+					$waitcast_field = 'page';
+					$waitcast_page  = $filter['page'];
+					$waitcast_pages = $pages;
+					require __DIR__ . '/partials/pages.php';
+					?>
 				<?php endif; ?>
 			<?php endif; ?>
 		</section>

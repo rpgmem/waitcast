@@ -25,10 +25,10 @@ final class UninstallTest extends TestCase {
 	 */
 	private const KNOWN = array(
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
-		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION, \WaitCast\Queue\CallOrder::OPTION ),
+		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION, \WaitCast\Queue\CallOrder::OPTION, \WaitCast\Content\TickerFeeds::OPTION ),
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
-		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
+		'self::CHECK_OPTION'    => array( \WaitCast\Content\PrivateMedia::CHECK_OPTION, \WaitCast\Content\PdfPages::CHECK_OPTION ),
 		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
 		'self::MIXED_OPTION'    => \WaitCast\Queue\CallOrder::MIXED_OPTION,
 		'self::CHANGED'         => \WaitCast\Content\Agenda::CHANGED,
@@ -51,16 +51,17 @@ final class UninstallTest extends TestCase {
 
 	public function test_the_scheduled_events_are_cleared(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Queue\Turnover::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
+		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Queue\Turnover::HOOK, \WaitCast\Push\DeviceAlert::HOOK, \WaitCast\Content\TickerFeeds::HOOK ) as $hook ) {
 			self::assertStringContainsString( "wp_clear_scheduled_hook( '{$hook}' )", $uninstall );
 		}
 		// An event with arguments goes only through wp_unschedule_hook().
 		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Queue\DayClose::HOOK . "' )", $uninstall );
+		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Content\PdfPages::EVENT . "' )", $uninstall );
 	}
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX, \WaitCast\Access\Lookup::RATE_PREFIX, \WaitCast\Content\Agenda::CACHE ) as $prefix ) {
+		foreach ( array( \WaitCast\Content\Agenda::CACHE ) as $prefix ) {
 			self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
 			self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
 		}
@@ -72,6 +73,12 @@ final class UninstallTest extends TestCase {
 		foreach ( array_keys( \WaitCast\Access\Roles::definitions() ) as $role ) {
 			self::assertStringContainsString( "remove_role( '{$role}' )", $uninstall );
 		}
+		// The members lose their membership row too, or remove_role() leaves
+		// the role's name in each one's capabilities meta (#625).
+		self::assertSame( 1, preg_match( '/\$waitcast_roles\s*=\s*array\(([^)]*)\)/', $uninstall, $list ), 'uninstall.php lists no roles whose members it strips.' );
+		preg_match_all( "/'([a-z_]+)'/", $list[1], $names );
+		self::assertSame( array_keys( \WaitCast\Access\Roles::definitions() ), $names[1], 'uninstall.php must strip the members of exactly the roles Roles defines.' );
+		self::assertStringContainsString( '$waitcast_user->remove_role( $waitcast_role )', $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\Shift::META . "', '', true )", $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorLocations::META . "', '', true )", $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorQueues::META . "', '', true )", $uninstall );

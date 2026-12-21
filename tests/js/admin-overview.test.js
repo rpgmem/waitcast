@@ -50,7 +50,7 @@ describe( 'the Overview refresh', () => {
 		const fetch = answer( { today: '<p>new today</p>', attention: '<p>new attention</p>' } );
 		controls = init( { document, fetch, setInterval, clearInterval } );
 		expect( await controls.refresh() ).toBe( true );
-		expect( fetch ).toHaveBeenCalledWith( URL, { credentials: 'same-origin', headers: { 'X-WP-Nonce': 'fake-nonce' } } );
+		expect( fetch ).toHaveBeenCalledWith( URL + '?_locale=user', { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-WP-Nonce': 'fake-nonce' } } );
 		expect( text( 'today' ) ).toBe( 'new today' );
 		expect( text( 'attention' ) ).toBe( 'new attention' );
 	} );

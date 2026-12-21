@@ -46,6 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
  * @var list<string> $queue_notices
  * @var array<int, array{name: string, queues: list<int>}> $queue_operators
+ * @var array<int, array{name: string, role: string}> $queue_fixed
  * @var bool $desk_block
  * @var array<string, string> $calendars
  * @var list<string> $calendar_notices

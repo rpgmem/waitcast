@@ -18,6 +18,7 @@ use WaitCast\Devices\Transport;
 use WaitCast\Issuer\PrintTest;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\SoundTest;
+use WaitCast\Reports\Plays;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -304,8 +305,8 @@ final class DevicesController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function printTestView( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$device = Devices::find( (int) $request['id'] );
-		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( (int) $request['id'], Devices::KIND_ISSUER );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		return self::private( PrintTest::view( $device, time() ) );
@@ -351,6 +352,8 @@ final class DevicesController {
 
 	/**
 	 * A device reports its health: version, voice, fullscreen, media cache.
+	 * A panel's report also carries what it showed (`plays`, #649), kept
+	 * apart from its health.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -360,8 +363,14 @@ final class DevicesController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
-		$body = $request->get_json_params();
-		return self::withNext( self::private( DeviceHealth::report( $auth['device'], is_array( $body ) ? $body : array(), time() ) ), $auth['next'] );
+		$body   = $request->get_json_params();
+		$body   = is_array( $body ) ? $body : array();
+		$device = $auth['device'];
+		$now    = time();
+		if ( Devices::KIND_PANEL === $device['kind'] && isset( $body['plays'] ) ) {
+			Plays::record( $device['id'], $device['location_id'], $body['plays'], $now );
+		}
+		return self::withNext( self::private( DeviceHealth::report( $device, $body, $now ) ), $auth['next'] );
 	}
 
 	/**
@@ -421,11 +430,7 @@ final class DevicesController {
 	 * @param WP_Error $error The error.
 	 */
 	public static function badRequest( WP_Error $error ): WP_Error {
-		$data = $error->get_error_data();
-		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
-			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 400 ) ) );
-		}
-		return $error;
+		return Errors::withStatus( $error, 400 );
 	}
 
 	/**

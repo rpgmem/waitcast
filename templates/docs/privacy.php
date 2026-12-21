@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WaitCast\Admin\DocMarkup;
 use WaitCast\Follow\Survey;
+use WaitCast\Reports\FigureRetention;
 
 $waitcast_sections = array(
 	'kept'    => __( 'What is kept, and for how long', 'waitcast' ),
@@ -29,16 +30,26 @@ DocMarkup::toc( 'privacy', $waitcast_sections );
 DocMarkup::heading( 'privacy', 'kept', 'database', $waitcast_sections['kept'] );
 DocMarkup::options(
 	array(
-		__( 'Tickets', 'waitcast' )        => __( 'After 30 days the daily job deletes the ticket and keeps counts and times per day, location and service, never a name.', 'waitcast' ),
+		__( 'Tickets', 'waitcast' )        => sprintf(
+			/* translators: %d: how many days the report figures are kept. */
+			__( 'After 30 days the daily job deletes the ticket and keeps counts and times per day, location and service, never a name, for %d days.', 'waitcast' ),
+			FigureRetention::DAYS
+		),
 		__( 'Operators', 'waitcast' )      => __( 'For the reports, the daily job keeps per day the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator\'s account. These are staff figures with no ticket\'s name, kept like the day\'s totals; deleting the account leaves them under a removed operator.', 'waitcast' ),
 		__( 'Survey', 'waitcast' )         => sprintf(
-			/* translators: %d: how many days a survey comment is kept. */
-			__( 'When it is on, a score and an optional comment per ticket, with no name, tied to the service, the desk and the operator who called it: the comment is encrypted and deleted after %d days, the score kept.', 'waitcast' ),
-			(int) Survey::COMMENT_DAYS
+			/* translators: 1: how many days a survey comment is kept, 2: how many days a score is kept. */
+			__( 'When it is on, a score and an optional comment per ticket, with no name, tied to the service, the desk and the operator who called it: the comment is encrypted and deleted after %1$d days, the score after %2$d.', 'waitcast' ),
+			(int) Survey::COMMENT_DAYS,
+			FigureRetention::DAYS
 		),
 		__( 'Access records', 'waitcast' ) => __( 'One record per CPF or RF, with the full name and, where the issuer asks, the e-mail and a photo, every value encrypted; the photo is kept in a folder the server never serves, at most two per visitor, the previous one for 7 days. Entries are deleted after the issuer\'s retention, then the visitors with no entry left. Every entry, lookup and reveal is written to Free Form Certificate\'s activity log (see Access records).', 'waitcast' ),
 		__( 'Bookings', 'waitcast' )       => __( 'The name, e-mail and CPF or RF typed to book another day on the issuer go to the plugin that owns the calendar; WaitCast does not keep them.', 'waitcast' ),
 		__( 'Devices', 'waitcast' )        => __( 'A token, not an account. The plugin records when a device was last seen and its health report (the app\'s version, voice, fullscreen and media), with nothing about people.', 'waitcast' ),
+		_x( 'Plays', 'what the panels showed', 'waitcast' ) => sprintf(
+			/* translators: %d: how many days the report figures are kept. */
+			__( 'Per day and panel, what the panel showed: each item, post, message and notice with its title, how often and how long it was on the screen, and its first and last time. Nothing about people; deleted after %d days.', 'waitcast' ),
+			FigureRetention::DAYS
+		),
 	)
 );
 DocMarkup::note( __( 'The survey\'s text asks people not to write names, because a comment is free text and nothing can stop someone from typing one.', 'waitcast' ) );

@@ -11,6 +11,7 @@ namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
+use WaitCast\Model\SyncGroups;
 
 /**
  * A panel's content manifest (#32): the items of its location that play on a
@@ -35,9 +36,10 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, auth?: bool}
- * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<string>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool}}
+ * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, under: array{kinds: list<string>, items: list<int>}|null, cycle: array{on: int, off: int}|null, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
+ * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
  */
 final class Schedule {
 
@@ -64,10 +66,15 @@ final class Schedule {
 		$music   = array();
 		$tickers = array();
 		$bytes   = 0;
+		$sync    = SyncGroups::of( $device );
 		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		if ( null !== $sync ) {
+			$items = self::common( $items, $sync['members'] );
+		}
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
-			if ( ContentItems::KIND_TICKER === $item['kind'] ) {
+			$list = Kinds::value( $item['kind'], 'list' );
+			if ( Kinds::LIST_TICKERS === $list ) {
 				// A headlines ticker (#476) runs beside the screen list, never in it.
 				$ticker = self::ticker( $item );
 				if ( null !== $ticker ) {
@@ -75,7 +82,7 @@ final class Schedule {
 				}
 				continue;
 			}
-			if ( ContentItems::KIND_POST === $item['kind'] ) {
+			if ( Kinds::from( $item['kind'], Kinds::SOURCE_POSTS ) ) {
 				// A posts item plays as one card per post (#100), and a post
 				// another item of this panel plays in an overlapping time
 				// window is left to that item (#261, #303).
@@ -87,15 +94,13 @@ final class Schedule {
 				}
 				continue;
 			}
-			$entry = self::entry( $item, $day );
-			if ( null === $entry ) {
-				continue;
-			}
-			$bytes += $entry['bytes'];
-			if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
-				$music[] = $entry;
-			} else {
-				$visual[] = $entry;
+			foreach ( self::entries( $item, $day ) as $entry ) {
+				$bytes += $entry['bytes'];
+				if ( Kinds::LIST_MUSIC === $list ) {
+					$music[] = $entry;
+				} else {
+					$visual[] = $entry;
+				}
 			}
 		}
 		$location = Locations::find( (int) $device['location_id'] );
@@ -110,7 +115,57 @@ final class Schedule {
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
+			// How each kind counts what the panel showed (#649), so the
+			// player never keeps its own copy of the rule.
+			'counts'      => self::counts(),
+			// The panel's sync group (#651), or null when it plays alone.
+			'sync'        => null === $sync ? null : array(
+				'group' => $sync['group'],
+				'mode'  => $sync['mode'],
+				'index' => $sync['index'],
+				'count' => $sync['count'],
+				// In sync one panel plays a video's sound, so the hall hears no echo.
+				'sound' => SyncGroups::MODE_SYNC !== $sync['mode'] || 0 === $sync['index'],
+			),
 		);
+	}
+
+	/**
+	 * A grouped panel's items (#651): its screen list keeps only the items
+	 * every member of its group plays, so the members build one list; the
+	 * music and the tickers stay its own.
+	 *
+	 * @param array<int, array<string, mixed>> $items   The panel's items.
+	 * @param int[]                            $members The group's panel ids.
+	 * @phpstan-param list<Item> $items
+	 * @phpstan-param list<int> $members
+	 * @return list<Item>
+	 */
+	public static function common( array $items, array $members ): array {
+		return array_values(
+			array_filter(
+				$items,
+				static function ( array $item ) use ( $members ): bool {
+					$panels = ContentItems::panelIds( $item );
+					return Kinds::LIST_SCREEN !== Kinds::value( $item['kind'], 'list' )
+						|| array() === $panels
+						|| array() === array_diff( $members, $panels );
+				}
+			)
+		);
+	}
+
+	/**
+	 * How each kind counts on a panel, from its descriptor (#649).
+	 *
+	 * @return array<string, string> A COUNTS_* value by kind.
+	 */
+	public static function counts(): array {
+		$counts = array();
+		foreach ( Kinds::names() as $kind ) {
+			$counts[ $kind ] = (string) Kinds::value( $kind, 'counts', Kinds::COUNTS_PLAYS );
+		}
+		return $counts;
 	}
 
 	/**
@@ -125,7 +180,7 @@ final class Schedule {
 	private static function fixedPosts( array $items ): array {
 		$fixed = array();
 		foreach ( $items as $item ) {
-			if ( ContentItems::KIND_POST !== $item['kind'] || null === $item['post_id'] ) {
+			if ( ! Kinds::can( $item['kind'], 'single' ) || null === $item['post_id'] ) {
 				continue;
 			}
 			foreach ( Posts::posts( $item ) as $post ) {
@@ -177,7 +232,12 @@ final class Schedule {
 
 	/**
 	 * A headlines ticker as the panel draws it (#476): the titles of the
-	 * latest posts it reads, plain, newest first; null while it reads none.
+	 * latest posts it reads, and of its outside feeds as the site last read
+	 * them (#648), newest first, plain; null while it has none. Each title
+	 * carries its source's name and its moment of publication only when the
+	 * ticker shows them (`ticker_show`), so the version, and with it the
+	 * redraw, changes only with what is on screen. The panel turns the
+	 * moment into "5 min ago" on its own clock.
 	 * It claims nothing: a post card on the stage hides the ticker instead.
 	 *
 	 * @param array<string, mixed> $item The item.
@@ -185,22 +245,95 @@ final class Schedule {
 	 * @return Ticker|null
 	 */
 	private static function ticker( array $item ): ?array {
-		$headlines = array();
-		foreach ( Posts::posts( $item ) as $post ) {
-			$title = Posts::plain( get_the_title( $post ) );
-			if ( '' !== $title ) {
-				$headlines[] = $title;
+		$groups = array();
+		if ( ContentItems::TICKER_FEEDS !== $item['ticker_source'] ) {
+			$site  = '' !== $item['ticker_site'] ? $item['ticker_site'] : Posts::plain( (string) get_bloginfo( 'name' ) );
+			$posts = array();
+			foreach ( Posts::posts( $item ) as $post ) {
+				$title = Posts::plain( get_the_title( $post ) );
+				if ( '' !== $title ) {
+					$at      = get_post_timestamp( $post );
+					$posts[] = array(
+						'text'   => $title,
+						'source' => $site,
+						'at'     => false === $at ? null : $at,
+					);
+				}
+			}
+			if ( array() !== $posts ) {
+				$groups[] = $posts;
 			}
 		}
-		if ( array() === $headlines ) {
+		$groups = array_merge( $groups, TickerFeeds::groups( $item, time() ) );
+		if ( array() === $groups ) {
 			return null;
+		}
+		$show      = (int) $item['ticker_show'];
+		$headlines = array();
+		foreach ( self::headlineOrder( $groups, (string) $item['ticker_order'] ) as $line ) {
+			$headlines[] = array(
+				'text'   => $line['text'],
+				'source' => 0 !== ( $show & ContentItems::TICKER_SOURCE ) ? $line['source'] : '',
+				'at'     => 0 !== ( $show & ContentItems::TICKER_AGE ) ? $line['at'] : null,
+			);
 		}
 		return array(
 			'id'        => $item['id'],
 			'kind'      => $item['kind'],
-			'version'   => substr( md5( 'ticker|' . implode( "\n", $headlines ) ), 0, 12 ),
+			'version'   => substr( md5( 'ticker|' . (string) wp_json_encode( $headlines ) ), 0, 12 ),
 			'headlines' => $headlines,
+			// Where it runs (#675): null under every item, else the kinds or
+			// the items it is kept to; an empty list keeps it off the screen.
+			'under'     => match ( $item['ticker_under'] ) {
+				ContentItems::UNDER_KINDS => array(
+					'kinds' => ContentItems::tickerKinds( $item ),
+					'items' => array(),
+				),
+				ContentItems::UNDER_ITEMS => array(
+					'kinds' => array(),
+					'items' => ContentItems::tickerItems( $item ),
+				),
+				default                   => null,
+			},
+			// How it alternates with the other tickers (#675), in passes.
+			'cycle'     => 0 === (int) $item['ticker_on'] ? null : array(
+				'on'  => (int) $item['ticker_on'],
+				'off' => (int) $item['ticker_off'],
+			),
 		) + self::window( $item );
+	}
+
+	/**
+	 * A ticker's titles in the order it shows them (#675), from one list
+	 * per source, each already newest first: by date mixes every source by its
+	 * moment of publication, alternate takes the next title of each source
+	 * in turn, and grouped shows each source whole before the next. With
+	 * one source the three agree.
+	 *
+	 * @param list<list<array{text: string, source: string, at: int|null}>> $groups The titles by source, in the ticker's order.
+	 * @param string                                                        $order  A TICKER_* order.
+	 * @return list<array{text: string, source: string, at: int|null}>
+	 */
+	public static function headlineOrder( array $groups, string $order ): array {
+		if ( ContentItems::TICKER_GROUPED === $order ) {
+			return array_merge( array(), ...$groups );
+		}
+		if ( ContentItems::TICKER_ALTERNATE !== $order ) {
+			return TickerFeeds::newestFirst( array_merge( array(), ...$groups ) );
+		}
+		$lines = array();
+		$turn  = 0;
+		do {
+			$more = false;
+			foreach ( $groups as $group ) {
+				if ( isset( $group[ $turn ] ) ) {
+					$lines[] = $group[ $turn ];
+					$more    = true;
+				}
+			}
+			++$turn;
+		} while ( $more );
+		return $lines;
 	}
 
 	/**
@@ -304,6 +437,74 @@ final class Schedule {
 	}
 
 	/**
+	 * An item's entries: one, or none when it cannot play, and one per page
+	 * for a PDF (#650).
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d`.
+	 * @phpstan-param Item $item
+	 * @return list<Entry>
+	 */
+	private static function entries( array $item, string $day ): array {
+		if ( 'pages' === Kinds::value( $item['kind'], 'entry' ) ) {
+			return self::pages( $item, self::window( $item ) );
+		}
+		$entry = self::entry( $item, $day );
+		return null === $entry ? array() : array( $entry );
+	}
+
+	/**
+	 * A PDF's pages, each played as a picture for the item's seconds and
+	 * carrying its place (`page`: its number and how many there are), so the
+	 * panel plays them in a row. The pages are those converted, even while
+	 * a changed file converts again in the background
+	 * ({@see PdfPages::pages()}); a page too large to play is left out.
+	 *
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Item $item
+	 * @phpstan-param Window $window
+	 * @return list<Entry>
+	 */
+	private static function pages( array $item, array $window ): array {
+		$pdf = (int) $item['attachment_id'];
+		if ( ! in_array( (string) get_post_mime_type( $pdf ), Media::TYPES[ $item['kind'] ] ?? array(), true ) ) {
+			return array();
+		}
+		$title  = html_entity_decode( get_the_title( $pdf ), ENT_QUOTES, 'UTF-8' );
+		$played = array();
+		foreach ( PdfPages::pages( $pdf ) as $page ) {
+			$sources = Media::sources( $page );
+			$largest = end( $sources );
+			if ( false !== $largest ) {
+				$played[] = array( $page, $sources, $largest );
+			}
+		}
+		$entries = array();
+		foreach ( $played as $index => [ $page, $sources, $largest ] ) {
+			$entry     = array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => $largest['url'],
+				'title'   => $title,
+				'bytes'   => $largest['bytes'],
+				'version' => substr( md5( $largest['url'] . '|' . $largest['bytes'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => 0,
+				'same'    => false,
+				'sources' => $sources,
+				'fit'     => $item['image_fit'],
+				'page'    => array(
+					'index' => $index + 1,
+					'of'    => count( $played ),
+				),
+			) + $window;
+			$entries[] = PrivateMedia::entry( $entry, (int) $item['id'], $page );
+		}
+		return $entries;
+	}
+
+	/**
 	 * One item as the device takes it, or null when its file cannot play.
 	 *
 	 * @param array<string, mixed> $item The item.
@@ -313,17 +514,22 @@ final class Schedule {
 	 */
 	private static function entry( array $item, string $day ): ?array {
 		$window = self::window( $item );
-		if ( ContentItems::KIND_LINK === $item['kind'] ) {
+		$build  = Kinds::value( $item['kind'], 'entry' );
+		if ( 'link' === $build ) {
 			return self::link( $item, $window );
 		}
-		if ( ContentItems::KIND_COUNTDOWN === $item['kind'] ) {
+		if ( 'countdown' === $build ) {
 			return self::countdown( $item, $window );
 		}
-		if ( ContentItems::KIND_AGENDA === $item['kind'] ) {
+		if ( 'stream' === $build ) {
+			// An online video (#652): a provider's player or an HLS stream.
+			return Streams::entry( $item, $window );
+		}
+		if ( 'agenda' === $build ) {
 			// An agenda (#477): Free Form Certificate's coming events.
 			return Agenda::entry( $item, $day, $window );
 		}
-		if ( ContentItems::KIND_TEXT === $item['kind'] ) {
+		if ( 'text' === $build ) {
 			// Text only (#475): the title and the text are the whole item.
 			return array(
 				'id'      => $item['id'],
@@ -338,7 +544,7 @@ final class Schedule {
 				'text'    => $item['caption_text'],
 			) + $window;
 		}
-		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+		if ( 'figures' === $build ) {
 			// The numbers are the board's, live (#186): the entry holds only
 			// what the card says above them.
 			return array(
@@ -353,7 +559,7 @@ final class Schedule {
 				'same'    => false,
 			) + $window;
 		}
-		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
+		if ( 'page' === $build ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
 			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {
 				// The page refuses the frame, but its embeddable version (a
@@ -399,7 +605,7 @@ final class Schedule {
 		$post    = get_post( $attachment );
 		$version = substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 );
 		$sources = null;
-		if ( ContentItems::KIND_IMAGE === $item['kind'] ) {
+		if ( Kinds::can( $item['kind'], 'sources' ) ) {
 			$sources = Media::sources( $attachment );
 			$largest = end( $sources );
 			if ( false === $largest ) {
@@ -434,34 +640,34 @@ final class Schedule {
 				);
 			}
 		}
-		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
+		if ( Kinds::can( $item['kind'], 'sound' ) ) {
 			// Its sound plays, and the music waits for it (#188).
 			$entry['sound'] = 1 === (int) $item['video_sound'];
 			// Whole over its blurred copy, whole, or cropped (#494).
 			$entry['fit'] = $item['image_fit'];
-			// Its lower third, and when it shows (#473).
-			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
-				$entry['caption'] = array(
-					'title'  => $item['caption_title'],
-					'text'   => $item['caption_text'],
-					'place'  => 'bottom',
-					'ground' => $item['caption_ground'],
-					'show'   => $item['caption_show'],
-				);
-			}
-			// Its subtitles' cues, drawn by the panel (#474); a file gone or
-			// holding none adds nothing.
-			$cues = null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
-			if ( array() !== $cues ) {
-				$entry['subtitles'] = array(
-					'cues'  => $cues,
-					'color' => $item['subtitle_color'],
-					'size'  => $item['subtitle_size'],
-					'when'  => $item['subtitle_when'],
-				);
-			}
 		}
-		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
+		if ( Kinds::captions( $item['kind'], 'show' ) && ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) ) {
+			// Its lower third, and when it shows (#473).
+			$entry['caption'] = array(
+				'title'  => $item['caption_title'],
+				'text'   => $item['caption_text'],
+				'place'  => 'bottom',
+				'ground' => $item['caption_ground'],
+				'show'   => $item['caption_show'],
+			);
+		}
+		// Its subtitles' cues, drawn by the panel (#474); a file gone or
+		// holding none adds nothing.
+		$cues = ! Kinds::can( $item['kind'], 'subtitles' ) || null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
+		if ( array() !== $cues ) {
+			$entry['subtitles'] = array(
+				'cues'  => $cues,
+				'color' => $item['subtitle_color'],
+				'size'  => $item['subtitle_size'],
+				'when'  => $item['subtitle_when'],
+			);
+		}
+		if ( Kinds::can( $item['kind'], 'track' ) ) {
 			// What the playlist may add to the name, as the panel chooses (#121).
 			$track           = Media::track( $attachment );
 			$entry['artist'] = $track['artist'];

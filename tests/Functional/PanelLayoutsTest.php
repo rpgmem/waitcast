@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Content\Streams;
 use WaitCast\Devices\Page;
 use WaitCast\Icons;
 use WaitCast\Devices\Pairing;
@@ -191,7 +192,9 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( '', $config['logo'] );
 		self::assertSame( 'Escola Municipal', $config['site'] );
 		self::assertSame( '', $config['loading'], 'Without a logo the loading screen shows WaitCast\'s mark.' );
-		self::assertSame( array( 'waitcast-device' ), wp_scripts()->registered['waitcast-panel']->deps );
+		self::assertSame( Plugin::url() . 'libs/js/hls-light-' . Streams::HLS_VERSION . '.js', $config['hls'], 'A panel loads hls.js from this site (#652).' );
+		self::assertFileExists( dirname( __DIR__, 2 ) . '/libs/js/hls-light-' . Streams::HLS_VERSION . '.js' );
+		self::assertSame( array( 'waitcast-device', 'waitcast-panel-plays', \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Color::SCRIPT ), wp_scripts()->registered['waitcast-panel']->deps );
 
 		// The loading screen (#307): hidden in the markup, with its words and WaitCast's mark.
 		self::assertStringContainsString( 'data-wc-panel="loading"', $html );

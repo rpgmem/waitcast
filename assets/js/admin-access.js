@@ -17,6 +17,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * Show or clear the screen's error.
 	 *
@@ -132,17 +134,15 @@
 		}
 		button.disabled = true;
 		error( win.document, '' );
-		return win.fetch( config.root + id + '/reveal', {
+		return Rest.request( config.root + id + '/reveal', {
+			window: win,
 			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'X-WP-Nonce': config.nonce || '' },
-		} ).then( function ( response ) {
-			return response.json().then( function ( body ) {
-				if ( ! response.ok ) {
-					throw new Error( body && 'string' === typeof body.message ? body.message : '' );
-				}
-				return body;
-			} );
+			nonce: config.nonce,
+		} ).then( function ( answer ) {
+			if ( ! answer.ok ) {
+				throw new Error( Rest.message( answer, '' ) );
+			}
+			return answer.data;
 		} ).then( function ( body ) {
 			fill( row, body || {} );
 			button.hidden = true;
@@ -188,20 +188,18 @@
 		button.disabled = true;
 		error( win.document, '' );
 		done( win.document, '' );
-		return win.fetch( config.root + id + '/account', {
+		return Rest.request( config.root + id + '/account', {
+			window: win,
 			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'X-WP-Nonce': config.nonce || '', 'Content-Type': 'application/json' },
-			body: JSON.stringify( { link: link } ),
-		} ).then( function ( response ) {
-			return response.json().then( function ( body ) {
-				if ( ! response.ok ) {
-					var failure = new Error( body && 'string' === typeof body.message ? body.message : '' );
-					failure.code = body && body.code;
-					throw failure;
-				}
-				return body || {};
-			} );
+			nonce: config.nonce,
+			body: { link: link },
+		} ).then( function ( answer ) {
+			if ( ! answer.ok ) {
+				var failure = new Error( Rest.message( answer, '' ) );
+				failure.code = answer.data && answer.data.code;
+				throw failure;
+			}
+			return answer.data || {};
 		} ).then( function ( body ) {
 			var cell = row.querySelector( '[data-wc-field="account"]' );
 			if ( cell && 'string' === typeof body.account && '' !== body.account ) {

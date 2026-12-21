@@ -301,7 +301,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		foreach ( array( str_repeat( 'a', PaperHeader::WIDTH + 1 ), "a\nb\nc\nd", "SME\n\nCentro" ) as $bad ) {
 			$refused = Locations::update( $this->location, array( 'paper_header' => $bad ) );
 			self::assertInstanceOf( WP_Error::class, $refused );
-			self::assertSame( array( 'column' => 'paper_header' ), $refused->get_error_data() );
+			self::assertSame( array( 'status' => 400, 'column' => 'paper_header' ), $refused->get_error_data() );
 		}
 		self::assertSame( "SME\nUnidade Centro", ( (array) Locations::find( $this->location ) )['paper_header'] );
 

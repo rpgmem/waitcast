@@ -125,14 +125,16 @@ final class TickerTest extends WP_UnitTestCase {
 		$entry = $manifest['tickers'][0];
 		self::assertSame( $ticker, $entry['id'] );
 		self::assertSame( 'ticker', $entry['kind'] );
-		self::assertSame( array( 'Newest', 'Vaccines & flu' ), $entry['headlines'], 'The latest posts, newest first, as plain text, none with a password.' );
+		self::assertSame( array( 'Newest', 'Vaccines & flu' ), array_column( $entry['headlines'], 'text' ), 'The latest posts, newest first, as plain text, none with a password.' );
+		self::assertSame( array( '', '' ), array_column( $entry['headlines'], 'source' ), 'No source unless the ticker shows it (#648).' );
+		self::assertSame( array( null, null ), array_column( $entry['headlines'], 'at' ), 'No date unless the ticker shows it (#648).' );
 		self::assertSame( '08:00', $entry['from'] );
 		self::assertSame( '12:00', $entry['to'] );
 		self::assertSame( ContentItems::PLAY_OPEN, $entry['when'] );
 
 		$this->post( 0, array( 'post_title' => 'Breaking' ) );
 		$again = $this->manifest()['tickers'][0];
-		self::assertSame( array( 'Breaking', 'Newest' ), $again['headlines'] );
+		self::assertSame( array( 'Breaking', 'Newest' ), array_column( $again['headlines'], 'text' ) );
 		self::assertNotSame( $entry['version'], $again['version'], 'New headlines are drawn anew.' );
 		self::assertSame( $again['version'], $this->manifest()['tickers'][0]['version'], 'The same headlines keep their version.' );
 	}

@@ -1,0 +1,251 @@
+{
+    "image": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain",
+            "cover"
+        ],
+        "caption": [
+            "title",
+            "text",
+            "place",
+            "ground"
+        ],
+        "types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ]
+    },
+    "video": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": false,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "blur",
+            "frame",
+            "contain",
+            "cover"
+        ],
+        "caption": [
+            "title",
+            "text",
+            "ground",
+            "show"
+        ],
+        "types": [
+            "video/mp4"
+        ]
+    },
+    "pdf": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain",
+            "cover"
+        ],
+        "caption": [],
+        "types": [
+            "application/pdf"
+        ]
+    },
+    "page": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": true,
+        "card_image": true,
+        "preview": true,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": []
+    },
+    "music": {
+        "list": "music",
+        "frequency": false,
+        "duration": true,
+        "timed": false,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": true,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": [
+            "audio/mpeg",
+            "audio/mp4",
+            "audio/x-m4a",
+            "audio/m4a"
+        ]
+    },
+    "post": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": true,
+        "card_image": false,
+        "preview": false,
+        "latest": true,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": []
+    },
+    "link": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": true,
+        "card_image": true,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [
+            "title",
+            "text"
+        ],
+        "types": []
+    },
+    "figures": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [
+            "title"
+        ],
+        "types": []
+    },
+    "countdown": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": true,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [
+            "title",
+            "text"
+        ],
+        "types": []
+    },
+    "text": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [
+            "title",
+            "text"
+        ],
+        "types": []
+    },
+    "ticker": {
+        "list": "ticker",
+        "frequency": false,
+        "duration": false,
+        "timed": false,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": true,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": []
+    },
+    "agenda": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [
+            "title"
+        ],
+        "types": []
+    },
+    "stream": {
+        "list": "screen",
+        "frequency": true,
+        "duration": true,
+        "timed": true,
+        "card": false,
+        "card_image": false,
+        "preview": false,
+        "latest": false,
+        "track": false,
+        "fits": [
+            "contain"
+        ],
+        "caption": [],
+        "types": []
+    }
+}

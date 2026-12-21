@@ -13,9 +13,11 @@
 
 declare(strict_types=1);
 
+use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
@@ -37,21 +39,26 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var bool $can_save   Whether this account may change it (`options.php` asks `manage_options`).
  * @var array{schedules: list<array{id: int, name: string, spaces: list<array{id: int, name: string}>}>, audiences: list<array{id: int, name: string, parent_id: int}>}|null $agenda
  */
-$waitcast_icon             = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_kinds            = array(
-	ContentItems::KIND_IMAGE     => array( 'logo', __( 'Image', 'waitcast' ) ),
-	ContentItems::KIND_VIDEO     => array( 'monitor', __( 'Video', 'waitcast' ) ),
-	ContentItems::KIND_PAGE      => array( 'globe', __( 'Web page', 'waitcast' ) ),
-	ContentItems::KIND_MUSIC     => array( 'music-track', __( 'Music', 'waitcast' ) ),
-	ContentItems::KIND_POST      => array( 'file', __( 'Posts', 'waitcast' ) ),
-	ContentItems::KIND_LINK      => array( 'qr', __( 'Link card', 'waitcast' ) ),
-	ContentItems::KIND_FIGURES   => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
-	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
-	ContentItems::KIND_TEXT      => array( 'text', __( 'Text only', 'waitcast' ) ),
-	ContentItems::KIND_TICKER    => array( 'news', __( 'Headlines ticker', 'waitcast' ) ),
-	ContentItems::KIND_AGENDA    => array( 'calendar-check', __( 'Agenda', 'waitcast' ) ),
+$waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_icons = array(
+	ContentItems::KIND_IMAGE     => 'logo',
+	ContentItems::KIND_VIDEO     => 'monitor',
+	ContentItems::KIND_PDF       => 'file',
+	ContentItems::KIND_PAGE      => 'globe',
+	ContentItems::KIND_MUSIC     => 'music-track',
+	ContentItems::KIND_POST      => 'file',
+	ContentItems::KIND_LINK      => 'qr',
+	ContentItems::KIND_FIGURES   => 'gauge',
+	ContentItems::KIND_COUNTDOWN => 'clock',
+	ContentItems::KIND_TEXT      => 'text',
+	ContentItems::KIND_TICKER    => 'news',
+	ContentItems::KIND_AGENDA    => 'calendar-check',
+	ContentItems::KIND_STREAM    => 'monitor',
 );
-$waitcast_countdown_shows  = array(
+$waitcast_kinds = array();
+foreach ( Kinds::titles() as $waitcast_kind => $waitcast_title ) {
+	$waitcast_kinds[ $waitcast_kind ] = array( $waitcast_icons[ $waitcast_kind ] ?? 'file', $waitcast_title );
+}$waitcast_countdown_shows = array(
 	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
 	ContentItems::COUNTDOWN_HOURS   => __( 'Days and hours', 'waitcast' ),
 	ContentItems::COUNTDOWN_MINUTES => __( 'Days, hours and minutes', 'waitcast' ),
@@ -168,6 +175,109 @@ $waitcast_agenda_fields = static function ( string $title ) use ( $agenda ): voi
 	</fieldset>
 	<?php
 };
+/**
+ * A ticker's source fields (#648), for the add form and an item's rules:
+ * where the headlines come from, up to five feeds (each row is cloned from
+ * `template[data-wc-feed-row]`), how often the site reads them, the name the
+ * site's posts go by and what each headline shows. The categories and the
+ * site's name matter only with posts (`data-wc-ticker-posts`), the feeds only
+ * with feeds (`data-wc-ticker-feeds`).
+ */
+$waitcast_ticker_fields = static function (): void {
+	$waitcast_site = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+	?>
+	<div class="wc-content-setting">
+		<span class="wc-content-label"><?php esc_html_e( 'Headlines from', 'waitcast' ); ?></span>
+		<div class="wc-segmented" data-wc-ticker-source>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_POSTS ); ?>" checked><span class="wc-segmented-label"><?php esc_html_e( 'This site\'s posts', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_FEEDS ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Feeds', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_source" value="<?php echo esc_attr( ContentItems::TICKER_BOTH ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Both', 'waitcast' ); ?></span></label>
+		</div>
+	</div>
+	<fieldset class="wc-content-choices wc-content-feeds" data-wc-ticker-feeds hidden>
+		<legend><?php esc_html_e( 'Feeds (RSS or Atom)', 'waitcast' ); ?></legend>
+		<ol class="wc-content-feed-list" data-wc-feeds></ol>
+		<button type="button" class="wc-btn wc-btn-create wc-btn-inline" data-wc-feed-add data-max="<?php echo esc_attr( (string) ContentItems::FEEDS_MAX ); ?>">
+			<?php echo Icons::svg( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Add a feed', 'waitcast' ); ?></span>
+		</button>
+		<label class="wc-content-every">
+			<span><?php esc_html_e( 'Read the feeds every (minutes, 30 to 240)', 'waitcast' ); ?></span>
+			<input type="number" class="small-text" name="ticker_every" required min="<?php echo esc_attr( (string) ContentItems::FEED_EVERY_RANGE[0] ); ?>" max="<?php echo esc_attr( (string) ContentItems::FEED_EVERY_RANGE[1] ); ?>" step="1" value="<?php echo esc_attr( (string) ContentItems::FEED_EVERY ); ?>">
+		</label>
+		<p class="description">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %d: how many feeds a ticker reads at most. */
+					__( 'Up to %d feeds. The site reads them and keeps their headlines, so the panels never reach the feeds; a feed that fails keeps its last headlines on the panels and shows in Needs a look. Without a name, a feed goes by its own title.', 'waitcast' ),
+					ContentItems::FEEDS_MAX
+				)
+			);
+			?>
+		</p>
+	</fieldset>
+	<div class="wc-content-grid" data-wc-ticker-posts>
+		<label class="wc-content-wide">
+			<span><?php esc_html_e( 'Name for this site\'s posts', 'waitcast' ); ?></span>
+			<input type="text" class="regular-text" name="ticker_site" maxlength="<?php echo esc_attr( (string) ContentItems::FEED_NAME_MAX ); ?>" placeholder="<?php echo esc_attr( $waitcast_site ); ?>">
+		</label>
+	</div>
+	<fieldset class="wc-content-choices">
+		<legend><?php esc_html_e( 'Each headline shows', 'waitcast' ); ?></legend>
+		<label class="wc-toggle"><input type="checkbox" name="ticker_show" value="<?php echo esc_attr( (string) ContentItems::TICKER_SOURCE ); ?>"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Where it comes from', 'waitcast' ); ?></span></label>
+		<label class="wc-toggle"><input type="checkbox" name="ticker_show" value="<?php echo esc_attr( (string) ContentItems::TICKER_AGE ); ?>"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'How long ago it was published', 'waitcast' ); ?></span></label>
+		<p class="description"><?php esc_html_e( 'How long ago is counted by the panel, in its language, so it stays right between readings. A headline with no date shows none.', 'waitcast' ); ?></p>
+	</fieldset>
+	<div class="wc-content-setting" data-wc-ticker-order-field>
+		<span class="wc-content-label"><?php esc_html_e( 'Order of the headlines', 'waitcast' ); ?></span>
+		<div class="wc-segmented">
+			<label class="wc-segmented-option"><input type="radio" name="ticker_order" value="<?php echo esc_attr( ContentItems::TICKER_BY_DATE ); ?>" checked><span class="wc-segmented-label"><?php esc_html_e( 'By date', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_order" value="<?php echo esc_attr( ContentItems::TICKER_ALTERNATE ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Taking turns between sources', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_order" value="<?php echo esc_attr( ContentItems::TICKER_GROUPED ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'One source at a time', 'waitcast' ); ?></span></label>
+		</div>
+		<p class="description"><?php esc_html_e( 'Only matters with more than one source: the site\'s posts and each feed are a source. By date mixes them newest first; taking turns shows one headline of each source in turn; one source at a time shows all of a source\'s headlines before the next.', 'waitcast' ); ?></p>
+	</div>
+	<div class="wc-content-setting">
+		<span class="wc-content-label"><?php esc_html_e( 'Shows under', 'waitcast' ); ?></span>
+		<div class="wc-segmented">
+			<label class="wc-segmented-option"><input type="radio" name="ticker_under" value="<?php echo esc_attr( ContentItems::UNDER_ALL ); ?>" checked><span class="wc-segmented-label"><?php esc_html_e( 'Every item', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_under" value="<?php echo esc_attr( ContentItems::UNDER_KINDS ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Some kinds', 'waitcast' ); ?></span></label>
+			<label class="wc-segmented-option"><input type="radio" name="ticker_under" value="<?php echo esc_attr( ContentItems::UNDER_ITEMS ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'Some items', 'waitcast' ); ?></span></label>
+		</div>
+	</div>
+	<fieldset class="wc-content-choices" data-wc-ticker-under="<?php echo esc_attr( ContentItems::UNDER_KINDS ); ?>" hidden>
+		<legend><?php esc_html_e( 'Under these kinds', 'waitcast' ); ?></legend>
+		<?php
+		$waitcast_titles = Kinds::titles();
+		foreach ( Kinds::underHeadlines() as $waitcast_kind ) :
+			?>
+			<label><input type="checkbox" name="ticker_kinds" value="<?php echo esc_attr( $waitcast_kind ); ?>"> <?php echo esc_html( $waitcast_titles[ $waitcast_kind ] ?? $waitcast_kind ); ?></label>
+		<?php endforeach; ?>
+	</fieldset>
+	<fieldset class="wc-content-choices" data-wc-ticker-under="<?php echo esc_attr( ContentItems::UNDER_ITEMS ); ?>" hidden>
+		<legend><?php esc_html_e( 'Under these items', 'waitcast' ); ?></legend>
+		<ul class="wc-content-under-items" data-wc-ticker-items></ul>
+		<p class="description" data-wc-ticker-items-empty hidden><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
+		<p class="description"><?php esc_html_e( 'An item deleted later leaves this list. When none is left, the ticker never shows and appears in Needs a look.', 'waitcast' ); ?></p>
+	</fieldset>
+	<fieldset class="wc-content-choices">
+		<legend><?php esc_html_e( 'Take turns with other tickers', 'waitcast' ); ?></legend>
+		<label class="wc-toggle"><input type="checkbox" name="ticker_cycle" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'On', 'waitcast' ); ?></span></label>
+		<div class="wc-content-passes" data-wc-ticker-cycle hidden>
+			<label>
+				<span><?php esc_html_e( 'Shown for (passes)', 'waitcast' ); ?></span>
+				<input type="number" class="small-text" name="ticker_on" required min="<?php echo esc_attr( (string) ContentItems::TICKER_PASSES[0] ); ?>" max="<?php echo esc_attr( (string) ContentItems::TICKER_PASSES[1] ); ?>" step="1" value="2">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Then out for (passes)', 'waitcast' ); ?></span>
+				<input type="number" class="small-text" name="ticker_off" required min="<?php echo esc_attr( (string) ContentItems::TICKER_PASSES[0] ); ?>" max="<?php echo esc_attr( (string) ContentItems::TICKER_PASSES[1] ); ?>" step="1" value="1">
+			</label>
+		</div>
+		<p class="description"><?php esc_html_e( 'A pass is one full run of the headlines across the screen. The switch waits for the pass to end, also when the item on screen changes.', 'waitcast' ); ?></p>
+	</fieldset>
+	<?php
+};
 $waitcast_shows = array(
 	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
 	ContentItems::SHOW_DATE     => __( 'Date', 'waitcast' ),
@@ -248,19 +358,26 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
+				<?php if ( ! PdfPages::available( time() ) ) : ?>
+					<p class="description wc-content-no-pdf"><?php echo esc_html( PdfPages::unavailable() ); ?></p>
+				<?php endif; ?>
 				<div class="wc-admin-actions wc-content-add">
 					<button type="button" class="wc-btn wc-btn-create" data-wc-add-menu aria-haspopup="true" aria-expanded="false" aria-controls="waitcast-add-options">
 						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
 					</button>
 					<div class="wc-content-add-options" id="waitcast-add-options" data-wc-add-options hidden>
-						<button type="button" class="wc-content-add-option" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images and videos for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
+						<button type="button" class="wc-content-add-option" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images, videos and PDFs for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
 							<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Images or videos', 'waitcast' ); ?></span>
+							<span><?php esc_html_e( 'Images, videos or PDFs', 'waitcast' ); ?></span>
 						</button>
 						<button type="button" class="wc-content-add-option" data-wc-draft="page">
 							<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Web page', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="stream">
+							<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Online video', 'waitcast' ); ?></span>
 						</button>
 						<button type="button" class="wc-content-add-option" data-wc-draft="latest">
 							<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -337,7 +454,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Headlines ticker', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the titles of the latest posts, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. When several tickers can play, the first in this list shows.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site\'s posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns.', 'waitcast' ); ?></p>
 				<ol class="wc-content-list" data-wc-list="ticker"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-ticker-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="ticker"><?php esc_html_e( 'No headlines ticker.', 'waitcast' ); ?></p>
@@ -530,6 +647,33 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 		</li>
 	</template>
 
+	<template data-wc-draft-template="stream">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="stream">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New online video', 'waitcast' ); ?></strong>
+				</p>
+				<label>
+					<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
+					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+				</label>
+				<p class="description"><?php esc_html_e( 'A YouTube or Vimeo video, or an HLS stream (.m3u8). It plays from the network and is never kept offline. A camera\'s RTSP needs a gateway that publishes HLS; see the documentation.', 'waitcast' ); ?></p>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
 	<template data-wc-draft-template="figures">
 		<li class="wc-content-item is-draft">
 			<form class="wc-content-draft" data-wc-draft-form>
@@ -591,6 +735,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<strong><?php esc_html_e( 'New headlines ticker', 'waitcast' ); ?></strong>
 				</p>
+				<?php $waitcast_ticker_fields(); ?>
 				<div class="wc-content-grid">
 					<label>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
@@ -606,7 +751,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices">
+					<fieldset class="wc-content-choices" data-wc-ticker-posts>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
@@ -775,6 +920,24 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 		</li>
 	</template>
 
+	<template data-wc-feed-row>
+		<li class="wc-content-feed">
+			<label>
+				<span><?php esc_html_e( 'Feed address', 'waitcast' ); ?></span>
+				<input type="url" class="regular-text" name="ticker_feed_url" required maxlength="<?php echo esc_attr( (string) ContentItems::FEED_URL_MAX ); ?>" placeholder="https://">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Name (optional)', 'waitcast' ); ?></span>
+				<input type="text" class="regular-text" name="ticker_feed_name" maxlength="<?php echo esc_attr( (string) ContentItems::FEED_NAME_MAX ); ?>">
+			</label>
+			<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-feed-remove>
+				<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>
+			</button>
+			<p class="description" data-wc-feed-status hidden></p>
+		</li>
+	</template>
+
 	<template data-wc-item>
 		<li class="wc-content-item">
 			<div class="wc-content-row">
@@ -808,6 +971,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							echo esc_html( sprintf( __( 'Only on: %s', 'waitcast' ), '{{panels}}' ) );
 							?>
 						</span>
+						<?php
+						/* translators: 1: how many of the group's panels the item is marked on, 2: how many panels the group has, 3: the group's name. */
+						$waitcast_sync = sprintf( __( 'Marked on %1$s of %2$s panels of group %3$s: it plays on none of them while they are in the group. Mark every panel of the group or none.', 'waitcast' ), '{{marked}}', '{{count}}', '{{group}}' );
+						?>
+						<span class="wc-content-sync" data-wc-sync="<?php echo esc_attr( $waitcast_sync ); ?>" role="note" hidden></span>
 					</span>
 				</div>
 				<div class="wc-content-tools">
@@ -857,10 +1025,29 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices" data-wc-for="video">
+				<div class="wc-admin-state is-warning" data-wc-for="page" data-wc-stream-address>
+					<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<p><?php esc_html_e( 'This address is a video. It still plays as a web page, which never ends with the video: add it again as an Online video and delete this item.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-content-grid" data-wc-for="stream">
+					<label class="wc-content-wide">
+						<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
+						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500">
+					</label>
+				</div>
+				<fieldset class="wc-content-choices" data-wc-for="stream">
+					<legend><?php esc_html_e( 'Ends', 'waitcast' ); ?></legend>
+					<div class="wc-segmented">
+						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_VIDEO ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'With the video', 'waitcast' ); ?></span></label>
+						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_TIME ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'After its seconds', 'waitcast' ); ?></span></label>
+					</div>
+					<p class="description"><?php esc_html_e( 'With the video, it ends when the video does, and at its seconds at most. After its seconds, it plays again until they pass. A live stream always plays for its seconds.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="video stream">
 					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
 					<label class="wc-toggle"><input type="checkbox" name="video_sound" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></span></label>
-					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="video"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="stream"><?php esc_html_e( 'It starts muted and takes its sound once it plays, while the music pauses. A call mutes it and a message pauses it. In a sync group only the first panel plays the sound.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-caption" data-wc-for="video">
 					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
@@ -949,7 +1136,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post link figures countdown text agenda">
+					<label data-wc-can="timed">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -957,15 +1144,15 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Reload every (seconds, 0 for never)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="reload" required min="0" max="<?php echo esc_attr( (string) ContentItems::RELOAD_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post ticker" data-wc-latest>
+					<label data-wc-can="latest" data-wc-latest>
 						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1">
 					</label>
@@ -1003,7 +1190,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
-				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown text agenda">
+				<fieldset class="wc-content-choices" data-wc-can="frequency">
 					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<label>
@@ -1062,6 +1249,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 				</fieldset>
+				<div class="wc-content-ticker" data-wc-for="ticker" data-wc-ticker-rules>
+					<?php $waitcast_ticker_fields(); ?>
+				</div>
 				<?php if ( null !== $agenda ) : ?>
 					<div class="wc-content-agenda" data-wc-for="agenda" data-wc-agenda-rules>
 						<?php $waitcast_agenda_fields( 'agenda_title' ); ?>
@@ -1103,7 +1293,24 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours or on a dark gradient, so the same picture can carry different messages.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link countdown" data-wc-picture>
+				<fieldset class="wc-content-choices wc-content-pages" data-wc-for="pdf" data-wc-pdf>
+					<legend><?php esc_html_e( 'Pages', 'waitcast' ); ?></legend>
+					<?php /* translators: %d: how many of a PDF's pages were converted. */ ?>
+					<p class="wc-content-pages-count" data-wc-pages-count data-format="<?php esc_attr_e( 'Pages converted to images: %d', 'waitcast' ); ?>"></p>
+					<?php /* translators: %d: a page's number in its PDF. */ ?>
+					<ol class="wc-content-pages-strip" data-wc-pages data-alt="<?php esc_attr_e( 'Page %d', 'waitcast' ); ?>"></ol>
+					<p class="description" data-wc-pages-none><?php esc_html_e( 'No page is converted yet: the pages are drawn when the file is added, or in the background after it changes.', 'waitcast' ); ?></p>
+					<div class="wc-content-setting">
+						<span class="wc-content-label"><?php esc_html_e( 'Fit', 'waitcast' ); ?></span>
+						<div class="wc-segmented">
+							<label class="wc-segmented-option"><input type="radio" name="pdf_fit" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'Whole page', 'waitcast' ); ?></span></label>
+							<label class="wc-segmented-option"><input type="radio" name="pdf_fit" value="cover"><span class="wc-segmented-label"><?php esc_html_e( 'Fill the screen', 'waitcast' ); ?></span></label>
+						</div>
+					</div>
+					<?php /* translators: %d: how many seconds a PDF stays on screen, all its pages together. */ ?>
+					<p class="description" data-wc-pages-total data-format="<?php esc_attr_e( 'The seconds on screen are each page\'s: the whole PDF stays on screen for %d seconds.', 'waitcast' ); ?>"></p>
+				</fieldset>
+				<fieldset class="wc-content-choices wc-content-picture" data-wc-can="card_image" data-wc-picture>
 					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>
 					<input type="hidden" name="card_image" value="">
 					<img src="" alt="" data-wc-picture-preview hidden>
@@ -1128,7 +1335,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices" data-wc-for="post link page">
+				<fieldset class="wc-content-choices" data-wc-can="card">
 					<legend><?php esc_html_e( 'Card style', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<div class="wc-content-setting">
@@ -1151,7 +1358,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'The page itself plays unchanged; the style is for the card shown when it refuses the panel\'s frame.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices" data-wc-for="post ticker" data-wc-latest>
+					<fieldset class="wc-content-choices" data-wc-can="latest" data-wc-latest data-wc-ticker-posts>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>

@@ -38,7 +38,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, printer: string, warnings: list<string>, notes: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, printer: string, group: string, warnings: list<string>, notes: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
@@ -80,7 +80,8 @@ final class DevicesPage {
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
-		wp_enqueue_script( 'waitcast-admin-print-test', Plugin::asset( 'js/admin-print-test.js' ), array(), Plugin::assetVersion( 'js/admin-print-test.js' ), true );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-print-test', Plugin::asset( 'js/admin-print-test.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-print-test.js' ), true );
 		// A printer brand fills the paper's fields, and offers a suggestion (#610).
 		wp_enqueue_script( 'waitcast-admin-printer-profile', Plugin::asset( 'js/admin-printer-profile.js' ), array(), Plugin::assetVersion( 'js/admin-printer-profile.js' ), true );
 		wp_localize_script(
@@ -270,6 +271,8 @@ final class DevicesPage {
 				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
 				'storage'       => $revoked ? '' : self::storage( $health ),
 				'printer'       => $revoked ? '' : self::printer( $device, $health ),
+				// Where a panel sits in its sync group (#651).
+				'group'         => $revoked ? '' : SyncGroupsPage::place( $device ),
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
 			);
 			$row['notes'] = array_map( static fn( string $warning ): string => self::warning( $warning, $health ), $row['warnings'] );
@@ -362,6 +365,12 @@ final class DevicesPage {
 	public static function warning( string $warning, array $health = array() ): string {
 		$count = static fn( string $key ): int => is_int( $health[ $key ] ?? null ) ? $health[ $key ] : 0;
 		$time  = static fn( string $key ): string => is_int( $health[ $key ] ?? null ) ? (string) wp_date( (string) get_option( 'time_format' ), $health[ $key ] ) : '';
+		foreach ( DeviceHealth::counters() as $key => $counter ) {
+			if ( $counter['warning'] === $warning ) {
+				$failures = max( 1, $count( $key ) );
+				return sprintf( ( $counter['message'] )( $failures ), $failures, $time( $counter['at'] ) );
+			}
+		}
 		if ( DeviceHealth::WARN_PENDING_MEDIA === $warning && $count( 'pending_items' ) > 0 && '' !== $time( 'pending_since' ) ) {
 			/* translators: 1: a number of media files, 2: a time of day. */
 			return sprintf( _n( 'Downloading %1$d file since %2$s', 'Downloading %1$d files since %2$s', $count( 'pending_items' ), 'waitcast' ), $count( 'pending_items' ), $time( 'pending_since' ) );
@@ -405,18 +414,6 @@ final class DevicesPage {
 				? sprintf( __( 'The computer\'s clock is %s behind the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span )
 				/* translators: %s: a length of time, such as "5 minutes". */
 				: sprintf( __( 'The computer\'s clock is %s ahead of the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span );
-		}
-		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
-			/* translators: 1: a number of failed requests, 2: a time of day. */
-			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
-		}
-		if ( DeviceHealth::WARN_SITE_ERRORS === $warning ) {
-			/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
-			return sprintf( _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', max( 1, $count( 'site_errors' ) ), 'waitcast' ), max( 1, $count( 'site_errors' ) ), $time( 'site_error_at' ) );
-		}
-		if ( DeviceHealth::WARN_VOICE_FAILED === $warning ) {
-			/* translators: 1: a number of calls the voice did not say, 2: a time of day. */
-			return sprintf( _n( 'The voice did not say %1$d call in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', 'The voice did not say %1$d calls in the last hour, the last at %2$s: only the chime played. Restart the browser on the panel', max( 1, $count( 'voice_failures' ) ), 'waitcast' ), max( 1, $count( 'voice_failures' ) ), $time( 'voice_failure_at' ) );
 		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_PRINTER_PAPER  => __( 'The printer is out of paper: tickets are issued but not printed', 'waitcast' ),

@@ -60,7 +60,7 @@ describe( 'the order arrows', () => {
 		expect( services().lastElementChild.className ).toBe( 'wc-structure-error' );
 		expect( document.querySelector( '[name="services[11][name]"]' ).value ).toBe( 'Typed' );
 		const [ url, options ] = window.fetch.mock.calls[ 0 ];
-		expect( url ).toBe( '/wp-json/waitcast/v1/locations/7/order' );
+		expect( url ).toBe( '/wp-json/waitcast/v1/locations/7/order?_locale=user' );
 		expect( options.headers[ 'X-WP-Nonce' ] ).toBe( 'n' );
 		expect( JSON.parse( options.body ) ).toEqual( { kind: 'services', ids: [ 12, 11 ], queue: 1 } );
 		expect( status().textContent ).toBe( 'Order saved.' );
@@ -83,6 +83,10 @@ describe( 'the order arrows', () => {
 		expect( ids( queues() ) ).toEqual( [ '1', '2' ] );
 		expect( status().textContent ).toBe( 'Not saved.' );
 		expect( status().classList.contains( 'is-error' ) ).toBe( true );
+
+		window.fetch = vi.fn( () => Promise.resolve( { ok: false, status: 403, json: () => Promise.resolve( { message: 'Not allowed.' } ) } ) );
+		await expect( move( window, own( 1, 1 ) ) ).resolves.toBe( false );
+		expect( status().textContent ).toBe( 'Not allowed.', 'The site\'s own message wins over the screen\'s (#690).' );
 
 		window.fetch = vi.fn( () => Promise.reject( new Error( 'offline' ) ) );
 		await expect( move( window, own( 12, -1 ) ) ).resolves.toBe( false );

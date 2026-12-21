@@ -34,11 +34,12 @@ $waitcast_sections = array(
 	'defaults'   => __( 'Panel defaults', 'waitcast' ),
 	'volumes'    => __( 'Sound', 'waitcast' ),
 	'rules'      => __( 'Device rules', 'waitcast' ),
+	'sync'       => __( 'Sync groups', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
 	'https'      => __( 'HTTPS only', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows. An administrator also sees two more tabs: **Panel defaults**, what every panel starts from, and **Device rules**.', 'waitcast' ) );
+DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows. The **Sync groups** tab makes panels play their screen list together. An administrator also sees two more tabs: **Panel defaults**, what every panel starts from, and **Device rules**.', 'waitcast' ) );
 DocMarkup::toc( 'devices', $waitcast_sections );
 
 DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
@@ -67,6 +68,7 @@ DocMarkup::items(
 		__( 'an older version, which a reload updates;', 'waitcast' ),
 		__( 'not in fullscreen, or no voice to call tickets;', 'waitcast' ),
 		__( 'calls the voice did not say, where only the chime played;', 'waitcast' ),
+		__( 'online videos that did not play, where the next item showed;', 'waitcast' ),
 		__( 'media still downloading, with how many files and since when;', 'waitcast' ),
 		__( 'files that do not fit the storage limit;', 'waitcast' ),
 		__( 'an unstable connection, or errors of the site.', 'waitcast' ),
@@ -79,9 +81,10 @@ DocMarkup::options(
 	array(
 		__( 'Storage', 'waitcast' )                  => __( 'What a panel keeps of its media, against the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen.', 'waitcast' ),
 		__( 'Downloading', 'waitcast' )              => __( 'Information only; it leaves the list on its own once everything is stored.', 'waitcast' ),
-		__( 'Unstable connection', 'waitcast' )      => __( 'The times the panel got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure.', 'waitcast' ),
+		__( 'Unstable connection', 'waitcast' )      => __( 'The times the panel or the issuer got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure.', 'waitcast' ),
 		__( 'Errors of the site', 'waitcast' )       => __( 'The times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. Counted apart from the connection.', 'waitcast' ),
 		__( 'Calls not said', 'waitcast' )           => __( 'The calls of the last hour the panel\'s browser took and could not say, even after setting its voice back and trying again: the chime played and the call stayed silent. Restarting the browser on the panel usually brings the voice back. It leaves an hour after the last.', 'waitcast' ),
+		__( 'Online videos not played', 'waitcast' ) => __( 'The online videos of the last hour that did not start or reported an error: the panel showed the next item at once. Check the video\'s address, and that the video or stream is still on. It leaves an hour after the last. A panel\'s diagnostic card shows the same counts of the last hour.', 'waitcast' ),
 		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
 		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
 		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
@@ -441,6 +444,31 @@ DocMarkup::options(
 		__( 'Tickets per minute per issuer', 'waitcast' ) => __( 'From 1 to 60, 6 by default: how many tickets an issuer may issue a minute, refused attempts included, so a device cannot try names faster than it could issue.', 'waitcast' ),
 		__( 'Bookings per hour per issuer', 'waitcast' )  => __( 'How many bookings an issuer may make an hour, refused attempts included; 10 by default.', 'waitcast' ),
 		__( 'Revoke a device not seen for (days)', 'waitcast' ) => __( 'From 1 to 30, 7 by default: after how many days without a visit the daily job revokes a device. A revoked device is paired again with a new code.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'devices', 'sync', 'sync', $waitcast_sections['sync'] );
+DocMarkup::para( __( 'Under Devices → **Sync groups**. Panels of one location in a group work out what to show from the site\'s clock instead of each one\'s own timer, so they keep together however far apart they were switched on.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Same item', 'waitcast' ) => __( 'Every panel of the group shows the same item at the same moment, a video at the same second. Only the first panel plays a video\'s sound, so two screens never echo; the music and the voice stay each panel\'s.', 'waitcast' ),
+		__( 'Spread', 'waitcast' )    => __( 'The panels show the same list an equal share of the round apart, so a corridor of screens shows different items. Each plays its own sound.', 'waitcast' ),
+	)
+);
+DocMarkup::steps(
+	array(
+		__( 'Give the group a **Name** and choose its **Location** and **Mode**.', 'waitcast' ),
+		__( 'Tick the **Panels of this location** that join it, and press **Save group**.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A panel is in one group only: a panel already in another group shows its group\'s name and cannot be ticked.', 'waitcast' ),
+		__( 'The panels count their place in the order they were paired; the Devices list shows each one\'s place under its name.', 'waitcast' ),
+		__( 'A group plays only the screen items every member plays. An item kept to some panels (Content → the item\'s rules) plays on none of the group\'s panels unless it names all of them, and the Content screen says so under the item.', 'waitcast' ),
+		__( 'A panel whose file has not finished downloading shows the next item it has, and joins the group again at the next item.', 'waitcast' ),
+		__( 'With fewer than two panels, a group does not sync: a revoked panel, or one moved to another location, leaves it without anything to do.', 'waitcast' ),
+		__( 'Deleting a group lets its panels play alone at their next request.', 'waitcast' ),
 	)
 );
 

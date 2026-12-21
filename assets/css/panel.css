@@ -329,6 +329,18 @@
 	background: var(--wc-p-page);
 }
 
+/* An online video (#652): a provider's player or an HLS stream, on black. */
+.wc-panel-stream {
+	--wc-p-stream: #000;
+
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	object-fit: contain;
+	background: var(--wc-p-stream);
+}
+
 /*
  * A post's card (#100). The media layer is the container it measures: a wide
  * area puts the picture beside the text, a narrow one above it, and a short
@@ -989,6 +1001,21 @@
 	opacity: 1;
 }
 
+/* The page of a PDF on screen, "2 / 4" (#650), across from the dots. */
+.wc-content-page {
+	position: absolute;
+	left: var(--wc-p-gap);
+	bottom: var(--wc-p-gap);
+	margin: 0;
+	padding: calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 1.1);
+	border-radius: 999px;
+	background: var(--wc-p-bg);
+	color: var(--wc-p-bg-ink);
+	font-size: calc(var(--wc-p-unit) * 1.6);
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+}
+
 /* The position in the rotation over an image, a video or a page (#119). */
 .wc-content-dots {
 	position: absolute;
@@ -1277,6 +1304,24 @@
 .wc-panel-ticker-item {
 	padding: 0 calc(var(--wc-p-unit) * 2.4);
 	border-right: calc(var(--wc-p-unit) * 0.3) solid var(--wc-p-accent);
+}
+
+/* Where a headline comes from and how long ago it was published (#648),
+ * in the strip's own ink so the contrast is the headline's. */
+.wc-panel-ticker-source {
+	margin-inline-end: calc(var(--wc-p-unit) * 1);
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.wc-panel-ticker-age {
+	margin-inline-start: calc(var(--wc-p-unit) * 1);
+	font-size: 0.8em;
+}
+
+.wc-panel-ticker-age[hidden] {
+	display: none;
 }
 
 @keyframes wc-panel-ticker {

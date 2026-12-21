@@ -10,6 +10,8 @@
 
 declare(strict_types=1);
 
+use WaitCast\Devices\DeviceHealth;
+use WaitCast\Model\Devices;
 use WaitCast\Devices\Page;
 use WaitCast\Icons;
 use WaitCast\Panel\Layouts;
@@ -130,10 +132,12 @@ wp_styles()->do_items();
 			<dd data-wc-diag="clock_offset"></dd>
 			<dt><?php esc_html_e( 'Last answer', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="answered"></dd>
-			<dt><?php esc_html_e( 'Unanswered polls, last hour', 'waitcast' ); ?></dt>
-			<dd data-wc-diag="failures"></dd>
-			<dt><?php esc_html_e( 'Site errors, last hour', 'waitcast' ); ?></dt>
-			<dd data-wc-diag="site_errors"></dd>
+			<?php foreach ( DeviceHealth::counters() as $waitcast_key => $waitcast_counter ) : ?>
+				<?php if ( in_array( Devices::KIND_PANEL, $waitcast_counter['kinds'], true ) ) : ?>
+					<dt><?php echo esc_html( $waitcast_counter['label'] ); ?></dt>
+					<dd data-wc-diag="<?php echo esc_attr( $waitcast_key ); ?>" data-wc-diag-count></dd>
+				<?php endif; ?>
+			<?php endforeach; ?>
 			<dt><?php esc_html_e( 'Network', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="network"></dd>
 			<dt><?php esc_html_e( 'Storage', 'waitcast' ); ?></dt>
@@ -150,8 +154,6 @@ wp_styles()->do_items();
 			<dd data-wc-diag="playing"></dd>
 			<dt><?php esc_html_e( 'Voice', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="voice"></dd>
-			<dt><?php esc_html_e( 'Calls not said, last hour', 'waitcast' ); ?></dt>
-			<dd data-wc-diag="voice_failures"></dd>
 			<dt><?php esc_html_e( 'Sound without a tap', 'waitcast' ); ?></dt>
 			<dd data-wc-diag="sound"></dd>
 			<dt><?php esc_html_e( 'Fullscreen', 'waitcast' ); ?></dt>

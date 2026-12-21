@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH, SILENT_FOR } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -257,11 +258,11 @@ describe( 'the voice (#30)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await thrown;
 		expect( voice.health() ).toEqual( { voice_failures: 2, voice_failure_ago: 0 } );
-		await vi.advanceTimersByTimeAsync( SILENT_FOR - CHIME_LENGTH - 1 );
+		await vi.advanceTimersByTimeAsync( LAST_HOUR - CHIME_LENGTH - 1 );
 		expect( voice.health().voice_failures ).toBe( 1 );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH + 1 );
 		expect( voice.health() ).toEqual( { voice_failures: 0 } );
-		expect( SILENT_FOR ).toBe( 60 * 60 * 1000 );
+		expect( LAST_HOUR ).toBe( 60 * 60 * 1000 );
 	} );
 
 	it( 'ignores a call with no ticket', async () => {
@@ -349,7 +350,7 @@ describe( 'what the device page learns about sound (#278)', () => {
 	} );
 
 	it( 'records a tap when a call is blocked', async () => {
-		window.WaitCast = { device: { sound: vi.fn() } };
+		window.WaitCast = { lastHour, device: { sound: vi.fn() } };
 		const { voice } = setup( { ctx: audioContext( 'suspended' ) } );
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
@@ -791,7 +792,7 @@ describe( 'alert tones by level (#253)', () => {
 	} );
 
 	it( 'finds the tones on the page', () => {
-		window.WaitCast = { alertTones: tones };
+		window.WaitCast = { lastHour, alertTones: tones };
 		const { voice } = setup();
 		expect( voice ).toBeTruthy();
 		delete window.WaitCast;
@@ -801,7 +802,7 @@ describe( 'alert tones by level (#253)', () => {
 describe( 'wiring', () => {
 	it( 'hears the panel events and the tap', async () => {
 		const report = vi.fn();
-		window.WaitCast = { device: { report } };
+		window.WaitCast = { lastHour, device: { report } };
 		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
 		voice.start();
 		delete window.WaitCast;

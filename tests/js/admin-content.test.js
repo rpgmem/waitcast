@@ -5,10 +5,15 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
+const { createScreen, pdfPages, fileKind, listOf, partial, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
+
+// What the site says each kind can do: the file ContentPageTest holds to
+// ContentPage::kinds() (#655).
+const CAN = JSON.parse( readFileSync( require.resolve( '../fixtures/content-kinds.json' ), 'utf8' ) );
+const rules = ( form, kind ) => rulesOf( form, kind, CAN );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'pdf', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda', 'stream' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
@@ -22,6 +27,19 @@ const AGENDA = ( title ) => `<input type="text" name="${ title }">
 	</fieldset>
 	<label><input type="checkbox" name="agenda_audiences" value="7"></label><label><input type="checkbox" name="agenda_audiences" value="8"></label>
 	<label><input type="checkbox" name="agenda_show" value="1" checked></label><label><input type="checkbox" name="agenda_show" value="2" checked></label>`;
+const TICKER_FIELDS = `<input type="radio" name="ticker_source" value="posts" checked><input type="radio" name="ticker_source" value="feeds"><input type="radio" name="ticker_source" value="both">
+	<fieldset data-wc-ticker-feeds hidden><ol data-wc-feeds></ol><button type="button" data-wc-feed-add data-max="3">Add a feed</button>
+		<input type="number" name="ticker_every" value="60"></fieldset>
+	<div data-wc-ticker-posts><input type="text" name="ticker_site"></div>
+	<label><input type="checkbox" name="ticker_show" value="1"></label><label><input type="checkbox" name="ticker_show" value="2"></label>
+	<input type="radio" name="ticker_order" value="date" checked><input type="radio" name="ticker_order" value="alternate"><input type="radio" name="ticker_order" value="grouped">
+	<input type="radio" name="ticker_under" value="all" checked><input type="radio" name="ticker_under" value="kinds"><input type="radio" name="ticker_under" value="items">
+	<fieldset data-wc-ticker-under="kinds" hidden><input type="checkbox" name="ticker_kinds" value="image"><input type="checkbox" name="ticker_kinds" value="video"></fieldset>
+	<fieldset data-wc-ticker-under="items" hidden><ul data-wc-ticker-items></ul><p data-wc-ticker-items-empty hidden>Nothing</p></fieldset>
+	<input type="checkbox" name="ticker_cycle" value="1">
+	<div data-wc-ticker-cycle hidden><input type="number" name="ticker_on" value="2"><input type="number" name="ticker_off" value="1"></div>`;
+const FEED_ROW = `<template data-wc-feed-row><li><input type="url" name="ticker_feed_url"><input type="text" name="ticker_feed_name">
+	<button type="button" data-wc-feed-remove>Remove</button><p data-wc-feed-status hidden></p></li></template>`;
 const MARKUP = `
 <div data-wc-content>
 	<div data-wc-error hidden><p data-wc-error-text></p></div>
@@ -40,6 +58,7 @@ const MARKUP = `
 				<button type="button" data-wc-draft="countdown">Countdown</button>
 				<button type="button" data-wc-draft="text">Text only</button>
 				<button type="button" data-wc-draft="agenda">Agenda</button>
+				<button type="button" data-wc-draft="stream">Online video</button>
 			</div>
 		</div>
 		<ol data-wc-list="ticker"></ol><ol data-wc-ticker-drafts></ol><p data-wc-empty="ticker">No ticker</p>
@@ -68,6 +87,10 @@ const MARKUP = `
 		<input type="hidden" name="kind" value="page"><input type="url" name="url">
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
+	<template data-wc-draft-template="stream"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="stream"><input type="url" name="url">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
 	<template data-wc-draft-template="figures"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="figures"><input type="text" name="caption_title">
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
@@ -81,9 +104,9 @@ const MARKUP = `
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="ticker"><li><form data-wc-draft-form>
-		<input type="hidden" name="kind" value="ticker">
+		<input type="hidden" name="kind" value="ticker">${ TICKER_FIELDS }
 		<input type="number" name="post_count" value="5"><input type="number" name="post_offset" value="0"><input type="number" name="post_days" value="0">
-		<fieldset>${ CATEGORIES }</fieldset>
+		<fieldset data-wc-ticker-posts>${ CATEGORIES }</fieldset>
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="countdown"><li><form data-wc-draft-form>
@@ -105,10 +128,11 @@ const MARKUP = `
 		${ SHOWS( true ) }
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
+	${ FEED_ROW }
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
@@ -116,13 +140,16 @@ const MARKUP = `
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
-			<label data-wc-for="image page post link figures countdown text agenda"><input type="number" name="duration"></label>
+			<label data-wc-can="timed"><input type="number" name="duration"></label>
 			<div data-wc-for="agenda" data-wc-agenda-rules>${ AGENDA( 'agenda_title' ) }</div>
 			<fieldset data-wc-for="text"><input type="text" name="text_title"><input type="text" name="text_text"></fieldset>
 			<fieldset data-wc-for="figures"><input type="text" name="figures_title"></fieldset>
 			<fieldset data-wc-for="countdown"><input type="text" name="countdown_caption_title"><input type="datetime-local" name="countdown_at">
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
-			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
+			<div data-wc-for="page" data-wc-stream-address>A video address.</div>
+			<label data-wc-for="stream"><input type="url" name="stream_url"></label>
+			<fieldset data-wc-for="stream"><input type="radio" name="stream_end" value="video"><input type="radio" name="stream_end" value="time"></fieldset>
+			<fieldset data-wc-for="video stream"><input type="checkbox" name="video_sound" value="1"><p data-wc-for="video">Muted under the music.</p><p data-wc-for="stream">Muted until it plays.</p></fieldset>
 			<fieldset data-wc-for="video">
 				<input type="radio" name="video_fit" value="whole"><input type="radio" name="video_fit" value="cover">
 				<div data-wc-video-blur><input type="radio" name="video_blur" value="contain"><input type="radio" name="video_blur" value="frame"><input type="radio" name="video_blur" value="blur"></div>
@@ -147,27 +174,35 @@ const MARKUP = `
 				<input type="radio" name="caption_ground" value="band"><input type="radio" name="caption_ground" value="fade">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
 			</fieldset>
-			<fieldset data-wc-for="page link countdown" data-wc-picture>
+			<fieldset data-wc-for="pdf" data-wc-pdf>
+				<p data-wc-pages-count data-format="Pages converted to images: %d"></p>
+				<ol data-wc-pages data-alt="Page %d"></ol>
+				<p data-wc-pages-none>Not converted yet.</p>
+				<input type="radio" name="pdf_fit" value="contain"><input type="radio" name="pdf_fit" value="cover">
+				<p data-wc-pages-total data-format="The whole PDF stays %d seconds."></p>
+			</fieldset>
+			<fieldset data-wc-can="card_image" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
 				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="link">None</p><p data-wc-picture-label="countdown">No background</p><p data-wc-picture-label="chosen" hidden>Yours</p>
 				<button type="button" data-wc-picture-choose>Choose an image</button>
 				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
 			</fieldset>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_count"></label>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_offset"></label>
-			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_days"></label>
-			<fieldset data-wc-for="post link page">
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_count"></label>
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_offset"></label>
+			<label data-wc-can="latest" data-wc-latest><input type="number" name="post_days"></label>
+			<fieldset data-wc-can="card">
 				<input type="radio" name="card_style" value="card"><input type="radio" name="card_style" value="over">
 				<div data-wc-card-fallback><input type="radio" name="card_fallback" value="plain"><input type="radio" name="card_fallback" value="default"></div>
 			</fieldset>
-			<fieldset data-wc-for="post ticker" data-wc-latest>${ CATEGORIES }</fieldset>
+			<fieldset data-wc-can="latest" data-wc-latest data-wc-ticker-posts>${ CATEGORIES }</fieldset>
+			<div data-wc-for="ticker">${ TICKER_FIELDS }</div>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
 			<select name="play_when" data-wc-play-when><option value="always">Always</option><option value="open">During</option><option value="busy">Busy</option><option value="closed">Outside</option></select>
 			<label data-wc-waiting-field hidden><input type="number" name="waiting_min" disabled></label>
-			<fieldset data-wc-for="image video page post link figures countdown">
+			<fieldset data-wc-can="frequency">
 				<select name="frequency" data-wc-frequency><option value="normal">Normal</option><option value="more">More</option><option value="less">Less</option></select>
 				<label data-wc-frequency-field hidden data-max-more="20" data-max-less="10"><span data-wc-frequency-label="more">Between</span><span data-wc-frequency-label="less">Rounds</span><input type="number" name="frequency_every" min="2" disabled></label>
 			</fieldset>
@@ -188,6 +223,7 @@ const CONFIG = {
 		{ id: 2, name: 'Library', panels: [] },
 	],
 	types: { screen: [ 'image/jpeg', 'video/mp4' ], music: [ 'audio/mpeg' ] },
+	kinds: CAN,
 };
 
 function item( id, kind, extra ) {
@@ -300,10 +336,30 @@ afterEach( () => {
 } );
 
 describe( 'helpers', () => {
-	it( 'plays a video as a video and anything else on screen as an image', () => {
-		expect( screenKind( 'video/mp4' ) ).toBe( 'video' );
-		expect( screenKind( 'image/webp' ) ).toBe( 'image' );
-		expect( screenKind( undefined ) ).toBe( 'image' );
+	it( 'plays a file as the kind of its list whose types share its family', () => {
+		expect( fileKind( 'video/mp4', 'screen', CAN ) ).toBe( 'video' );
+		expect( fileKind( 'video/quicktime', 'screen', CAN ) ).toBe( 'video' );
+		expect( fileKind( 'image/webp', 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'application/pdf', 'screen', CAN ) ).toBe( 'pdf' );
+		expect( fileKind( 'audio/mpeg', 'music', CAN ) ).toBe( 'music' );
+		// Anything else is the list's first file kind, which the site refuses with its reason.
+		expect( fileKind( undefined, 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'audio/mpeg', 'screen', CAN ) ).toBe( 'image' );
+		expect( fileKind( 'image/png', 'ticker', CAN ) ).toBe( '' );
+		expect( fileKind( 'image/png', 'screen', null ) ).toBe( '' );
+	} );
+
+	it( 'puts an item in the list its kind names', () => {
+		expect( listOf( { kind: 'music' }, CAN ) ).toBe( 'music' );
+		expect( listOf( { kind: 'ticker' }, CAN ) ).toBe( 'ticker' );
+		expect( listOf( { kind: 'link' }, CAN ) ).toBe( 'screen' );
+		expect( listOf( { kind: 'gone' }, CAN ) ).toBe( 'screen' );
+	} );
+
+	it( 'keeps own fields only for kinds the site knows', () => {
+		const bare = document.createElement( 'form' );
+		// An unknown kind takes no shared field and none of its own.
+		expect( Object.keys( rulesOf( bare, 'gone', CAN ) ).sort() ).toEqual( [ 'ends_on', 'panels', 'play_when', 'starts_on', 'time_from', 'time_to', 'waiting_min', 'weekdays' ] );
 	} );
 
 	it( 'tells an item with a rule from one that plays always', () => {
@@ -340,7 +396,7 @@ describe( 'the screen', () => {
 	it( 'draws the first location\'s lists, in order, with the space they take', async () => {
 		const { screen, fetch } = setup();
 		await startAt( screen );
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].credentials ).toBe( 'same-origin' );
 		expect( q( '[data-wc-screen]' ).hidden ).toBe( false );
@@ -396,7 +452,7 @@ describe( 'the screen', () => {
 		select.value = '2';
 		select.dispatchEvent( new Event( 'change' ) );
 		await flush();
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2&_locale=user' );
 		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
 		expect( q( '[data-wc-location-prompt]' ).hidden ).toBe( true );
 		expect( q( '[data-wc-location-none]' ) ).toBe( null );
@@ -406,7 +462,7 @@ describe( 'the screen', () => {
 	it( 'draws the only location at once (#418)', async () => {
 		const { screen, fetch } = setup( { config: { locations: [ CONFIG.locations[ 0 ] ] } } );
 		await screen.start();
-		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
 	} );
 
@@ -422,7 +478,7 @@ describe( 'the screen', () => {
 		select.value = '2';
 		select.dispatchEvent( new Event( 'change' ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2&_locale=user' );
 		expect( screen.state().location ).toBe( 2 );
 	} );
 
@@ -439,7 +495,7 @@ describe( 'the screen', () => {
 		order.dispatchEvent( new Event( 'change' ) );
 		await flush();
 		let sent = fetch.mock.calls.length - 1;
-		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order' );
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order?_locale=user' );
 		expect( fetch.body( sent ) ).toEqual( { location_id: 1, play_order: 'sequential' } );
 		expect( locations[ 0 ].order ).toBe( 'sequential' );
 
@@ -490,7 +546,7 @@ describe( 'adding', () => {
 		await flush();
 		await flush();
 		expect( media.frames[ 0 ].options ).toEqual( { title: 'Pick', button: { text: 'Add' }, multiple: true, library: { type: CONFIG.types.screen } } );
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'image', attachment_id: 31 } );
 		expect( fetch.body( 2 ) ).toEqual( { kind: 'video', attachment_id: 32 } );
@@ -626,16 +682,63 @@ describe( 'an item', () => {
 		const { screen, fetch } = setup();
 		await startAt( screen );
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
-		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
+		const down = rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' );
+		down.click();
+		// The row moves at once, keeps focus and the list is busy until the site answers.
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '2', '1', '3' ] );
+		expect( document.activeElement ).toBe( down );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( true );
+		expect( down.closest( 'li' ).querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( false );
+		expect( document.querySelector( '[data-wc-list="screen"]' ).getAttribute( 'aria-busy' ) ).toBe( 'true' );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order?_locale=user' );
 		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 4, 5 ] } );
+		expect( document.querySelector( '[data-wc-list="screen"]' ).hasAttribute( 'aria-busy' ) ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
 
-		await flush();
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
 		rows( 'music' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
 		await flush();
-		expect( fetch.body( 3 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 3, 5, 4 ] } );
+		expect( fetch.body( 2 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 5, 4 ] } );
+	} );
+
+	it( 'ignores a click while a move saves, so the order sent is the one on screen', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).click();
+		await flush();
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).click();
+		await flush();
+		expect( fetch.body( 2 ) ).toEqual( { location_id: 1, ids: [ 2, 3, 1, 4, 5 ] } );
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '2', '3', '1' ] );
+	} );
+
+	it( 'puts a refused move back and says why', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 409, body: { message: 'Not now.' } } ) );
+		rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="-1"]' ).click();
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '1', '3', '2' ] );
+		expect( rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( false );
+		expect( rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
+		await flush();
+		expect( rows( 'screen' ).map( ( li ) => li.getAttribute( 'data-wc-id' ) ) ).toEqual( [ '1', '2', '3' ] );
+		expect( rows( 'screen' )[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
+		expect( document.querySelector( '[data-wc-error-text]' ).textContent ).toBe( 'Not now.' );
+		expect( screen.state().items.map( ( item ) => item.id ) ).toEqual( [ 1, 2, 3, 4, 5 ] );
+	} );
+
+	it( 'moves focus to the other button when a row reaches an end', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
+		expect( document.activeElement ).toBe( rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ) );
+		await flush();
 	} );
 
 	it( 'does not move past either end', async () => {
@@ -662,9 +765,9 @@ describe( 'an item', () => {
 
 		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
-		expect( video.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-can="timed"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
-		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
+		expect( page.querySelector( 'label[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
 		// Every day shows as no day ticked.
 		expect( image.querySelectorAll( '[name="weekdays"]:checked' ) ).toHaveLength( 0 );
@@ -689,6 +792,38 @@ describe( 'an item', () => {
 		expect( items[ 1 ].classList.contains( 'is-only' ) ).toBe( true );
 		// A panel no longer paired still marks the item, as removed.
 		expect( only( items[ 2 ] ).textContent ).toBe( 'Only on: a removed panel' );
+	} );
+
+	it( 'warns about an item marked on only part of a sync group (#651)', async () => {
+		const groups = [ { label: 'Front', members: [ 7, 8 ] }, { label: 'Back', members: [ 9, 10 ] } ];
+		const config = { locations: [ Object.assign( {}, CONFIG.locations[ 0 ], { groups } ), CONFIG.locations[ 1 ] ] };
+		const list = [
+			item( 1, 'image', { panels: '7' } ),
+			item( 2, 'image', { panels: '7,8' } ),
+			item( 3, 'image' ),
+			item( 4, 'image', { panels: '8,9' } ),
+			item( 5, 'music', { panels: '7' } ),
+		];
+		const { screen } = setup( { list, config } );
+		await startAt( screen );
+		const sync = ( li ) => li.querySelector( '[data-wc-sync]' );
+		const [ part, whole, every, two ] = rows( 'screen' );
+
+		expect( sync( part ).hidden ).toBe( false );
+		expect( sync( part ).textContent ).toBe( 'On 1 of 2 in Front.' );
+		expect( sync( whole ).hidden ).toBe( true );
+		expect( sync( every ).hidden ).toBe( true );
+		expect( sync( two ).textContent ).toBe( 'On 1 of 2 in Front. On 1 of 2 in Back.' );
+		// Music stays each panel's, so a group never warns about it.
+		expect( sync( rows( 'music' )[ 0 ] ).hidden ).toBe( true );
+	} );
+
+	it( 'finds the groups an item is marked on in part, and none without groups', () => {
+		const groups = [ { label: 'Front', members: [ 7, 8, 9 ] } ];
+		expect( partial( { kind: 'video', panels: '9,8' }, groups, CAN ) ).toEqual( [ { label: 'Front', marked: 2, count: 3 } ] );
+		expect( partial( { kind: 'video', panels: '1' }, groups, CAN ) ).toEqual( [] );
+		expect( partial( { kind: 'video', panels: '7' }, undefined, CAN ) ).toEqual( [] );
+		expect( partial( { kind: 'ticker', panels: '7' }, groups, CAN ) ).toEqual( [] );
 	} );
 
 	it( 'shows the rules it has, and hides the panels where the location has none', async () => {
@@ -724,7 +859,7 @@ describe( 'an item', () => {
 		form.elements.namedItem( 'track_album' ).value = 'Tour';
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
 		expect( fetch.body( 1 ) ).toMatchObject( { track_title: 'Song (live)', track_artist: 'Band', track_album: 'Tour' } );
 		expect( fetch.body( 1 ) ).not.toHaveProperty( 'duration' );
 	} );
@@ -753,7 +888,7 @@ describe( 'an item', () => {
 		form.querySelector( '[name="caption_place"][value="middle"]' ).checked = true;
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1?_locale=user' );
 		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Saturday.', caption_place: 'middle', caption_ground: 'band' } );
 		expect( fetch.body( 1 ) ).not.toHaveProperty( 'card_style' );
 	} );
@@ -908,7 +1043,7 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of time_to is not valid.', data: { column: 'time_to', status: 400 } } } ) );
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/3' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/3?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( fetch.body( 1 ) ).toEqual( {
 			starts_on: '',
@@ -1034,6 +1169,11 @@ describe( 'an item', () => {
 		await startAt( music.screen );
 		const track = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( track.querySelector( '[data-wc-frequency-field]' ).parentElement.hidden ).toBe( true, 'music takes no frequency' );
+		const odd = setup( { list: [ item( 5, 'music', { frequency: 'more', frequency_every: 3 } ) ] } );
+		await startAt( odd.screen );
+		const kept = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( kept.querySelector( '[data-wc-frequency-field]' ).hidden ).toBe( true, 'a kind without a frequency never opens N' );
+		expect( kept.elements.namedItem( 'frequency_every' ).disabled ).toBe( true );
 	} );
 
 	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
@@ -1064,7 +1204,7 @@ describe( 'an item', () => {
 		expect( ask.querySelector( '[data-wc-protect-yes]' ).disabled ).toBe( true );
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/102/protect' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/102/protect?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Now panels only.' );
 
@@ -1080,7 +1220,7 @@ describe( 'an item', () => {
 		rows( 'music' )[ 0 ].querySelector( '[data-wc-remove]' ).click();
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'DELETE' );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Removed.' );
 
@@ -1113,7 +1253,7 @@ describe( 'posts', () => {
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
 		await flush();
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1&_locale=user' );
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_offset: 3, post_days: 14, post_categories: [ 9 ] } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
 		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
@@ -1123,10 +1263,10 @@ describe( 'posts', () => {
 		try {
 			const { screen, fetch } = setup();
 			await startAt( screen );
-			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
+			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=&_locale=user' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
 			const form = screen.draft( 'one' );
 			await vi.advanceTimersByTimeAsync( 0 );
-			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=' );
+			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=&_locale=user' );
 			expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 			const select = form.querySelector( '[data-wc-post-select]' );
 			expect( Array.from( select.options ).map( ( o ) => [ o.value, o.textContent ] ) ).toEqual( [ [ '42', 'Spring & fair' ], [ '43', 'About' ] ] );
@@ -1177,7 +1317,7 @@ describe( 'posts', () => {
 		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
 		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
 		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
-		expect( form.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-can="timed"]' ).hidden ).toBe( false );
 
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
 		form.elements.namedItem( 'post_count' ).value = '10';
@@ -1305,6 +1445,73 @@ describe( 'a link card', () => {
 	} );
 } );
 
+describe( 'an online video (#652)', () => {
+	const STREAM = item( 7, 'stream', { attachment_id: null, url: 'https://youtu.be/abcdefghijk', stream_end: 'time', video_sound: 1, title: 'https://youtu.be/abcdefghijk', bytes: 0, seconds: 300, card: false } );
+
+	it( 'adds one with its address alone, and keeps it open when the address is refused', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="stream"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		expect( form.elements.namedItem( 'kind' ).value ).toBe( 'stream' );
+		form.elements.namedItem( 'url' ).value = ' https://youtu.be/abcdefghijk ';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'Not a video.', data: { column: 'url' } } } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'stream', url: 'https://youtu.be/abcdefghijk' } );
+		expect( form.elements.namedItem( 'url' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( q( '[data-wc-drafts]' ).contains( form ) ).toBe( true );
+	} );
+
+	it( 'edits its address, how it ends and its sound under its own names, with its own sound note', async () => {
+		const { screen, fetch } = setup( { list: [ STREAM, item( 2, 'video' ) ] } );
+		await startAt( screen );
+		const [ row, video ] = rows( 'screen' );
+		expect( row.querySelector( '[data-wc-kind="stream"]' ).hidden ).toBe( false );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'stream_url' ).value ).toBe( 'https://youtu.be/abcdefghijk' );
+		expect( form.querySelector( 'input[name="stream_end"][value="time"]' ).checked ).toBe( true );
+		expect( rules( form, 'stream' ).stream_end ).toBe( 'time' );
+		expect( form.elements.namedItem( 'video_sound' ).checked ).toBe( true );
+		expect( form.elements.namedItem( 'video_sound' ).disabled ).toBe( false );
+		expect( form.querySelector( 'p[data-wc-for="stream"]' ).hidden ).toBe( false );
+		expect( form.querySelector( 'p[data-wc-for="video"]' ).hidden ).toBe( true );
+		expect( form.elements.namedItem( 'duration' ).disabled ).toBe( false );
+		expect( form.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( true );
+		const other = video.querySelector( '[data-wc-rules]' );
+		expect( other.elements.namedItem( 'stream_url' ).disabled ).toBe( true, 'a library video has no address' );
+		expect( other.querySelector( 'p[data-wc-for="stream"]' ).hidden ).toBe( true );
+
+		form.elements.namedItem( 'stream_url' ).value = ' https://vimeo.com/76979871 ';
+		form.querySelector( 'input[name="stream_end"][value="video"]' ).checked = true;
+		form.elements.namedItem( 'video_sound' ).checked = false;
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( STREAM, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { url: 'https://vimeo.com/76979871', stream_end: 'video', video_sound: 0 } );
+		expect( 'image_fit' in fetch.body( 1 ) ).toBe( false, 'nothing of a library video' );
+	} );
+
+	it( 'ends with the video when nothing is chosen, and fills that for an item without the column', async () => {
+		const { screen } = setup( { list: [ item( 7, 'stream', { attachment_id: null, url: 'https://youtu.be/abcdefghijk', bytes: 0, card: false } ) ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( 'input[name="stream_end"][value="video"]' ).checked ).toBe( true );
+		form.querySelectorAll( 'input[name="stream_end"]' ).forEach( ( radio ) => {
+			radio.checked = false;
+		} );
+		expect( rules( form, 'stream' ).stream_end ).toBe( 'video' );
+		expect( rules( document.createElement( 'form' ), 'stream' ).video_sound ).toBe( 0 );
+	} );
+
+	it( 'warns on a web page that holds a video\'s address, and on no other page', async () => {
+		const page = ( id, url, address ) => item( id, 'page', { attachment_id: null, url, title: url, bytes: 0, card: false, stream_address: address } );
+		const { screen } = setup( { list: [ page( 1, 'https://vimeo.com/76979871', true ), page( 2, 'https://example.test/', false ) ] } );
+		await startAt( screen );
+		const [ video, plain ] = rows( 'screen' );
+		expect( video.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( false );
+		expect( plain.querySelector( '[data-wc-stream-address]' ).hidden ).toBe( true );
+	} );
+} );
+
 describe( 'today\'s figures (#186)', () => {
 	const FIGURES = item( 8, 'figures', { attachment_id: null, url: '', caption_title: 'Our day', title: 'Our day', bytes: 0, seconds: 15, card: false } );
 
@@ -1425,6 +1632,76 @@ describe( 'a text-only item (#475)', () => {
 		expect( 'url' in fetch.body( 1 ) ).toBe( false );
 		expect( 'card_image' in fetch.body( 1 ) ).toBe( false );
 		expect( form.elements.namedItem( 'text_title' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+	} );
+} );
+
+describe( 'a PDF (#650)', () => {
+	const PAGES = [ '/p1.jpg', '/p2.jpg', '/p3.jpg' ];
+	const PDF = item( 12, 'pdf', { duration: 12, seconds: 36, image_fit: 'cover', pages: PAGES, title: 'Menu.pdf', bytes: 2000 } );
+
+	it( 'shows each page, its count and how long the whole PDF plays', async () => {
+		const { screen } = setup( { list: [ item( 1, 'image' ), PDF ] } );
+		await startAt( screen );
+		const row = rows( 'screen' )[ 1 ];
+		expect( row.querySelector( '[data-wc-kind="pdf"]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-seconds]' ).textContent ).toBe( '36 s' );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( '[data-wc-pdf]' ).hidden ).toBe( false );
+		const pictures = form.querySelectorAll( '[data-wc-pages] img' );
+		expect( Array.from( pictures, ( img ) => img.getAttribute( 'src' ) ) ).toEqual( PAGES );
+		expect( Array.from( pictures, ( img ) => img.alt ) ).toEqual( [ 'Page 1', 'Page 2', 'Page 3' ] );
+		expect( Array.from( form.querySelectorAll( '[data-wc-pages] span' ), ( span ) => span.textContent ) ).toEqual( [ '1', '2', '3' ] );
+		expect( form.querySelector( '[data-wc-pages-count]' ).textContent ).toBe( 'Pages converted to images: 3' );
+		expect( form.querySelector( '[data-wc-pages-none]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 36 seconds.' );
+		expect( form.elements.namedItem( 'pdf_fit' ).value ).toBe( 'cover' );
+		expect( form.querySelector( 'input[name="image_fit"]' ).disabled ).toBe( true, 'an image\'s fit is not its' );
+
+		const duration = form.elements.namedItem( 'duration' );
+		duration.value = '5';
+		duration.dispatchEvent( new window.Event( 'input' ) );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 15 seconds.' );
+		duration.value = '';
+		duration.dispatchEvent( new window.Event( 'input' ) );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( 'The whole PDF stays 36 seconds.', 'an empty field plays what the site says' );
+	} );
+
+	it( 'saves its fit as the item\'s and nothing of an image\'s', async () => {
+		const { screen, fetch } = setup( { list: [ PDF ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		form.elements.namedItem( 'pdf_fit' ).value = 'contain';
+		fetch.answers.push( () => ( { status: 200, body: PDF } ) );
+		await screen.save( PDF, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'contain', duration: 12 } );
+		expect( 'caption_title' in fetch.body( 1 ) ).toBe( false );
+		form.elements.namedItem( 'pdf_fit' ).value = 'cover';
+		fetch.answers.push( () => ( { status: 200, body: PDF } ) );
+		await screen.save( PDF, form );
+		const posted = fetch.mock.calls.map( ( call, index ) => index ).filter( ( index ) => fetch.mock.calls[ index ][ 1 ].body );
+		expect( posted.length ).toBe( 2 );
+		expect( fetch.body( posted[ 1 ] ) ).toMatchObject( { image_fit: 'cover' } );
+	} );
+
+	it( 'draws the pages again from nothing', () => {
+		document.body.innerHTML = `<form><input name="duration" value="4"><p data-wc-pages-count data-format="%d"></p><ol data-wc-pages data-alt="P%d"></ol><p data-wc-pages-none></p><p data-wc-pages-total data-format="%d"></p></form>`;
+		const form = document.querySelector( 'form' );
+		pdfPages( form, [ '/a.jpg', '/b.jpg' ] );
+		pdfPages( form, [ '/c.jpg' ] );
+		expect( Array.from( form.querySelectorAll( '[data-wc-pages] img' ), ( img ) => img.getAttribute( 'src' ) ) ).toEqual( [ '/c.jpg' ] );
+		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( '4' );
+	} );
+
+	it( 'says when no page is converted yet', async () => {
+		const bare = item( 13, 'pdf', { pages: [], seconds: 10 } );
+		const { screen } = setup( { list: [ bare ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( '[data-wc-pages-none]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-pages]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-count]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-pages-total]' ).hidden ).toBe( true );
+		expect( form.elements.namedItem( 'pdf_fit' ).value ).toBe( 'contain' );
 	} );
 } );
 
@@ -1594,13 +1871,14 @@ describe( 'a page\'s card picture', () => {
 		const form = pageForm();
 		const capture = form.querySelector( '[data-wc-picture-capture]' );
 		expect( capture.hidden ).toBe( false );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-picture-capture]' ).hidden ).toBe( true, 'only a kind with a preview captures' );
 
 		fetch.answers.push( () => ( { status: 201, body: { id: 90, url: 'https://site.test/c-300.jpg' } } ) );
 		await screen.capturePicture( item( 3, 'page' ), form );
 		expect( displayMedia.getDisplayMedia ).toHaveBeenCalledWith( { video: true, audio: false } );
 		expect( grabbed ).toHaveBeenCalledWith( stream );
 		const call = fetch.mock.calls[ 1 ];
-		expect( call[ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) );
+		expect( call[ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&_locale=user' );
 		expect( call[ 1 ].method ).toBe( 'POST' );
 		expect( call[ 1 ].body ).toBe( blob );
 		expect( call[ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
@@ -1610,7 +1888,7 @@ describe( 'a page\'s card picture', () => {
 
 		fetch.answers.push( () => ( { status: 201, body: { id: 91, url: 'https://site.test/d-300.jpg' } } ) );
 		await screen.capturePicture( item( 3, 'page' ), form );
-		expect( fetch.mock.calls[ 2 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&replaces=90' );
+		expect( fetch.mock.calls[ 2 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&replaces=90&_locale=user' );
 		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '91' );
 	} );
 
@@ -1635,7 +1913,7 @@ describe( 'a page\'s card picture', () => {
 		await startAt( screen );
 		fetch.answers.push( () => ( { status: 400, body: { message: 'Too large.' } } ) );
 		await screen.capturePicture( item( 3, 'page', { url: '' } ), pageForm() );
-		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture' );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?_locale=user' );
 		expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Too large.' );
 		expect( pageForm().elements.namedItem( 'card_image' ).value ).toBe( '' );
@@ -1717,7 +1995,7 @@ describe( 'a headlines ticker (#476)', () => {
 		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		await screen.submitDraft( form );
-		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ] } );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ], ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: '', ticker_show: 0, ticker_order: 'date', ticker_under: 'all', ticker_kinds: [], ticker_items: [], ticker_on: 0, ticker_off: 0 } );
 		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 0 );
 	} );
 
@@ -1759,6 +2037,167 @@ describe( 'a headlines ticker (#476)', () => {
 		[ 'post_show', 'frequency', 'frequency_every', 'duration' ].forEach( ( key ) => {
 			expect( key in body ).toBe( false, key );
 		} );
+	} );
+
+	it( 'reads feeds (#648): one row to start, up to the most, posts-only fields out', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		const feeds = form.querySelector( '[data-wc-feeds]' );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( true );
+		expect( feeds.children.length ).toBe( 0 );
+		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
+		form.elements.namedItem( 'ticker_site' ).value = 'Typed before';
+		const feedsRadio = form.querySelector( 'input[name="ticker_source"][value="feeds"]' );
+		feedsRadio.checked = true;
+		feedsRadio.dispatchEvent( new Event( 'change' ) );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-ticker-posts]' ).hidden ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_site"]' ).disabled ).toBe( true );
+		expect( form.querySelector( 'input[name="post_categories"][value="3"]' ).disabled ).toBe( true );
+		expect( feeds.children.length ).toBe( 1 );
+		const add = form.querySelector( '[data-wc-feed-add]' );
+		add.click();
+		add.click();
+		expect( feeds.children.length ).toBe( 3 );
+		expect( add.disabled ).toBe( true );
+		feeds.children[ 2 ].querySelector( '[data-wc-feed-remove]' ).click();
+		expect( feeds.children.length ).toBe( 2 );
+		expect( add.disabled ).toBe( false );
+		feeds.children[ 0 ].querySelector( 'input[name="ticker_feed_url"]' ).value = ' https://news.test/feed ';
+		feeds.children[ 0 ].querySelector( 'input[name="ticker_feed_name"]' ).value = 'News';
+		form.elements.namedItem( 'ticker_every' ).value = '90';
+		form.querySelectorAll( 'input[name="ticker_show"]' ).forEach( ( box ) => {
+			box.checked = true;
+		} );
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 5, post_offset: 0, post_days: 0, post_categories: [], ticker_source: 'feeds', ticker_feeds: [ { url: 'https://news.test/feed', name: 'News' } ], ticker_every: 90, ticker_site: '', ticker_show: 3, ticker_order: 'date', ticker_under: 'all', ticker_kinds: [], ticker_items: [], ticker_on: 0, ticker_off: 0 } );
+	} );
+
+	it( 'sends where a new ticker runs and its turns (#675), each step\'s fields only with that step', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { title: 'Welcome' } ), item( 2, 'video', { title: '' } ), item( 4, 'music' ) ] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		const kinds = form.querySelector( '[data-wc-ticker-under="kinds"]' );
+		const items = form.querySelector( '[data-wc-ticker-under="items"]' );
+		const cycle = form.querySelector( '[data-wc-ticker-cycle]' );
+		expect( kinds.hidden ).toBe( true );
+		expect( items.hidden ).toBe( true );
+		expect( cycle.hidden ).toBe( true );
+		expect( form.elements.namedItem( 'ticker_on' ).disabled ).toBe( true );
+		const boxes = items.querySelectorAll( 'input[name="ticker_items"]' );
+		expect( Array.from( boxes ).map( ( box ) => box.value ) ).toEqual( [ '1', '2' ] );
+		expect( boxes[ 0 ].closest( 'label' ).textContent.trim() ).toBe( 'Welcome' );
+		expect( form.querySelector( '[data-wc-ticker-items-empty]' ).hidden ).toBe( true );
+
+		const pick = ( value ) => {
+			const radio = form.querySelector( 'input[name="ticker_under"][value="' + value + '"]' );
+			radio.checked = true;
+			radio.dispatchEvent( new Event( 'change' ) );
+		};
+		pick( 'kinds' );
+		expect( kinds.hidden ).toBe( false );
+		expect( items.hidden ).toBe( true );
+		form.querySelector( 'input[name="ticker_kinds"][value="video"]' ).checked = true;
+		boxes[ 1 ].checked = true;
+		pick( 'items' );
+		expect( kinds.hidden ).toBe( true );
+		expect( items.hidden ).toBe( false );
+		expect( form.querySelector( 'input[name="ticker_kinds"][value="video"]' ).disabled ).toBe( true );
+		const turns = form.elements.namedItem( 'ticker_cycle' );
+		turns.checked = true;
+		turns.dispatchEvent( new Event( 'change' ) );
+		expect( cycle.hidden ).toBe( false );
+		form.elements.namedItem( 'ticker_on' ).value = '3';
+		form.elements.namedItem( 'ticker_off' ).value = '2';
+		form.querySelector( 'input[name="ticker_order"][value="grouped"]' ).checked = true;
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'grouped', ticker_under: 'items', ticker_kinds: [], ticker_items: [ 2 ], ticker_on: 3, ticker_off: 2 } );
+	} );
+
+	it( 'says when nothing plays on screen to run under (#675)', async () => {
+		const { screen } = setup( { list: [ item( 4, 'music' ) ] } );
+		await startAt( screen );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		expect( form.querySelectorAll( 'input[name="ticker_items"]' ).length ).toBe( 0 );
+		expect( form.querySelector( '[data-wc-ticker-items-empty]' ).hidden ).toBe( false );
+	} );
+
+	it( 'fills where a stored ticker runs and its turns (#675), and sends them back', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { title: 'Welcome' } ), item( 2, 'video' ), TICKER( 7, { ticker_order: 'alternate', ticker_under: 'kinds', ticker_kinds: 'image,video', ticker_items: '', ticker_on: 4, ticker_off: 2 } ), TICKER( 8, { ticker_under: 'items', ticker_items: '2' } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( 'input[name="ticker_order"]:checked' ).value ).toBe( 'alternate' );
+		expect( form.querySelector( 'input[name="ticker_under"]:checked' ).value ).toBe( 'kinds' );
+		expect( form.querySelector( '[data-wc-ticker-under="kinds"]' ).hidden ).toBe( false );
+		expect( Array.from( form.querySelectorAll( 'input[name="ticker_kinds"]:checked' ) ).map( ( box ) => box.value ) ).toEqual( [ 'image', 'video' ] );
+		expect( form.elements.namedItem( 'ticker_cycle' ).checked ).toBe( true );
+		expect( form.querySelector( '[data-wc-ticker-cycle]' ).hidden ).toBe( false );
+		expect( form.elements.namedItem( 'ticker_on' ).value ).toBe( '4' );
+		expect( form.elements.namedItem( 'ticker_off' ).value ).toBe( '2' );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 2 ], form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'alternate', ticker_under: 'kinds', ticker_kinds: [ 'image', 'video' ], ticker_items: [], ticker_on: 4, ticker_off: 2 } );
+
+		const other = rows( 'ticker' )[ 1 ].querySelector( '[data-wc-rules]' );
+		expect( other.querySelector( '[data-wc-ticker-under="items"]' ).hidden ).toBe( false );
+		expect( Array.from( other.querySelectorAll( 'input[name="ticker_items"]:checked' ) ).map( ( box ) => box.value ) ).toEqual( [ '2' ] );
+		expect( other.elements.namedItem( 'ticker_cycle' ).checked ).toBe( false );
+		expect( other.elements.namedItem( 'ticker_on' ).disabled ).toBe( true );
+		const turns = other.elements.namedItem( 'ticker_cycle' );
+		turns.checked = true;
+		turns.dispatchEvent( new Event( 'change' ) );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 3 ], other );
+		expect( fetch.body( 3 ) ).toMatchObject( { ticker_under: 'items', ticker_items: [ 2 ], ticker_on: 2, ticker_off: 1 } );
+	} );
+
+	it( 'fills a ticker with feeds (#648), each with what the site last read of it', async () => {
+		const status = [ { url: 'https://a.test/rss', ok: true, text: 'Read at 10:00.' }, { url: 'https://b.test/rss', ok: false, text: 'Failing since 09:00.' } ];
+		const feeds = JSON.stringify( [ { url: 'https://a.test/rss', name: '' }, { url: 'https://b.test/rss', name: 'B' }, { url: 'https://c.test/rss', name: '' } ] );
+		const { screen, fetch } = setup( { list: [ TICKER( 7, { ticker_source: 'both', ticker_feeds: feeds, ticker_every: 120, ticker_site: 'Our school', ticker_show: 2, feeds_status: status } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		const rowsOf = form.querySelectorAll( '[data-wc-feeds] > li' );
+		expect( rowsOf.length ).toBe( 3 );
+		expect( rowsOf[ 1 ].querySelector( 'input[name="ticker_feed_name"]' ).value ).toBe( 'B' );
+		expect( rowsOf[ 0 ].querySelector( '[data-wc-feed-status]' ).textContent ).toBe( 'Read at 10:00.' );
+		expect( rowsOf[ 0 ].querySelector( '[data-wc-feed-status]' ).classList.contains( 'is-failing' ) ).toBe( false );
+		expect( rowsOf[ 1 ].querySelector( '[data-wc-feed-status]' ).classList.contains( 'is-failing' ) ).toBe( true );
+		expect( rowsOf[ 2 ].querySelector( '[data-wc-feed-status]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-feed-add]' ).disabled ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_source"]:checked' ).value ).toBe( 'both' );
+		expect( form.elements.namedItem( 'ticker_every' ).value ).toBe( '120' );
+		expect( form.elements.namedItem( 'ticker_site' ).value ).toBe( 'Our school' );
+		expect( form.querySelector( 'input[name="ticker_show"][value="2"]' ).checked ).toBe( true );
+		expect( form.querySelector( 'input[name="ticker_show"][value="1"]' ).checked ).toBe( false );
+		expect( form.querySelector( 'input[name="post_categories"][value="9"]' ).disabled ).toBe( false );
+
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 0 ], form );
+		expect( fetch.body( 1 ) ).toMatchObject( { ticker_source: 'both', ticker_every: 120, ticker_site: 'Our school', ticker_show: 2, post_categories: [ 9 ], ticker_feeds: [ { url: 'https://a.test/rss', name: '' }, { url: 'https://b.test/rss', name: 'B' }, { url: 'https://c.test/rss', name: '' } ] } );
+
+		const posts = form.querySelector( 'input[name="ticker_source"][value="posts"]' );
+		posts.checked = true;
+		posts.dispatchEvent( new Event( 'change' ) );
+		expect( form.querySelector( '[data-wc-ticker-feeds]' ).hidden ).toBe( true );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 0 ], form );
+		expect( fetch.body( fetch.mock.calls.findLastIndex( ( call ) => call[ 1 ] && call[ 1 ].body ) ) ).toMatchObject( { ticker_source: 'posts', ticker_feeds: [], ticker_every: 0, ticker_site: 'Our school' } );
+	} );
+
+	it( 'reads a stored list of feeds it cannot parse as none (#648)', async () => {
+		const { screen } = setup( { list: [ TICKER( 7, { ticker_source: 'feeds', ticker_feeds: '{broken' } ) ] } );
+		await startAt( screen );
+		const form = rows( 'ticker' )[ 0 ].querySelector( '[data-wc-rules]' );
+		// None stored: one empty row to fill.
+		expect( form.querySelectorAll( '[data-wc-feeds] > li' ).length ).toBe( 1 );
+		expect( form.elements.namedItem( 'ticker_every' ).value ).toBe( '60' );
 	} );
 
 	it( 'moves within its own list, keeping the others in place', async () => {
@@ -1829,7 +2268,7 @@ describe( 'copy to other locations (#500)', () => {
 		q( '[data-wc-copy-go]' ).click();
 		await flush();
 		const sent = fetch.mock.calls.length - 1;
-		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy' );
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy?_locale=user' );
 		expect( fetch.body( sent ) ).toEqual( { location_id: 1, to: [ 3 ], mode: 'add', orders: false } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Copied.' );
 		expect( q( '[data-wc-copy-targets] input[value="3"]' ).checked ).toBe( false );

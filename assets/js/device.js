@@ -136,6 +136,7 @@
 		var healthTimer = null;
 		var bound = false;
 		var reporters = [];
+		var takers = [];
 		var samples = [];
 		var offset = storedOffset();
 		var latest = '';
@@ -387,7 +388,19 @@
 
 		function health() {
 			return voice().then( function ( speaks ) {
-				return request( 'devices/health', { method: 'POST', body: bodyOf( speaks ) } );
+				var body = bodyOf( speaks );
+				return request( 'devices/health', { method: 'POST', body: body } ).then( function ( result ) {
+					if ( ! result || ! result.ok ) {
+						return;
+					}
+					takers.forEach( function ( taken ) {
+						try {
+							taken( body );
+						} catch {
+							// One app's failure never touches another's.
+						}
+					} );
+				} );
 			} ).catch( function () {} );
 		}
 
@@ -555,13 +568,19 @@
 
 		/**
 		 * Add fields to every health report: an app of the device's kind
-		 * (the panel's content, #34) reports what only it knows.
+		 * (the panel's content, #34) reports what only it knows. `taken`
+		 * hears the body of each report the site answered, so what the site
+		 * already has need not go again (the plays, #649).
 		 *
-		 * @param {Function} reporter Returns an object of fields.
+		 * @param {Function} reporter  Returns an object of fields.
+		 * @param {Function} [taken]   Called with a report's body once the site took it.
 		 */
-		function report( reporter ) {
+		function report( reporter, taken ) {
 			if ( 'function' === typeof reporter && reporters.indexOf( reporter ) === -1 ) {
 				reporters.push( reporter );
+				if ( 'function' === typeof taken ) {
+					takers.push( taken );
+				}
 			}
 		}
 
@@ -725,8 +744,61 @@
 		return write;
 	}
 
+	/**
+	 * How long a failure counts in the health report (#688): an hour, as
+	 * `DeviceHealth::UNSTABLE_FOR` keeps its warning.
+	 */
+	var LAST_HOUR = 60 * 60 * 1000;
+
+	/**
+	 * A counter of failures over the last hour for the health report (#688),
+	 * the one window every counter of `DeviceHealth::counters()` shares: its
+	 * fields are the count under `count`, always sent, so a quiet hour clears
+	 * the server's, and the seconds since the last under `ago` while there
+	 * is one. Elapsed time only, so it reads `Date.now()`, never the site's
+	 * clock.
+	 *
+	 * @param {string}   count The count's key in the report.
+	 * @param {string}   ago   The key of the seconds since the last.
+	 * @param {Function} [clock] Returns the time in milliseconds.
+	 * @return {{add: Function, size: Function, fields: Function}} The counter.
+	 */
+	function lastHour( count, ago, clock ) {
+		var read = clock || function () {
+			return Date.now();
+		};
+		var seen = [];
+		function recent() {
+			var now = read();
+			seen = seen.filter( function ( at ) {
+				return now - at < LAST_HOUR;
+			} );
+			return now;
+		}
+		return {
+			add: function () {
+				seen.push( read() );
+			},
+			size: function () {
+				recent();
+				return seen.length;
+			},
+			fields: function () {
+				var now = recent();
+				var fields = {};
+				fields[ count ] = seen.length;
+				if ( seen.length ) {
+					fields[ ago ] = Math.max( 0, Math.round( ( now - seen[ seen.length - 1 ] ) / 1000 ) );
+				}
+				return fields;
+			},
+		};
+	}
+
 	var api = {
 		createDevice: createDevice,
+		lastHour: lastHour,
+		LAST_HOUR: LAST_HOUR,
 		fitHeight: fitHeight,
 		normalizeCode: normalizeCode,
 		keyboard: keyboard,
@@ -749,6 +821,7 @@
 
 	root.WaitCast = root.WaitCast || {};
 	root.WaitCast.keyboard = keyboard;
+	root.WaitCast.lastHour = lastHour;
 	fitHeight( root );
 	var controller = createDevice( {
 		window: root,

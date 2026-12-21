@@ -36,9 +36,17 @@
  *
  * Today's figures (#186) take an optional title and the duration; the
  * numbers are the panel's own.
+ *
+ * The script never compares a kind's name (#655): what more than one kind
+ * takes is a capability the site sends in `config.kinds`, and a field of
+ * the form names it with `data-wc-can`; what one kind keeps of its own is
+ * its entry in `OWN`. A new kind is a new entry, never a new branch.
  */
 ( function ( root ) {
 	'use strict';
+
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
 
 	var EVERY_DAY = 127;
 	var MB = 1048576;
@@ -255,24 +263,367 @@
 	}
 
 	/**
-	 * The list an item sits in on the screen: the music, the headlines
-	 * ticker (#476) or the screen list.
+	 * Where a ticker's headlines come from (#648): `posts`, `feeds` or `both`.
 	 *
-	 * @param {Object} item The item.
-	 * @return {string} `music`, `ticker` or `screen`.
+	 * @param {Element} form The form.
+	 * @return {string} The source ticked.
 	 */
-	function listOf( item ) {
-		return 'music' === item.kind || 'ticker' === item.kind ? item.kind : 'screen';
+	function tickerSource( form ) {
+		var picked = form.querySelector( 'input[name="ticker_source"]:checked' );
+		return picked ? picked.value : 'posts';
 	}
 
 	/**
-	 * The kind an attachment plays as on the screen list.
+	 * What a ticker's fields say (#648), as the REST route takes them: the
+	 * feeds and how often they are read only with feeds, the site's name
+	 * only with posts. The categories need no rule here: without posts their
+	 * boxes are disabled, and `ticked()` leaves a disabled box out.
 	 *
-	 * @param {string} mime The attachment's MIME type.
-	 * @return {string} `video` or `image`.
+	 * @param {Element} form The form.
+	 * @return {Object} The post fields and the ticker's columns.
 	 */
-	function screenKind( mime ) {
-		return 0 === String( mime ).indexOf( 'video/' ) ? 'video' : 'image';
+	function tickerFields( form ) {
+		var data = postFields( form );
+		delete data.post_show;
+		var source = tickerSource( form );
+		var feeds = [];
+		form.querySelectorAll( '[data-wc-feeds] > li' ).forEach( function ( li ) {
+			var url = String( li.querySelector( 'input[name="ticker_feed_url"]' ).value ).trim();
+			if ( '' !== url ) {
+				feeds.push( { url: url, name: String( li.querySelector( 'input[name="ticker_feed_name"]' ).value ).trim() } );
+			}
+		} );
+		var every = form.querySelector( 'input[name="ticker_every"]' );
+		var site = form.querySelector( 'input[name="ticker_site"]' );
+		data.ticker_source = source;
+		data.ticker_feeds = 'posts' === source ? [] : feeds;
+		data.ticker_every = 'posts' === source || ! every ? 0 : Number( every.value ) || 0;
+		data.ticker_site = 'feeds' === source || ! site ? '' : String( site.value ).trim();
+		data.ticker_show = ticked( form, 'ticker_show' ).reduce( function ( sum, bit ) {
+			return sum + bit;
+		}, 0 );
+		var order = form.querySelector( 'input[name="ticker_order"]:checked' );
+		data.ticker_order = order ? order.value : 'date';
+		// The other step's boxes are disabled, so they send nothing.
+		data.ticker_under = tickerUnder( form );
+		data.ticker_kinds = picked( form, 'ticker_kinds' );
+		data.ticker_items = picked( form, 'ticker_items' ).map( Number );
+		var cycle = form.querySelector( 'input[name="ticker_cycle"]' );
+		var on = cycle && cycle.checked;
+		data.ticker_on = on ? Number( form.querySelector( 'input[name="ticker_on"]' ).value ) || 0 : 0;
+		data.ticker_off = on ? Number( form.querySelector( 'input[name="ticker_off"]' ).value ) || 0 : 0;
+		return data;
+	}
+
+	/**
+	 * The values of the boxes ticked under a name, as text, leaving a
+	 * disabled one out.
+	 *
+	 * @param {Element} form The form.
+	 * @param {string}  name The boxes' name.
+	 * @return {string[]} The values.
+	 */
+	function picked( form, name ) {
+		var out = [];
+		form.querySelectorAll( 'input[name="' + name + '"]:checked' ).forEach( function ( box ) {
+			if ( ! box.disabled ) {
+				out.push( String( box.value ) );
+			}
+		} );
+		return out;
+	}
+
+	/**
+	 * Which screen items a ticker runs under (#675): `all`, `kinds` or
+	 * `items`.
+	 *
+	 * @param {Element} form The form.
+	 * @return {string} The scale's step ticked.
+	 */
+	function tickerUnder( form ) {
+		var under = form.querySelector( 'input[name="ticker_under"]:checked' );
+		return under ? under.value : 'all';
+	}
+
+	/**
+	 * List this location's screen items in a ticker's form (#675), each a
+	 * box to tick, keeping the ones ticked.
+	 *
+	 * @param {Element}  form    The form.
+	 * @param {Object[]} choices `id` and `title` of each screen item.
+	 * @param {number[]} chosen  The ids to tick.
+	 */
+	function tickerItems( form, choices, chosen ) {
+		var list = form.querySelector( '[data-wc-ticker-items]' );
+		if ( ! list ) {
+			return;
+		}
+		var doc = list.ownerDocument;
+		list.replaceChildren();
+		choices.forEach( function ( choice ) {
+			var li = doc.createElement( 'li' );
+			var label = doc.createElement( 'label' );
+			var box = doc.createElement( 'input' );
+			box.type = 'checkbox';
+			box.name = 'ticker_items';
+			box.value = String( choice.id );
+			box.checked = chosen.indexOf( Number( choice.id ) ) >= 0;
+			label.appendChild( box );
+			label.appendChild( doc.createTextNode( ' ' + choice.title ) );
+			li.appendChild( label );
+			list.appendChild( li );
+		} );
+		form.querySelector( '[data-wc-ticker-items-empty]' ).hidden = choices.length > 0;
+	}
+
+	/**
+	 * Show the kinds or the items a ticker runs under only with that step of
+	 * the scale, and the passes only while it takes turns (#675); a hidden
+	 * field is disabled, so it neither posts nor blocks the form.
+	 *
+	 * @param {Element} form The form.
+	 */
+	function tickerPlace( form ) {
+		var under = tickerUnder( form );
+		var cycle = form.querySelector( 'input[name="ticker_cycle"]' );
+		var parts = [];
+		form.querySelectorAll( '[data-wc-ticker-under]' ).forEach( function ( el ) {
+			parts.push( [ el, el.getAttribute( 'data-wc-ticker-under' ) === under ] );
+		} );
+		form.querySelectorAll( '[data-wc-ticker-cycle]' ).forEach( function ( el ) {
+			parts.push( [ el, !! ( cycle && cycle.checked ) ] );
+		} );
+		parts.forEach( function ( pair ) {
+			pair[ 0 ].hidden = ! pair[ 1 ];
+			pair[ 0 ].querySelectorAll( 'input' ).forEach( function ( input ) {
+				input.disabled = ! pair[ 1 ];
+			} );
+		} );
+	}
+
+	/**
+	 * Show a ticker's feeds only with feeds, and its categories and site's
+	 * name only with posts (#648); a hidden field is disabled, so it neither
+	 * posts nor blocks the form. A new list of feeds opens with one row, and
+	 * Add a feed stops at the most a ticker reads.
+	 *
+	 * @param {Element} form     The form.
+	 * @param {Element} template The feed row's template.
+	 */
+	function tickerParts( form, template ) {
+		var source = tickerSource( form );
+		var parts = [ [ '[data-wc-ticker-feeds]', 'posts' !== source ], [ '[data-wc-ticker-posts]', 'feeds' !== source ] ];
+		parts.forEach( function ( pair ) {
+			form.querySelectorAll( pair[ 0 ] ).forEach( function ( el ) {
+				el.hidden = ! pair[ 1 ];
+				el.querySelectorAll( 'input' ).forEach( function ( input ) {
+					input.disabled = ! pair[ 1 ];
+				} );
+			} );
+		} );
+		var list = form.querySelector( '[data-wc-feeds]' );
+		if ( ! list ) {
+			return;
+		}
+		if ( 'posts' !== source && 0 === list.children.length ) {
+			feedRow( form, template, { url: '', name: '' }, null );
+		}
+		var add = form.querySelector( '[data-wc-feed-add]' );
+		add.disabled = list.children.length >= ( Number( add.getAttribute( 'data-max' ) ) || 1 );
+	}
+
+	/**
+	 * Add a feed's row to a ticker's form (#648), with what the site last
+	 * read of it when there is a reading.
+	 *
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object}   feed     `url` and `name`.
+	 * @param {?Object}  status   `ok` and `text`, or null.
+	 * @return {Element} The row.
+	 */
+	function feedRow( form, template, feed, status ) {
+		var li = template.content.firstElementChild.cloneNode( true );
+		li.querySelector( 'input[name="ticker_feed_url"]' ).value = feed.url || '';
+		li.querySelector( 'input[name="ticker_feed_name"]' ).value = feed.name || '';
+		var note = li.querySelector( '[data-wc-feed-status]' );
+		if ( status ) {
+			note.textContent = status.text;
+			note.hidden = false;
+			note.classList.toggle( 'is-failing', ! status.ok );
+		}
+		li.querySelector( '[data-wc-feed-remove]' ).addEventListener( 'click', function () {
+			li.remove();
+			tickerParts( form, template );
+		} );
+		form.querySelector( '[data-wc-feeds]' ).appendChild( li );
+		return li;
+	}
+
+	/**
+	 * Fill a ticker's stored source in its rules form (#648).
+	 *
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object}   item     The item.
+	 * @param {Object[]} choices  `id` and `title` of this location's screen items.
+	 */
+	function fillTicker( form, template, item, choices ) {
+		var source = item.ticker_source || 'posts';
+		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === source;
+		} );
+		var list = form.querySelector( '[data-wc-feeds]' );
+		list.replaceChildren();
+		var feeds = [];
+		try {
+			feeds = JSON.parse( item.ticker_feeds || '[]' ) || [];
+		} catch {
+			feeds = [];
+		}
+		var statuses = Array.isArray( item.feeds_status ) ? item.feeds_status : [];
+		feeds.forEach( function ( feed ) {
+			var status = statuses.filter( function ( entry ) {
+				return entry.url === feed.url;
+			} )[ 0 ] || null;
+			feedRow( form, template, feed, status );
+		} );
+		form.querySelector( 'input[name="ticker_every"]' ).value = String( Number( item.ticker_every ) || 60 );
+		form.querySelector( 'input[name="ticker_site"]' ).value = item.ticker_site || '';
+		var show = Number( item.ticker_show ) || 0;
+		form.querySelectorAll( 'input[name="ticker_show"]' ).forEach( function ( box ) {
+			box.checked = 0 !== ( show & Number( box.value ) );
+		} );
+		var order = item.ticker_order || 'date';
+		form.querySelectorAll( 'input[name="ticker_order"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === order;
+		} );
+		var under = item.ticker_under || 'all';
+		form.querySelectorAll( 'input[name="ticker_under"]' ).forEach( function ( radio ) {
+			radio.checked = radio.value === under;
+		} );
+		var kinds = String( item.ticker_kinds || '' ).split( ',' ).filter( Boolean );
+		form.querySelectorAll( 'input[name="ticker_kinds"]' ).forEach( function ( box ) {
+			box.checked = kinds.indexOf( box.value ) >= 0;
+		} );
+		tickerItems( form, choices, String( item.ticker_items || '' ).split( ',' ).filter( Boolean ).map( Number ) );
+		var on = Number( item.ticker_on ) || 0;
+		form.querySelector( 'input[name="ticker_cycle"]' ).checked = on > 0;
+		if ( on > 0 ) {
+			form.querySelector( 'input[name="ticker_on"]' ).value = String( on );
+			form.querySelector( 'input[name="ticker_off"]' ).value = String( Number( item.ticker_off ) || 1 );
+		}
+		tickerPlace( form );
+	}
+
+	/**
+	 * Follow a ticker's source and its Add a feed (#648), and where it runs
+	 * and whether it takes turns (#675).
+	 *
+	 * @param {Element}  form     The form.
+	 * @param {Element}  template The feed row's template.
+	 * @param {Object[]} choices  `id` and `title` of this location's screen items.
+	 */
+	function watchTicker( form, template, choices ) {
+		form.querySelectorAll( 'input[name="ticker_source"]' ).forEach( function ( radio ) {
+			radio.addEventListener( 'change', function () {
+				tickerParts( form, template );
+			} );
+		} );
+		form.querySelector( '[data-wc-feed-add]' ).addEventListener( 'click', function () {
+			var li = feedRow( form, template, { url: '', name: '' }, null );
+			tickerParts( form, template );
+			li.querySelector( 'input' ).focus();
+		} );
+		tickerParts( form, template );
+		form.querySelectorAll( 'input[name="ticker_under"], input[name="ticker_cycle"]' ).forEach( function ( input ) {
+			input.addEventListener( 'change', function () {
+				tickerPlace( form );
+			} );
+		} );
+		var list = form.querySelector( '[data-wc-ticker-items]' );
+		if ( list && 0 === list.children.length ) {
+			tickerItems( form, choices || [], [] );
+		}
+		tickerPlace( form );
+	}
+
+	/**
+	 * What the site says a kind can do (#655): its entry of `config.kinds`,
+	 * which `ContentPage::kinds()` reads off the server's registry. An
+	 * unknown kind can do nothing.
+	 *
+	 * @param {?Object} kinds `config.kinds`.
+	 * @param {string}  kind  A kind's name.
+	 * @return {Object} What it can do.
+	 */
+	function about( kinds, kind ) {
+		return ( kinds && kinds[ kind ] ) || {};
+	}
+
+	/**
+	 * The list an item sits in on the screen: the music, the headlines
+	 * ticker (#476) or the screen list.
+	 *
+	 * @param {Object}  item  The item.
+	 * @param {?Object} kinds `config.kinds`.
+	 * @return {string} `music`, `ticker` or `screen`.
+	 */
+	function listOf( item, kinds ) {
+		return about( kinds, item.kind ).list || 'screen';
+	}
+
+	/**
+	 * The sync groups an item is marked on only in part (#651): a screen
+	 * item kept to some panels plays on none of a group's members unless it
+	 * is kept to every one of them, so each such group comes back with how
+	 * many of its panels the item names. Music and tickers stay each
+	 * panel's, so they never come back.
+	 *
+	 * @param {Object}   item   The item.
+	 * @param {Object[]} groups The location's groups, `{ label, members }`.
+	 * @param {?Object}  kinds  `config.kinds`.
+	 * @return {Object[]} `{ label, marked, count }` per group.
+	 */
+	function partial( item, groups, kinds ) {
+		var panels = String( item.panels || '' ).split( ',' ).filter( Boolean ).map( Number );
+		if ( 'screen' !== listOf( item, kinds ) ) {
+			return [];
+		}
+		var found = [];
+		( groups || [] ).forEach( function ( group ) {
+			var marked = group.members.filter( function ( id ) {
+				return panels.indexOf( id ) !== -1;
+			} ).length;
+			if ( marked > 0 && marked < group.members.length ) {
+				found.push( { label: group.label, marked: marked, count: group.members.length } );
+			}
+		} );
+		return found;
+	}
+
+	/**
+	 * The kind a Media Library file plays as on a list (#655): the kind of
+	 * that list whose types share the file's family (`image/`, `video/`),
+	 * else the list's first kind made of a file, which the site then
+	 * refuses with its reason.
+	 *
+	 * @param {string}  mime  The attachment's MIME type.
+	 * @param {string}  list  `screen` or `music`.
+	 * @param {?Object} kinds `config.kinds`.
+	 * @return {string} The kind, or empty when the list takes no file.
+	 */
+	function fileKind( mime, list, kinds ) {
+		var family = String( mime ).split( '/' )[ 0 ];
+		var files = Object.keys( kinds || {} ).filter( function ( name ) {
+			return kinds[ name ].list === list && ( kinds[ name ].types || [] ).length > 0;
+		} );
+		var same = files.filter( function ( name ) {
+			return kinds[ name ].types.some( function ( type ) {
+				return type.split( '/' )[ 0 ] === family;
+			} );
+		} );
+		return same[ 0 ] || files[ 0 ] || '';
 	}
 
 	/**
@@ -326,13 +677,278 @@
 	}
 
 	/**
+	 * A PDF's pages on its rules form (#650): one picture each, numbered,
+	 * and how many there are; a PDF not converted yet says so.
+	 *
+	 * @param {HTMLFormElement} form  The rules form.
+	 * @param {Array<string>}   pages Each page's picture.
+	 */
+	function pdfPages( form, pages ) {
+		var strip = form.querySelector( '[data-wc-pages]' );
+		var count = form.querySelector( '[data-wc-pages-count]' );
+		var none = form.querySelector( '[data-wc-pages-none]' );
+		if ( ! strip || ! count || ! none ) {
+			return;
+		}
+		strip.textContent = '';
+		pages.forEach( function ( url, index ) {
+			var li = form.ownerDocument.createElement( 'li' );
+			var img = form.ownerDocument.createElement( 'img' );
+			var number = form.ownerDocument.createElement( 'span' );
+			img.src = url;
+			img.alt = format( strip.getAttribute( 'data-alt' ), [ index + 1 ] );
+			img.loading = 'lazy';
+			number.textContent = String( index + 1 );
+			number.setAttribute( 'aria-hidden', 'true' );
+			li.appendChild( img );
+			li.appendChild( number );
+			strip.appendChild( li );
+		} );
+		form.setAttribute( 'data-wc-page-count', String( pages.length ) );
+		count.textContent = format( count.getAttribute( 'data-format' ), [ pages.length ] );
+		count.hidden = 0 === pages.length;
+		strip.hidden = 0 === pages.length;
+		none.hidden = pages.length > 0;
+		pdfTotal( form );
+	}
+
+	/**
+	 * How long a whole PDF stays on screen: its seconds on screen are each
+	 * page's (#650).
+	 *
+	 * @param {HTMLFormElement} form The rules form.
+	 */
+	function pdfTotal( form ) {
+		var total = form.querySelector( '[data-wc-pages-total]' );
+		var duration = form.elements.namedItem( 'duration' );
+		if ( ! total || ! duration ) {
+			return;
+		}
+		// An empty field plays the kind's default, which the site's figure says.
+		var each = Number( duration.value ) || Number( form.getAttribute( 'data-wc-page-seconds' ) ) || 0;
+		var seconds = each * ( Number( form.getAttribute( 'data-wc-page-count' ) ) || 0 );
+		total.textContent = format( total.getAttribute( 'data-format' ), [ seconds ] );
+		total.hidden = 0 === seconds;
+	}
+
+	/**
+	 * What each kind keeps in fields of its own (#655), named apart in the
+	 * rules form: `read` gives the columns its rules send, `add` what a new
+	 * item of it sends, `fill` puts a stored item in its rules and `watch`
+	 * follows its fields. What more than one kind takes is a capability in
+	 * `config.kinds`, never an entry here, so a new kind adds one entry and
+	 * a new capability adds a key.
+	 */
+	var OWN = {
+		image: {
+			// What lies over the picture, and how it fits the screen (#176).
+			read: function ( value ) {
+				return {
+					image_fit: value( 'image_fit' ) || 'contain',
+					caption_title: value( 'caption_title' ),
+					caption_text: value( 'caption_text' ),
+					caption_place: value( 'caption_place' ) || 'bottom',
+					caption_ground: value( 'caption_ground' ) || 'band',
+				};
+			},
+		},
+		video: {
+			read: function ( value, form ) {
+				var sound = form.elements.namedItem( 'video_sound' );
+				var data = {
+					// The music waits while it plays (#188).
+					video_sound: sound && sound.checked ? 1 : 0,
+					// Cropped, or whole over a background: in motion, light
+					// or off (#494, #496).
+					image_fit: 'cover' === value( 'video_fit' ) ? 'cover' : value( 'video_blur' ) || 'blur',
+					// Its lower third, and when it shows (#473).
+					caption_title: value( 'video_title' ),
+					caption_text: value( 'video_text' ),
+					caption_show: value( 'video_show' ) || 'start',
+					// Its subtitles (#474); 0 is none.
+					subtitle_id: Number( value( 'subtitle_id' ) ) || 0,
+					subtitle_color: value( 'subtitle_color' ) || 'white',
+					subtitle_size: value( 'subtitle_size' ) || 'normal',
+					subtitle_when: value( 'subtitle_when' ) || 'always',
+				};
+				// The opening card lies on its own gradient.
+				data.caption_ground = 'card' === data.caption_show ? 'band' : value( 'video_ground' ) || 'band';
+				return data;
+			},
+			fill: function ( form, item, set, screen ) {
+				set( 'video_fit', 'cover' === item.image_fit ? 'cover' : 'whole' );
+				set( 'video_blur', 'cover' === item.image_fit ? 'blur' : item.image_fit || 'blur' );
+				set( 'video_title', item.caption_title );
+				set( 'video_text', item.caption_text );
+				set( 'video_ground', item.caption_ground || 'band' );
+				set( 'video_show', item.caption_show || 'start' );
+				set( 'subtitle_color', item.subtitle_color || 'white' );
+				set( 'subtitle_size', item.subtitle_size || 'normal' );
+				set( 'subtitle_when', item.subtitle_when || 'always' );
+				screen.subtitle( form, item.subtitle_id || 0, item.subtitle_name || '', !! item.subtitle_match );
+			},
+		},
+		pdf: {
+			// Its pages, drawn on the site (#650), and how they fit the screen.
+			read: function ( value ) {
+				return { image_fit: 'cover' === value( 'pdf_fit' ) ? 'cover' : 'contain' };
+			},
+			fill: function ( form, item, set ) {
+				var pages = item.pages || [];
+				set( 'pdf_fit', 'cover' === item.image_fit ? 'cover' : 'contain' );
+				// The site's seconds are the whole PDF's.
+				form.setAttribute( 'data-wc-page-seconds', String( pages.length ? Math.round( ( Number( item.seconds ) || 0 ) / pages.length ) : 0 ) );
+				pdfPages( form, pages );
+			},
+			watch: function ( form ) {
+				var duration = form.elements.namedItem( 'duration' );
+				if ( duration ) {
+					duration.addEventListener( 'input', function () {
+						pdfTotal( form );
+					} );
+				}
+			},
+		},
+		page: {
+			read: function ( value ) {
+				return { reload: Number( value( 'reload' ) ) || 0 };
+			},
+			add: function ( field ) {
+				return { url: field( 'url' ) };
+			},
+			// A page saved before an online video was its own kind may hold
+			// a video's address (#652): it still plays, and the form says so.
+			fill: function ( form, item ) {
+				form.querySelector( '[data-wc-stream-address]' ).hidden = ! item.stream_address;
+			},
+		},
+		stream: {
+			// Its address, how it ends and its sound (#652).
+			read: function ( value, form ) {
+				var sound = form.elements.namedItem( 'video_sound' );
+				return {
+					url: value( 'stream_url' ),
+					stream_end: value( 'stream_end' ) || 'video',
+					video_sound: sound && sound.checked ? 1 : 0,
+				};
+			},
+			add: function ( field ) {
+				return { url: field( 'url' ) };
+			},
+			fill: function ( form, item, set ) {
+				set( 'stream_url', item.url );
+				set( 'stream_end', item.stream_end || 'video' );
+			},
+		},
+		link: {
+			// A link card's fields carry their own names in the rules form,
+			// apart from an image's text (#180).
+			read: function ( value ) {
+				return { url: value( 'link_url' ), caption_title: value( 'link_title' ), caption_text: value( 'link_text' ) };
+			},
+			add: function ( field ) {
+				return { url: field( 'url' ), caption_title: field( 'caption_title' ), caption_text: field( 'caption_text' ) };
+			},
+			fill: function ( form, item, set ) {
+				set( 'link_url', item.url );
+				set( 'link_title', item.caption_title );
+				set( 'link_text', item.caption_text );
+			},
+		},
+		figures: {
+			read: function ( value ) {
+				return { caption_title: value( 'figures_title' ) };
+			},
+			add: function ( field ) {
+				return { caption_title: field( 'caption_title' ) };
+			},
+			fill: function ( form, item, set ) {
+				set( 'figures_title', item.caption_title );
+			},
+		},
+		agenda: {
+			// Without Free Form Certificate its fields are not drawn, and what
+			// is stored is kept (#477).
+			read: function ( value, form ) {
+				return form.querySelector( '[data-wc-agenda-rules]' ) ? agendaFields( form, 'agenda_title' ) : {};
+			},
+			add: function ( field, form ) {
+				return agendaFields( form, 'caption_title' );
+			},
+			fill: function ( form, item ) {
+				fillAgenda( form, item );
+			},
+			watch: function ( form ) {
+				watchAgenda( form );
+			},
+		},
+		text: {
+			// Text only (#475), named apart in the rules form.
+			read: function ( value ) {
+				return { caption_title: value( 'text_title' ), caption_text: value( 'text_text' ) };
+			},
+			add: function ( field ) {
+				return { caption_title: field( 'caption_title' ), caption_text: field( 'caption_text' ) };
+			},
+			fill: function ( form, item, set ) {
+				set( 'text_title', item.caption_title );
+				set( 'text_text', item.caption_text );
+			},
+		},
+		countdown: {
+			// A countdown's fields carry their own names in the rules form (#196).
+			read: function ( value, form ) {
+				return countdownFields( form, 'countdown_' );
+			},
+			add: function ( field, form ) {
+				return countdownFields( form, '' );
+			},
+			fill: function ( form, item, set ) {
+				set( 'countdown_caption_title', item.caption_title );
+				set( 'countdown_caption_text', item.caption_text );
+				// A datetime-local input reads `Y-m-dTH:i`.
+				set( 'countdown_at', item.countdown_at ? String( item.countdown_at ).replace( ' ', 'T' ).slice( 0, 16 ) : '' );
+				set( 'countdown_show', item.countdown_show || 'd' );
+			},
+		},
+		post: {
+			read: function ( value, form ) {
+				return postFields( form );
+			},
+		},
+		ticker: {
+			// The headlines of the latest posts (#476) and of feeds (#648).
+			read: function ( value, form ) {
+				return tickerFields( form );
+			},
+			add: function ( field, form ) {
+				return tickerFields( form );
+			},
+			fill: function ( form, item, set, screen ) {
+				fillTicker( form, screen.feed, item, screen.choices );
+			},
+			watch: function ( form, feed, choices ) {
+				watchTicker( form, feed, choices );
+			},
+		},
+		music: {
+			// Saved to the file in the Media Library (#121).
+			read: function ( value ) {
+				return { track_title: value( 'track_title' ), track_artist: value( 'track_artist' ), track_album: value( 'track_album' ) };
+			},
+		},
+	};
+
+	/**
 	 * The rules a form says, as the REST route takes them.
 	 *
-	 * @param {HTMLFormElement} form The item's rules form.
-	 * @param {string}          kind The item's kind.
+	 * @param {HTMLFormElement} form  The item's rules form.
+	 * @param {string}          kind  The item's kind.
+	 * @param {?Object}         kinds `config.kinds`.
 	 * @return {Object} The fields.
 	 */
-	function rules( form, kind ) {
+	function rules( form, kind, kinds ) {
+		var can = about( kinds, kind );
 		var value = function ( name ) {
 			var input = form.elements.namedItem( name );
 			return input ? String( input.value ).trim() : '';
@@ -356,93 +972,25 @@
 		};
 		// N counts only for "at least N waiting" (#189).
 		data.waiting_min = 'busy' === data.play_when ? Number( value( 'waiting_min' ) ) || 0 : 0;
-		if ( 'music' !== kind && 'ticker' !== kind ) {
-			// N counts only off normal (#198); the music and the headlines
-			// ticker take no frequency.
+		if ( can.frequency ) {
+			// N counts only off normal (#198).
 			data.frequency = value( 'frequency' ) || 'normal';
 			data.frequency_every = 'normal' === data.frequency ? 0 : Number( value( 'frequency_every' ) ) || 0;
 		}
-		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown', 'text', 'agenda' ].indexOf( kind ) ) {
+		if ( can.timed ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
-		if ( 'image' === kind ) {
-			// What lies over the picture, and how it fits the screen (#176).
-			data.image_fit = value( 'image_fit' ) || 'contain';
-			data.caption_title = value( 'caption_title' );
-			data.caption_text = value( 'caption_text' );
-			data.caption_place = value( 'caption_place' ) || 'bottom';
-			data.caption_ground = value( 'caption_ground' ) || 'band';
-		}
-		if ( -1 !== [ 'post', 'link', 'page' ].indexOf( kind ) ) {
+		if ( can.card ) {
 			// Beside or over its picture, and what over does without one (#472).
 			data.card_style = value( 'card_style' ) || 'card';
 			data.card_fallback = 'over' === data.card_style ? value( 'card_fallback' ) || 'plain' : 'plain';
 		}
-		if ( 'page' === kind ) {
-			data.reload = Number( value( 'reload' ) ) || 0;
-			// 0 is the page's own picture (#154).
+		if ( can.card_image ) {
+			// 0 is none: a page's own picture (#154), no picture or no background.
 			data.card_image = Number( value( 'card_image' ) ) || 0;
 		}
-		if ( 'link' === kind ) {
-			// A link card's fields carry their own names in the rules form,
-			// apart from an image's text (#180); 0 is no picture.
-			data.url = value( 'link_url' );
-			data.caption_title = value( 'link_title' );
-			data.caption_text = value( 'link_text' );
-			data.card_image = Number( value( 'card_image' ) ) || 0;
-		}
-		if ( 'figures' === kind ) {
-			data.caption_title = value( 'figures_title' );
-		}
-		if ( 'agenda' === kind && form.querySelector( '[data-wc-agenda-rules]' ) ) {
-			// An agenda (#477); without Free Form Certificate its fields are
-			// not drawn, and what is stored is kept.
-			Object.assign( data, agendaFields( form, 'agenda_title' ) );
-		}
-		if ( 'text' === kind ) {
-			// Text only (#475), named apart in the rules form.
-			data.caption_title = value( 'text_title' );
-			data.caption_text = value( 'text_text' );
-		}
-		if ( 'countdown' === kind ) {
-			// A countdown's fields carry their own names in the rules form (#196).
-			Object.assign( data, countdownFields( form, 'countdown_' ) );
-			// Its background; 0 is none.
-			data.card_image = Number( value( 'card_image' ) ) || 0;
-		}
-		if ( 'video' === kind ) {
-			// The music waits while it plays (#188).
-			var sound = form.elements.namedItem( 'video_sound' );
-			data.video_sound = sound && sound.checked ? 1 : 0;
-			// Cropped, or whole over a background: in motion, light or off
-			// (#494, #496).
-			data.image_fit = 'cover' === value( 'video_fit' ) ? 'cover' : value( 'video_blur' ) || 'blur';
-			// Its lower third, and when it shows (#473); the opening card
-			// lies on its own gradient.
-			data.caption_title = value( 'video_title' );
-			data.caption_text = value( 'video_text' );
-			data.caption_show = value( 'video_show' ) || 'start';
-			data.caption_ground = 'card' === data.caption_show ? 'band' : value( 'video_ground' ) || 'band';
-			// Its subtitles (#474); 0 is none.
-			data.subtitle_id = Number( value( 'subtitle_id' ) ) || 0;
-			data.subtitle_color = value( 'subtitle_color' ) || 'white';
-			data.subtitle_size = value( 'subtitle_size' ) || 'normal';
-			data.subtitle_when = value( 'subtitle_when' ) || 'always';
-		}
-		if ( 'post' === kind ) {
-			Object.assign( data, postFields( form ) );
-		}
-		if ( 'ticker' === kind ) {
-			// The latest posts' titles (#476); a ticker shows no card.
-			var posts = postFields( form );
-			delete posts.post_show;
-			Object.assign( data, posts );
-		}
-		if ( 'music' === kind ) {
-			// Saved to the file in the Media Library (#121).
-			data.track_title = value( 'track_title' );
-			data.track_artist = value( 'track_artist' );
-			data.track_album = value( 'track_album' );
+		if ( OWN[ kind ] ) {
+			Object.assign( data, OWN[ kind ].read( value, form ) );
 		}
 		return data;
 	}
@@ -452,7 +1000,7 @@
 	 *
 	 * @param {Object}   env          What it runs against.
 	 * @param {Window}   env.window   The window.
-	 * @param {Object}   env.config   `waitcastContent`: rest, search, nonce, locations, limit, types.
+	 * @param {Object}   env.config   `waitcastContent`: rest, search, nonce, locations, limit, types, kinds.
 	 * @param {Function} env.fetch    fetch().
 	 * @param {?Function} env.media   `wp.media`, or null without the picker.
 	 * @param {Function} [env.grab]   One frame of a stream as a Blob; {@see grab}.
@@ -498,24 +1046,11 @@
 		 */
 		function api( path, options ) {
 			var opts = options || {};
-			var url = /^https?:/.test( path ) ? path : config.rest + path;
-			var headers = { Accept: 'application/json', 'X-WP-Nonce': config.nonce };
-			if ( opts.body !== undefined ) {
-				headers[ 'Content-Type' ] = 'application/json';
-			}
-			return env.fetch( url, {
-				method: opts.method || 'GET',
-				headers: headers,
-				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
-				credentials: 'same-origin',
-			} ).then( function ( response ) {
-				return response.json().catch( function () {
-					return null;
-				} ).then( function ( data ) {
-					return { ok: response.ok, status: response.status, data: data };
-				} );
-			}, function () {
-				return { ok: false, status: 0, data: null };
+			return Rest.request( /^https?:/.test( path ) ? path : config.rest + path, {
+				method: opts.method,
+				body: opts.body,
+				nonce: config.nonce,
+				fetch: env.fetch,
 			} );
 		}
 
@@ -579,7 +1114,7 @@
 					return;
 				}
 				var mine = items.filter( function ( item ) {
-					return listOf( item ) === list;
+					return listOf( item, config.kinds ) === list;
 				} );
 				el.replaceChildren.apply( el, mine.map( function ( item, index ) {
 					return row( item, index, mine.length );
@@ -611,7 +1146,7 @@
 					return;
 				}
 				note.hidden = items.some( function ( item ) {
-					return listOf( item ) === pair[ 0 ];
+					return listOf( item, config.kinds ) === pair[ 0 ];
 				} ) || ( !! drafts && drafts.children.length > 0 );
 			} );
 		}
@@ -625,6 +1160,7 @@
 		 * @return {Element} The row.
 		 */
 		function row( item, index, count ) {
+			var can = about( config.kinds, item.kind );
 			var li = q( 'template[data-wc-item]' ).content.firstElementChild.cloneNode( true );
 			li.setAttribute( 'data-wc-id', String( item.id ) );
 			li.querySelectorAll( '[data-wc-kind]' ).forEach( function ( el ) {
@@ -632,12 +1168,14 @@
 			} );
 			li.querySelector( '[data-wc-title]' ).textContent = [ item.title || item.url || '', item.track_artist || '' ].filter( Boolean ).join( ' · ' );
 			li.querySelectorAll( '[data-wc-label]' ).forEach( function ( el ) {
-				el.hidden = ( 'music' === item.kind ) !== ( 'music' === el.getAttribute( 'data-wc-label' ) );
+				// A track's rules also edit its details (#121).
+				el.hidden = !! can.track !== ( 'music' === el.getAttribute( 'data-wc-label' ) );
 			} );
 			var seconds = li.querySelector( '[data-wc-seconds]' );
 			seconds.textContent = seconds.textContent.trim().replace( '{{seconds}}', String( item.seconds ) );
-			// A ticker runs beside the screen, for no set time (#476).
-			seconds.hidden = 'ticker' === item.kind;
+			// A kind without a duration, the ticker, runs beside the screen
+			// for no set time (#476).
+			seconds.hidden = ! can.duration;
 			var bytes = li.querySelector( '[data-wc-size]' );
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
@@ -652,6 +1190,13 @@
 			only.textContent = names.length ? only.textContent.trim().replace( '{{panels}}', names.join( ', ' ) ) : '';
 			only.hidden = 0 === names.length;
 			li.classList.toggle( 'is-only', names.length > 0 );
+			var sync = li.querySelector( '[data-wc-sync]' );
+			var text = sync.getAttribute( 'data-wc-sync' );
+			var groups = partial( item, ( current() || {} ).groups, config.kinds );
+			sync.textContent = groups.map( function ( group ) {
+				return text.replace( '{{marked}}', String( group.marked ) ).replace( '{{count}}', String( group.count ) ).replace( '{{group}}', group.label );
+			} ).join( ' ' );
+			sync.hidden = 0 === groups.length;
 			li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
 			li.querySelector( '[data-wc-move="1"]' ).disabled = index === count - 1;
 
@@ -673,14 +1218,14 @@
 					videoField( form );
 				} );
 			} );
-			if ( 'agenda' === item.kind ) {
-				watchAgenda( form );
+			if ( OWN[ item.kind ] && OWN[ item.kind ].watch ) {
+				OWN[ item.kind ].watch( form, q( 'template[data-wc-feed-row]' ), choices() );
 			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
-				move( item, -1 );
+				move( item, -1, this );
 			} );
 			li.querySelector( '[data-wc-move="1"]' ).addEventListener( 'click', function () {
-				move( item, 1 );
+				move( item, 1, this );
 			} );
 			var toggle = li.querySelector( '[data-wc-toggle]' );
 			toggle.addEventListener( 'click', function () {
@@ -741,8 +1286,8 @@
 			choose.addEventListener( 'click', function () {
 				choosePicture( form, choose );
 			} );
-			// Only a page has something to capture.
-			capture.hidden = ! canCapture( win ) || 'page' !== item.kind;
+			// Only a kind with a preview, a page, has something to capture.
+			capture.hidden = ! canCapture( win ) || ! about( config.kinds, item.kind ).preview;
 			capture.addEventListener( 'click', function () {
 				capturePicture( item, form );
 			} );
@@ -820,7 +1365,9 @@
 			if ( ! field || ! show ) {
 				return;
 			}
-			field.hidden = 'video' !== form.getAttribute( 'data-wc-item-kind' ) || 'card' === show.value;
+			var can = about( config.kinds, form.getAttribute( 'data-wc-item-kind' ) );
+			// A ground under a caption that has a moment to show (#473).
+			field.hidden = -1 === ( can.caption || [] ).indexOf( 'show' ) || 'card' === show.value;
 			field.querySelectorAll( 'input' ).forEach( function ( input ) {
 				input.disabled = field.hidden;
 			} );
@@ -829,7 +1376,8 @@
 			var blur = form.querySelector( '[data-wc-video-blur]' );
 			var fit = form.elements.namedItem( 'video_fit' );
 			if ( blur && fit ) {
-				blur.hidden = 'video' !== form.getAttribute( 'data-wc-item-kind' ) || 'cover' === fit.value;
+				// Its fieldset is the video's own, so only the fit decides.
+				blur.hidden = 'cover' === fit.value;
 			}
 		}
 
@@ -846,7 +1394,7 @@
 			}
 			var mode = select.value;
 			var input = field.querySelector( 'input' );
-			field.hidden = 'normal' === mode || 'music' === form.getAttribute( 'data-wc-item-kind' );
+			field.hidden = 'normal' === mode || ! about( config.kinds, form.getAttribute( 'data-wc-item-kind' ) ).frequency;
 			input.disabled = field.hidden;
 			input.max = field.getAttribute( 'less' === mode ? 'data-max-less' : 'data-max-more' ) || '';
 			field.querySelectorAll( '[data-wc-frequency-label]' ).forEach( function ( label ) {
@@ -855,9 +1403,12 @@
 		}
 
 		function fillRules( form, item ) {
+			var can = about( config.kinds, item.kind );
 			form.setAttribute( 'data-wc-item-kind', item.kind );
-			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
-				var shown = el.getAttribute( 'data-wc-for' ).split( ' ' ).indexOf( item.kind ) !== -1;
+			// `data-wc-can` names a capability more than one kind has (#655),
+			// `data-wc-for` the kinds whose own field it is.
+			form.querySelectorAll( '[data-wc-for], [data-wc-can]' ).forEach( function ( el ) {
+				var shown = el.hasAttribute( 'data-wc-can' ) ? !! can[ el.getAttribute( 'data-wc-can' ) ] : el.getAttribute( 'data-wc-for' ).split( ' ' ).indexOf( item.kind ) !== -1;
 				el.hidden = ! shown;
 				el.querySelectorAll( 'input' ).forEach( function ( input ) {
 					input.disabled = ! shown;
@@ -896,45 +1447,14 @@
 			set( 'frequency_every', item.frequency_every || '' );
 			frequencyField( form );
 			cardField( form );
-			if ( 'figures' === item.kind ) {
-				set( 'figures_title', item.caption_title );
-			}
-			if ( 'agenda' === item.kind ) {
-				fillAgenda( form, item );
-			}
-			if ( 'text' === item.kind ) {
-				set( 'text_title', item.caption_title );
-				set( 'text_text', item.caption_text );
-			}
-			if ( 'countdown' === item.kind ) {
-				set( 'countdown_caption_title', item.caption_title );
-				set( 'countdown_caption_text', item.caption_text );
-				// A datetime-local input reads `Y-m-dTH:i`.
-				set( 'countdown_at', item.countdown_at ? String( item.countdown_at ).replace( ' ', 'T' ).slice( 0, 16 ) : '' );
-				set( 'countdown_show', item.countdown_show || 'd' );
-			}
-			if ( 'video' === item.kind ) {
-				set( 'video_fit', 'cover' === item.image_fit ? 'cover' : 'whole' );
-				set( 'video_blur', 'cover' === item.image_fit ? 'blur' : item.image_fit || 'blur' );
-				set( 'video_title', item.caption_title );
-				set( 'video_text', item.caption_text );
-				set( 'video_ground', item.caption_ground || 'band' );
-				set( 'video_show', item.caption_show || 'start' );
-				set( 'subtitle_color', item.subtitle_color || 'white' );
-				set( 'subtitle_size', item.subtitle_size || 'normal' );
-				set( 'subtitle_when', item.subtitle_when || 'always' );
-				subtitle( form, item.subtitle_id || 0, item.subtitle_name || '', !! item.subtitle_match );
+			if ( OWN[ item.kind ] && OWN[ item.kind ].fill ) {
+				OWN[ item.kind ].fill( form, item, set, { subtitle: subtitle, feed: q( 'template[data-wc-feed-row]' ), choices: choices() } );
 			}
 			videoField( form );
-			if ( 'link' === item.kind ) {
-				set( 'link_url', item.url );
-				set( 'link_title', item.caption_title );
-				set( 'link_text', item.caption_text );
-			}
-			if ( 'page' === item.kind || 'link' === item.kind || 'countdown' === item.kind ) {
+			if ( can.card_image ) {
 				picture( form, item.card_image || 0, item.card_image_url || '' );
 			}
-			if ( 'post' === item.kind || 'ticker' === item.kind ) {
+			if ( can.latest ) {
 				// A fixed post has no count or categories to edit.
 				form.querySelectorAll( '[data-wc-latest]' ).forEach( function ( el ) {
 					el.hidden = null !== item.post_id && undefined !== item.post_id;
@@ -1105,18 +1625,7 @@
 					query.push( 'replaces=' + replaces );
 				}
 				var address = config.rest + 'content/capture' + ( query.length ? '?' + query.join( '&' ) : '' );
-				return env.fetch( address, {
-					method: 'POST',
-					headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce, 'Content-Type': blob.type || 'image/jpeg' },
-					body: blob,
-					credentials: 'same-origin',
-				} ).then( function ( response ) {
-					return response.json().catch( function () {
-						return null;
-					} ).then( function ( data ) {
-						return { ok: response.ok, status: response.status, data: data };
-					} );
-				} );
+				return Rest.request( address, { method: 'POST', body: blob, type: 'image/jpeg', nonce: config.nonce, fetch: env.fetch } );
 			} ).then( function ( answer ) {
 				if ( refused( answer, null ) ) {
 					return;
@@ -1180,7 +1689,7 @@
 				var chosen = frame.state().get( 'selection' ).toJSON();
 				add( chosen.map( function ( attachment ) {
 					return {
-						kind: 'music' === list ? 'music' : screenKind( attachment.mime ),
+						kind: fileKind( attachment.mime, list, config.kinds ),
 						attachment_id: attachment.id,
 					};
 				} ), null );
@@ -1189,35 +1698,119 @@
 		}
 
 		/**
-		 * Move an item one place within its list.
+		 * This location's screen items, in their order, as a ticker's form
+		 * lists them (#675): each one's id and what the list calls it.
 		 *
-		 * @param {Object} item The item.
-		 * @param {number} step -1 or 1.
-		 * @return {Promise<void>} Settles when redrawn.
+		 * @return {Object[]} `id` and `title` of each.
 		 */
-		function move( item, step ) {
-			var mine = listOf( item );
-			var lists = {};
-			[ 'screen', 'ticker', 'music' ].forEach( function ( name ) {
-				lists[ name ] = items.filter( function ( entry ) {
-					return listOf( entry ) === name;
-				} );
+		function choices() {
+			return items.filter( function ( entry ) {
+				return 'screen' === listOf( entry, config.kinds );
+			} ).map( function ( entry ) {
+				return { id: Number( entry.id ), title: String( entry.title || entry.filename || entry.url || '#' + entry.id ) };
 			} );
-			var list = lists[ mine ];
+		}
+
+		/**
+		 * Move an item one place within its list, as the locations' lists do
+		 * (#683): the row moves at once and keeps focus, the list is busy
+		 * until the site answers, a refusal puts it back. The order sent is
+		 * the one on screen, so a click while a move saves is ignored rather
+		 * than sending an order read before it.
+		 *
+		 * @param {Object}   item     The item.
+		 * @param {number}   step     -1 or 1.
+		 * @param {?Element} [button] The button pressed, to keep focus on.
+		 * @return {Promise<boolean>} Whether the move was saved.
+		 */
+		function move( item, step, button ) {
+			var mine = listOf( item, config.kinds );
+			var el = q( '[data-wc-list="' + mine + '"]' );
+			if ( el && el.getAttribute( 'aria-busy' ) === 'true' ) {
+				return Promise.resolve( false );
+			}
+			var list = items.filter( function ( entry ) {
+				return listOf( entry, config.kinds ) === mine;
+			} );
 			var at = list.indexOf( item );
 			var to = at + step;
 			if ( at < 0 || to < 0 || to >= list.length ) {
-				return Promise.resolve();
+				return Promise.resolve( false );
 			}
-			list.splice( to, 0, list.splice( at, 1 )[ 0 ] );
-			var ids = lists.screen.concat( lists.ticker, lists.music ).map( function ( entry ) {
+			var before = items;
+			var other = list[ to ];
+			// A new array: the one read may be shared with whoever answered.
+			items = items.slice();
+			items.splice( items.indexOf( item ), 1 );
+			items.splice( items.indexOf( other ) + ( step > 0 ? 1 : 0 ), 0, item );
+			place( el, mine );
+			if ( button ) {
+				focusMove( el, item, step );
+			}
+			var ids = [ 'screen', 'ticker', 'music' ].reduce( function ( all, name ) {
+				return all.concat( items.filter( function ( entry ) {
+					return listOf( entry, config.kinds ) === name;
+				} ) );
+			}, [] ).map( function ( entry ) {
 				return entry.id;
 			} );
 			error( '' );
+			if ( el ) {
+				el.setAttribute( 'aria-busy', 'true' );
+			}
 			return api( 'content/order', { method: 'POST', body: { location_id: location, ids: ids } } ).then( function ( answer ) {
-				refused( answer, null );
-				return load();
+				if ( el ) {
+					el.removeAttribute( 'aria-busy' );
+				}
+				if ( refused( answer, null ) ) {
+					items = before;
+					place( el, mine );
+					return false;
+				}
+				return true;
 			} );
+		}
+
+		/**
+		 * Put a list's rows in the order of `items` and set its ends.
+		 *
+		 * @param {?Element} el   The list.
+		 * @param {string}   name Its name.
+		 */
+		function place( el, name ) {
+			if ( ! el ) {
+				return;
+			}
+			var mine = items.filter( function ( entry ) {
+				return listOf( entry, config.kinds ) === name;
+			} );
+			mine.forEach( function ( entry, index ) {
+				var li = el.querySelector( ':scope > [data-wc-id="' + entry.id + '"]' );
+				if ( ! li ) {
+					return;
+				}
+				el.appendChild( li );
+				li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
+				li.querySelector( '[data-wc-move="1"]' ).disabled = index === mine.length - 1;
+			} );
+		}
+
+		/**
+		 * Keep focus on the moved row's button, or its other one when the
+		 * row reached an end.
+		 *
+		 * @param {?Element} el   The list.
+		 * @param {Object}   item The item moved.
+		 * @param {number}   step -1 or 1.
+		 */
+		function focusMove( el, item, step ) {
+			var li = el ? el.querySelector( ':scope > [data-wc-id="' + item.id + '"]' ) : null;
+			if ( ! li ) {
+				return;
+			}
+			var same = li.querySelector( '[data-wc-move="' + step + '"]' );
+			var back = li.querySelector( '[data-wc-move="' + -step + '"]' );
+			( same.disabled ? back : same ).focus();
 		}
 
 		function save( item, form ) {
@@ -1225,7 +1818,7 @@
 			form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
 				el.removeAttribute( 'aria-invalid' );
 			} );
-			return api( 'content/' + item.id, { method: 'POST', body: rules( form, item.kind ) } ).then( function ( answer ) {
+			return api( 'content/' + item.id, { method: 'POST', body: rules( form, item.kind, config.kinds ) } ).then( function ( answer ) {
 				if ( refused( answer, form ) ) {
 					return null;
 				}
@@ -1382,7 +1975,7 @@
 			var form = li.querySelector( '[data-wc-draft-form]' );
 			// One new item at a time, whichever list it joins.
 			cancel();
-			var place = q( 'ticker' === type ? '[data-wc-ticker-drafts]' : '[data-wc-drafts]' );
+			var place = q( 'ticker' === about( config.kinds, type ).list ? '[data-wc-ticker-drafts]' : '[data-wc-drafts]' );
 			place.replaceChildren( li );
 			empty();
 			li.querySelector( '[data-wc-draft-cancel]' ).addEventListener( 'click', cancel );
@@ -1397,8 +1990,8 @@
 				} );
 				source( form );
 			}
-			if ( 'agenda' === type ) {
-				watchAgenda( form );
+			if ( OWN[ type ] && OWN[ type ].watch ) {
+				OWN[ type ].watch( form, q( 'template[data-wc-feed-row]' ), choices() );
 			}
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
@@ -1436,35 +2029,17 @@
 		 */
 		function submitDraft( form ) {
 			var kind = form.elements.namedItem( 'kind' ).value;
-			var sent;
 			var field = function ( name ) {
 				return String( form.elements.namedItem( name ).value ).trim();
 			};
-			if ( 'page' === kind || 'link' === kind ) {
-				form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
-					el.removeAttribute( 'aria-invalid' );
-				} );
-				var body = { kind: kind, url: field( 'url' ) };
-				if ( 'link' === kind ) {
-					body.caption_title = field( 'caption_title' );
-					body.caption_text = field( 'caption_text' );
-				}
-				sent = add( [ body ], form );
-			} else if ( 'figures' === kind ) {
-				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ) } ], form );
-			} else if ( 'countdown' === kind ) {
-				sent = add( [ Object.assign( { kind: kind }, countdownFields( form, '' ) ) ], form );
-			} else if ( 'text' === kind ) {
-				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ), caption_text: field( 'caption_text' ) } ], form );
-			} else if ( 'agenda' === kind ) {
-				sent = add( [ Object.assign( { kind: kind }, agendaFields( form, 'caption_title' ) ) ], form );
-			} else if ( 'ticker' === kind ) {
-				var posts = postFields( form );
-				delete posts.post_show;
-				sent = add( [ Object.assign( { kind: kind }, posts ) ], form );
-			} else {
-				sent = addPosts( form );
-			}
+			// A field the site refused before is asked again.
+			form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
+				el.removeAttribute( 'aria-invalid' );
+			} );
+			// The posts, one or the latest, take the posts form's own add.
+			var sent = OWN[ kind ] && OWN[ kind ].add ?
+				add( [ Object.assign( { kind: kind }, OWN[ kind ].add( field, form ) ) ], form ) :
+				addPosts( form );
 			return sent.then( function () {
 				if ( q( '[data-wc-error]' ).hidden ) {
 					cancel();
@@ -1768,10 +2343,13 @@
 	}
 
 	var api = {
+		pdfPages: pdfPages,
+		pdfTotal: pdfTotal,
 		createScreen: createScreen,
-		screenKind: screenKind,
+		fileKind: fileKind,
 		ruled: ruled,
 		listOf: listOf,
+		partial: partial,
 		size: size,
 		rules: rules,
 		postFields: postFields,

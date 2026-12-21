@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, AFTER_SOUND, SHOW_CAP, WAKE_STALE, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable, SIGNAL_TIMEOUT } = require( '../../assets/js/panel.js' );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, AFTER_SOUND, SHOW_CAP, WAKE_STALE, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
+const Signals = require( '../../assets/js/signal.js' );
+const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -184,6 +187,28 @@ describe( 'the panel', () => {
 		vi.useRealTimers();
 	} );
 
+	it( 'keeps the first and last time each message and notice was on the screen (#649)', () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const counted = createPanel( { window, config: CONFIG, device, plays } );
+		const note = { id: '0123456789abcdef', title: 'Vaccination today', body: '', seconds: 600 };
+		const alarm = { id: 'fedcba9876543210', title: 'Drill', body: '', seconds: 600, level: 'red', label: 'Red' };
+		counted.draw( board( { message: note, emergency: alarm } ) );
+		vi.advanceTimersByTime( 60000 );
+		counted.draw( board( { message: note, emergency: alarm } ) );
+		vi.advanceTimersByTime( 60000 );
+		// Taken off: the board that drops them closes them.
+		counted.draw( board( { message: null, emergency: null } ) );
+		vi.advanceTimersByTime( 60000 );
+		counted.draw( board( { message: null, emergency: null } ) );
+		const rows = plays.report().plays;
+		expect( rows.map( ( row ) => [ row.kind, row.ref, row.title, row.plays, row.seconds, row.first_ago, row.last_ago ] ) ).toEqual( [
+			[ 'message', note.id, note.title, 0, 0, 180, 60 ],
+			[ 'emergency', alarm.id, alarm.title, 0, 0, 180, 60 ],
+		] );
+		counted.stop();
+	} );
+
 	it( 'takes the screen over and draws layout A from the first board', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();
@@ -347,6 +372,17 @@ describe( 'the panel', () => {
 		panel.draw( board() );
 		document.removeEventListener( 'waitcast:status', hear );
 		expect( seen ).toEqual( [ { phase: 'after', waiting: 4, dark: true }, { phase: 'open', waiting: 0, dark: true }, null ] );
+	} );
+
+	it( 'hands a sync group\'s status instead of the panel\'s own (#651)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:status', hear );
+		device.answers.push( ok( board( { phase: 'open', waiting: { total: 1, general: 1, priority: 0 }, sync: { phase: 'after', waiting: '6', dark: false } } ) ) );
+		await panel.start();
+		panel.draw( board( { phase: 'open', waiting: { total: 1, general: 1, priority: 0 }, sync: { phase: 'closed', waiting: null, dark: true } } ) );
+		document.removeEventListener( 'waitcast:status', hear );
+		expect( seen ).toEqual( [ { phase: 'after', waiting: 6, dark: false }, { phase: 'closed', waiting: 0, dark: true } ] );
 	} );
 
 	it( 'says when the panel keeps "Always" on outside the hours (#239)', async () => {
@@ -577,7 +613,7 @@ describe( 'the panel', () => {
 		// The count and the seconds since the last, never the device's clock.
 		vi.setSystemTime( Date.now() + 30 * 1000 );
 		expect( panel.health() ).toEqual( { failures: 1, site_errors: 0, failure_ago: 32 } );
-		vi.setSystemTime( Date.now() + FAILURES_FOR );
+		vi.setSystemTime( Date.now() + LAST_HOUR );
 		expect( panel.health() ).toEqual( { failures: 0, site_errors: 0 } );
 	} );
 
@@ -1564,7 +1600,7 @@ describe( 'the panel on the device page', () => {
 		const device = fakeDevice();
 		device.answers.push( ok( board( { phase: 'closed', current: null } ) ) );
 		let current = { kind: 'issuer' };
-		window.WaitCast = { device: Object.assign( device, { device: () => current } ) };
+		window.WaitCast = { lastHour, device: Object.assign( device, { device: () => current } ), signal: Signals };
 		window.waitcastPanel = CONFIG;
 
 		const { readFileSync } = await import( 'node:fs' );

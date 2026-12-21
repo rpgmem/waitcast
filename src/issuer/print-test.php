@@ -265,8 +265,8 @@ final class PrintTest {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	private static function issuer( int $id ): array|WP_Error {
-		$device = Devices::find( $id );
-		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $id, Devices::KIND_ISSUER );
+		if ( null === $device ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		return $device;

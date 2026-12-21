@@ -5,7 +5,9 @@ import { runInThisContext } from 'node:vm';
 import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
-const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER, SIGNAL_HEADER, HEARTBEAT_HEADER, SIGNAL_TIMEOUT } = require( '../../assets/js/follow.js' );
+const { createFollow, tokenOf, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
+const Signals = require( '../../assets/js/signal.js' );
+const { HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER, TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
 // The shape of templates/follow.php: the parts and strings the script reads.
 const MARKUP = `
@@ -128,8 +130,6 @@ describe( 'follow page', () => {
 		expect( tokenOf( '#%E0%A4%A' ) ).toBe( '' );
 		expect( tokenOf( '' ) ).toBe( '' );
 		expect( tokenOf( undefined ) ).toBe( '' );
-		expect( format( '%d people', 4 ) ).toBe( '4 people' );
-		expect( format( undefined, 4 ) ).toBe( '' );
 	} );
 
 	it( 'sends the token in its header, never in the address, and draws a waiting ticket', async () => {
@@ -289,7 +289,7 @@ describe( 'follow page', () => {
 			listeners[ name ] = fn;
 		} } );
 		const opens = Math.floor( Date.now() / 1000 ) + 3 * 3600;
-		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens, resume_in: 3 * 3600 } ), '"v1"' ) );
 		await follow.start();
 		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
 
@@ -314,10 +314,24 @@ describe( 'follow page', () => {
 		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
 	} );
 
+	it( 'counts the wait for the opening on the phone\'s own clock, whatever the site\'s instant reads on it (#707)', async () => {
+		const follow = setup();
+		// The phone runs two hours ahead of the site: by its clock the
+		// site's opening has passed, yet it is three hours away.
+		const opens = Math.floor( Date.now() / 1000 ) - 2 * 3600 + 3 * 3600;
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens - 2 * 3600, resume_in: 3 * 3600 } ), '"v1"' ) );
+		await follow.start();
+		await vi.advanceTimersByTimeAsync( 3 * 3600 * 1000 - 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+		answers.push( reply( 304, null, '"v1"' ) );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+
 	it( 'asks at once when it comes back into sight or online after the opening (#591)', async () => {
 		const follow = setup();
 		const opens = Math.floor( Date.now() / 1000 ) + 60;
-		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens } ), '"v1"' ) );
+		answers.push( reply( 200, state( { carried: true, day: '12/14/2026', tomorrow: true, reason: 'closed', opens: '08:00', resume: opens, resume_in: 60 } ), '"v1"' ) );
 		await follow.start();
 		// The phone slept past the opening: no timer fired.
 		vi.setSystemTime( Date.now() + 120 * 1000 );
@@ -750,15 +764,16 @@ describe( 'follow page', () => {
 		expect( win.fetch.mock.calls[ 2 ][ 0 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
 	} );
 
-	it( 'waits out a signal it cannot abort on a browser without AbortController', async () => {
+	it( 'gives up on a signal it cannot abort on a browser without AbortController, and asks the route (#687)', async () => {
 		const signal = { [ SIGNAL_HEADER ]: 'https://example.org/signal/x.txt', [ HEARTBEAT_HEADER ]: '300' };
 		const follow = setup();
 		win.fetch = vi.fn( ( url ) => ( url.includes( 'signal' ) ? new Promise( () => {} ) : Promise.resolve( reply( 200, state(), '"v1"', signal ) ) ) );
 		await follow.start();
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( win.fetch.mock.calls[ 1 ][ 1 ].signal ).toBeUndefined();
-		await vi.advanceTimersByTimeAsync( SIGNAL_TIMEOUT * 2 );
-		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_TIMEOUT );
+		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
+		expect( win.fetch.mock.calls[ 2 ][ 0 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
 	} );
 
 	it( 'joins the signal address with & when it already has a query', async () => {
@@ -833,6 +848,8 @@ describe( 'the follow page\'s browser boot', () => {
 	beforeEach( () => {
 		document.body.innerHTML = MARKUP;
 		window.location.hash = '#' + TOKEN;
+		// signal.js loads before this script on the page.
+		window.WaitCast = Object.assign( {}, window.WaitCast, { signal: Signals } );
 	} );
 
 	afterEach( () => {

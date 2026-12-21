@@ -48,6 +48,11 @@ final class Media {
 
 	public const MUSIC_BYTES = 20 * self::MB;
 
+	/**
+	 * The largest PDF converted into pages (#650).
+	 */
+	public const PDF_BYTES = 20 * self::MB;
+
 	public const VIDEO_SECONDS = 240;
 
 	/**
@@ -60,6 +65,12 @@ final class Media {
 	public const PAGE_SECONDS = 30;
 
 	/**
+	 * How long an online video plays at most by default (#652): the safety
+	 * net for one that ends with the video, the length of one that does not.
+	 */
+	public const STREAM_SECONDS = 300;
+
+	/**
 	 * How long each post of a posts item shows by default (#100).
 	 */
 	public const POST_SECONDS = 15;
@@ -70,6 +81,7 @@ final class Media {
 	public const TYPES = array(
 		ContentItems::KIND_IMAGE => array( 'image/jpeg', 'image/png', 'image/webp' ),
 		ContentItems::KIND_VIDEO => array( 'video/mp4' ),
+		ContentItems::KIND_PDF   => array( 'application/pdf' ),
 		ContentItems::KIND_MUSIC => array( 'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/m4a' ),
 	);
 
@@ -84,7 +96,9 @@ final class Media {
 	public const CODEC_META = '_waitcast_video_codec';
 
 	/**
-	 * Whether an attachment can play as an item of a kind.
+	 * Whether an attachment can play as an item of a kind. A PDF is
+	 * converted into its pages here when they are missing or stale
+	 * ({@see PdfPages::ensure()}), so a refusal names why it cannot play.
 	 *
 	 * @param int    $attachment Attachment id.
 	 * @param string $kind       An item kind other than page.
@@ -101,6 +115,7 @@ final class Media {
 				array(
 					ContentItems::KIND_IMAGE => __( 'An image must be a JPG, PNG or WebP file.', 'waitcast' ),
 					ContentItems::KIND_VIDEO => __( 'A video must be an MP4 file.', 'waitcast' ),
+					ContentItems::KIND_PDF   => __( 'A PDF item must be a PDF file.', 'waitcast' ),
 					ContentItems::KIND_MUSIC => __( 'Music must be an MP3 or M4A file.', 'waitcast' ),
 				)[ $kind ] ?? ''
 			);
@@ -112,6 +127,7 @@ final class Media {
 
 		$limit = array(
 			ContentItems::KIND_VIDEO => self::VIDEO_BYTES,
+			ContentItems::KIND_PDF   => self::PDF_BYTES,
 			ContentItems::KIND_MUSIC => self::MUSIC_BYTES,
 		)[ $kind ];
 		if ( self::bytes( $attachment ) > $limit ) {
@@ -121,6 +137,10 @@ final class Media {
 
 		if ( ContentItems::KIND_VIDEO === $kind ) {
 			return self::video( $attachment );
+		}
+		if ( ContentItems::KIND_PDF === $kind ) {
+			// Its pages, converted now when they are missing or older than the file.
+			return PdfPages::ensure( $attachment );
 		}
 		return true;
 	}
@@ -245,7 +265,14 @@ final class Media {
 		);
 		foreach ( $values as $key => $value ) {
 			if ( mb_strlen( $value ) > self::TRACK_MAX || ( 'title' === $key && '' === $value ) ) {
-				return new WP_Error( 'waitcast_invalid', __( 'Give the track a name of up to 200 characters; the artist and the album take up to 200 too.', 'waitcast' ), array( 'column' => 'track_' . $key ) );
+				return new WP_Error(
+					'waitcast_invalid',
+					__( 'Give the track a name of up to 200 characters; the artist and the album take up to 200 too.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'track_' . $key,
+					)
+				);
 			}
 		}
 		return $values;
@@ -300,7 +327,8 @@ final class Media {
 	 * @param array<string, mixed> $item The item.
 	 */
 	public static function seconds( array $item ): int {
-		if ( in_array( $item['kind'], array( ContentItems::KIND_VIDEO, ContentItems::KIND_MUSIC ), true ) ) {
+		$kind = (string) $item['kind'];
+		if ( Kinds::can( $kind, 'measured' ) ) {
 			$meta = wp_get_attachment_metadata( (int) $item['attachment_id'] );
 			$long = is_array( $meta ) && isset( $meta['length'] ) && is_numeric( $meta['length'] ) ? (int) ceil( (float) $meta['length'] ) : 0;
 			if ( $long > 0 ) {
@@ -310,15 +338,7 @@ final class Media {
 		if ( is_int( $item['duration'] ?? null ) ) {
 			return $item['duration'];
 		}
-		return array(
-			ContentItems::KIND_PAGE      => self::PAGE_SECONDS,
-			ContentItems::KIND_POST      => self::POST_SECONDS,
-			ContentItems::KIND_LINK      => self::POST_SECONDS,
-			ContentItems::KIND_FIGURES   => self::POST_SECONDS,
-			ContentItems::KIND_COUNTDOWN => self::POST_SECONDS,
-			ContentItems::KIND_TEXT      => self::POST_SECONDS,
-			ContentItems::KIND_AGENDA    => self::POST_SECONDS,
-		)[ $item['kind'] ] ?? self::IMAGE_SECONDS;
+		return (int) Kinds::value( $kind, 'seconds', self::IMAGE_SECONDS );
 	}
 
 	/**

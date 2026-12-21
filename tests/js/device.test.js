@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, fitHeight, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT } = require( '../../assets/js/device.js' );
+const { createDevice, fitHeight, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT, lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -364,6 +364,28 @@ describe( 'the device page', () => {
 		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
 	} );
 
+	it( 'tells each reporter which report the site took, and only that one (#649)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [
+			() => ( { status: 500, body: {} } ),
+			() => new Error( 'offline' ),
+			() => ( { status: 200, body: {} } ),
+		] );
+		const page = device( fetch );
+		const taken = [];
+		page.report( () => ( { plays: [ 1 ] } ), ( body ) => taken.push( body ) );
+		page.report( () => ( {} ), () => {
+			throw new Error( 'broken' );
+		} );
+		page.report( () => ( {} ), 'not a function' );
+		await page.health();
+		await page.health();
+		expect( taken ).toHaveLength( 0 );
+		await page.health();
+		expect( taken ).toHaveLength( 1 );
+		expect( taken[ 0 ] ).toEqual( JSON.parse( fetch.calls[ 2 ].init.body ) );
+	} );
+
 	it( 'reads the health without sending it, and says who it is without the token (#292)', async () => {
 		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
 		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
@@ -685,5 +707,54 @@ describe( 'a request that gets no answer', () => {
 		const dropped = vi.fn( () => Promise.reject( new TypeError( 'Failed to fetch' ) ) );
 		await expect( device( dropped ).request( 'issuer' ) ).rejects.toThrow( 'Failed to fetch' );
 		expect( vi.getTimerCount() ).toBe( 0 );
+	} );
+} );
+
+describe( 'lastHour (#688)', () => {
+	it( 'is one hour, the window every health counter shares', () => {
+		expect( LAST_HOUR ).toBe( 60 * 60 * 1000 );
+	} );
+
+	it( 'always sends its count, and the seconds since the last only while there is one', () => {
+		let now = 1_000_000;
+		const counter = lastHour( 'failures', 'failure_ago', () => now );
+		expect( counter.fields() ).toEqual( { failures: 0 }, 'A quiet hour sends 0, so the server clears its count.' );
+		expect( counter.size() ).toBe( 0 );
+
+		counter.add();
+		now += 2_000;
+		counter.add();
+		now += 5_400;
+		expect( counter.fields() ).toEqual( { failures: 2, failure_ago: 5 } );
+		expect( counter.size() ).toBe( 2 );
+	} );
+
+	it( 'forgets a failure an hour old', () => {
+		let now = 0;
+		const counter = lastHour( 'site_errors', 'site_error_ago', () => now );
+		counter.add();
+		now = LAST_HOUR - 1;
+		counter.add();
+		expect( counter.size() ).toBe( 2 );
+
+		now = LAST_HOUR;
+		expect( counter.size() ).toBe( 1, 'The first is exactly an hour old.' );
+		expect( counter.fields() ).toEqual( { site_errors: 1, site_error_ago: 0 } );
+
+		now = 2 * LAST_HOUR;
+		expect( counter.fields() ).toEqual( { site_errors: 0 } );
+	} );
+
+	it( 'reads the elapsed time from Date.now() by default', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime( 10_000 );
+			const counter = lastHour( 'voice_failures', 'voice_failure_ago' );
+			counter.add();
+			vi.setSystemTime( 13_000 );
+			expect( counter.fields() ).toEqual( { voice_failures: 1, voice_failure_ago: 3 } );
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 } );

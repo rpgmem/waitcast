@@ -20,7 +20,6 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
-use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Codes;
@@ -30,7 +29,9 @@ use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
+use WaitCast\Security\RateWindow;
 use WP_Error;
+use WaitCast\Color;
 
 /**
  * The issuer's two questions: what it may issue now, and issue one.
@@ -55,18 +56,6 @@ final class Issuer {
 	 */
 	public const NAME_PATTERN = "/^\\p{L}[\\p{L}'’-]*(?: \\p{L}[\\p{L}'’-]*)+$/u";
 
-	/**
-	 * Prefix of the transient that counts a device's tickets in the current
-	 * minute; the device id follows.
-	 */
-	public const RATE_PREFIX = 'waitcast_issue_';
-
-	/**
-	 * Seconds between two asks of the issuer's route however still its
-	 * signal (#520): what no write marks, such as a booking source or the
-	 * theme's logo, reaches the screen within this.
-	 */
-	public const SIGNAL_HEARTBEAT = 300;
 
 	/**
 	 * What the issuer shows: its location, whether it issues now and, when
@@ -171,7 +160,7 @@ final class Issuer {
 			// The location's change signal (#520): the screen reads that file
 			// and asks this route when it moves, at the heartbeat, or at
 			// `changes_at`, the clock's next turn, which no write marks.
-			'signal'        => self::signal( $id ),
+			'signal'        => Signal::state( $id, Signal::ISSUER_HEARTBEAT ),
 			'changes_at'    => $changes,
 			// The sector step (#585): null where the issuer lists the
 			// services in one step.
@@ -218,21 +207,6 @@ final class Issuer {
 			);
 		}
 		return $sectors;
-	}
-
-	/**
-	 * The location's change signal for the issuer, or null when the file
-	 * cannot be served (#520).
-	 *
-	 * @param int $location Location id.
-	 * @return array{url: string, heartbeat: int}|null
-	 */
-	private static function signal( int $location ): ?array {
-		$url = Signal::url( $location );
-		return null === $url ? null : array(
-			'url'       => $url,
-			'heartbeat' => self::SIGNAL_HEARTBEAT,
-		);
 	}
 
 	/**
@@ -546,7 +520,7 @@ final class Issuer {
 			'type'        => $ticket['type'],
 			'service'     => (string) $row['name'],
 			'color'       => $color,
-			'ink'         => '' === $color ? '' : Config::ink( $color ),
+			'ink'         => '' === $color ? '' : Color::ink( $color ),
 			'ahead'       => $wait['ahead'],
 			'minutes'     => $wait['minutes'],
 			'follow'      => FollowPage::url( $issued['token'] ),
@@ -597,17 +571,7 @@ final class Issuer {
 	 * @param int $now    The moment, Unix UTC seconds.
 	 */
 	private static function withinRate( int $device, int $now ): bool {
-		$key    = self::RATE_PREFIX . $device;
-		$window = get_transient( $key );
-		if ( ! is_array( $window ) || ! isset( $window['start'], $window['count'] ) || $now - (int) $window['start'] >= MINUTE_IN_SECONDS ) {
-			$window = array(
-				'start' => $now,
-				'count' => 0,
-			);
-		}
-		$window['count'] = (int) $window['count'] + 1;
-		set_transient( $key, $window, MINUTE_IN_SECONDS );
-		return $window['count'] <= Settings::issueRate();
+		return RateWindow::hit( RateWindow::ISSUE, (string) $device, MINUTE_IN_SECONDS, $now ) <= Settings::issueRate();
 	}
 
 	/**

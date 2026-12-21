@@ -239,24 +239,24 @@ DocMarkup::items(
 DocMarkup::note( __( 'A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'operators', 'users', __( 'Operators of a location', 'waitcast' ) );
-DocMarkup::para( __( 'The **Desks and operators** tab lists the accounts that may call tickets, under **Operators of this location**.', 'waitcast' ) );
+DocMarkup::para( __( 'The **Desks and operators** tab lists the accounts that may call tickets, under **Operators of this location**, in two columns: **Available** on the left and **Work here** on the right. A click highlights a name, and the arrows between the columns move the highlighted names or all of them; a double click or Enter moves one name. Each column has its own filter.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'An operator ticked at one or more locations chooses only among their desks on the console, so a branch\'s operators never take the head office\'s desks.', 'waitcast' ),
-		__( 'An operator ticked at no location chooses anywhere.', 'waitcast' ),
+		__( 'An operator under **Work here** at one or more locations chooses only among their desks on the console, so a branch\'s operators never take the head office\'s desks.', 'waitcast' ),
+		__( 'An operator set at no location chooses anywhere.', 'waitcast' ),
 		__( 'It narrows the console only, not the managers\' screens.', 'waitcast' ),
-		__( 'Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**.', 'waitcast' ),
+		__( 'Under **Available**, a name may read **At another location** or **No location set**, where that operator may serve today; under **Work here**, **Also at other locations**. **Administrator** and **Manager** mark who serves every queue.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( '**Who serves this queue**', 'waitcast' ) );
-DocMarkup::para( __( 'On each queue of the **Queues and services** tab, it ticks the operators who serve that queue, which narrows an operator to some of this location\'s queues, such as one sector\'s. An operator ticked on every queue serves every queue, the ones added later included; one ticked on none is refused, since they are taken out of the location under **Operators of this location** instead.', 'waitcast' ) );
+DocMarkup::para( __( 'On each queue of the **Queues and services** tab, the same two columns, **Available** and **Serving**, choose the operators who serve that queue, which narrows an operator to some of this location\'s queues, such as one sector\'s. An operator serving every queue serves the ones added later too, and reads **All queues** (or the location\'s term); one serving none is refused, since they are taken out of the location under **Operators of this location** instead.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**.', 'waitcast' ),
-		__( 'A desk with no queue calls from every queue, so it is not for them unless every queue is ticked.', 'waitcast' ),
+		__( 'An operator narrowed to some queues chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**.', 'waitcast' ),
+		__( 'A desk with no queue calls from every queue, so it is not for them unless they serve every queue.', 'waitcast' ),
 		__( 'Forwarding a ticket stays open to any queue of the location.', 'waitcast' ),
-		__( 'Managers and administrators serve every queue and are not listed.', 'waitcast' ),
-		__( 'The ticks are kept while the operator may serve here, and dropped when saving the **Desks and operators** tab leaves them working at other locations only, or when the location is deleted.', 'waitcast' ),
+		__( 'Managers and administrators serve every queue: they show under **Serving** with a lock and cannot be moved.', 'waitcast' ),
+		__( 'The choices are kept while the operator may serve here, and dropped when saving the **Desks and operators** tab leaves them working at other locations only, or when the location is deleted.', 'waitcast' ),
 		__( 'A deleted queue drops out, and an operator left with none serves every queue again.', 'waitcast' ),
 	)
 );

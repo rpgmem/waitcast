@@ -14,6 +14,7 @@ use WaitCast\Database\TableRepository;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
+use WaitCast\Color;
 
 /**
  * What a person comes for. Under Per service, a ticket's code is the
@@ -80,7 +81,7 @@ final class Services extends TableRepository {
 		'card_color'       => array(
 			'type'    => 'string',
 			'max'     => 7,
-			'pattern' => '/^(?:#[0-9a-f]{6})?$/',
+			'pattern' => Color::PATTERN_OR_EMPTY,
 			'default' => '',
 		),
 	);
@@ -135,10 +136,10 @@ final class Services extends TableRepository {
 			return parent::delete( $id );
 		}
 		if ( Desks::onlyService( $id ) ) {
-			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service. Change that desk first, or switch the service off.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service. Change that desk first, or switch the service off.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( Tickets::waitingFor( array( (int) $row['queue_id'] ), LocationDay::day( (int) $row['location_id'], time() ), array( 'service_id' => $id ) )['total'] > 0 ) {
-			return new WP_Error( 'waitcast_in_use', __( 'Tickets of this service still wait today. Switch it off now and delete it tomorrow.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_in_use', __( 'Tickets of this service still wait today. Switch it off now and delete it tomorrow.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		// A desk that took it first takes none first; its modes go (#581).
 		Desks::forgetService( $id );
@@ -167,7 +168,10 @@ final class Services extends TableRepository {
 					self::LETTER_TAKEN,
 					/* translators: %s: the other service's name. */
 					sprintf( __( 'The service %s of this location already uses this letter.', 'waitcast' ), $other['name'] ),
-					array( 'column' => 'prefix_general' )
+					array(
+						'status' => 409,
+						'column' => 'prefix_general',
+					)
 				);
 			}
 		}

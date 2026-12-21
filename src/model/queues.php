@@ -104,7 +104,10 @@ final class Queues extends TableRepository {
 					self::CODE_TAKEN,
 					/* translators: %s: the other queue's name. */
 					sprintf( __( 'The queue %s of this location already uses this code.', 'waitcast' ), $other['name'] ),
-					array( 'column' => 'code' )
+					array(
+						'status' => 409,
+						'column' => 'code',
+					)
 				);
 			}
 		}
@@ -192,12 +195,12 @@ final class Queues extends TableRepository {
 	 */
 	public static function delete( int $id ): true|WP_Error {
 		if ( Services::where( array( 'queue_id' => $id ) ) ) {
-			return new WP_Error( 'waitcast_in_use', __( 'Move the services of this queue to another queue before deleting it.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_in_use', __( 'Move the services of this queue to another queue before deleting it.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		$row = self::find( $id );
 		$day = LocationDay::day( null === $row ? 0 : (int) $row['location_id'], time() );
 		if ( Tickets::waitingFor( array( $id ), $day, array() )['total'] > 0 ) {
-			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		self::deleteWhere( Schema::DESK_QUEUES, 'queue_id', $id );
 		// Its own hours go with it (#577).

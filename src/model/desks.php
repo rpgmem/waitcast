@@ -233,7 +233,7 @@ final class Desks extends TableRepository {
 		global $wpdb;
 		$row = self::find( $desk );
 		if ( null === $row ) {
-			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$kept = array();
 		foreach ( $modes as $service => $mode ) {
@@ -252,7 +252,7 @@ final class Desks extends TableRepository {
 			}
 		}
 		if ( ! $served && self::servicesOf( $row ) ) {
-			return new WP_Error( 'waitcast_desk_no_service', __( 'The desk must serve at least one service.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_desk_no_service', __( 'The desk must serve at least one service.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 
 		self::deleteWhere( Schema::DESK_SERVICES, 'desk_id', $desk );
@@ -467,7 +467,7 @@ final class Desks extends TableRepository {
 		global $wpdb;
 		$row = self::find( $desk );
 		if ( null === $row ) {
-			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$queues = array_values( array_unique( array_map( 'intval', $queues ) ) );
 		foreach ( $queues as $queue ) {

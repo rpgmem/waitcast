@@ -48,6 +48,7 @@ use WP_UnitTestCase;
  */
 final class DayCloseTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
 	use HearsTicketEvents;
 
 	use ChangesCallOrder;
@@ -745,13 +746,14 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_console_closes_and_undoes_a_queue_through_its_routes(): void {
+		$this->siteClockAtNoon();
 		do_action( 'rest_api_init', rest_get_server() );
 		$this->allow( Locations::CLOSE_LAST, Locations::LEFTOVER_CARRY );
 		wp_set_current_user( $this->operator );
 		$this->sit( $this->operator, $this->desk, time() );
 		$ticket = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Silva', TicketService::SOURCE_ISSUER, array(), time() );
 		// Then hours that ended before now today, so the operator may close the queue.
-		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => (int) wp_date( 'N', time() ), 'opens' => '00:00', 'closes' => '00:01', 'last_issue' => '00:01' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => (int) wp_date( 'w', time() ), 'opens' => '00:00', 'closes' => '00:01', 'last_issue' => '00:01' ) );
 
 		$state = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/console' ) )->get_data();
 		self::assertNull( $state['close']['location'] );

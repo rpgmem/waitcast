@@ -6,7 +6,9 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\ContentPage;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
@@ -27,6 +29,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		AssetQueues::reset();
+		delete_option( PdfPages::CHECK_OPTION );
 	}
 
 	private function manager(): int {
@@ -82,6 +85,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 							'label' => 'Hall screen',
 						),
 					),
+					'groups' => array(),
 				),
 				array(
 					'id'     => $second,
@@ -89,13 +93,43 @@ final class ContentPageTest extends WP_UnitTestCase {
 					'order'  => 'sequential',
 					'music'  => 'sequential',
 					'panels' => array(),
+					'groups' => array(),
 				),
 			),
 			$data['locations'],
 			'Only panels still paired are offered, never an issuer or a revoked panel (#117).'
 		);
-		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4' ), $data['types']['screen'] );
+		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'application/pdf' ), $data['types']['screen'] );
 		self::assertSame( Media::TYPES['music'], $data['types']['music'] );
+		self::assertSame( ContentPage::kinds(), $data['kinds'] );
+	}
+
+	/**
+	 * The script's tests read the same file (#655), so a kind or a
+	 * capability that changes here changes what the script is tested with.
+	 */
+	public function test_the_kinds_the_script_asks_are_the_fixture_its_tests_read(): void {
+		$path    = dirname( __DIR__ ) . '/fixtures/content-kinds.json';
+		$fixture = json_decode( (string) file_get_contents( $path ), true );
+		self::assertSame( $fixture, ContentPage::kinds(), 'Regenerate tests/fixtures/content-kinds.json from ContentPage::kinds().' );
+		self::assertSame( Kinds::names(), array_keys( ContentPage::kinds() ) );
+	}
+
+	public function test_each_kind_says_its_list_and_the_shared_fields_it_takes(): void {
+		$kinds = ContentPage::kinds();
+		self::assertSame( 'music', $kinds[ ContentItems::KIND_MUSIC ]['list'] );
+		self::assertSame( 'ticker', $kinds[ ContentItems::KIND_TICKER ]['list'] );
+		self::assertSame( 'screen', $kinds[ ContentItems::KIND_IMAGE ]['list'] );
+		// A measured file says its own duration; a person sets the rest's.
+		self::assertTrue( $kinds[ ContentItems::KIND_VIDEO ]['duration'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_VIDEO ]['timed'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_IMAGE ]['timed'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_TICKER ]['timed'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_TICKER ]['latest'] );
+		self::assertTrue( $kinds[ ContentItems::KIND_POST ]['latest'] );
+		self::assertFalse( $kinds[ ContentItems::KIND_PAGE ]['latest'] );
+		self::assertSame( Media::TYPES[ ContentItems::KIND_VIDEO ], $kinds[ ContentItems::KIND_VIDEO ]['types'] );
+		self::assertSame( array(), $kinds[ ContentItems::KIND_PAGE ]['types'] );
 	}
 
 	public function test_the_posts_form_offers_the_categories_and_what_the_card_shows(): void {
@@ -134,6 +168,26 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name="post_categories"', (string) ob_get_clean(), 'No category, no box.' );
 	}
 
+	public function test_a_ticker_offers_the_kinds_that_leave_it_room_and_its_turns(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		ob_start();
+		ContentPage::render();
+		$html = (string) ob_get_clean();
+		preg_match_all( '/name="ticker_kinds" value="([a-z]+)"/', $html, $found );
+		$offered = array_values( array_unique( $found[1] ) );
+		self::assertSame( Kinds::underHeadlines(), $offered, 'Only the kinds the registry lets a ticker run under (#675).' );
+		self::assertSame( 2 * count( $offered ), count( $found[1] ), 'In the new ticker and in an item\'s rules.' );
+		self::assertNotContains( ContentItems::KIND_POST, $offered, 'A post shows its own title.' );
+		$titles = Kinds::titles();
+		self::assertStringContainsString( 'value="' . ContentItems::KIND_VIDEO . '"> ' . $titles[ ContentItems::KIND_VIDEO ] . '</label>', $html );
+		foreach ( array_merge( ContentItems::TICKER_ORDERS, ContentItems::UNDERS ) as $value ) {
+			self::assertSame( 2, substr_count( $html, 'value="' . $value . '"' ) - substr_count( $html, 'name="ticker_kinds" value="' . $value . '"' ), $value );
+		}
+		self::assertSame( 2, substr_count( $html, 'name="ticker_on" required min="' . ContentItems::TICKER_PASSES[0] . '" max="' . ContentItems::TICKER_PASSES[1] . '"' ) );
+		self::assertSame( 2, substr_count( $html, '<label class="wc-toggle"><input type="checkbox" name="ticker_cycle"' ), 'Taking turns is a toggle.' );
+	}
+
 	public function test_the_template_holds_the_strings_the_fields_and_no_item(): void {
 		$this->manager();
 		Locations::insert( array( 'name' => 'Reception' ) );
@@ -158,6 +212,29 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '{{seconds}} s', $html );
 		self::assertStringContainsString( 'Removed. The file stays in the Media Library.', $html );
 		self::assertStringNotContainsString( 'Reception', $html, 'The locations reach the script, not the markup.' );
+	}
+
+	public function test_a_pdf_has_its_fields_and_a_server_without_a_reader_says_so(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		$render = static function ( bool $ok ): string {
+			update_option(
+				PdfPages::CHECK_OPTION,
+				array(
+					'ok' => $ok,
+					'at' => time(),
+				)
+			);
+			ob_start();
+			ContentPage::render();
+			return (string) ob_get_clean();
+		};
+		$html = $render( true );
+		self::assertStringContainsString( 'data-wc-for="pdf" data-wc-pdf', $html );
+		self::assertSame( 2, substr_count( $html, 'name="pdf_fit"' ) );
+		self::assertStringContainsString( 'data-wc-pages-total', $html );
+		self::assertStringNotContainsString( esc_html( PdfPages::unavailable() ), $html );
+		self::assertStringContainsString( esc_html( PdfPages::unavailable() ), $render( false ), 'The screen says why a PDF would be refused before one is picked.' );
 	}
 
 	public function test_the_agenda_is_offered_only_while_free_form_certificate_answers(): void {

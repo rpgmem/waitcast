@@ -88,11 +88,12 @@
 	'use strict';
 
 	var MANIFEST_EVERY = 60 * 1000;
-	// The content signal (#452): its address and the heartbeat come in the
-	// manifest's headers; the read gives up after SIGNAL_TIMEOUT.
-	var SIGNAL_HEADER = 'X-WaitCast-Signal';
-	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	// The content signal (#452, #687): its address and the heartbeat come in
+	// the manifest's headers, and signal.js reads it.
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
+	var Format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -274,9 +275,80 @@
 	}
 
 	/**
-	 * Whether a type fits an entry's kind (#243): a video is a video, music
-	 * is audio (an audio file may come as video/mp4), anything else with a
-	 * file is an image. A missing or generic type passes, since a server may
+	 * What each kind of manifest entry is (#655), the player's side of
+	 * `Content\\Kinds`: the player asks an entry's kind what it is, never
+	 * compares its name, so a new kind is one entry here and a capability no
+	 * kind has yet joins every entry as a new key.
+	 *
+	 * - `families`: the media families its download may be, an image's for
+	 *   a picture; empty when it downloads nothing;
+	 * - `sized`: whether a download is checked by its size too;
+	 * - `sound`: whether its sound plays: always, never, or when the entry's
+	 *   `sound` says so (`'entry'`);
+	 * - `live`: shown from its address, online only, never downloaded;
+	 * - `element`: what draws it from its file (`img`, `video`), or `card`
+	 *   when its file is drawn into its card; a live entry makes its frame;
+	 * - `card`: the card drawn for it, and `bare` when only an entry without a
+	 *   file is drawn as that card;
+	 * - `whole`: whether its card fills the stage, with its own dots and no
+	 *   headlines under it.
+	 *
+	 * An entry whose kind is none of these is a picture.
+	 */
+	var KINDS = {
+		image: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'img', card: '', bare: false, whole: false },
+		pdf: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'img', card: '', bare: false, whole: false },
+		video: { families: [ 'video' ], sized: true, sound: 'entry', live: false, element: 'video', card: '', bare: false, whole: false },
+		page: { families: [], sized: false, sound: false, live: true, element: '', card: '', bare: false, whole: false },
+		music: { families: [ 'audio', 'video' ], sized: true, sound: true, live: false, element: '', card: '', bare: false, whole: false },
+		post: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'card', card: 'post', bare: true, whole: true },
+		figures: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'figures', bare: false, whole: false },
+		text: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'text', bare: false, whole: false },
+		agenda: { families: [], sized: false, sound: false, live: false, element: 'card', card: 'agenda', bare: false, whole: false },
+		countdown: { families: [ 'image' ], sized: false, sound: false, live: false, element: 'card', card: 'countdown', bare: false, whole: false },
+		ticker: { families: [], sized: false, sound: false, live: false, element: '', card: '', bare: false, whole: false },
+		stream: { families: [], sized: false, sound: 'entry', live: true, element: '', card: '', bare: false, whole: false },
+	};
+
+	/**
+	 * What an entry's kind is; an unknown kind is a picture.
+	 *
+	 * @param {?Object} entry A manifest entry.
+	 * @return {Object} Its kind.
+	 */
+	function kindOf( entry ) {
+		var name = entry ? String( entry.kind || '' ) : '';
+		return Object.prototype.hasOwnProperty.call( KINDS, name ) ? KINDS[ name ] : KINDS.image;
+	}
+
+	/**
+	 * Whether an entry's sound plays: music, and a video with its sound on.
+	 *
+	 * @param {?Object} entry A manifest entry.
+	 * @return {boolean} Whether it does.
+	 */
+	function sounds( entry ) {
+		var sound = kindOf( entry ).sound;
+		return true === sound || ( 'entry' === sound && true === entry.sound );
+	}
+
+	/**
+	 * The card an entry is drawn as now, or '' when it plays its file: a
+	 * post's card without an image counts, one with an image is drawn
+	 * around its file.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The card.
+	 */
+	function cardOf( entry ) {
+		var kind = kindOf( entry );
+		return kind.card && ( ! kind.bare || ! entry.url ) ? kind.card : '';
+	}
+
+	/**
+	 * Whether a type fits an entry's kind (#243), by the kind's `families`:
+	 * a video is a video, music is audio (an audio file may come as
+	 * video/mp4), a picture is an image. A missing or generic type passes, since a server may
 	 * send none; text, HTML and JSON never do, being an error or a portal's
 	 * page.
 	 *
@@ -292,14 +364,7 @@
 		if ( 0 === mime.indexOf( 'text/' ) || ( /html|json|xml$/.test( mime ) && 'image/svg+xml' !== mime ) ) {
 			return false;
 		}
-		var family = mime.split( '/' )[ 0 ];
-		if ( 'video' === kind ) {
-			return 'video' === family;
-		}
-		if ( 'music' === kind ) {
-			return 'audio' === family || 'video' === family;
-		}
-		return 'image' === family;
+		return kindOf( { kind: kind } ).families.indexOf( mime.split( '/' )[ 0 ] ) >= 0;
 	}
 
 	/**
@@ -317,8 +382,7 @@
 	 */
 	function matches( entry, type, size ) {
 		var bytes = Number( entry.bytes ) || 0;
-		var sized = 'video' === entry.kind || 'music' === entry.kind;
-		if ( sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
+		if ( kindOf( entry ).sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
 			return false;
 		}
 		return typeFits( entry.kind, type );
@@ -353,7 +417,7 @@
 		var used = 0;
 		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
 			// A page shows live, and a post without an image has no file.
-			return 'page' !== entry.kind && !! entry.url;
+			return ! kindOf( entry ).live && !! entry.url;
 		} ).map( function ( entry ) {
 			var fits = limit <= 0 || used + entry.bytes <= limit;
 			if ( fits ) {
@@ -428,13 +492,52 @@
 	}
 
 	/**
-	 * The key of a screen entry: a posts item is one entry per post.
+	 * The key of a screen entry: a posts item is one entry per post, and a
+	 * PDF one per page (#650).
 	 *
 	 * @param {Object} entry A manifest entry.
 	 * @return {string} The key.
 	 */
 	function entryKey( entry ) {
-		return entry.id + ':' + ( entry.post || 0 );
+		return entry.id + ':' + ( entry.post || 0 ) + ( entry.page ? ':' + entry.page.index : '' );
+	}
+
+	/**
+	 * The page a run of an item's pages goes on with (#650): the next page
+	 * of the entry just shown that plays now, or null when the run is over
+	 * or the entry has no pages.
+	 *
+	 * @param {?Object}  last The entry just shown.
+	 * @param {Object[]} list The entries that can play now.
+	 * @return {Object|null} The page.
+	 */
+	function nextPage( last, list ) {
+		if ( ! last || ! last.page ) {
+			return null;
+		}
+		var next = null;
+		list.forEach( function ( entry ) {
+			if ( entry.id === last.id && entry.page && entry.page.index > last.page.index && ( ! next || entry.page.index < next.page.index ) ) {
+				next = entry;
+			}
+		} );
+		return next;
+	}
+
+	/**
+	 * The entries that take a turn (#650): an item made of pages takes it
+	 * with its first page that plays now, and the rest follow it in a row
+	 * ({@link nextPage}), so a draw or a frequency never splits them.
+	 *
+	 * @param {Object[]} list The entries that can play now.
+	 * @return {Object[]} The entries that lead.
+	 */
+	function leads( list ) {
+		return list.filter( function ( entry ) {
+			return ! entry.page || ! list.some( function ( other ) {
+				return other.id === entry.id && other.page && other.page.index < entry.page.index;
+			} );
+		} );
 	}
 
 	/**
@@ -501,6 +604,169 @@
 			return 'more' !== rule.mode && ( 'less' !== rule.mode || 0 === ( rounds + Number( entry.id ) ) % rule.every );
 		} );
 		return base.length ? { base: base, more: more } : { base: list, more: [] };
+	}
+
+	/**
+	 * A sync group's rounds start again every SYNC_PERIOD on the site's
+	 * clock (#651), so every member counts its place from the same instant
+	 * and none walks a day of rounds to find it. A video in sync is put
+	 * back on the group's time when it drifts past SYNC_DRIFT, checked
+	 * every SYNC_CHECK.
+	 */
+	var SYNC_PERIOD = 60 * 60 * 1000;
+	var SYNC_DRIFT = 500;
+	var SYNC_CHECK = 2 * 1000;
+
+	/**
+	 * A number generator every member seeds alike (#651), mulberry32: the
+	 * same seed gives the same numbers on every panel.
+	 *
+	 * @param {number} seed A 32-bit seed.
+	 * @return {Function} A number in [0, 1).
+	 */
+	function seeded( seed ) {
+		var state = seed >>> 0;
+		return function () {
+			state = ( state + 0x6D2B79F5 ) >>> 0;
+			var value = state;
+			value = Math.imul( value ^ ( value >>> 15 ), value | 1 );
+			value ^= value + Math.imul( value ^ ( value >>> 7 ), value | 61 );
+			return ( ( value ^ ( value >>> 14 ) ) >>> 0 ) / 4294967296;
+		};
+	}
+
+	/**
+	 * A sync group's round (#651): the same slots on every member, built
+	 * the way {@link advance} picks alone. The less-often items join their
+	 * own rounds ({@link plan}), the random order is a shuffle seeded by
+	 * the group, the period and the round, a more-often item slots in
+	 * every N other entries, and a PDF's pages follow their first page.
+	 *
+	 * @param {Object[]} list    The entries the rules let play, cached or not.
+	 * @param {number}   round   The round, counted from the period's start.
+	 * @param {Object}   options `{order, seed}`.
+	 * @param {Object}   state   What carries from round to round: `more`
+	 *     (each more-often item's next entry) and `last` (the key that
+	 *     closed the last round).
+	 * @return {Array<{entry: Object, run: number, runs: number}>} The slots.
+	 */
+	function syncRound( list, round, options, state ) {
+		var heads = leads( list );
+		var planned = plan( heads, round );
+		var base = planned.base.slice();
+		if ( 'random' === options.order ) {
+			var random = seeded( ( options.seed ^ Math.imul( round + 1, 0x9E3779B1 ) ) >>> 0 );
+			for ( var i = base.length - 1; i > 0; i-- ) {
+				var at = Math.floor( random() * ( i + 1 ) );
+				var swap = base[ i ];
+				base[ i ] = base[ at ];
+				base[ at ] = swap;
+			}
+			if ( base.length > 1 && entryKey( base[ 0 ] ) === state.last ) {
+				base.push( base.shift() );
+			}
+		}
+		var groups = [];
+		planned.more.forEach( function ( entry ) {
+			var group = groups.find( function ( item ) {
+				return item.id === entry.id;
+			} );
+			if ( ! group ) {
+				group = { id: entry.id, every: frequencyOf( entry ).every, entries: [] };
+				groups.push( group );
+			}
+			group.entries.push( entry );
+		} );
+		var turns = [];
+		base.forEach( function ( entry, index ) {
+			turns.push( entry );
+			groups.forEach( function ( group ) {
+				if ( 0 === ( index + 1 ) % group.every ) {
+					var next = state.more[ group.id ] || 0;
+					turns.push( group.entries[ next % group.entries.length ] );
+					state.more[ group.id ] = next + 1;
+				}
+			} );
+		} );
+		if ( turns.length ) {
+			state.last = entryKey( turns[ turns.length - 1 ] );
+		}
+		var slots = [];
+		turns.forEach( function ( head, run ) {
+			slots.push( { entry: head, run: run, runs: turns.length } );
+			if ( ! head.page ) {
+				return;
+			}
+			var page = nextPage( head, list );
+			while ( page ) {
+				slots.push( { entry: page, run: run, runs: turns.length, continues: true } );
+				page = nextPage( page, list );
+			}
+		} );
+		return slots;
+	}
+
+	/**
+	 * Where a sync group stands at an instant (#651): the slot every member
+	 * shows, worked out from the site's clock alone, so a panel that joins
+	 * late, comes back from a call or restarts lands on the same slot as
+	 * the others. In spread the member's place moves by its share of the
+	 * first round, so the members show different slots of the same list.
+	 *
+	 * @param {Object[]} list    The entries the rules let play, cached or not.
+	 * @param {number}   at      Milliseconds on the site's clock.
+	 * @param {Object}   options `{order, seed, length, mode, index, count}`;
+	 *     `length` gives a slot's milliseconds.
+	 * @return {?Object} `{entry, start, end, run, runs, continues, slots,
+	 *     position}`, the start and end on the site's clock and `slots` the
+	 *     round it is in, or null when nothing plays.
+	 */
+	function timeline( list, at, options ) {
+		if ( ! list.length ) {
+			return null;
+		}
+		var period = Math.floor( at / SYNC_PERIOD ) * SYNC_PERIOD;
+		var seed = ( ( Number( options.seed ) || 0 ) ^ Math.floor( period / 1000 ) ) >>> 0;
+		var settings = { order: options.order, seed: seed };
+		var state = { more: {}, last: '' };
+		var shift = 0;
+		if ( 'spread' === options.mode && options.count > 1 ) {
+			var first = syncRound( list, 0, settings, { more: {}, last: '' } ).reduce( function ( sum, slot ) {
+				return sum + options.length( slot.entry );
+			}, 0 );
+			shift = Math.floor( first * ( options.index % options.count ) / options.count );
+		}
+		var target = at + shift;
+		var time = period;
+		for ( var round = 0; ; round++ ) {
+			var slots = syncRound( list, round, settings, state );
+			for ( var i = 0; i < slots.length; i++ ) {
+				var length = Math.max( 1000, options.length( slots[ i ].entry ) );
+				if ( time + length > target ) {
+					return Object.assign( {}, slots[ i ], { start: time - shift, end: time + length - shift, slots: slots, position: i } );
+				}
+				time += length;
+			}
+		}
+	}
+
+	/**
+	 * A sync member's manifest (#651): only the first member of a group in
+	 * sync plays a video's sound, so one sound comes out of the room; the
+	 * others play the picture muted.
+	 *
+	 * @param {Object} manifest The manifest the site sent.
+	 * @return {Object} The manifest to play.
+	 */
+	function syncSound( manifest ) {
+		if ( ! manifest || ! manifest.sync || false !== manifest.sync.sound ) {
+			return manifest;
+		}
+		return Object.assign( {}, manifest, {
+			items: ( manifest.items || [] ).map( function ( entry ) {
+				return true === entry.sound ? Object.assign( {}, entry, { sound: false } ) : entry;
+			} ),
+		} );
 	}
 
 	/**
@@ -579,10 +845,22 @@
 		var sent = null;
 		var fitted = '';
 		var etag = '';
-		// The content signal (#452): the file's address, the milliseconds
-		// between asks of the route while it holds, what it said last, when
-		// the route was last asked and whether that ask failed.
-		var signal = { url: null, heartbeat: 0, last: null, polled: 0, failed: false };
+		// The content signal (#452): the file's address, the heartbeat, what
+		// it said last and when the route was last asked; and whether that
+		// ask failed.
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return env.fetch( url, options );
+			},
+			setTimeout: function ( fn, ms ) {
+				return win.setTimeout( fn, ms );
+			},
+			clearTimeout: function ( id ) {
+				win.clearTimeout( id );
+			},
+			AbortController: win.AbortController,
+		} );
+		var askFailed = false;
 		var cached = {};
 		// The element the content test plays through (#321), made once.
 		var sampler = null;
@@ -595,8 +873,17 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
-		// The headlines ticker on screen (#476), by id and version.
+		// The headlines ticker on screen (#476), by id and version, the entry
+		// it was built from and the passes it has run since (#675).
 		var tickerKey = '';
+		var tickerOn = null;
+		var tickerPasses = 0;
+		// Tickers out of the strip (#675): id => passes still to wait.
+		var tickerRest = {};
+		// A pass's end where the track does not scroll (reduced motion).
+		var tickerClock = null;
+		// The browser's relative time formatter, made on first use (#648).
+		var relativeFormat;
 		var figures = null;
 		var status = null;
 		var running = false;
@@ -635,6 +922,11 @@
 		var held = false;
 		var quiet = false;
 		var waitingTouch = false;
+		// What the panel showed (#649): the shared counter, and the track
+		// whose play was counted, so a track resumed after a pause adds its
+		// time and no new play.
+		var plays = env.plays && 'function' === typeof env.plays.start ? env.plays : null;
+		var countedTrack = null;
 		// A video playing its sound holds the music (#188).
 		var voiced = false;
 		// What a voiced video had left of its time when a call paused it.
@@ -650,6 +942,12 @@
 		var lastStuck = '';
 		var videoEnds = 0;
 		var clockFormat = null;
+		// The online video on the stage (#652), its controller from
+		// panel-stream.js, and when one would not play in the last hour.
+		var streams = env.stream && 'function' === typeof env.stream.open ? env.stream : null;
+		var stream = null;
+		// The online videos that would not play (#652), for the health report.
+		var streamFails = LastHour( 'stream_failures', 'stream_failure_ago' );
 
 		/**
 		 * The time on the site's clock (#266): the device's measure of it, or
@@ -851,8 +1149,7 @@
 		function checked( file, response ) {
 			var type = response.headers.get( 'Content-Type' );
 			var size = declared( response.headers );
-			var sized = 'video' === file.entry.kind || 'music' === file.entry.kind;
-			if ( null !== size || ! sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
+			if ( null !== size || ! kindOf( file.entry ).sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
 				return Promise.resolve( matches( file.entry, type, size ) ? response : refuse( file ) );
 			}
 			return response.blob().then( function ( blob ) {
@@ -872,7 +1169,7 @@
 		 * @return {boolean} Whether it does, on a device that can measure.
 		 */
 		function needsGain( entry ) {
-			return measurable && !! entry && ( 'music' === entry.kind || ( 'video' === entry.kind && true === entry.sound ) );
+			return measurable && !! entry && sounds( entry );
 		}
 
 		/**
@@ -1144,8 +1441,9 @@
 			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			var fields = Object.assign( stallReport(), streamFails.fields() );
 			if ( caches && ! read ) {
-				return stallReport();
+				return fields;
 			}
 			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
@@ -1161,7 +1459,7 @@
 					}
 				} );
 			}
-			return Object.assign( stallReport(), {
+			return Object.assign( fields, {
 				cache_bytes: bytes,
 				cache_limit: limit,
 				pending_items: pending,
@@ -1231,6 +1529,64 @@
 		}
 
 		/**
+		 * The cards drawn on the panel (#655), by the name a kind gives in
+		 * `card`: whether one can play now, and how it shows.
+		 */
+		var cards = {
+			post: {
+				// A card without an image needs neither a file nor a connection.
+				plays: function () {
+					return true;
+				},
+				show: function ( entry, seconds ) {
+					post( entry, '', seconds );
+				},
+			},
+			figures: {
+				plays: function () {
+					return ! offline && !! figures && figures.served > 0;
+				},
+				show: figuresCard,
+			},
+			text: {
+				// A text (#475) needs neither a file nor a connection.
+				plays: function () {
+					return true;
+				},
+				show: textCard,
+			},
+			agenda: {
+				// An agenda (#477) plays offline too, while an event is not over.
+				plays: function ( entry ) {
+					var clock = now();
+					return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
+				},
+				show: agendaCard,
+			},
+			countdown: {
+				// It counts on the panel's clock, offline too, until its moment.
+				plays: function ( entry ) {
+					return !! entry.countdown && left( entry ) > 0;
+				},
+				// Its background is drawn once at hand; the count never waits for it.
+				show: function ( entry, seconds, token ) {
+					var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
+					if ( ! ready ) {
+						countdownCard( entry, seconds, '' );
+						return;
+					}
+					source( entry ).then( function ( url ) {
+						if ( ! shown || shown.token !== token ) {
+							revoke( url );
+							return;
+						}
+						countdownCard( entry, seconds, url );
+					} );
+				},
+			},
+		};
+
+		/**
 		 * Whether an entry can play now: inside its window, and a page only
 		 * online, a file only once cached (or online without Cache Storage).
 		 *
@@ -1242,27 +1598,11 @@
 			if ( ! inWindow( entry, time ) ) {
 				return false;
 			}
-			if ( 'post' === entry.kind && ! entry.url ) {
-				// A card without an image needs neither a file nor a connection.
-				return true;
+			var card = cardOf( entry );
+			if ( card ) {
+				return cards[ card ].plays( entry );
 			}
-			if ( 'figures' === entry.kind ) {
-				return ! offline && !! figures && figures.served > 0;
-			}
-			if ( 'text' === entry.kind ) {
-				// A text (#475) needs neither a file nor a connection.
-				return true;
-			}
-			if ( 'agenda' === entry.kind ) {
-				// An agenda (#477) plays offline too, while an event is not over.
-				var clock = now();
-				return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
-			}
-			if ( 'countdown' === entry.kind ) {
-				// It counts on the panel's clock, offline too, until its moment.
-				return !! entry.countdown && left( entry ) > 0;
-			}
-			if ( 'page' === entry.kind || ! caches ) {
+			if ( kindOf( entry ).live || ! caches ) {
 				// Without Cache Storage a file plays from its address, which a
 				// panels-only file does not answer without the token.
 				return ! offline && ! ( ! caches && entry.auth );
@@ -1327,6 +1667,8 @@
 			} else if ( musicMay() ) {
 				play();
 			}
+			// The track's name goes with its sound (#677).
+			name( track ? label( track ) : '' );
 		}
 
 		/**
@@ -1397,8 +1739,37 @@
 			reached = { name: name, item: entry ? entry.id : null, kind: entry ? entry.kind : null, at: Date.now() };
 		}
 
+		/**
+		 * Count what reached the screen, the music or the ticker (#649), as
+		 * its kind counts by the manifest: a post's card by its item and
+		 * post, anything else by its item.
+		 *
+		 * @param {Object}  entry     What is shown.
+		 * @param {string}  channel   `screen`, `music` or `ticker`.
+		 * @param {boolean} [resumed] It goes on after a pause.
+		 */
+		function counted( entry, channel, resumed ) {
+			if ( ! plays || ! entry ) {
+				return;
+			}
+			var counts = ( manifest && manifest.counts && manifest.counts[ entry.kind ] ) || 'plays';
+			if ( 'run' === counts ) {
+				// A run of pages is one play, and every page's time (#650).
+				counts = entry.continues ? 'time' : 'plays';
+			}
+			plays.start( {
+				kind: entry.kind,
+				ref: 'post' === counts ? entry.id + ':' + ( entry.post || 0 ) : String( entry.id ),
+				title: entry.title || '',
+				counts: counts,
+			}, channel, resumed );
+		}
+
 		function idle() {
 			reach( 'idle', null );
+			if ( plays ) {
+				plays.stop( 'screen' );
+			}
 			voice( false );
 			clear( 'item' );
 			clear( 'watch' );
@@ -1406,6 +1777,7 @@
 			clear( 'caption' );
 			clear( 'card' );
 			shown = null;
+			closeStream( null );
 			if ( media ) {
 				media.textContent = '';
 				media.hidden = true;
@@ -1423,6 +1795,7 @@
 		 */
 		function advance() {
 			clear( 'item' );
+			clear( 'drift' );
 			clear( 'watch' );
 			clear( 'reload' );
 			clear( 'tick' );
@@ -1433,15 +1806,26 @@
 				return;
 			}
 			var time = now().time;
+			if ( manifest.sync ) {
+				inGroup( time );
+				return;
+			}
 			var fit = manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
 			} );
-			var list = byRule( fit, status, offline );
-			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: list.length };
-			if ( 0 === list.length ) {
+			var all = byRule( fit, status, offline );
+			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: all.length };
+			if ( 0 === all.length ) {
 				idle();
 				return;
 			}
+			// A PDF's pages play in a row, its turn's dot kept (#650).
+			var page = nextPage( shown, all );
+			if ( page ) {
+				show( Object.assign( {}, page, { continues: true } ) );
+				return;
+			}
+			var list = leads( all );
 			var planned = plan( list, rounds );
 			var groups = moreGroups( planned.more );
 			var due = dueGroup( groups );
@@ -1495,6 +1879,70 @@
 			lastBase = chosen;
 			rotation = { index: index, count: base.length + groups.length };
 			show( chosen );
+		}
+
+		/**
+		 * A sync group's turn (#651): the slot the group's clock is at, the
+		 * same on every member, held for what is left of it. The list is
+		 * made without the cache, so a member still downloading counts the
+		 * slots the others play; it shows the next slot it has ready for
+		 * the rest of the turn instead, and the sequence stays the group's.
+		 *
+		 * @param {string} time `HH:MM` on the site's clock.
+		 */
+		function inGroup( time ) {
+			var sync = manifest.sync;
+			var all = byRule( manifest.items.filter( function ( entry ) {
+				if ( ! inWindow( entry, time ) ) {
+					return false;
+				}
+				var card = cardOf( entry );
+				return card ? cards[ card ].plays( entry ) : true;
+			} ), status, offline );
+			var at = siteNow();
+			var slot = timeline( all, at, { order: manifest.order, seed: sync.group, mode: sync.mode, index: sync.index, count: sync.count, length: slotLength } );
+			picked = { time: time, items: manifest.items.length, playable: all.length, rule: all.length };
+			if ( ! slot ) {
+				idle();
+				return;
+			}
+			var left = slot.end - at;
+			if ( shown && shown.sync && shown.sync.start === slot.start && shown.sync.key === entryKey( slot.entry ) ) {
+				// What is on screen ended early: it holds until the slot ends.
+				timers.item = win.setTimeout( advance, left );
+				return;
+			}
+			var entry = null;
+			for ( var i = 0; i < slot.slots.length && ! entry; i++ ) {
+				var next = slot.slots[ ( slot.position + i ) % slot.slots.length ].entry;
+				if ( playable( next, time ) ) {
+					entry = next;
+				}
+			}
+			if ( ! entry ) {
+				idle();
+				return;
+			}
+			var own = entry === slot.entry;
+			rotation = { index: slot.run, count: slot.runs };
+			show( Object.assign( {}, entry, {
+				seconds: left / 1000,
+				continues: !! slot.continues && own,
+				sync: { start: slot.start, end: slot.end, key: entryKey( slot.entry ), elapsed: own ? at - slot.start : 0 },
+			} ) );
+		}
+
+		/**
+		 * How long a slot of a sync group lasts (#651): the item's seconds,
+		 * and a video's opening card before them.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {number} Milliseconds.
+		 */
+		function slotLength( entry ) {
+			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
+			var opening = 'video' === kindOf( entry ).element && entry.caption && 'card' === entry.caption.show && ( entry.caption.title || entry.caption.text );
+			return seconds + ( opening ? VIDEO_CARD_FOR : 0 );
 		}
 
 		/**
@@ -1553,8 +2001,13 @@
 			watch( token );
 			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
-			voice( 'video' === entry.kind && true === entry.sound );
-			if ( 'page' === entry.kind ) {
+			voice( sounds( entry ) );
+			var kind = kindOf( entry );
+			if ( entry.stream ) {
+				showStream( entry, seconds );
+				return;
+			}
+			if ( kind.live ) {
 				var still = onStage( entry, 'iframe.wc-panel-page' );
 				if ( still ) {
 					remark();
@@ -1582,44 +2035,17 @@
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
-			if ( 'post' === entry.kind && ! entry.url ) {
-				post( entry, '', seconds );
+			var card = cardOf( entry );
+			if ( card ) {
+				cards[ card ].show( entry, seconds, token );
 				return;
 			}
-			if ( 'figures' === entry.kind ) {
-				figuresCard( entry, seconds );
-				return;
-			}
-			if ( 'text' === entry.kind ) {
-				textCard( entry, seconds );
-				return;
-			}
-			if ( 'agenda' === entry.kind ) {
-				agendaCard( entry, seconds );
-				return;
-			}
-			if ( 'countdown' === entry.kind ) {
-				// Its background is drawn once at hand; the count never waits for it.
-				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
-				if ( ! ready ) {
-					countdownCard( entry, seconds, '' );
-					return;
-				}
-				source( entry ).then( function ( url ) {
-					if ( ! shown || shown.token !== token ) {
-						revoke( url );
-						return;
-					}
-					countdownCard( entry, seconds, url );
-				} );
-				return;
-			}
-			if ( 'image' === entry.kind && onStage( entry, 'img.wc-panel-image' ) ) {
+			if ( 'img' === kind.element && onStage( entry, 'img.wc-panel-image' ) ) {
 				remark();
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
-			if ( 'video' === entry.kind ) {
+			if ( 'video' === kind.element ) {
 				var playing = onStage( entry, 'video.wc-panel-video' );
 				if ( playing ) {
 					remark();
@@ -1643,7 +2069,7 @@
 					return;
 				}
 				reach( url ? 'sourced' : 'no-source', entry );
-				if ( url && 'post' === entry.kind ) {
+				if ( url && 'card' === kind.element ) {
 					post( entry, url, seconds );
 					return;
 				}
@@ -1653,7 +2079,7 @@
 					advance();
 					return;
 				}
-				if ( 'video' === entry.kind ) {
+				if ( 'video' === kind.element ) {
 					var video = doc.createElement( 'video' );
 					var sound = true === entry.sound;
 					// An opening card holds the first frame still (#473).
@@ -1716,6 +2142,79 @@
 		}
 
 		/**
+		 * Play an online video (#652). It ends with the video, or at the
+		 * item's seconds at most; a stream, an item shown for its time and
+		 * a sync group's slot play it again until then. One that would not
+		 * play is counted and the next item shows at once.
+		 *
+		 * @param {Object} entry   The entry, with `stream`.
+		 * @param {number} seconds Its milliseconds at most.
+		 */
+		function showStream( entry, seconds ) {
+			if ( ! streams ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var still = stream && onStage( entry, '.wc-panel-stream' );
+			if ( still && still === stream.element ) {
+				remark();
+				if ( stream.ended ) {
+					stream.restart();
+				} else {
+					stream.play();
+				}
+				timers.item = win.setTimeout( advance, seconds );
+				return;
+			}
+			// The player's word counts while it is the one on the stage,
+			// however many turns kept it there.
+			var current = function () {
+				return stream === made && !! shown;
+			};
+			var made = streams.open( entry, {
+				window: win,
+				document: doc,
+				hls: config.hls || '',
+				loop: 'video' !== entry.stream.ends || true === entry.stream.live || !! entry.sync,
+				onStart: function () {
+					if ( current() && true === entry.sound && ! held && ! quiet ) {
+						made.mute( false );
+					}
+				},
+				onEnd: function () {
+					if ( current() ) {
+						advance();
+					}
+				},
+				onFail: function () {
+					if ( ! current() ) {
+						return;
+					}
+					streamFails.add();
+					reach( 'stream-failed', entry );
+					advance();
+				},
+			} );
+			stream = made;
+			place( made.element, '' );
+			onScreen = screenKey( entry );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Let go of the online video on the stage, if any.
+		 *
+		 * @param {?Element} keep The element that stays, if it is the video's.
+		 */
+		function closeStream( keep ) {
+			if ( stream && stream.element !== keep ) {
+				stream.close();
+				stream = null;
+			}
+		}
+
+
+		/**
 		 * What tells one item on screen from another of its kind: an image
 		 * by its file, fit and caption, a video by its file and sound, a
 		 * page by its address and how it is framed.
@@ -1724,11 +2223,12 @@
 		 * @return {string} The key.
 		 */
 		function screenKey( entry ) {
-			if ( 'page' === entry.kind ) {
-				return [ 'page', entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
+			var kind = kindOf( entry );
+			if ( kind.live ) {
+				return [ entry.kind, entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
 			}
 			var key = entry.kind + '|' + keyOf( entry );
-			if ( 'video' === entry.kind ) {
+			if ( 'entry' === kind.sound ) {
 				return key + '|' + ( true === entry.sound ) + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
@@ -1779,6 +2279,9 @@
 			}
 			headlines();
 			reach( 'placed', shown );
+			// It reached the screen: a play counts now, and again when the same
+			// thing is placed again (#649).
+			counted( shown, 'screen' );
 			// The panel steps its burn-in orbit on a change the eye expects
 			// (#276): another item, never the same one placed again.
 			var placed = shown ? entryKey( shown ) : null;
@@ -2038,8 +2541,35 @@
 		 */
 		function startVideo( video, entry, seconds, token, lead ) {
 			lead = lead || 0;
-			videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
-			timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			if ( entry.sync ) {
+				// A sync slot's time already holds the card, and a member
+				// that comes in late starts where the group is (#651).
+				var behind = entry.sync.elapsed;
+				var card = lead;
+				lead = Math.max( 0, card - behind );
+				seconds = Math.max( 0, seconds - lead );
+				videoEnds = Date.now() + lead + seconds;
+				timers.item = win.setTimeout( advance, lead + seconds );
+				keepInStep( video, entry, card, token );
+				if ( ! lead && card ) {
+					var gone = media.querySelector( '.wc-panel-caption.is-opening' );
+					if ( gone ) {
+						gone.remove();
+					}
+				}
+				if ( behind > card ) {
+					video.currentTime = ( behind - card ) / 1000;
+				}
+				if ( ! lead && card && true !== entry.sound ) {
+					var going = video.play();
+					if ( going && 'function' === typeof going.catch ) {
+						going.catch( function () {} );
+					}
+				}
+			} else {
+				videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
+				timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			}
 			if ( ! lead ) {
 				if ( true === entry.sound ) {
 					speakVideo( video, token );
@@ -2068,6 +2598,33 @@
 					started.catch( function () {} );
 				}
 			}, lead );
+		}
+
+		/**
+		 * Keep a sync member's video on the group's time (#651): every
+		 * SYNC_CHECK, a video playing more than SYNC_DRIFT off the time the
+		 * group's clock gives is moved to it.
+		 *
+		 * @param {HTMLVideoElement} video The video.
+		 * @param {Object}           entry The video's entry, with `sync`.
+		 * @param {number}           card  The opening card's milliseconds.
+		 * @param {Object}           token The show it belongs to.
+		 */
+		function keepInStep( video, entry, card, token ) {
+			clear( 'drift' );
+			timers.drift = win.setInterval( function () {
+				if ( ! shown || shown.token !== token ) {
+					clear( 'drift' );
+					return;
+				}
+				if ( video.paused ) {
+					return;
+				}
+				var due = ( siteNow() - entry.sync.start - card ) / 1000;
+				if ( due > 0 && Math.abs( video.currentTime - due ) * 1000 > SYNC_DRIFT ) {
+					video.currentTime = due;
+				}
+			}, SYNC_CHECK );
 		}
 
 		/**
@@ -2442,9 +2999,10 @@
 			}
 			( event.audiences || [] ).forEach( function ( audience ) {
 				var chip = span( 'wc-agenda-chip', audience.name );
-				// The audience's colour, a hex the site checked, on its dot.
-				if ( /^#[0-9a-f]{3,8}$/i.test( audience.color || '' ) ) {
-					chip.style.setProperty( '--wc-agenda-dot', audience.color );
+				// The audience's colour, as the site stores it, on its dot.
+				var dot = Colors.hex( audience.color );
+				if ( dot ) {
+					chip.style.setProperty( '--wc-agenda-dot', dot );
 				}
 				meta.appendChild( chip );
 			} );
@@ -2575,7 +3133,7 @@
 		 */
 		function setFigures( value ) {
 			figures = value && 'object' === typeof value ? { served: Number( value.served ) || 0, wait: null === value.wait || undefined === value.wait ? null : Number( value.wait ) } : null;
-			if ( shown && 'figures' === shown.kind && media && media.firstElementChild ) {
+			if ( shown && 'figures' === cardOf( shown ) && media && media.firstElementChild ) {
 				fillFigures( media.firstElementChild );
 			}
 		}
@@ -2618,12 +3176,13 @@
 		}
 
 		/**
-		 * The headlines ticker under the stage (#476): the first ticker of
-		 * the manifest whose time window and play rule hold now, while
-		 * something other than a post's card is on the stage. It runs on
-		 * through a call, and is rebuilt only when another ticker or new
-		 * headlines take its place, so the scroll does not restart with
-		 * each item. Layout C lifts it above its band.
+		 * The headlines ticker under the stage (#476), while something other
+		 * than a post's card is on the stage; layout C lifts it above its
+		 * band. Which ticker runs changes only at the end of a pass (#675),
+		 * whatever the stage does meanwhile, so a scroll is never cut: this
+		 * builds the strip when it is empty and hides it at once when the
+		 * stage has no room, and `passed()` does the rest. Between passes
+		 * only how long ago each headline was published moves on.
 		 */
 		function headlines() {
 			var stage = media ? media.parentNode : null;
@@ -2631,17 +3190,130 @@
 			if ( ! bar ) {
 				return;
 			}
-			var chosen = null;
-			if ( running && manifest && Array.isArray( manifest.tickers ) && ! media.hidden && shown && 'post' !== shown.kind ) {
-				var time = now().time;
-				chosen = byRule( manifest.tickers.filter( function ( entry ) {
-					return inWindow( entry, time ) && Array.isArray( entry.headlines ) && entry.headlines.length > 0;
-				} ), status, offline )[ 0 ] || null;
+			if ( ! running || ! manifest || media.hidden || ! shown || kindOf( shown ).whole ) {
+				strip( bar, null );
+				return;
 			}
+			if ( tickerKey ) {
+				ages( bar.querySelector( '[data-waitcast-ticker-track]' ) );
+				return;
+			}
+			strip( bar, nextTicker() );
+		}
+
+		/**
+		 * The tickers that may run under what the stage shows now (#675), in
+		 * the manifest's order: in their time window and play rule, with
+		 * headlines, and kept to nothing or to the shown item's kind or id.
+		 *
+		 * @return {Array<Object>} The tickers.
+		 */
+		function tickersHere() {
+			if ( ! manifest || ! Array.isArray( manifest.tickers ) || ! shown ) {
+				return [];
+			}
+			var time = now().time;
+			return byRule( manifest.tickers.filter( function ( entry ) {
+				if ( ! inWindow( entry, time ) || ! Array.isArray( entry.headlines ) || 0 === entry.headlines.length ) {
+					return false;
+				}
+				var under = entry.under;
+				if ( ! under ) {
+					return true;
+				}
+				var kinds = Array.isArray( under.kinds ) ? under.kinds : [];
+				var items = Array.isArray( under.items ) ? under.items : [];
+				return -1 !== kinds.indexOf( shown.kind ) || -1 !== items.indexOf( shown.id );
+			} ), status, offline );
+		}
+
+		/**
+		 * The ticker the strip should run next (#675). One that alternates
+		 * keeps the strip for its passes visible, then waits its passes out
+		 * and hands the strip to the next one after it; one that does not
+		 * keeps it while it is the first that may run, as before. A ticker
+		 * waiting out is passed over, unless it is the only one.
+		 *
+		 * @return {?Object} The ticker, or null for none.
+		 */
+		function nextTicker() {
+			var here = tickersHere();
+			var ready = here.filter( function ( entry ) {
+				return ! tickerRest[ entry.id ];
+			} );
+			if ( tickerOn && tickerOn.cycle && ! tickerRest[ tickerOn.id ] ) {
+				for ( var i = 0; i < ready.length; i++ ) {
+					if ( ready[ i ].id === tickerOn.id ) {
+						return ready[ i ];
+					}
+				}
+			}
+			if ( 0 === ready.length ) {
+				return here[ 0 ] || null;
+			}
+			if ( tickerOn && tickerOn.cycle ) {
+				var order = manifest.tickers.map( function ( entry ) {
+					return entry.id;
+				} );
+				var after = order.indexOf( tickerOn.id );
+				for ( var j = 0; j < ready.length; j++ ) {
+					if ( order.indexOf( ready[ j ].id ) > after ) {
+						return ready[ j ];
+					}
+				}
+			}
+			return ready[ 0 ];
+		}
+
+		/**
+		 * The end of one pass of the strip (#675): a full scroll of its
+		 * headlines. It counts toward the ticker's passes visible and every
+		 * other ticker's passes out, sends one that has run its passes out,
+		 * and only then lets another ticker, or new headlines, take the strip.
+		 */
+		function passed() {
+			if ( ! tickerKey || ! tickerOn ) {
+				return;
+			}
+			tickerPasses++;
+			Object.keys( tickerRest ).forEach( function ( id ) {
+				tickerRest[ id ]--;
+				if ( tickerRest[ id ] <= 0 ) {
+					delete tickerRest[ id ];
+				}
+			} );
+			var cycle = tickerOn.cycle;
+			if ( cycle && tickerPasses >= cycle.on ) {
+				tickerRest[ tickerOn.id ] = cycle.off;
+			}
+			var stage = media ? media.parentNode : null;
+			var bar = stage && stage.querySelector ? stage.querySelector( '[data-waitcast-ticker]' ) : null;
+			if ( bar ) {
+				strip( bar, nextTicker() );
+			}
+		}
+
+		/**
+		 * Put a ticker on the strip, or take the strip away (#675). The same
+		 * ticker at the same version leaves the scroll alone; another one,
+		 * or new headlines, rebuild it from the start.
+		 *
+		 * @param {Element} bar    The ticker's bar.
+		 * @param {?Object} chosen The ticker, or null.
+		 */
+		function strip( bar, chosen ) {
+			var stage = bar.parentNode;
 			stage.classList.toggle( 'has-ticker', !! chosen );
 			bar.hidden = ! chosen;
+			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
 			if ( ! chosen ) {
+				if ( tickerKey && plays ) {
+					plays.stop( 'ticker' );
+				}
 				tickerKey = '';
+				tickerOn = null;
+				tickerPasses = 0;
+				pace( track, 0 );
 				return;
 			}
 			var layout = stage.closest ? stage.closest( '.wc-panel-c' ) : null;
@@ -2649,17 +3321,41 @@
 			stage.style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
 			var key = chosen.id + '|' + chosen.version;
 			if ( key === tickerKey ) {
+				tickerOn = chosen;
+				ages( track );
 				return;
 			}
+			if ( ! tickerOn || tickerOn.id !== chosen.id || tickerRest[ chosen.id ] ) {
+				// A ticker counts its passes from its own start; one back
+				// as the only choice starts over (#675).
+				tickerPasses = 0;
+				delete tickerRest[ chosen.id ];
+			}
 			tickerKey = key;
-			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
+			tickerOn = chosen;
+			// A ticker counts its time only, so new headlines of the same one
+			// just go on counting (#649).
+			counted( chosen, 'ticker' );
+			var lines = chosen.headlines.map( headline );
 			var pass = function () {
 				var part = doc.createElement( 'span' );
 				part.className = 'wc-panel-ticker-pass';
-				chosen.headlines.forEach( function ( headline ) {
+				lines.forEach( function ( line ) {
 					var item = doc.createElement( 'span' );
 					item.className = 'wc-panel-ticker-item';
-					item.textContent = String( headline );
+					if ( line.source ) {
+						var from = doc.createElement( 'span' );
+						from.className = 'wc-panel-ticker-source';
+						from.textContent = line.source;
+						item.appendChild( from );
+					}
+					item.appendChild( doc.createTextNode( line.text ) );
+					if ( null !== line.at ) {
+						var when = doc.createElement( 'span' );
+						when.className = 'wc-panel-ticker-age';
+						when.setAttribute( 'data-at', String( line.at ) );
+						item.appendChild( when );
+					}
 					part.appendChild( item );
 				} );
 				return part;
@@ -2668,11 +3364,116 @@
 			var second = pass();
 			second.setAttribute( 'aria-hidden', 'true' );
 			track.replaceChildren( pass(), second );
-			var chars = chosen.headlines.join( '' ).length;
-			track.style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) ) + 's' );
+			ages( track );
+			var chars = lines.reduce( function ( sum, line ) {
+				return sum + line.text.length + line.source.length;
+			}, 0 );
+			var seconds = Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) );
+			track.style.setProperty( '--wc-ticker-seconds', seconds + 's' );
+			pace( track, seconds );
+		}
+
+		/**
+		 * How the strip learns a pass has ended (#675): from the scroll's
+		 * own loop, so a change lands where the loop joins; where the track
+		 * does not scroll (reduced motion), from a clock of the same length.
+		 *
+		 * @param {Element} track   The ticker's track.
+		 * @param {number}  seconds A pass's length, 0 to stop the clock.
+		 */
+		function pace( track, seconds ) {
+			if ( tickerClock ) {
+				clearInterval( tickerClock );
+				tickerClock = null;
+			}
+			if ( ! track ) {
+				return;
+			}
+			if ( ! track.hasAttribute( 'data-wc-paced' ) ) {
+				track.setAttribute( 'data-wc-paced', '' );
+				track.addEventListener( 'animationiteration', passed );
+			}
+			var view = doc.defaultView;
+			if ( seconds > 0 && view && view.getComputedStyle && 'none' === view.getComputedStyle( track ).animationName ) {
+				tickerClock = setInterval( passed, seconds * 1000 );
+			}
+		}
+
+		/**
+		 * A headline of the manifest (#648): an object with its source and
+		 * when it was published, or a plain title from a manifest before it.
+		 *
+		 * @param {*} entry The manifest's headline.
+		 * @return {{text: string, source: string, at: ?number}} The headline.
+		 */
+		function headline( entry ) {
+			if ( entry && 'object' === typeof entry ) {
+				var at = Number( entry.at );
+				return {
+					text: String( entry.text || '' ),
+					source: String( entry.source || '' ),
+					at: null !== entry.at && undefined !== entry.at && isFinite( at ) && at > 0 ? at : null,
+				};
+			}
+			return { text: String( entry ), source: '', at: null };
+		}
+
+		/**
+		 * Write how long ago each headline was published (#648), counted on
+		 * the site's clock and said in the panel's language by the browser,
+		 * so no string travels for it; a browser without the formatter, or a
+		 * date ahead of the clock, shows none.
+		 *
+		 * @param {Element} track The ticker's track.
+		 */
+		function ages( track ) {
+			var spans = track.querySelectorAll( '[data-at]' );
+			if ( 0 === spans.length ) {
+				return;
+			}
+			var format = relative();
+			var seconds = Math.floor( siteNow() / 1000 );
+			spans.forEach( function ( span ) {
+				var gone = seconds - Number( span.getAttribute( 'data-at' ) );
+				var said = '';
+				if ( format && gone >= 0 ) {
+					var minutes = Math.max( 1, Math.floor( gone / 60 ) );
+					if ( minutes < 60 ) {
+						said = format.format( -minutes, 'minute' );
+					} else if ( minutes < 1440 ) {
+						said = format.format( -Math.floor( minutes / 60 ), 'hour' );
+					} else {
+						said = format.format( -Math.floor( minutes / 1440 ), 'day' );
+					}
+				}
+				span.textContent = said;
+				span.hidden = '' === said;
+			} );
+		}
+
+		/**
+		 * The browser's relative time formatter in the panel's language, made
+		 * once (#648), or null where the browser has none.
+		 *
+		 * @return {?Object} The formatter.
+		 */
+		function relative() {
+			if ( undefined === relativeFormat ) {
+				relativeFormat = null;
+				var Format = win.Intl && win.Intl.RelativeTimeFormat;
+				if ( Format ) {
+					try {
+						relativeFormat = new Format( doc.documentElement.lang || undefined, { numeric: 'always', style: 'short' } );
+					} catch {
+						relativeFormat = null;
+					}
+				}
+			}
+			return relativeFormat;
 		}
 
 		function place( el, url ) {
+			closeStream( el );
 			revoke( shownUrl );
 			shownUrl = url;
 			onScreen = '';
@@ -2694,12 +3495,33 @@
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
-			var marked = !! ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) );
+			var marked = !! ( shown && ! kindOf( shown ).whole && dots.media && fillDots( marks ) );
 			if ( marked ) {
 				media.appendChild( marks );
 			}
 			// A caption at the bottom rises above the dots (#176).
 			media.classList.toggle( 'has-dots', marked );
+			pageOf();
+		}
+
+		/**
+		 * Say which page of its PDF is on the stage, "2 / 4" (#650), in the
+		 * words the stage's template gives.
+		 */
+		function pageOf() {
+			var old = media.querySelector( '.wc-content-page' );
+			if ( old ) {
+				old.remove();
+			}
+			var page = shown && shown.page;
+			var pattern = media.getAttribute( 'data-waitcast-page-format' );
+			if ( ! page || ! pattern || page.of < 2 ) {
+				return;
+			}
+			var label = doc.createElement( 'p' );
+			label.className = 'wc-content-page';
+			label.textContent = Format( pattern, [ page.index, page.of ] );
+			media.appendChild( label );
 		}
 
 		/**
@@ -2825,6 +3647,21 @@
 			made.addEventListener( 'ended', function () {
 				if ( made === audio ) {
 					music();
+				}
+			} );
+			// The music's time is the time it played (#649): a pause for a
+			// video with sound or a call stops it, and the same track going on
+			// adds its time and no new play.
+			made.addEventListener( 'playing', function () {
+				if ( made === audio && track ) {
+					var resumed = countedTrack === track.token;
+					countedTrack = track.token;
+					counted( track, 'music', resumed );
+				}
+			} );
+			made.addEventListener( 'pause', function () {
+				if ( made === audio && plays ) {
+					plays.stop( 'music' );
 				}
 			} );
 			made.addEventListener( 'error', function () {
@@ -3057,6 +3894,9 @@
 		}
 
 		function stopMusic() {
+			if ( plays ) {
+				plays.stop( 'music' );
+			}
 			finishFade();
 			drop();
 			preparing = null;
@@ -3092,7 +3932,8 @@
 		 * Show the track's name in the playlist region: in its
 		 * `data-waitcast-track="name"` slot, beside the note and the "Now
 		 * playing" lead the configuration turns on (#133); a layout without
-		 * the slot takes the name as the whole region's text.
+		 * the slot takes the name as the whole region's text. The region
+		 * hides while an item plays its own sound (#677).
 		 *
 		 * @param {string} title The text, empty to hide the region.
 		 */
@@ -3110,7 +3951,9 @@
 			if ( lead ) {
 				lead.hidden = ! naming.lead;
 			}
-			playlist.hidden = '' === title;
+			// An item playing its own sound hides the name of a track nobody
+			// hears (#677); a call only holds the music, so it keeps it.
+			playlist.hidden = '' === title || voiced;
 		}
 
 		/**
@@ -3162,6 +4005,10 @@
 				videoLeft = Math.max( 0, videoEnds - Date.now() );
 				clear( 'item' );
 			}
+			if ( stream && voiced ) {
+				// An online video goes on under the call, without its sound.
+				stream.mute( true );
+			}
 			held = true;
 			pauseMusic();
 			clear( 'hold' );
@@ -3174,10 +4021,15 @@
 				return;
 			}
 			held = false;
+			if ( stream && voiced && stream.started && ! quiet ) {
+				stream.mute( false );
+			}
 			var video = voicedVideo();
 			if ( video && ! quiet ) {
-				videoEnds = Date.now() + videoLeft;
-				timers.item = win.setTimeout( advance, videoLeft );
+				// A sync member's slot ends with the group's, whatever the call took (#651).
+				var left = shown && shown.sync ? Math.max( 0, shown.sync.end - siteNow() ) : videoLeft;
+				videoEnds = Date.now() + left;
+				timers.item = win.setTimeout( advance, left );
 				// Under its opening card it waits for the card (#473).
 				var resumed = timers.card ? null : video.play();
 				if ( resumed && 'function' === typeof resumed.catch ) {
@@ -3316,10 +4168,17 @@
 				if ( video ) {
 					video.pause();
 				}
+				if ( stream ) {
+					stream.pause();
+				}
 				return;
 			}
 			// The next item decides whether the sound is a video's (#188).
 			voiced = false;
+			if ( shown && shown.sync ) {
+				// A sync member puts its slot back on the group's time (#651).
+				shown.sync = null;
+			}
 			advance();
 			if ( musicMay() ) {
 				play();
@@ -3349,8 +4208,8 @@
 		 * @return {Promise<void>} Settles when the cache matches.
 		 */
 		function take( value ) {
-			sent = value;
-			manifest = fit( value, box() );
+			sent = syncSound( value );
+			manifest = fit( sent, box() );
 			tell();
 			if ( ! shown ) {
 				advance();
@@ -3368,12 +4227,12 @@
 		 */
 		function poll() {
 			var headers = etag ? { 'If-None-Match': etag } : {};
-			signal.polled = Date.now();
-			signal.failed = true;
+			signal.polled();
+			askFailed = true;
 			return env.device.request( 'panel/content', { headers: headers } ).then( function ( answer ) {
 				if ( answer && ( 200 === answer.status || 304 === answer.status ) ) {
-					signal.failed = false;
-					follow( answer.headers );
+					askFailed = false;
+					signal.fromHeaders( answer.headers );
 				}
 				if ( 200 !== answer.status || ! answer.data || ! Array.isArray( answer.data.items ) ) {
 					return null;
@@ -3385,57 +4244,6 @@
 		}
 
 		/**
-		 * Keep the signal's address and heartbeat from the route's answer;
-		 * an answer without them turns the signal off (#452).
-		 *
-		 * @param {Headers|undefined} headers The answer's headers.
-		 */
-		function follow( headers ) {
-			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
-			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
-			if ( url !== signal.url ) {
-				signal.last = null;
-			}
-			signal.url = url && seconds > 0 ? url : null;
-			signal.heartbeat = seconds * 1000;
-		}
-
-		/**
-		 * Read the signal file, never from a cache.
-		 *
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal() {
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var timer = null;
-			// The read gives up on its own at SIGNAL_TIMEOUT, even where
-			// the abort does not reach the request.
-			var late = new Promise( function ( resolve ) {
-				timer = win.setTimeout( function () {
-					if ( controller ) {
-						controller.abort();
-					}
-					resolve( null );
-				}, SIGNAL_TIMEOUT );
-			} );
-			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			var read = Promise.resolve().then( function () {
-				return env.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } );
-			} ).then( function ( response ) {
-				return response && response.ok ? response.text() : null;
-			} ).then( function ( text ) {
-				var value = null === text ? '' : String( text ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				return null;
-			} );
-			return Promise.race( [ read, late ] ).then( function ( value ) {
-				win.clearTimeout( timer );
-				return value;
-			} );
-		}
-
-		/**
 		 * One check: the route itself while the signal is off, the last ask
 		 * failed or the heartbeat is due; otherwise the signal, and the route
 		 * only when it moved (#452). A signal that cannot be read falls back
@@ -3444,18 +4252,11 @@
 		 * @return {Promise<void>} Settles when the check is done.
 		 */
 		function beat() {
-			if ( ! signal.url || signal.failed || Date.now() - signal.polled >= signal.heartbeat ) {
+			if ( askFailed || signal.due() ) {
 				return poll();
 			}
-			return readSignal().then( function ( value ) {
-				if ( null === value ) {
-					return poll();
-				}
-				if ( value === signal.last ) {
-					return undefined;
-				}
-				signal.last = value;
-				return poll();
+			return signal.check().then( function ( moved ) {
+				return moved ? poll() : undefined;
 			} );
 		}
 
@@ -3510,7 +4311,7 @@
 
 		function setOffline( value ) {
 			offline = !! value;
-			if ( offline && shown && 'page' === shown.kind ) {
+			if ( offline && shown && kindOf( shown ).live ) {
 				advance();
 			} else if ( ! offline && ! shown ) {
 				advance();
@@ -3571,8 +4372,8 @@
 				return {
 					manifest: manifest,
 					etag: etag,
-					signal: signal.url,
-					heartbeat: signal.heartbeat,
+					signal: signal.url(),
+					heartbeat: signal.heartbeat(),
 					cached: Object.keys( cached ),
 					shown: shown,
 					track: track,
@@ -3595,12 +4396,20 @@
 
 	var api = {
 		createContent: createContent,
-		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		keyOf: keyOf,
 		inWindow: inWindow,
 		byRule: byRule,
 		draw: draw,
 		plan: plan,
+		nextPage: nextPage,
+		leads: leads,
+		seeded: seeded,
+		syncRound: syncRound,
+		timeline: timeline,
+		syncSound: syncSound,
+		SYNC_PERIOD: SYNC_PERIOD,
+		SYNC_DRIFT: SYNC_DRIFT,
+		SYNC_CHECK: SYNC_CHECK,
 		countdownParts: countdownParts,
 		agendaEvents: agendaEvents,
 		pick: pick,
@@ -3648,6 +4457,9 @@
 				device: waitcast.device,
 				fetch: root.fetch.bind( root ),
 				qr: waitcast.qr,
+				stream: waitcast.stream,
+				// The board's counter too (#649), joined to the health report once.
+				plays: waitcast.plays ? waitcast.plays.panel( waitcast.device, root.waitcastPanel || {}, root ) : null,
 			} );
 			if ( waitcast.device.report ) {
 				waitcast.device.report( content.report );

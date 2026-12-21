@@ -64,8 +64,8 @@ final class TranslationSourceCoverageTest extends TestCase {
 			foreach ( $m[1] as $i => $s ) {
 				$strings[] = stripslashes( $m[2][ $i ] ) . "\4" . stripslashes( $s );
 			}
-			// A plural is keyed by its singular.
-			preg_match_all( "/\\b_n\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'(?:[^'\\\\]|\\\\.)*'\\s*,[^;]*?'waitcast'/", (string) file_get_contents( $file ), $m );
+			// A plural is keyed by its singular, a noop one too (#688).
+			preg_match_all( "/\\b_n(?:_noop)?\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'(?:[^'\\\\]|\\\\.)*'\\s*,[^;]*?'waitcast'/", (string) file_get_contents( $file ), $m );
 			foreach ( $m[1] as $s ) {
 				$strings[] = stripslashes( $s );
 			}

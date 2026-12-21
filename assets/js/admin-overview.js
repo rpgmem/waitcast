@@ -12,6 +12,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * Start refreshing the cards.
 	 *
@@ -43,21 +45,17 @@
 			}
 			busy = true;
 			last = Date.now();
-			return win.fetch( url, {
-				credentials: 'same-origin',
-				headers: { 'X-WP-Nonce': nonce },
-			} ).then( function ( response ) {
-				if ( ! response.ok ) {
+			return Rest.request( url, { nonce: nonce, window: win } ).then( function ( answer ) {
+				// A refresh the site refused keeps the cards it has: the
+				// screen asks again at the next interval.
+				if ( ! answer.ok ) {
 					return false;
 				}
-				return response.json().then( function ( data ) {
-					place( 'setup', data && data.setup );
-					place( 'today', data && data.today );
-					place( 'attention', data && data.attention );
-					return true;
-				} );
-			} ).catch( function () {
-				return false;
+				var data = answer.data;
+				place( 'setup', data && data.setup );
+				place( 'today', data && data.today );
+				place( 'attention', data && data.attention );
+				return true;
 			} ).then( function ( done ) {
 				busy = false;
 				return done;

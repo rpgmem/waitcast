@@ -111,9 +111,16 @@ final class LocationCopy {
 		$before = ContentItems::forLocation( $target );
 		$start  = $replace || array() === $before ? 0 : $before[ count( $before ) - 1 ]['position'] + 1;
 		$made   = array();
+		$copies = array();
+		$kept   = array();
 		foreach ( $items as $index => $item ) {
 			$row = array_diff_key( $item, array_flip( self::OWN ) );
-			$id  = ContentItems::insert(
+			// A ticker kept to items (#675) names the source's items, so it is
+			// pointed at their copies once they all exist.
+			if ( array() !== ContentItems::tickerItems( $item ) ) {
+				$row['ticker_items'] = '';
+			}
+			$id = ContentItems::insert(
 				array_merge(
 					$row,
 					array(
@@ -128,7 +135,20 @@ final class LocationCopy {
 				}
 				return $id;
 			}
-			$made[] = $id;
+			$made[]                      = $id;
+			$copies[ (int) $item['id'] ] = $id;
+			if ( array() !== ContentItems::tickerItems( $item ) ) {
+				$kept[ $id ] = ContentItems::tickerItems( $item );
+			}
+		}
+		foreach ( $kept as $id => $sources ) {
+			$targets = array();
+			foreach ( $sources as $source ) {
+				if ( isset( $copies[ $source ] ) ) {
+					$targets[] = $copies[ $source ];
+				}
+			}
+			ContentItems::update( $id, array( 'ticker_items' => implode( ',', $targets ) ) );
 		}
 		if ( $replace ) {
 			foreach ( $before as $old ) {
@@ -140,7 +160,7 @@ final class LocationCopy {
 		// asks the page as a new item does.
 		foreach ( $made as $id ) {
 			$item = ContentItems::find( $id );
-			if ( null !== $item && ContentItems::KIND_PAGE === $item['kind'] && is_string( $item['url'] ) && '' !== $item['url'] ) {
+			if ( null !== $item && Kinds::can( $item['kind'], 'preview' ) && is_string( $item['url'] ) && '' !== $item['url'] ) {
 				PagePreview::refresh( $id, $item['url'] );
 			}
 		}

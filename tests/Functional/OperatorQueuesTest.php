@@ -335,25 +335,32 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 
 		$this->asManager();
 		$html = $this->renderDesks();
-		foreach ( array( $this->ana => 'here', $this->bia => 'elsewhere', $cid => 'anywhere' ) as $user => $works ) {
-			self::assertMatchesRegularExpression( '/data-wc-operator="' . $user . '">.*?data-wc-works="' . $works . '"/s', $html );
-		}
-		self::assertStringContainsString( 'Works here', $html );
-		self::assertStringContainsString( 'Works at another location', $html );
-		self::assertStringContainsString( 'No location set: may serve at any location', $html );
-		self::assertStringContainsString( 'also at other locations', $html, 'Ana works here and at the branch.' );
+		self::assertMatchesRegularExpression( '/data-wc-transfer-item="' . $this->ana . '".*?Also at other locations.*?name="operators\[\]" value="' . $this->ana . '">/s', $html, 'Ana works here and at the branch: on the right, posted.' );
+		self::assertMatchesRegularExpression( '/data-wc-transfer-item="' . $this->bia . '".*?data-wc-transfer-only="available">At another location.*?value="' . $this->bia . '" disabled>/s', $html );
+		self::assertMatchesRegularExpression( '/data-wc-transfer-item="' . $cid . '".*?data-wc-transfer-only="available">No location set.*?value="' . $cid . '" disabled>/s', $html );
+		self::assertMatchesRegularExpression( '/data-wc-transfer-side="available".*?value="' . $this->bia . '".*?data-wc-transfer-side="selected".*?value="' . $this->ana . '"/s', $html, 'Each operator starts in its column.' );
 		self::assertStringNotContainsString( 'queues_served', $html, 'Who serves which queue is set on the Queues tab (#575).' );
 		self::assertStringNotContainsString( 'data-wc-queue-notice', $html, 'Nobody is limited to queues: no notice.' );
 	}
 
-	public function test_each_queue_card_ticks_who_serves_it_and_lists_no_manager(): void {
+	public function test_each_queue_card_chooses_who_serves_it_and_fixes_the_managers(): void {
 		$manager = $this->asManager();
+		$admin   = self::factory()->user->create(
+			array(
+				'role'         => 'administrator',
+				'display_name' => 'Zed Admin',
+			)
+		);
 		OperatorQueues::set( $this->ana, $this->location, array( $this->library ) );
 		$html = $this->renderTab( LocationsPage::TAB_QUEUES );
-		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->library . '\]\[\]" value="' . $this->ana . '"\s+checked/', $html );
-		self::assertDoesNotMatchRegularExpression( '/name="queue_operators\[' . $this->secretaria . '\]\[\]" value="' . $this->ana . '"\s+checked/', $html );
-		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->secretaria . '\]\[\]" value="' . $this->bia . '"\s+checked/', $html, 'Nothing stored is every queue.' );
-		self::assertStringNotContainsString( 'value="' . $manager . '"', $html, 'A manager serves every queue and is not listed.' );
+		self::assertStringContainsString( 'name="queue_operators[' . $this->library . '][]" value="' . $this->ana . '">', $html, 'Ana serves the library: on the right, posted.' );
+		self::assertStringContainsString( 'name="queue_operators[' . $this->secretaria . '][]" value="' . $this->ana . '" disabled>', $html, 'Ana does not serve the office: on the left, not posted.' );
+		self::assertStringContainsString( 'name="queue_operators[' . $this->secretaria . '][]" value="' . $this->bia . '">', $html, 'Nothing stored is every queue.' );
+		self::assertStringContainsString( 'data-wc-transfer-only="selected">All queues', $html, 'Bia serves every queue and says so.' );
+		self::assertMatchesRegularExpression( '/class="wc-transfer-item is-fixed"[^>]*data-wc-transfer-item="' . $manager . '".*?Manager<\/span><\/li>/s', $html, 'A manager serves every queue: fixed, with its badge.' );
+		// Only the operators' field: a queue, service or desk id equal to the manager's id elsewhere on the tab is not the manager (#634).
+		self::assertDoesNotMatchRegularExpression( '/name="queue_operators\[\d+\]\[\]" value="' . $manager . '"/', $html, 'A fixed manager posts nothing.' );
+		self::assertMatchesRegularExpression( '/class="wc-transfer-item is-fixed"[^>]*data-wc-transfer-item="' . $admin . '".*?Zed Admin.*?Administrator<\/span><\/li>/s', $html, 'A WordPress administrator holds the capabilities through a filter, and is shown fixed too.' );
 		self::assertSame( array( $this->ana => 'Ana', $this->bia => 'Bia' ), LocationStructure::limitable( $this->location ) );
 
 		update_user_meta( $this->bia, OperatorLocations::META, array( (int) Locations::insert( array( 'name' => 'Branch' ) ) ) );
@@ -407,15 +414,15 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 		self::assertSame( array( $this->secretaria ), OperatorQueues::of( $this->bia, $this->location ) );
 	}
 
-	public function test_an_operator_ticked_on_no_queue_is_refused(): void {
+	public function test_an_operator_serving_no_queue_is_refused(): void {
 		$this->asManager();
 		OperatorQueues::set( $this->ana, $this->location, array( $this->library ) );
 		self::assertNull( $this->saveServed( array( $this->library => array( $this->bia ) ) ) );
 		self::assertSame( array( $this->library ), OperatorQueues::of( $this->ana, $this->location ), 'Her queues are kept.' );
 		self::assertSame( array( $this->library ), OperatorQueues::of( $this->bia, $this->location ), 'The others are saved.' );
 		$html = $this->renderTab( LocationsPage::TAB_QUEUES );
-		self::assertStringContainsString( 'Ana is ticked on no queue.', $html );
-		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->library . '\]\[\]" value="' . $this->ana . '"\s+>/', $html, 'The form comes back as it was posted.' );
+		self::assertStringContainsString( 'Ana serves no queue.', $html );
+		self::assertStringContainsString( 'name="queue_operators[' . $this->library . '][]" value="' . $this->ana . '" disabled>', $html, 'The form comes back as it was posted.' );
 	}
 
 	public function test_saving_the_desks_tab_keeps_the_queues_and_prunes_who_stops_working_here(): void {

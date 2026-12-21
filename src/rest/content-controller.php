@@ -12,12 +12,16 @@ namespace WaitCast\Rest;
 use WaitCast\Access\Roles;
 use WaitCast\Content\Capture;
 use WaitCast\Content\Frame;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
+use WaitCast\Content\Streams;
 use WaitCast\Content\Subtitles;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -43,7 +47,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'stream_end', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -275,7 +279,7 @@ final class ContentController {
 		$last     = ContentItems::forLocation( $location );
 		// A new video takes the subtitle file named as it is (#474), unless
 		// the request names one, or none, itself.
-		if ( ContentItems::KIND_VIDEO === ( $data['kind'] ?? '' ) && ! array_key_exists( 'subtitle_id', $data ) && is_numeric( $data['attachment_id'] ?? null ) ) {
+		if ( Kinds::can( is_string( $data['kind'] ?? null ) ? $data['kind'] : '', 'subtitles' ) && ! array_key_exists( 'subtitle_id', $data ) && is_numeric( $data['attachment_id'] ?? null ) ) {
 			$data['subtitle_id'] = Subtitles::match( (int) $data['attachment_id'] );
 		}
 		$data = array_merge(
@@ -337,8 +341,17 @@ final class ContentController {
 		if ( ! $request->has_param( 'track_title' ) ) {
 			return null;
 		}
-		if ( ContentItems::KIND_MUSIC !== $item['kind'] ) {
-			return DevicesController::badRequest( new WP_Error( 'waitcast_invalid', __( 'Only a piece of music has a track name, artist and album.', 'waitcast' ), array( 'column' => 'track_title' ) ) );
+		if ( ! Kinds::can( $item['kind'], 'track' ) ) {
+			return DevicesController::badRequest(
+				new WP_Error(
+					'waitcast_invalid',
+					__( 'Only a piece of music has a track name, artist and album.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'track_title',
+					)
+				)
+			);
 		}
 		if ( ! current_user_can( 'edit_post', (int) $item['attachment_id'] ) ) {
 			return new WP_Error( 'waitcast_forbidden', __( 'You may not edit this file in the Media Library.', 'waitcast' ), array( 'status' => 403 ) );
@@ -362,7 +375,7 @@ final class ContentController {
 	 * @return array<string, mixed>
 	 */
 	private static function framing( array $item ): array {
-		if ( ContentItems::KIND_PAGE !== ( $item['kind'] ?? '' ) ) {
+		if ( ! Kinds::can( is_string( $item['kind'] ?? null ) ? $item['kind'] : '', 'preview' ) ) {
 			PagePreview::forget( (int) $item['id'] );
 			return $item + array( 'framing' => '' );
 		}
@@ -520,15 +533,15 @@ final class ContentController {
 		$etag     = '"' . substr( md5( (string) wp_json_encode( $manifest ) ), 0, 16 ) . '"';
 		$sent     = trim( (string) $request->get_header( 'if_none_match' ) );
 
-		$response = $sent === $etag ? new WP_REST_Response( null, 304 ) : new WP_REST_Response( $manifest, 200 );
-		$response->header( 'ETag', $etag );
-		$response->header( 'Cache-Control', 'no-store' );
-		// Where the player reads whether to ask again (#452).
-		$signal = Signal::url( (int) $auth['device']['location_id'], Signal::CONTENT );
-		if ( null !== $signal ) {
-			$response->header( Signal::HEADER, $signal );
-			$response->header( Signal::HEARTBEAT_HEADER, (string) Signal::CONTENT_HEARTBEAT );
-		}
+		// With where the player reads whether to ask again (#452).
+		$response = Signal::respond(
+			$etag,
+			$sent,
+			static fn() => $manifest,
+			(int) $auth['device']['location_id'],
+			Signal::CONTENT_HEARTBEAT,
+			Signal::CONTENT
+		);
 		return DevicesController::withNext( $response, $auth['next'] );
 	}
 
@@ -554,7 +567,7 @@ final class ContentController {
 		$item     = $plays ? ContentItems::find( $id ) : null;
 		$path     = null;
 		if ( null !== $item ) {
-			$attachment = (int) ( ContentItems::KIND_COUNTDOWN === $item['kind'] ? $item['card_image'] : $item['attachment_id'] );
+			$attachment = (int) $item[ Kinds::value( $item['kind'], 'panel_file', 'attachment_id' ) ];
 			$path       = PrivateMedia::file( $attachment, (string) $request['file'] );
 		}
 		if ( null === $path ) {
@@ -614,10 +627,10 @@ final class ContentController {
 	 * @return array<string, mixed>
 	 */
 	private static function describe( array $item ): array {
-		$preview    = ContentItems::KIND_PAGE === $item['kind'] ? PagePreview::get( (int) $item['id'], (string) $item['url'] ) : null;
+		$preview    = Kinds::can( $item['kind'], 'preview' ) ? PagePreview::get( (int) $item['id'], (string) $item['url'] ) : null;
 		$shown      = null === $preview || true !== $preview['refused'] ? '' : ( '' === $preview['embed'] ? 'card' : 'embed' );
 		$attachment = null === $item['attachment_id'] ? 0 : (int) $item['attachment_id'];
-		if ( ContentItems::KIND_MUSIC === $item['kind'] && $attachment > 0 ) {
+		if ( Kinds::can( $item['kind'], 'track' ) && $attachment > 0 ) {
 			$track = Media::track( $attachment );
 			$item += array(
 				'track_title'  => $track['title'],
@@ -625,11 +638,21 @@ final class ContentController {
 				'track_album'  => $track['album'],
 			);
 		}
+		// A PDF's pages (#650), which play one after another, each for the
+		// item's seconds.
+		$pages = 'pages' === Kinds::value( $item['kind'], 'entry' ) && $attachment > 0 ? PdfPages::ids( $attachment ) : array();
 		return $item + array(
 			'title'          => self::title( $item, $attachment ),
 			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
-			'seconds'        => Media::seconds( $item ),
+			'seconds'        => Media::seconds( $item ) * max( 1, count( $pages ) ),
+			// Each page's picture, for the rules form's strip.
+			'pages'          => array_map(
+				static function ( int $page ): string {
+					return PrivateMedia::image( $page, 'medium' );
+				},
+				$pages
+			),
 			// Whether panels play the page's card (#52) or its embeddable
 			// version (#150) in its place.
 			'card'           => 'card' === $shown,
@@ -643,6 +666,11 @@ final class ContentController {
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
+			// Whether a web page holds a video's address (#652), saved before
+			// an online video was its own kind: the form says to move it.
+			'stream_address' => Kinds::can( $item['kind'], 'preview' ) && null !== Streams::parse( (string) $item['url'] ),
+			// What each of a ticker's feeds last did (#648).
+			'feeds_status'   => Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) ? TickerFeeds::status( $item ) : array(),
 		);
 	}
 
@@ -657,13 +685,21 @@ final class ContentController {
 	 * @param int                  $attachment Its attachment, 0 for none.
 	 */
 	private static function title( array $item, int $attachment ): string {
-		if ( in_array( $item['kind'], array( ContentItems::KIND_POST, ContentItems::KIND_TICKER ), true ) ) {
+		$label = Kinds::value( $item['kind'], 'label' );
+		if ( 'ticker' === $label && ContentItems::TICKER_POSTS !== $item['ticker_source'] ) {
+			$feeds = count( ContentItems::feeds( $item ) ?? array() );
+			/* translators: %d: how many outside feeds a ticker reads. */
+			$read = sprintf( _n( '%d feed', '%d feeds', $feeds, 'waitcast' ), $feeds );
+			/* translators: 1: the latest posts a ticker reads, 2: how many feeds it reads too. */
+			return ContentItems::TICKER_BOTH === $item['ticker_source'] ? sprintf( __( '%1$s and %2$s', 'waitcast' ), self::postsTitle( $item ), $read ) : $read;
+		}
+		if ( 'posts' === $label || 'ticker' === $label ) {
 			return self::postsTitle( $item );
 		}
-		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN, ContentItems::KIND_TEXT, ContentItems::KIND_AGENDA ), true ) ) {
+		if ( 'caption' === $label ) {
 			return (string) $item['caption_title'];
 		}
-		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+		if ( 'figures' === $label ) {
 			return '' === $item['caption_title'] ? __( 'Today\'s figures', 'waitcast' ) : (string) $item['caption_title'];
 		}
 		if ( $attachment < 1 ) {
@@ -723,12 +759,38 @@ final class ContentController {
 			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
 				$value = null;
 			}
-			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences' ), true ) && is_array( $value ) ) {
+			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'ticker_kinds', 'ticker_items' ), true ) && is_array( $value ) ) {
 				$value = implode( ',', array_map( 'strval', $value ) );
+			}
+			// A ticker's feeds (#648) arrive as a list of address and name;
+			// the model checks every part of what is stored.
+			if ( 'ticker_feeds' === $field && is_array( $value ) ) {
+				$value = self::feedsJson( $value );
 			}
 			$data[ $field ] = $value;
 		}
 		return $data;
+	}
+
+	/**
+	 * A ticker's feeds as stored (#648): each row's address and name
+	 * trimmed, the rows with no address left out, JSON; empty for none.
+	 *
+	 * @param array<mixed> $rows The rows the request sent.
+	 */
+	private static function feedsJson( array $rows ): string {
+		$feeds = array();
+		foreach ( $rows as $row ) {
+			$url = is_array( $row ) && is_string( $row['url'] ?? null ) ? trim( $row['url'] ) : '';
+			if ( '' === $url ) {
+				continue;
+			}
+			$feeds[] = array(
+				'url'  => $url,
+				'name' => is_string( $row['name'] ?? null ) ? trim( $row['name'] ) : '',
+			);
+		}
+		return array() === $feeds ? '' : (string) wp_json_encode( $feeds, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 	}
 
 	/**

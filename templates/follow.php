@@ -59,7 +59,7 @@ wp_styles()->do_items();
 		<div class="wc-follow-head" data-wc-follow="head">
 			<p class="wc-follow-location" data-wc-follow="location"></p>
 			<span class="wc-follow-level" data-wc-follow="level" role="img" hidden></span>
-			<p class="wc-follow-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></p>
+			<h1 class="wc-follow-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></h1>
 			<p class="wc-follow-code" data-wc-follow="code"></p>
 			<p class="wc-follow-sector" data-wc-follow="sector" hidden></p>
 			<p class="wc-follow-place" data-wc-follow="place-line" hidden>

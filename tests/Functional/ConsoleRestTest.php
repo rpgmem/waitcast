@@ -564,10 +564,10 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame(
 			array(
 				'url'       => Signal::url( (int) Desks::find( $this->desk )['location_id'] ),
-				'heartbeat' => State::SIGNAL_HEARTBEAT,
+				'heartbeat' => Signal::CONSOLE_HEARTBEAT,
 			),
 			$chosen['signal']
 		);
-		self::assertSame( 30, State::SIGNAL_HEARTBEAT, 'Thirty seconds, a decision (#518).' );
+		self::assertSame( 30, Signal::CONSOLE_HEARTBEAT, 'Thirty seconds, a decision (#518).' );
 	}
 }

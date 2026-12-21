@@ -37,9 +37,12 @@
 	'use strict';
 
 	var POLL_EVERY = 30 * 1000;
-	// How often the change signal is read (#520), and how long a read may take.
+	// How often the change signal is read (#520), through signal.js (#687).
 	var SIGNAL_EVERY = 5 * 1000;
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -76,9 +79,6 @@
 
 	// An address the site will accept (Booking::person() asks is_email()).
 	var EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
-
-	// A service's card colour as the server stores it (#345, #428).
-	var CARD_COLOR = /^#[0-9a-f]{6}$/;
 
 	// A level's colour is a slug of the issuer's palette (#503), never a value.
 	var TIER_COLOR = /^[a-z]{1,12}$/;
@@ -239,23 +239,6 @@
 	}
 
 	/**
-	 * Fill `%d` / `%s` in a string, in order, or `%1$d` by position, as a
-	 * translation may reorder them.
-	 *
-	 * @param {string} text   The string.
-	 * @param {...*}   values The values.
-	 * @return {string} The string.
-	 */
-	function format( text ) {
-		var values = Array.prototype.slice.call( arguments, 1 );
-		var next = 0;
-		return String( text || '' ).replace( /%(?:(\d+)\$)?[ds]/g, function ( match, position ) {
-			var index = position ? Number( position ) - 1 : next++;
-			return index < values.length ? String( values[ index ] ) : '';
-		} );
-	}
-
-	/**
 	 * The words for a service's wait.
 	 *
 	 * @param {?{ahead: ?number, minutes: ?number}} wait    The estimate; the
@@ -297,8 +280,8 @@
 		if ( ! el ) {
 			return;
 		}
-		var color = CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
-		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		var color = Colors.hex( ticket.color );
+		var ink = color ? Colors.hex( ticket.ink ) : '';
 		if ( color && ink ) {
 			el.style.setProperty( '--wc-accent', color );
 			el.style.setProperty( '--wc-accent-ink', ink );
@@ -379,14 +362,26 @@
 		var failures = 0;
 		// When the first of those failures happened (elapsed time), or 0.
 		var failingSince = 0;
-		// How long since the route was last asked, counted in beats so that
-		// only the timers measure it; whether a request to it is out; the
-		// signal's address and its last value; and the `changes_at` already
-		// asked for (#520).
-		var since = 0;
+		// The asks of the last hour that got no answer and those the site
+		// answered with an error, for the health report (#688), as a panel
+		// counts its polls, so Devices warns of an issuer's connection too.
+		var unanswered = LastHour( 'failures', 'failure_ago' );
+		var siteErrors = LastHour( 'site_errors', 'site_error_ago' );
+		// The change signal and when the route was last asked; whether a
+		// request to it is out; and the `changes_at` already asked for (#520).
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return win.fetch( url, options );
+			},
+			setTimeout: function ( fn, ms ) {
+				return win.setTimeout( fn, ms );
+			},
+			clearTimeout: function ( id ) {
+				win.clearTimeout( id );
+			},
+			AbortController: win.AbortController,
+		} );
 		var asking = false;
-		var signalUrl = null;
-		var signalLast = null;
 		var changesAsked = null;
 		var timers = { poll: null, clock: null, idle: null, countdown: null, offline: null, retry: null };
 		// The booking of a later day (#306): the calendars offered, then what
@@ -2280,10 +2275,14 @@
 				stop();
 				return Promise.resolve();
 			}
-			since = 0;
+			signal.polled();
 			asking = true;
 			return env.device.request( 'issuer' ).then( function ( answer ) {
 				if ( ! answer.ok || ! answer.data ) {
+					if ( 401 !== answer.status && 403 !== answer.status ) {
+						// The site answered: an error of the site, not the connection.
+						siteErrors.add();
+					}
 					return null;
 				}
 				return loadCalendars( answer.data ).then( function () {
@@ -2296,47 +2295,9 @@
 				renew();
 			}, function () {
 				asking = false;
+				unanswered.add();
 				// The last state stays until the site answers again.
 				retry( true );
-			} );
-		}
-
-		/**
-		 * The state's change signal, or null.
-		 *
-		 * @return {Object|null} `url` and `heartbeat`.
-		 */
-		function signal() {
-			var value = data && data.signal;
-			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
-		}
-
-		/**
-		 * Read the signal file, never from a cache and without cookies.
-		 *
-		 * @param {string} url The file's address.
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal( url ) {
-			if ( 'function' !== typeof win.fetch ) {
-				return Promise.resolve( null );
-			}
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var guard = win.setTimeout( function () {
-				if ( controller ) {
-					controller.abort();
-				}
-			}, SIGNAL_TIMEOUT );
-			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			return Promise.resolve( win.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ) ).then( function ( response ) {
-				return response && response.ok ? response.text() : null;
-			} ).then( function ( body ) {
-				win.clearTimeout( guard );
-				var value = null === body ? '' : String( body ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				win.clearTimeout( guard );
-				return null;
 			} );
 		}
 
@@ -2371,24 +2332,16 @@
 			if ( timers.retry || asking ) {
 				return Promise.resolve( null );
 			}
-			since += SIGNAL_EVERY;
-			var current = signal();
-			if ( ! current ) {
-				return since >= POLL_EVERY ? refresh() : Promise.resolve( null );
+			var current = data && data.signal;
+			signal.follow( current && current.url, current && current.heartbeat );
+			if ( ! signal.url() ) {
+				return signal.due( POLL_EVERY ) ? refresh() : Promise.resolve( null );
 			}
-			if ( current.url !== signalUrl ) {
-				signalUrl = current.url;
-				signalLast = null;
-			}
-			if ( since >= current.heartbeat * 1000 || turned() ) {
+			if ( signal.due() || turned() ) {
 				return refresh();
 			}
-			return readSignal( current.url ).then( function ( value ) {
-				if ( null !== value && value === signalLast ) {
-					return null;
-				}
-				signalLast = value;
-				return refresh();
+			return signal.check().then( function ( moved ) {
+				return moved ? refresh() : null;
 			} );
 		}
 
@@ -2435,8 +2388,13 @@
 			return device.update( { waiting: busy ? [ 'busy' ] : [] } );
 		}
 
+		/**
+		 * Show the time of day on the site's clock (#266, #707), never the
+		 * tablet's, which may be off.
+		 */
 		function tick() {
-			text( 'clock', dateFormat( config, { hour: '2-digit', minute: '2-digit' } ).format( new Date() ) );
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			text( 'clock', dateFormat( config, { hour: '2-digit', minute: '2-digit' } ).format( new Date( now ) ) );
 		}
 
 		function showName() {
@@ -2602,8 +2560,22 @@
 			return true;
 		}
 
+		/**
+		 * What the issuer adds to the device's health report (#688): its asks
+		 * of the last hour that got no answer, and those the site answered
+		 * with an error, each with the seconds since the last.
+		 *
+		 * @return {Object} The fields.
+		 */
+		function health() {
+			return Object.assign( unanswered.fields(), siteErrors.fields() );
+		}
+
 		function bind() {
 			bound = true;
+			if ( env.device && 'function' === typeof env.device.report ) {
+				env.device.report( health );
+			}
 			var section = part( 'root' );
 			var keys = part( 'name-keys' );
 			if ( keys ) {
@@ -2859,11 +2831,9 @@
 		IDLE_RECEIPT: IDLE_RECEIPT,
 		waitText: waitText,
 		aheadText: aheadText,
-		format: format,
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
 		SIGNAL_EVERY: SIGNAL_EVERY,
-		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		RETRY_STEP: RETRY_STEP,
 		RETRY_MAX: RETRY_MAX,

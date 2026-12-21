@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Color;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -39,6 +40,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Queue\Tickets
  */
 final class PanelTest extends WP_UnitTestCase {
+
+	use SiteClockAtNoon;
 
 	private int $location;
 	private int $queue;
@@ -188,13 +191,13 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_contrast_and_ink_follow_wcag(): void {
-		self::assertEqualsWithDelta( 21.0, Config::contrast( '#000000', '#ffffff' ), 0.01 );
-		self::assertEqualsWithDelta( 1.0, Config::contrast( '#f5b942', '#f5b942' ), 0.01 );
-		self::assertGreaterThanOrEqual( Config::GRAPHIC_RATIO, Config::contrast( Config::ACCENT_DEFAULT, Config::BACKGROUND_DEFAULT ) );
-		self::assertSame( '#000000', Config::ink( Config::ACCENT_DEFAULT ) );
-		self::assertSame( '#ffffff', Config::ink( Config::BACKGROUND_DEFAULT ) );
+		self::assertEqualsWithDelta( 21.0, Color::contrast( '#000000', '#ffffff' ), 0.01 );
+		self::assertEqualsWithDelta( 1.0, Color::contrast( '#f5b942', '#f5b942' ), 0.01 );
+		self::assertGreaterThanOrEqual( Config::GRAPHIC_RATIO, Color::contrast( Config::ACCENT_DEFAULT, Config::BACKGROUND_DEFAULT ) );
+		self::assertSame( '#000000', Color::ink( Config::ACCENT_DEFAULT ) );
+		self::assertSame( '#ffffff', Color::ink( Config::BACKGROUND_DEFAULT ) );
 		foreach ( array( '#777777', '#1d4f9c', '#f5b942', '#808080', '#00ff00' ) as $color ) {
-			self::assertGreaterThanOrEqual( Config::TEXT_RATIO, Config::contrast( $color, Config::ink( $color ) ), $color );
+			self::assertGreaterThanOrEqual( Config::TEXT_RATIO, Color::contrast( $color, Color::ink( $color ) ), $color );
 		}
 	}
 
@@ -211,6 +214,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_shows_the_call_the_previous_one_and_the_next(): void {
+		$this->siteClockAtNoon();
 		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );
@@ -261,6 +265,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_board_lists_the_recent_calls_oldest_first(): void {
+		$this->siteClockAtNoon();
 		$day     = (string) wp_date( 'Y-m-d' );
 		$tickets = array();
 		for ( $i = 0; $i < Board::CALLS_MAX + 2; $i++ ) {
@@ -299,6 +304,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_call_leaves_when_nobody_is_served(): void {
+		$this->siteClockAtNoon();
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );
 		$day    = (string) wp_date( 'Y-m-d' );
@@ -483,6 +489,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_card_carries_its_service_s_colour_and_the_text_colour_that_reads_on_it(): void {
+		$this->siteClockAtNoon();
 		self::assertIsArray( Config::save( $this->panel, array( 'show_service' => true ) ), 'This test reads the service, which a new panel leaves out (#589).' );
 		$yellow = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Documents', 'card_color' => '#facc15' ) );
 		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
@@ -547,6 +554,7 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_closed_location_says_so_and_its_tag_follows_the_hours(): void {
+		$this->siteClockAtNoon();
 		$now     = time();
 		$today   = (string) wp_date( 'Y-m-d', $now );
 		$weekday = (int) wp_date( 'w', $now );
@@ -582,6 +590,18 @@ final class PanelTest extends WP_UnitTestCase {
 		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-21' ) );
 		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-22' ) );
 		self::assertSame( array( 'issuing' => false, 'opens' => '', 'phase' => 'closed' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
+	}
+
+	public function test_tomorrow_is_the_next_date_on_the_days_the_clocks_change(): void {
+		update_option( 'timezone_string', 'America/New_York' );
+		update_option( 'time_format', 'H:i' );
+		// 1 November 2026 lasts 25 hours there: a day of seconds after 00:30 is still the 1st.
+		$long = (int) strtotime( '2026-11-01 00:30:00 America/New_York' );
+		self::assertSame( 'tomorrow at 07:00', OpeningHours::inWords( (int) strtotime( '2026-11-02 07:00:00 America/New_York' ), $long ) );
+		// 8 March 2026 lasts 23 hours: a day of seconds after 23:30 is already the 10th.
+		$short = (int) strtotime( '2026-03-08 23:30:00 America/New_York' );
+		self::assertSame( 'tomorrow at 07:00', OpeningHours::inWords( (int) strtotime( '2026-03-09 07:00:00 America/New_York' ), $short ) );
+		self::assertSame( 'Tuesday at 07:00', OpeningHours::inWords( (int) strtotime( '2026-03-10 07:00:00 America/New_York' ), $short ) );
 	}
 
 	public function test_the_phase_marks_the_hour_before_and_the_hour_after_closing(): void {
@@ -652,6 +672,27 @@ final class PanelTest extends WP_UnitTestCase {
 		$bad = new WP_REST_Request( 'POST', $route );
 		$bad->set_body_params( array( 'accent' => '#0f1720' ) );
 		self::assertSame( 400, rest_get_server()->dispatch( $bad )->get_status() );
+	}
+
+	public function test_a_revoked_panel_has_no_configuration_to_read_or_save(): void {
+		$route = '/' . DevicesController::NAMESPACE . '/devices/' . $this->panel . '/panel';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		self::assertSame( 200, rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) )->get_status() );
+		self::assertNotNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_ISSUER ) );
+		self::assertNull( Devices::active( 999999, Devices::KIND_PANEL ) );
+
+		self::assertTrue( Devices::update( $this->panel, array( 'revoked_at' => time() ) ) );
+		self::assertNull( Devices::active( $this->panel, Devices::KIND_PANEL ) );
+		$read = rest_get_server()->dispatch( new WP_REST_Request( 'GET', $route ) );
+		self::assertSame( 404, $read->get_status() );
+		self::assertSame( 'waitcast_not_panel', $read->get_data()['code'] );
+
+		$before  = Devices::find( $this->panel )['settings'] ?? null;
+		$request = new WP_REST_Request( 'POST', $route );
+		$request->set_body_params( array( 'layout' => 'b' ) );
+		self::assertSame( 404, rest_get_server()->dispatch( $request )->get_status() );
+		self::assertSame( $before, Devices::find( $this->panel )['settings'] ?? null );
 	}
 
 	public function test_the_hooks_are_registered(): void {

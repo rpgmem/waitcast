@@ -4,6 +4,9 @@ export default defineConfig( {
 	test: {
 		environment: 'jsdom',
 		include: [ 'tests/js/**/*.test.js' ],
+		// Under Stryker (#626) every script runs instrumented, several times
+		// slower: the loudness analysis outlasts the default 5 seconds there.
+		...( process.env.STRYKER_MUTATOR_WORKER ? { testTimeout: 60000 } : {} ),
 		coverage: {
 			provider: 'v8',
 			// Every script, so one no test loads counts as uncovered rather

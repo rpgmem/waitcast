@@ -110,6 +110,7 @@ final class QueueTerm {
 					/* translators: %s: the sector's name. */
 					'heading'    => __( 'Sector: %s', 'waitcast' ),
 					'whoServes'  => __( 'Who serves this sector', 'waitcast' ),
+					'every'      => __( 'All sectors', 'waitcast' ),
 					'none'       => __( 'This location has no sector. Add one below; a service waits in a sector.', 'waitcast' ),
 					'empty'      => __( 'No service waits in this sector yet.', 'waitcast' ),
 					'thin'       => __( 'Some sectors are thinly covered', 'waitcast' ),
@@ -139,6 +140,7 @@ final class QueueTerm {
 					/* translators: %s: the department's name. */
 					'heading'    => __( 'Department: %s', 'waitcast' ),
 					'whoServes'  => __( 'Who serves this department', 'waitcast' ),
+					'every'      => __( 'All departments', 'waitcast' ),
 					'none'       => __( 'This location has no department. Add one below; a service waits in a department.', 'waitcast' ),
 					'empty'      => __( 'No service waits in this department yet.', 'waitcast' ),
 					'thin'       => __( 'Some departments are thinly covered', 'waitcast' ),
@@ -168,6 +170,7 @@ final class QueueTerm {
 					/* translators: %s: the area's name. */
 					'heading'    => __( 'Area: %s', 'waitcast' ),
 					'whoServes'  => __( 'Who serves this area', 'waitcast' ),
+					'every'      => __( 'All areas', 'waitcast' ),
 					'none'       => __( 'This location has no area. Add one below; a service waits in an area.', 'waitcast' ),
 					'empty'      => __( 'No service waits in this area yet.', 'waitcast' ),
 					'thin'       => __( 'Some areas are thinly covered', 'waitcast' ),
@@ -197,6 +200,7 @@ final class QueueTerm {
 					/* translators: %s: the queue's name. */
 					'heading'    => __( 'Queue: %s', 'waitcast' ),
 					'whoServes'  => __( 'Who serves this queue', 'waitcast' ),
+					'every'      => __( 'All queues', 'waitcast' ),
 					'none'       => __( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ),
 					'empty'      => __( 'No service waits in this queue yet.', 'waitcast' ),
 					'thin'       => __( 'Some queues are thinly covered', 'waitcast' ),

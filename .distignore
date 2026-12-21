@@ -18,6 +18,8 @@
 /node_modules
 /eslint.config.mjs
 /vitest.config.mjs
+/infection.json5
+/stryker.config.mjs
 /.stylelintrc.json
 /phpcs.xml
 /phpcs.xml.dist

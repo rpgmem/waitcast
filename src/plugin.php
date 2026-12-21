@@ -70,6 +70,7 @@ final class Plugin {
 		Queue\DayClose::register();
 		register_deactivation_hook( $file, array( Queue\DayClose::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Panel\Weather::class, 'unschedule' ) );
+		register_deactivation_hook( $file, array( Content\TickerFeeds::class, 'unschedule' ) );
 
 		// The roles, synced beside the schema, and every capability for a
 		// manage_options holder.
@@ -91,9 +92,13 @@ final class Plugin {
 		Rest\ContentController::register();
 		Content\Frame::register();
 		Content\PrivateMedia::register();
+		// A PDF's pages as images, hidden from the Media Library (#650).
+		Content\PdfPages::register();
 		// A subtitle upload becomes UTF-8 WebVTT (#474).
 		Content\Subtitles::register();
 		Content\Agenda::register();
+		// The outside feeds of the headlines tickers, read by the site (#648).
+		Content\TickerFeeds::register();
 		Rest\FileResponse::register();
 		// A page that refuses a panel's frame is asked again each day (#52).
 		Content\PagePreview::register();

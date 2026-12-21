@@ -9,10 +9,14 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Color;
+use WaitCast\Format;
+use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Panel\Voice;
+use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Settings;
@@ -255,6 +259,8 @@ final class Page {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 		}
 		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
+		Format::registerScript();
+		Color::registerScript();
 		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
 		wp_localize_script(
 			'waitcast-device',
@@ -286,7 +292,11 @@ final class Page {
 	 */
 	private static function enqueuePanel(): void {
 		wp_enqueue_style( 'waitcast-panel', Plugin::asset( 'css/panel.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/panel.css' ) );
-		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel.js' ), true );
+		// What the panel showed (#649), counted by the board and the content player alike.
+		wp_register_script( 'waitcast-panel-plays', Plugin::asset( 'js/panel-plays.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel-plays.js' ), true );
+		// The change signal both the board and the content player read (#687).
+		Signal::registerScript();
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays', Signal::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel.js' ), true );
 		wp_localize_script(
 			'waitcast-panel',
 			'waitcastPanel',
@@ -301,6 +311,9 @@ final class Page {
 				// The loading screen's mark (#307): the logo above, or
 				// WaitCast's own, which the template prints.
 				'loading'  => Settings::loadingLogo() && '' !== self::logo(),
+				// hls.js (#652), loaded only for an HLS stream the browser
+				// cannot play itself.
+				'hls'      => Streams::hlsUrl(),
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
@@ -310,9 +323,11 @@ final class Page {
 		// The loudness measurement (#318), shared by the content and the
 		// voice's chime file.
 		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE, self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// An online video's player (#652), driven by the content player.
+		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
-		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
 		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
@@ -357,14 +372,15 @@ final class Page {
 	 */
 	private static function enqueueIssuer(): void {
 		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
-		// The follow QR (#40) on the ticket screen.
+		// The follow QR (#40) on the ticket screen, and the change signal (#520).
 		Qr::register();
+		Signal::registerScript();
 		// The printer panel (#599) and the paper it prints, whose QR image
 		// is drawn by the encoder (#610); it loads before the issuer, so it
 		// hears the first state the issuer applies.
-		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER ), Plugin::assetVersion( 'js/escpos.js' ), true );
+		wp_register_script( 'waitcast-escpos', Plugin::asset( 'js/escpos.js' ), array( Qr::ENCODER, Format::SCRIPT ), Plugin::assetVersion( 'js/escpos.js' ), true );
 		wp_register_script( 'waitcast-printer-link', Plugin::asset( 'js/printer-link.js' ), array(), Plugin::assetVersion( 'js/printer-link.js' ), true );
-		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
+		wp_register_script( 'waitcast-issuer-printer', Plugin::asset( 'js/issuer-printer.js' ), array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link', Format::SCRIPT ), Plugin::assetVersion( 'js/issuer-printer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer-printer',
 			'waitcastPrinter',
@@ -421,7 +437,7 @@ final class Page {
 				),
 			)
 		);
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer' ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',

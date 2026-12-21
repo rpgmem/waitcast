@@ -10,8 +10,11 @@ declare(strict_types=1);
 namespace WaitCast\Model;
 
 use WaitCast\Content\Capture;
+use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
+use WaitCast\Content\Streams;
 use WaitCast\Content\Subtitles;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WP_Error;
@@ -78,7 +81,21 @@ use WP_Error;
  * A headlines ticker (#476) reads the latest posts as a posts item does
  * (`post_count`, `post_offset`, `post_days`, `post_categories`, never a
  * `post_id`) and scrolls their titles under the stage, outside the screen
- * list: it takes no `duration` and plays at the normal frequency.
+ * list: it takes no `duration` and plays at the normal frequency. Its
+ * `ticker_source` (#648) reads the site's posts, up to FEEDS_MAX outside
+ * RSS or Atom feeds (`ticker_feeds`, JSON of `url` and an optional `name`),
+ * or both; the site reads the feeds every `ticker_every` minutes
+ * (FEED_EVERY_RANGE) and the panel never reaches them ({@see TickerFeeds}).
+ * The post columns count, skip and age the feeds' titles too, each feed on
+ * its own. `ticker_site` names the site's posts, empty for the site's name,
+ * and `ticker_show` adds the source's name (TICKER_SOURCE) and the age
+ * (TICKER_AGE) to each title. `ticker_order` (#675) orders the titles of
+ * several sources by date, alternating the sources or one source at a
+ * time; `ticker_under` keeps the ticker to every item of the screen list,
+ * to the kinds in `ticker_kinds` or to the items in `ticker_items`; and
+ * `ticker_on` / `ticker_off` alternate it with the other tickers, visible
+ * for so many passes of its titles and out for so many, both 0 for never.
+ * Every other kind keeps the defaults.
  *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
@@ -121,7 +138,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -129,6 +146,7 @@ final class ContentItems extends TableRepository {
 
 	public const KIND_IMAGE     = 'image';
 	public const KIND_VIDEO     = 'video';
+	public const KIND_PDF       = 'pdf';
 	public const KIND_PAGE      = 'page';
 	public const KIND_MUSIC     = 'music';
 	public const KIND_POST      = 'post';
@@ -138,7 +156,8 @@ final class ContentItems extends TableRepository {
 	public const KIND_TEXT      = 'text';
 	public const KIND_TICKER    = 'ticker';
 	public const KIND_AGENDA    = 'agenda';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA );
+	public const KIND_STREAM    = 'stream';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PDF, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA, self::KIND_STREAM );
 
 	public const AGENDA_DAYS_MAX  = 14;
 	public const AGENDA_COUNT_MAX = 10;
@@ -146,6 +165,63 @@ final class ContentItems extends TableRepository {
 	public const AGENDA_AUDIENCE  = 2;
 
 	public const POST_COUNT_MAX = 10;
+
+	/**
+	 * Where a headlines ticker's titles come from (#648): the site's posts,
+	 * outside feeds, or both.
+	 */
+	public const TICKER_POSTS   = 'posts';
+	public const TICKER_FEEDS   = 'feeds';
+	public const TICKER_BOTH    = 'both';
+	public const TICKER_SOURCES = array( self::TICKER_POSTS, self::TICKER_FEEDS, self::TICKER_BOTH );
+
+	/**
+	 * At most this many feeds per ticker, each address at most FEED_URL_MAX
+	 * characters and each name FEED_NAME_MAX.
+	 */
+	public const FEEDS_MAX     = 5;
+	public const FEED_URL_MAX  = 500;
+	public const FEED_NAME_MAX = 80;
+
+	/**
+	 * Minutes between two reads of a ticker's feeds, as the maintainer set
+	 * them (#648): never more often than half an hour, never less than
+	 * every four hours.
+	 */
+	public const FEED_EVERY_RANGE = array( 30, 240 );
+	public const FEED_EVERY       = 60;
+
+	/**
+	 * What a ticker shows beside each title (#648): its source's name, and
+	 * how long ago it was published.
+	 */
+	public const TICKER_SOURCE = 1;
+	public const TICKER_AGE    = 2;
+
+	/**
+	 * How a ticker orders the titles of several sources (#675): every title
+	 * by its date, one title of each source in turn, or each source whole
+	 * before the next.
+	 */
+	public const TICKER_BY_DATE   = 'date';
+	public const TICKER_ALTERNATE = 'alternate';
+	public const TICKER_GROUPED   = 'grouped';
+	public const TICKER_ORDERS    = array( self::TICKER_BY_DATE, self::TICKER_ALTERNATE, self::TICKER_GROUPED );
+
+	/**
+	 * Which screen items a ticker runs under (#675): every one, the kinds
+	 * in `ticker_kinds`, or the items in `ticker_items`.
+	 */
+	public const UNDER_ALL   = 'all';
+	public const UNDER_KINDS = 'kinds';
+	public const UNDER_ITEMS = 'items';
+	public const UNDERS      = array( self::UNDER_ALL, self::UNDER_KINDS, self::UNDER_ITEMS );
+
+	/**
+	 * The passes a ticker stays visible, and stays out, when it alternates
+	 * with the other tickers (#675).
+	 */
+	public const TICKER_PASSES = array( 1, 20 );
 
 	public const POST_OFFSET_MAX = 30;
 
@@ -219,6 +295,14 @@ final class ContentItems extends TableRepository {
 	public const COUNTDOWN_SECONDS = 'dhms';
 	public const COUNTDOWN_CLOCK   = 'hms';
 	public const COUNTDOWN_SHOW    = array( self::COUNTDOWN_DAYS, self::COUNTDOWN_HOURS, self::COUNTDOWN_MINUTES, self::COUNTDOWN_SECONDS, self::COUNTDOWN_CLOCK );
+
+	/**
+	 * When an online video ends (#652): with the video, its duration a
+	 * maximum, or after its duration, playing again until then.
+	 */
+	public const STREAM_END_VIDEO = 'video';
+	public const STREAM_END_TIME  = 'time';
+	public const STREAM_ENDS      = array( self::STREAM_END_VIDEO, self::STREAM_END_TIME );
 
 	public const RELOAD_MAX = 86400;
 
@@ -408,6 +492,11 @@ final class ContentItems extends TableRepository {
 			'values'  => self::COUNTDOWN_SHOW,
 			'default' => self::COUNTDOWN_DAYS,
 		),
+		'stream_end'       => array(
+			'type'    => 'enum',
+			'values'  => self::STREAM_ENDS,
+			'default' => self::STREAM_END_VIDEO,
+		),
 		'frequency'        => array(
 			'type'    => 'enum',
 			'values'  => self::FREQUENCIES,
@@ -451,6 +540,64 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::AGENDA_SPACE | self::AGENDA_AUDIENCE ),
 			'default' => self::AGENDA_SPACE | self::AGENDA_AUDIENCE,
 		),
+		'ticker_source'    => array(
+			'type'    => 'enum',
+			'values'  => self::TICKER_SOURCES,
+			'default' => self::TICKER_POSTS,
+		),
+		'ticker_feeds'     => array(
+			'type'    => 'string',
+			'max'     => 4000,
+			'raw'     => true,
+			'default' => '',
+		),
+		'ticker_every'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::FEED_EVERY_RANGE[1] ),
+			'default' => 0,
+		),
+		'ticker_site'      => array(
+			'type'    => 'string',
+			'max'     => self::FEED_NAME_MAX,
+			'default' => '',
+		),
+		'ticker_show'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_SOURCE | self::TICKER_AGE ),
+			'default' => 0,
+		),
+		'ticker_order'     => array(
+			'type'    => 'enum',
+			'values'  => self::TICKER_ORDERS,
+			'default' => self::TICKER_BY_DATE,
+		),
+		'ticker_under'     => array(
+			'type'    => 'enum',
+			'values'  => self::UNDERS,
+			'default' => self::UNDER_ALL,
+		),
+		'ticker_kinds'     => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^([a-z]+(,[a-z]+)*)?$/',
+			'default' => '',
+		),
+		'ticker_items'     => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'ticker_on'        => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_PASSES[1] ),
+			'default' => 0,
+		),
+		'ticker_off'       => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::TICKER_PASSES[1] ),
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -462,10 +609,7 @@ final class ContentItems extends TableRepository {
 	 * @return list<string>
 	 */
 	public static function fits( string $kind ): array {
-		if ( self::KIND_VIDEO === $kind ) {
-			return array( self::FIT_BLUR, self::FIT_FRAME, self::FIT_CONTAIN, self::FIT_COVER );
-		}
-		return self::KIND_IMAGE === $kind ? array( self::FIT_CONTAIN, self::FIT_COVER ) : array( self::FIT_CONTAIN );
+		return Kinds::value( $kind, 'fits', array( self::FIT_CONTAIN ) );
 	}
 
 	/**
@@ -477,10 +621,28 @@ final class ContentItems extends TableRepository {
 	 * @return int|WP_Error The new id, or what was wrong.
 	 */
 	public static function insert( array $data ): int|WP_Error {
-		if ( self::KIND_VIDEO === ( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
-			$data['image_fit'] = self::FIT_BLUR;
+		if ( is_string( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
+			$data['image_fit'] = self::fits( $data['kind'] )[0];
 		}
-		return parent::insert( $data );
+		$id = parent::insert( $data );
+		if ( is_int( $id ) ) {
+			self::readFeeds( $id );
+		}
+		return $id;
+	}
+
+	/**
+	 * Ask the site to read a ticker's feeds soon (#648), so a ticker saved
+	 * with a new address shows its titles within minutes rather than at the
+	 * next interval.
+	 *
+	 * @param int $id Item id.
+	 */
+	private static function readFeeds( int $id ): void {
+		$item = self::find( $id );
+		if ( null !== $item && Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) && self::TICKER_POSTS !== $item['ticker_source'] ) {
+			TickerFeeds::schedule();
+		}
 	}
 
 	/**
@@ -498,6 +660,9 @@ final class ContentItems extends TableRepository {
 		if ( true === $done && $before > 0 && $after !== $before ) {
 			Capture::release( $before );
 		}
+		if ( true === $done ) {
+			self::readFeeds( $id );
+		}
 		return $done;
 	}
 
@@ -511,7 +676,53 @@ final class ContentItems extends TableRepository {
 		$item = self::find( $id );
 		parent::delete( $id );
 		self::release( null === $item ? array() : array( $item ) );
+		if ( null !== $item ) {
+			self::forgetUnder( $item );
+		}
 		return true;
+	}
+
+	/**
+	 * Take a deleted item out of the tickers of its location kept to it
+	 * (#675), so a ticker never names an item that is gone; one left with
+	 * none keeps its setting and shows in Needs a look.
+	 *
+	 * @param array<string, mixed> $item The deleted item.
+	 */
+	private static function forgetUnder( array $item ): void {
+		$id = (int) $item['id'];
+		foreach ( self::where(
+			array(
+				'location_id'  => (int) $item['location_id'],
+				'ticker_under' => self::UNDER_ITEMS,
+			)
+		) as $ticker ) {
+			$items = self::tickerItems( $ticker );
+			if ( in_array( $id, $items, true ) ) {
+				self::update( (int) $ticker['id'], array( 'ticker_items' => implode( ',', array_values( array_diff( $items, array( $id ) ) ) ) ) );
+			}
+		}
+	}
+
+	/**
+	 * The tickers kept to items that have none left (#675): they never run,
+	 * so Needs a look names them.
+	 *
+	 * @return list<Item>
+	 */
+	public static function strandedTickers(): array {
+		/**
+		 * The rows of this table.
+		 *
+		 * @var list<Item> $rows
+		 */
+		$rows = self::where(
+			array(
+				'ticker_under' => self::UNDER_ITEMS,
+				'ticker_items' => '',
+			)
+		);
+		return $rows;
 	}
 
 	/**
@@ -616,7 +827,7 @@ final class ContentItems extends TableRepository {
 		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
 			return 0 === $every ? null : 'normal';
 		}
-		if ( in_array( $row['kind'], array( self::KIND_MUSIC, self::KIND_TICKER ), true ) ) {
+		if ( ! Kinds::can( (string) $row['kind'], 'frequency' ) ) {
 			return 'music';
 		}
 		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
@@ -632,65 +843,66 @@ final class ContentItems extends TableRepository {
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
-		unset( $id );
-		$posts = self::KIND_POST === $row['kind'];
-		$link  = self::KIND_LINK === $row['kind'];
+		$kind = (string) $row['kind'];
 		// A headlines ticker (#476): the latest posts, outside the screen list.
-		$ticker = self::KIND_TICKER === $row['kind'];
-		if ( $ticker && ( null !== $row['post_id'] || null !== $row['duration'] ) ) {
+		$ticker = Kinds::owns( $kind, Kinds::COLUMNS_TICKER );
+		if ( Kinds::from( $kind, Kinds::SOURCE_POSTS ) && ( ( ! Kinds::can( $kind, 'single' ) && null !== $row['post_id'] ) || ( ! Kinds::can( $kind, 'duration' ) && null !== $row['duration'] ) ) ) {
 			return self::invalid( null !== $row['post_id'] ? 'post_id' : 'duration' );
 		}
-		// Today's figures (#186): no file, no address, an optional title.
-		$figures = self::KIND_FIGURES === $row['kind'];
-		// A countdown (#196): no file, no address, a title and a moment.
-		$countdown = self::KIND_COUNTDOWN === $row['kind'];
-		// Text only (#475): no file, no address, a title and a text.
-		$text = self::KIND_TEXT === $row['kind'];
-		// An agenda (#477): no file, no address, a title and its filters.
-		$agenda = self::KIND_AGENDA === $row['kind'];
-		$error  = self::checkAgenda( $row, $agenda );
+		$error = self::checkTicker( $row, $ticker );
 		if ( null !== $error ) {
 			return $error;
 		}
+		// An agenda (#477): no file, no address, a title and its filters.
+		$error = self::checkAgenda( $row, Kinds::owns( $kind, Kinds::COLUMNS_AGENDA ) );
+		if ( null !== $error ) {
+			return $error;
+		}
+		// A countdown (#196): no file, no address, a title and a moment.
+		$countdown = Kinds::owns( $kind, Kinds::COLUMNS_COUNTDOWN );
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
 		}
-		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		// An online video (#652) says when it ends; nothing else does.
+		if ( ! Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) && self::STREAM_END_VIDEO !== $row['stream_end'] ) {
+			return self::invalid( 'stream_end' );
+		}
+		if ( null !== $row['card_image'] && ( ! Kinds::can( $kind, 'card_image' ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		// A video carries a lower third (#473): its text and the ground under
-		// it, always at the bottom, and when it shows.
-		$video = self::KIND_VIDEO === $row['kind'];
 		// An image fits whole or cropped, a video also over its own blurred
 		// copy (#494), and nothing else fits at all.
-		if ( ! in_array( $row['image_fit'], self::fits( $row['kind'] ), true ) ) {
+		if ( ! in_array( $row['image_fit'], self::fits( $kind ), true ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ( 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
+		// The caption's parts a kind does not take keep their defaults: an
+		// image places its text, a video carries a lower third (#473), a card
+		// or a text has a title and a text, the figures and an agenda a title.
+		if ( ( ! Kinds::captions( $kind, 'place' ) && 'bottom' !== $row['caption_place'] ) || ( ! Kinds::captions( $kind, 'ground' ) && self::GROUND_BAND !== $row['caption_ground'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ! $text && ( ( ! $figures && ! $agenda && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( ( ! Kinds::captions( $kind, 'title' ) && '' !== $row['caption_title'] ) || ( ! Kinds::captions( $kind, 'text' ) && '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
+		if ( ! Kinds::captions( $kind, 'show' ) && self::SHOW_START !== $row['caption_show'] ) {
 			return self::invalid( 'caption_show' );
 		}
-		if ( null !== $row['subtitle_id'] && ( ! $video || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
+		$subtitles = Kinds::can( $kind, 'subtitles' );
+		if ( null !== $row['subtitle_id'] && ( ! $subtitles || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
 			return self::invalid( 'subtitle_id' );
 		}
-		if ( ! $video && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
+		if ( ! $subtitles && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
 			return self::invalid( 'subtitle_color' );
 		}
 		// Only a card draws over its picture (#472), and the fallback means
 		// something only then.
-		$carded = in_array( $row['kind'], array( self::KIND_POST, self::KIND_LINK, self::KIND_PAGE ), true );
-		if ( ! $carded && self::STYLE_CARD !== $row['card_style'] ) {
+		if ( ! Kinds::can( $kind, 'card' ) && self::STYLE_CARD !== $row['card_style'] ) {
 			return self::invalid( 'card_style' );
 		}
 		if ( self::STYLE_OVER !== $row['card_style'] && self::FALLBACK_PLAIN !== $row['card_fallback'] ) {
 			return self::invalid( 'card_fallback' );
 		}
-		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
+		if ( 0 !== (int) $row['video_sound'] && ! Kinds::can( $kind, 'sound' ) ) {
 			return self::invalid( 'video_sound' );
 		}
 		$frequency = self::checkFrequency( $row );
@@ -700,40 +912,9 @@ final class ContentItems extends TableRepository {
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
 		}
-		if ( ! $posts && ! $ticker && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
-			return self::invalid( 'post_id' );
-		}
-		if ( $posts || $ticker ) {
-			$error = self::checkPosts( $row );
-			if ( null !== $error ) {
-				return $error;
-			}
-		} elseif ( $figures || $countdown || $text || $agenda ) {
-			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
-				return self::invalid( 'attachment_id' );
-			}
-			if ( ( $countdown || $text || $agenda ) && '' === trim( (string) $row['caption_title'] ) ) {
-				return self::invalid( 'caption_title' );
-			}
-			if ( $countdown && null === $row['countdown_at'] ) {
-				return self::invalid( 'countdown_at' );
-			}
-		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
-			$url = (string) $row['url'];
-			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
-				return self::invalid( 'url' );
-			}
-			if ( $link && '' === trim( (string) $row['caption_title'] ) ) {
-				return self::invalid( 'caption_title' );
-			}
-		} else {
-			if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
-				return self::invalid( 'attachment_id' );
-			}
-			$media = Media::check( (int) $row['attachment_id'], (string) $row['kind'] );
-			if ( $media instanceof WP_Error ) {
-				return $media;
-			}
+		$error = self::checkSource( $row, $kind, $id );
+		if ( null !== $error ) {
+			return $error;
 		}
 		if ( null !== $row['starts_on'] && null !== $row['ends_on'] && $row['ends_on'] < $row['starts_on'] ) {
 			return self::invalid( 'ends_on' );
@@ -748,6 +929,69 @@ final class ContentItems extends TableRepository {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The rules of where an item's content comes from: a posts kind reads
+	 * posts and names no file, a kind of its own columns names neither a file
+	 * nor an address, an address is a web address, and a file fits its kind.
+	 * A kind that needs a title has one, and a countdown its moment. An
+	 * online video's address is a stream (#652), and a framed page's never is.
+	 *
+	 * @param array<string, mixed> $row  The row as it would be stored.
+	 * @param string               $kind The row's kind.
+	 * @param int|null             $id   The row's id, null on insert.
+	 */
+	private static function checkSource( array $row, string $kind, ?int $id ): ?WP_Error {
+		$posts = Kinds::from( $kind, Kinds::SOURCE_POSTS );
+		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
+			return self::invalid( 'post_id' );
+		}
+		$untitled = Kinds::can( $kind, 'title' ) && '' === trim( (string) $row['caption_title'] );
+		if ( $posts ) {
+			return self::checkPosts( $row );
+		}
+		if ( Kinds::from( $kind, Kinds::SOURCE_NONE ) ) {
+			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
+				return self::invalid( 'attachment_id' );
+			}
+			if ( $untitled ) {
+				return self::invalid( 'caption_title' );
+			}
+			if ( Kinds::owns( $kind, Kinds::COLUMNS_COUNTDOWN ) && null === $row['countdown_at'] ) {
+				return self::invalid( 'countdown_at' );
+			}
+			return null;
+		}
+		if ( Kinds::from( $kind, Kinds::SOURCE_URL ) ) {
+			$url = (string) $row['url'];
+			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
+				return self::invalid( 'url' );
+			}
+			if ( Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) ) {
+				// The stream is reached once, when its address changes, so a
+				// gateway switched off never blocks another edit of the item.
+				$stored = null === $id ? null : self::find( $id );
+				return Streams::check( $url, null === $stored || $stored['url'] !== $url );
+			}
+			if ( Kinds::can( $kind, 'preview' ) && null !== Streams::parse( $url ) ) {
+				// A framed page never ends with a video: an online video does.
+				return new WP_Error(
+					'waitcast_invalid',
+					__( 'This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page.', 'waitcast' ),
+					array(
+						'status' => 400,
+						'column' => 'url',
+					)
+				);
+			}
+			return $untitled ? self::invalid( 'caption_title' ) : null;
+		}
+		if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
+			return self::invalid( 'attachment_id' );
+		}
+		$media = Media::check( (int) $row['attachment_id'], $kind );
+		return $media instanceof WP_Error ? $media : null;
 	}
 
 	/**
@@ -779,6 +1023,146 @@ final class ContentItems extends TableRepository {
 			return self::invalid( 'agenda_count' );
 		}
 		return null;
+	}
+
+	/**
+	 * The rules of a ticker's own columns (#648): a ticker that reads feeds
+	 * names one to FEEDS_MAX of them and how often they are read; one that
+	 * reads only feeds has no categories and no site name; every other kind
+	 * keeps the defaults.
+	 *
+	 * @param array<string, mixed> $row    The row as it would be stored.
+	 * @param bool                 $ticker Whether the row is a ticker.
+	 */
+	private static function checkTicker( array $row, bool $ticker ): ?WP_Error {
+		if ( ! $ticker ) {
+			foreach ( array( 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off' ) as $column ) {
+				if ( self::COLUMNS[ $column ]['default'] !== $row[ $column ] ) {
+					return self::invalid( $column );
+				}
+			}
+			return null;
+		}
+		$error = self::checkPlacement( $row );
+		if ( null !== $error ) {
+			return $error;
+		}
+		$posts = self::TICKER_FEEDS !== $row['ticker_source'];
+		if ( self::TICKER_POSTS === $row['ticker_source'] ) {
+			if ( '' !== $row['ticker_feeds'] ) {
+				return self::invalid( 'ticker_feeds' );
+			}
+			return 0 === $row['ticker_every'] ? null : self::invalid( 'ticker_every' );
+		}
+		if ( null === self::feeds( $row ) ) {
+			return self::invalid( 'ticker_feeds' );
+		}
+		// The column caps it at the top (FEED_EVERY_RANGE[1]); feeds ask for a floor too.
+		if ( $row['ticker_every'] < self::FEED_EVERY_RANGE[0] ) {
+			return self::invalid( 'ticker_every' );
+		}
+		if ( ! $posts && ( '' !== $row['post_categories'] || '' !== $row['ticker_site'] ) ) {
+			return self::invalid( '' !== $row['post_categories'] ? 'post_categories' : 'ticker_site' );
+		}
+		return null;
+	}
+
+	/**
+	 * Where a ticker runs and how it alternates (#675): kept to kinds, it
+	 * names one or more kinds a ticker may run under, each once; kept to
+	 * items, it names items of its own location's screen list that a ticker
+	 * may run under, each once, and may name none, which is what deleting
+	 * the last of them leaves ({@see self::delete()}) and what Needs a look
+	 * reports; otherwise both lists stay empty. Alternating takes a number
+	 * of passes visible and out within TICKER_PASSES, both or neither.
+	 *
+	 * @param array<string, mixed> $row The ticker as it would be stored.
+	 */
+	private static function checkPlacement( array $row ): ?WP_Error {
+		$kinds = '' === $row['ticker_kinds'] ? array() : explode( ',', (string) $row['ticker_kinds'] );
+		$items = self::tickerItems( $row );
+		if ( self::UNDER_KINDS !== $row['ticker_under'] && array() !== $kinds ) {
+			return self::invalid( 'ticker_kinds' );
+		}
+		if ( self::UNDER_ITEMS !== $row['ticker_under'] && array() !== $items ) {
+			return self::invalid( 'ticker_items' );
+		}
+		if ( self::UNDER_KINDS === $row['ticker_under'] && ( array() === $kinds || count( array_unique( $kinds ) ) !== count( $kinds ) || array() !== array_diff( $kinds, Kinds::underHeadlines() ) ) ) {
+			return self::invalid( 'ticker_kinds' );
+		}
+		if ( count( array_unique( $items ) ) !== count( $items ) ) {
+			return self::invalid( 'ticker_items' );
+		}
+		foreach ( $items as $id ) {
+			$item = self::find( $id );
+			if ( null === $item || (int) $item['location_id'] !== (int) $row['location_id'] || ! Kinds::can( (string) $item['kind'], 'headlines' ) ) {
+				return self::invalid( 'ticker_items' );
+			}
+		}
+		$on  = (int) $row['ticker_on'];
+		$off = (int) $row['ticker_off'];
+		if ( ( 0 === $on ) !== ( 0 === $off ) || ( 0 !== $on && ( $on < self::TICKER_PASSES[0] || $off < self::TICKER_PASSES[0] ) ) ) {
+			return self::invalid( 0 === $on ? 'ticker_on' : 'ticker_off' );
+		}
+		return null;
+	}
+
+	/**
+	 * The items a ticker is kept to (#675), in the order it names them;
+	 * empty when it is not kept to items.
+	 *
+	 * @param array<string, mixed> $item The ticker or the row.
+	 * @return list<int>
+	 */
+	public static function tickerItems( array $item ): array {
+		$ids = (string) ( $item['ticker_items'] ?? '' );
+		return '' === $ids ? array() : array_map( 'intval', explode( ',', $ids ) );
+	}
+
+	/**
+	 * The kinds a ticker is kept to (#675); empty when it is not kept to kinds.
+	 *
+	 * @param array<string, mixed> $item The ticker or the row.
+	 * @return list<string>
+	 */
+	public static function tickerKinds( array $item ): array {
+		$kinds = (string) ( $item['ticker_kinds'] ?? '' );
+		return '' === $kinds ? array() : explode( ',', $kinds );
+	}
+
+	/**
+	 * A ticker's feeds (#648), in its order, or null when the column holds
+	 * none or anything but one to FEEDS_MAX distinct http(s) addresses,
+	 * each with a plain name or none. Nothing here asks the network: the
+	 * manifest reads this on every build, and an address of the local
+	 * network is refused when the site reads it (`wp_safe_remote_request()`
+	 * through `fetch_feed()`), which then shows as a failing feed.
+	 *
+	 * @param array<string, mixed> $item The item or the row.
+	 * @return list<array{url: string, name: string}>|null
+	 */
+	public static function feeds( array $item ): ?array {
+		$list = json_decode( (string) ( $item['ticker_feeds'] ?? '' ), true );
+		if ( ! is_array( $list ) || ! array_is_list( $list ) || array() === $list || count( $list ) > self::FEEDS_MAX ) {
+			return null;
+		}
+		$feeds = array();
+		foreach ( $list as $feed ) {
+			if ( ! is_array( $feed ) || ! is_string( $feed['url'] ?? null ) || ! is_string( $feed['name'] ?? '' ) ) {
+				return null;
+			}
+			$url  = $feed['url'];
+			$name = (string) ( $feed['name'] ?? '' );
+			if ( mb_strlen( $url ) > self::FEED_URL_MAX || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url || '' === (string) wp_parse_url( $url, PHP_URL_HOST )
+				|| mb_strlen( $name ) > self::FEED_NAME_MAX || sanitize_text_field( $name ) !== $name || isset( $feeds[ $url ] ) ) {
+				return null;
+			}
+			$feeds[ $url ] = array(
+				'url'  => $url,
+				'name' => $name,
+			);
+		}
+		return array_values( $feeds );
 	}
 
 	/**

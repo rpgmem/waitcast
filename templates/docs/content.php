@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WaitCast\Admin\DocMarkup;
 use WaitCast\Content\Media;
+use WaitCast\Content\PdfPages;
 use WaitCast\Content\Schedule;
 use WaitCast\Content\Subtitles;
 use WaitCast\Model\ContentItems;
@@ -22,7 +23,9 @@ use WaitCast\Model\ContentItems;
 $waitcast_sections = array(
 	'add'    => __( 'Adding content', 'waitcast' ),
 	'images' => __( 'Images', 'waitcast' ),
+	'pdf'    => __( 'PDFs', 'waitcast' ),
 	'pages'  => __( 'Web pages', 'waitcast' ),
+	'online' => __( 'Online videos', 'waitcast' ),
 	'posts'  => __( 'Posts', 'waitcast' ),
 	'cards'  => __( 'Cards of your own', 'waitcast' ),
 	'ticker' => __( 'Headlines ticker', 'waitcast' ),
@@ -35,14 +38,14 @@ $waitcast_sections = array(
 	'copy'   => __( 'Copying to other locations', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
+DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, PDFs, web pages, online videos, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
 DocMarkup::toc( 'content', $waitcast_sections );
 
 DocMarkup::heading( 'content', 'add', 'plus', $waitcast_sections['add'] );
 DocMarkup::steps(
 	array(
 		__( 'Pick the location in **Location**, at the top. With a single location, its lists show at once.', 'waitcast' ),
-		__( 'Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
+		__( 'Under the screen list, open **Add** and pick **Images, videos or PDFs** (the Media Library opens), **Web page**, **Online video**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
 		__( 'The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it.', 'waitcast' ),
 	)
 );
@@ -63,8 +66,8 @@ DocMarkup::items(
 			size_format( Media::MUSIC_BYTES )
 		),
 		sprintf(
-			/* translators: 1: an image's seconds on screen, 2: a web page's, 3: every other item's, 4: the most seconds. */
-			__( '**Seconds on screen** starts at %1$d for an image, %2$d for a web page and %3$d for the rest, and takes from 1 to %4$d.', 'waitcast' ),
+			/* translators: 1: an image's or a PDF page's seconds on screen, 2: a web page's, 3: every other item's, 4: the most seconds. */
+			__( '**Seconds on screen** starts at %1$d for an image or a PDF\'s page, %2$d for a web page and %3$d for the rest, and takes from 1 to %4$d.', 'waitcast' ),
 			Media::IMAGE_SECONDS,
 			Media::PAGE_SECONDS,
 			Media::POST_SECONDS,
@@ -101,6 +104,39 @@ DocMarkup::options(
 );
 DocMarkup::note( __( 'One background picture can be added several times, each with a different message. The list names such an image by its title after the file\'s name.', 'waitcast' ), 'tip' );
 
+DocMarkup::heading( 'content', 'pdf', 'file', $waitcast_sections['pdf'] );
+DocMarkup::para( __( 'A PDF plays as pictures of its pages, one after another, in the screen list\'s place of one item: a menu, a notice of several pages, a timetable.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		sprintf(
+			/* translators: 1: the most pages, 2: the largest PDF file, such as "20 MB", 3: the longer side of a page's picture in pixels. */
+			__( 'A PDF can have up to %1$d pages and %2$s. When it is added, each page is drawn as a picture of %3$d pixels on its longer side, kept in the Media Library under the PDF and hidden from its lists.', 'waitcast' ),
+			PdfPages::MAX_PAGES,
+			size_format( Media::PDF_BYTES ),
+			PdfPages::SIDE
+		),
+		__( 'The item\'s rules show the pictures, numbered. A PDF replaced in the Media Library is drawn again in the background, and its old pages play until then.', 'waitcast' ),
+		__( '**Seconds on screen** is each page\'s; the rules say how long the whole PDF stays, and the list shows that total.', 'waitcast' ),
+		__( 'On a panel the pages always play in a row under one dot, in order, even in a shuffled list or one played more often, with a "2 / 4" in a corner. A panel offline plays them as it plays an image.', 'waitcast' ),
+		__( 'Reports count one play for each time the whole PDF plays.', 'waitcast' ),
+		__( 'Making the PDF panels only makes its pages panels only too, and removing the PDF from the Media Library deletes them.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Pages**, in the PDF\'s rules', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Fit', 'waitcast' ) => __( '**Whole page** (the default) shows all of it, with bars at its sides; **Fill the screen** crops it.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'When a PDF is refused', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		PdfPages::unavailable() . ' ' . __( 'The content screen says so under the screen list. A host can enable it: Ghostscript installed, and ImageMagick\'s policy allowing it to read PDF.', 'waitcast' ),
+		__( 'A PDF over the page or size limit is refused and names the limit: split it, or save it smaller.', 'waitcast' ),
+		__( 'A PDF protected by a password, or damaged, is refused: save it again without the password.', 'waitcast' ),
+	)
+);
+
 DocMarkup::heading( 'content', 'pages', 'globe', $waitcast_sections['pages'] );
 DocMarkup::para( __( 'Many sites do not let other sites show them inside a frame. WaitCast asks each web page when it is saved and again every night, and the list says how it plays:', 'waitcast' ) );
 DocMarkup::table(
@@ -118,6 +154,7 @@ DocMarkup::items(
 		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
 		__( '**Reload every** reloads a page that stays long on screen; 0 never reloads it.', 'waitcast' ),
 		__( 'A panel offline skips a page shown as itself, which needs the connection, and keeps playing a page\'s card.', 'waitcast' ),
+		__( 'The address of a YouTube or Vimeo video, or of an HLS stream (ending in `.m3u8`), is refused here: it is an **Online video**, which ends with the video instead of after the item\'s seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'A page of this site', 'waitcast' ) );
@@ -132,6 +169,48 @@ DocMarkup::options(
 	)
 );
 DocMarkup::para( __( 'The picture is used once the rules are saved. A capture is deleted from the Media Library once nothing shows it: captured again before saving, saved with another picture or none, or its item or location removed. A chosen image is never deleted, and a capture still used elsewhere (the logo, the posts\' picture) is kept.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'online', 'monitor', $waitcast_sections['online'] );
+DocMarkup::para( __( 'An online video plays from where it is published, without a copy on this site: a YouTube or Vimeo video, a live broadcast, or an HLS stream (an address ending in `.m3u8`), such as a camera\'s through a gateway.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, or the stream\'s playlist.', 'waitcast' ),
+		__( '**Add** checks the address. A YouTube or Vimeo address is read as it is; an HLS stream is asked for once, as a panel would, and refused with the reason when it would not play.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'In the video\'s rules', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Video address', 'waitcast' )           => __( 'Another address of the same kinds. A new HLS address is checked again.', 'waitcast' ),
+		__( 'Ends', 'waitcast' )                    => __( '**With the video** (the default) shows the next item when the video ends, and at its seconds at most. **After its seconds** plays it again until they pass. A live stream always plays for its seconds.', 'waitcast' ),
+		__( 'Seconds on screen', 'waitcast' )       => sprintf(
+			/* translators: %d: the seconds an online video starts with. */
+			__( 'Starts at %d.', 'waitcast' ),
+			Media::STREAM_SECONDS
+		),
+		__( 'Play the video\'s sound', 'waitcast' ) => __( 'Off, it plays muted under the music. On, it starts muted and takes its sound once it plays, while the music pauses; a call mutes it and a message pauses it.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A panel opens the provider\'s own player, muted and without its controls, and YouTube\'s from `youtube-nocookie.com`. The provider then receives the panel\'s address, as it would from any visitor.', 'waitcast' ),
+		__( 'An online video is never kept offline. A panel without a connection skips it; a video that must play offline goes to the Media Library and plays as a video.', 'waitcast' ),
+		__( 'A video that has not started in 20 seconds, or that its player reports as failing, gives way to the next item at once, and **Devices** says so for an hour.', 'waitcast' ),
+		__( 'In a sync group every panel plays it for its seconds, and only the first plays its sound.', 'waitcast' ),
+		__( 'Reports count one play each time it starts.', 'waitcast' ),
+		__( 'A web page saved earlier with a video\'s address still plays as a page, and its rules say so: add it again as an online video and remove the page.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'An HLS stream and a camera', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The stream\'s server must let other sites play it: it sends the header `Access-Control-Allow-Origin` with `*` or this site\'s address. **Add** names the header when it is missing.', 'waitcast' ),
+		__( 'A site over HTTPS needs the stream over HTTPS too, because the browser blocks the rest.', 'waitcast' ),
+		__( 'A stream on the school\'s network, at a local IP address (such as 192.168.0.10), is saved without the check, because the site cannot reach it; the panels on that network can.', 'waitcast' ),
+		__( 'A browser cannot play a camera\'s RTSP: a gateway such as MediaMTX, on the local network, receives it and publishes it as HLS.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A camera that shows people is personal data under the LGPD: show only what the place has a reason to show, say so where it is filmed, and keep it off panels in public view where it would expose someone.', 'waitcast' ) );
 
 DocMarkup::heading( 'content', 'posts', 'news', $waitcast_sections['posts'] );
 DocMarkup::para( __( 'A post of this site plays as a card: the featured image, the title and a QR code of its short link, which a person reads with a phone to take the post along.', 'waitcast' ) );
@@ -190,13 +269,19 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'content', 'ticker', 'news', $waitcast_sections['ticker'] );
-DocMarkup::para( __( 'Runs the titles of the latest posts along the bottom of the panel, under the label **Latest**, whatever plays, during a call too. It has its own card under **On screen**.', 'waitcast' ) );
+DocMarkup::para( __( 'Runs the latest headlines along the bottom of the panel, under the label **Latest**, whatever plays, during a call too: the titles of this site\'s posts, of up to five outside feeds, or both. It has its own card under **On screen**.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( '**Add a ticker** sets **How many** (up to 10), **Skip the newest**, **Only the last days** and the **Categories**, as for the latest posts.', 'waitcast' ),
+		__( '**Headlines from** picks **This site\'s posts**, **Feeds** or **Both**. **How many** (up to 10), **Skip the newest** and **Only the last days** count per source: for the posts as for the latest posts, and for each feed on its own titles. The **Categories** narrow the posts only.', 'waitcast' ),
+		__( 'A feed is an RSS or Atom address with an optional **Name (optional)**; without one it goes by the feed\'s own title. **Add a feed** takes up to five.', 'waitcast' ),
+		__( 'The site reads the feeds every **Read the feeds every** minutes (30 to 240) and keeps their headlines, so a panel never reaches an outside site: it gets them with the rest of its content, and only when they change. Below each feed the rules show when it was last read, or since when it fails.', 'waitcast' ),
+		__( 'A feed that cannot be read keeps its last headlines on the panels, is tried again after 10 minutes, and shows in **Needs a look** on the Overview to whoever manages content. An address of the local network is never read.', 'waitcast' ),
+		__( '**Name for this site\'s posts** is what the posts go by; empty, the site\'s name. **Each headline shows** adds **Where it comes from** and **How long ago it was published**, which the panel counts on its own clock and says in its own language.', 'waitcast' ),
 		__( 'Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list.', 'waitcast' ),
 		__( 'It steps aside while a post, a link card or a page\'s card plays (the card shows its own title) and stays off when no post matches.', 'waitcast' ),
-		__( 'When several tickers can play, the first in their list shows: order them with ↑ and ↓.', 'waitcast' ),
+		__( '**Order of the headlines** matters only with more than one source (the site\'s posts and each feed): **By date** mixes them newest first, **Taking turns between sources** shows one headline of each in turn, and **One source at a time** shows all of a source\'s headlines before the next.', 'waitcast' ),
+		__( '**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, web pages and the other kinds that leave it room) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**.', 'waitcast' ),
+		__( 'When several tickers can play under the same item, the first in their list shows: order them with ↑ and ↓. With **Take turns with other tickers** on, a ticker shows for **Shown for (passes)** passes, then stays out for **Then out for (passes)** passes and leaves the strip to the next one. A pass is one full run of the headlines; the switch waits for the pass to end, also when the item on screen changes.', 'waitcast' ),
 		__( 'On layout C it runs above the band, and the content above it leaves it room.', 'waitcast' ),
 	)
 );

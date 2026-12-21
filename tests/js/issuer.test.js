@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, SIGNAL_TIMEOUT, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { TIMEOUT: SIGNAL_TIMEOUT } = require( '../../assets/js/signal.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 
 const STRINGS = {
@@ -199,13 +201,6 @@ describe( 'the name rules', () => {
 } );
 
 describe( 'the words', () => {
-	it( 'fills placeholders in order and by position', () => {
-		expect( format( 'Step %1$d of %2$d', 2, 3 ) ).toBe( 'Step 2 of 3' );
-		expect( format( '%2$s, %1$s', 'a', 'b' ) ).toBe( 'b, a' );
-		expect( format( '%d and %d', 1 ) ).toBe( '1 and ' );
-		expect( format( undefined ) ).toBe( '' );
-	} );
-
 	it( 'says nothing rather than guess a wait', () => {
 		expect( waitText( null, STRINGS ) ).toBe( '' );
 		expect( waitText( { ahead: 0, minutes: null }, STRINGS ) ).toBe( 'No wait now' );
@@ -239,6 +234,17 @@ describe( 'the issuer', () => {
 	afterEach( () => {
 		vi.useRealTimers();
 		document.body.innerHTML = '';
+	} );
+
+	it( 'shows the time of day on the site\'s clock, not the tablet\'s (#707)', async () => {
+		vi.setSystemTime( new Date( '2026-12-07T13:00:00Z' ) );
+		const device = fakeDevice( [] );
+		// The site is 2 hours 5 minutes ahead of the tablet.
+		device.now = () => Date.now() + ( 2 * 60 + 5 ) * 60 * 1000;
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		// 15:05 UTC is 12:05 in São Paulo.
+		expect( el( 'clock' ).textContent ).toBe( '12:05' );
 	} );
 
 	it( 'takes the screen over and asks for the location', async () => {
@@ -409,7 +415,7 @@ describe( 'the issuer', () => {
 			svg.setAttribute( 'data-text', text );
 			return svg;
 		} );
-		window.WaitCast = { qr };
+		window.WaitCast = { lastHour, qr };
 		try {
 			const { issuer, device } = await started();
 			click( '[data-wc-type="general"] span' );
@@ -734,6 +740,37 @@ describe( 'the issuer', () => {
 		await vi.advanceTimersByTimeAsync( 1000 );
 		expect( device.request ).toHaveBeenCalledTimes( answered + 2 );
 		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
+	it( 'reports its unanswered asks and the errors the site answered of the last hour, never a refused token (#688)', async () => {
+		const device = fakeDevice( [
+			() => ( { status: 200, data: OPEN } ),
+			() => ( { status: 503, data: null } ),
+			() => ( { status: 401, data: null } ),
+			() => ( { status: 403, data: null } ),
+			() => new Error( 'offline' ),
+		] );
+		let reporter = null;
+		device.report = ( fn ) => {
+			reporter = fn;
+		};
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		expect( reporter() ).toEqual( { failures: 0, site_errors: 0 }, 'An issuer that answers reports zero, so Devices clears its warnings.' );
+
+		while ( device.calls.length < 5 ) {
+			await vi.advanceTimersByTimeAsync( 1000 );
+		}
+		await vi.advanceTimersByTimeAsync( 2000 );
+		const report = reporter();
+		expect( report.site_errors ).toBe( 1, 'A 401 or a 403 is the token, not the site.' );
+		expect( report.failures ).toBe( 1 );
+		expect( report.site_error_ago ).toBeGreaterThan( 0 );
+		expect( report.failure_ago ).toBeGreaterThanOrEqual( 2 );
+
+		await vi.advanceTimersByTimeAsync( LAST_HOUR );
+		expect( reporter() ).toMatchObject( { failures: 0, site_errors: 0 } );
 		issuer.stop();
 	} );
 
@@ -1296,7 +1333,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	}
 
 	beforeEach( () => {
-		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date' ] } );
 		window.localStorage.clear();
 		document.body.innerHTML = BOOK_MARKUP;
 	} );
@@ -1353,7 +1390,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	} );
 
 	it( 'walks a booking to its receipt and forgets what was typed', async () => {
-		window.WaitCast = { qr: () => document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) };
+		window.WaitCast = { lastHour, qr: () => document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) };
 		const { device, issuer } = await booking( 'both', [ CALENDAR ], [
 			answer( 200, [ { day: '2026-12-10', free: 3 } ] ),
 			answer( 200, [ SLOT ] ),

@@ -14,6 +14,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * How often a waiting request is read again, in milliseconds.
 	 */
@@ -125,20 +127,14 @@
 		}
 
 		function call( method, paper ) {
-			if ( ! rest.root || ! id || 'function' !== typeof win.fetch ) {
+			if ( ! rest.root || ! id ) {
 				return Promise.reject( new Error( 'no route' ) );
 			}
-			return win.fetch( rest.root + encodeURIComponent( id ) + '/print-test', {
+			return Rest.request( rest.root + encodeURIComponent( id ) + '/print-test', {
+				window: win,
 				method: method,
-				credentials: 'same-origin',
-				headers: paper ? { 'X-WP-Nonce': rest.nonce || '', 'Content-Type': 'application/json' } : { 'X-WP-Nonce': rest.nonce || '' },
-				body: paper ? JSON.stringify( { paper: paper } ) : undefined,
-			} ).then( function ( response ) {
-				return response.json().then( function ( data ) {
-					return { ok: response.ok, data: data };
-				}, function () {
-					return { ok: response.ok, data: null };
-				} );
+				nonce: rest.nonce,
+				body: paper ? { paper: paper } : undefined,
 			} );
 		}
 
@@ -182,7 +178,7 @@
 					apply( answer.data );
 					return;
 				}
-				refused( answer.data && 'string' === typeof answer.data.message ? answer.data.message : '' );
+				refused( Rest.message( answer, '' ) );
 			}, function () {
 				refused( '' );
 			} );

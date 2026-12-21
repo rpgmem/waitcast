@@ -16,6 +16,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
+use WaitCast\Security\RateWindow;
 use WaitCast\Settings;
 
 /**
@@ -63,6 +64,13 @@ final class DeviceAlert {
 	 * How often the check runs, in seconds.
 	 */
 	public const EVERY = 300;
+
+	/**
+	 * Seconds after a run starts during which another run returns at once
+	 * (#710): short of the interval, so the next scheduled run is never kept
+	 * out, long enough for two spawns of one event.
+	 */
+	public const LOCK = self::EVERY - MINUTE_IN_SECONDS;
 
 	/**
 	 * How many "last seen" intervals without a word make a device down.
@@ -153,7 +161,24 @@ final class DeviceAlert {
 	 * no arguments, so the moment is taken here.
 	 */
 	public static function handle(): void {
-		self::run( time() );
+		self::runOnce( time() );
+	}
+
+	/**
+	 * Run the check unless another run started less than {@see self::LOCK}
+	 * ago. Two spawns of the event at once would both read the alerted
+	 * devices before either wrote them and send each alert twice (#710), so
+	 * the first one to count itself in the window is the only one that runs;
+	 * the window is counted in one statement ({@see RateWindow::hit()}).
+	 *
+	 * @param int $now The moment, Unix UTC seconds.
+	 * @return array{down: list<int>, back: list<int>}|null What {@see self::run()} sent, or null when another run holds the window.
+	 */
+	public static function runOnce( int $now ): ?array {
+		if ( 1 < RateWindow::hit( RateWindow::DEVICE_ALERT, 'run', self::LOCK, $now ) ) {
+			return null;
+		}
+		return self::run( $now );
 	}
 
 	/**

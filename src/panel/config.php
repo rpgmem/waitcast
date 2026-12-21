@@ -11,6 +11,7 @@ namespace WaitCast\Panel;
 
 use WaitCast\Model\Devices;
 use WaitCast\Model\Queues;
+use WaitCast\Color;
 use WaitCast\Settings;
 use WP_Error;
 
@@ -101,8 +102,6 @@ final class Config {
 
 	public const TEXT_RATIO = 4.5;
 
-	private const COLOR_PATTERN = '/^#[0-9a-f]{6}$/';
-
 	/**
 	 * A new panel's configuration.
 	 *
@@ -172,7 +171,7 @@ final class Config {
 		}
 		$accent     = self::color( $stored['accent'] ?? null );
 		$background = self::color( $stored['background'] ?? null );
-		if ( null !== $accent && null !== $background && self::contrast( $accent, $background ) >= self::GRAPHIC_RATIO ) {
+		if ( null !== $accent && null !== $background && Color::contrast( $accent, $background ) >= self::GRAPHIC_RATIO ) {
 			$values['accent']     = $accent;
 			$values['background'] = $background;
 		}
@@ -211,8 +210,8 @@ final class Config {
 	 * @return Values|WP_Error What was saved.
 	 */
 	public static function save( int $device, array $input ): array|WP_Error {
-		$row = Devices::find( $device );
-		if ( null === $row || Devices::KIND_PANEL !== $row['kind'] ) {
+		$row = Devices::active( $device, Devices::KIND_PANEL );
+		if ( null === $row ) {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$values = array_merge( self::of( $row ), array_intersect_key( $input, self::defaults() ) );
@@ -231,7 +230,7 @@ final class Config {
 		if ( null === $accent || null === $background ) {
 			return self::invalid( null === $accent ? 'accent' : 'background' );
 		}
-		if ( self::contrast( $accent, $background ) < self::GRAPHIC_RATIO ) {
+		if ( Color::contrast( $accent, $background ) < self::GRAPHIC_RATIO ) {
 			return new WP_Error(
 				'waitcast_contrast',
 				/* translators: %s: the lowest contrast ratio, such as 3:1. */
@@ -344,52 +343,12 @@ final class Config {
 	}
 
 	/**
-	 * The text colour on a background: black or white, whichever contrasts
-	 * more.
-	 *
-	 * @param string $color A `#rrggbb` colour.
-	 */
-	public static function ink( string $color ): string {
-		return self::contrast( $color, '#000000' ) >= self::contrast( $color, '#ffffff' ) ? '#000000' : '#ffffff';
-	}
-
-	/**
-	 * The WCAG contrast ratio of two `#rrggbb` colours, from 1 to 21.
-	 *
-	 * @param string $a A colour.
-	 * @param string $b Another.
-	 */
-	public static function contrast( string $a, string $b ): float {
-		$la = self::luminance( $a );
-		$lb = self::luminance( $b );
-		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
-	}
-
-	/**
-	 * A colour's relative luminance (WCAG 2).
-	 *
-	 * @param string $color A `#rrggbb` colour.
-	 */
-	private static function luminance( string $color ): float {
-		$channels = array();
-		foreach ( array( 1, 3, 5 ) as $at ) {
-			$value      = hexdec( substr( $color, $at, 2 ) ) / 255;
-			$channels[] = $value <= 0.04045 ? $value / 12.92 : ( ( $value + 0.055 ) / 1.055 ) ** 2.4;
-		}
-		return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
-	}
-
-	/**
 	 * A colour in `#rrggbb`, lowercase, or null.
 	 *
 	 * @param mixed $value The value.
 	 */
 	private static function color( mixed $value ): ?string {
-		if ( ! is_string( $value ) ) {
-			return null;
-		}
-		$value = strtolower( trim( $value ) );
-		return 1 === preg_match( self::COLOR_PATTERN, $value ) ? $value : null;
+		return Color::hex( $value );
 	}
 
 	/**

@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace WaitCast\Panel;
 
 use WaitCast\Model\Desks;
+use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Model\SyncGroups;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallSequence;
@@ -22,6 +24,7 @@ use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
+use WaitCast\Color;
 
 /**
  * A panel's whole answer (#26): its configuration, the call, the previous
@@ -64,7 +67,7 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type View from Weather as WeatherView
  * @phpstan-type CallView array{key: string, code: string, voiced: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, place: string, sector: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}, sync: array{phase: string, waiting: int, dark: bool}|null}
  */
 final class Board {
 
@@ -96,8 +99,8 @@ final class Board {
 			'config'     => array_merge(
 				$config,
 				array(
-					'accent_ink'     => Config::ink( $config['accent'] ),
-					'background_ink' => Config::ink( $config['background'] ),
+					'accent_ink'     => Color::ink( $config['accent'] ),
+					'background_ink' => Color::ink( $config['background'] ),
 					'show_name'      => Config::showsName( $config ),
 				)
 			),
@@ -117,6 +120,7 @@ final class Board {
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),
+			'sync'       => null,
 		);
 		$queues          = self::queues( $config, (int) $device['location_id'] );
 		$hours           = self::hours( (int) $device['location_id'], time(), $queues );
@@ -131,6 +135,7 @@ final class Board {
 			'priority' => $waiting['priority'],
 			'tiers'    => $waiting['tiers'],
 		);
+		$view['sync']    = self::groupStatus( $device, $day );
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			// No tickets on screen, but the count still decides what plays (#189).
 			return $view;
@@ -246,6 +251,43 @@ final class Board {
 			'issuing' => false,
 			'opens'   => null === $next ? '' : OpeningHours::inWords( $next, $now ),
 			'phase'   => OpeningHours::phase( $location, $now, $next, $queues ),
+		);
+	}
+
+	/**
+	 * What decides a grouped panel's content (#651): the phase and the
+	 * count of the queues of all its group's panels together, and the first
+	 * member's choice of a dark closed screen, so every member reads the
+	 * same rules and builds the same list. Null when the panel plays alone.
+	 *
+	 * @param array<string, mixed> $device The panel.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @return array{phase: string, waiting: int, dark: bool}|null
+	 */
+	public static function groupStatus( array $device, string $day ): ?array {
+		$sync = SyncGroups::of( $device );
+		if ( null === $sync ) {
+			return null;
+		}
+		$location = (int) $device['location_id'];
+		$queues   = array();
+		$dark     = true;
+		foreach ( $sync['members'] as $index => $member ) {
+			$row = Devices::find( $member );
+			if ( null === $row ) {
+				continue;
+			}
+			$config = Config::of( $row );
+			$queues = array_merge( $queues, self::queues( $config, $location ) );
+			if ( 0 === $index ) {
+				$dark = (bool) $config['dark_closed'];
+			}
+		}
+		$queues = array_values( array_unique( $queues ) );
+		return array(
+			'phase'   => self::hours( $location, time(), $queues )['phase'],
+			'waiting' => Tickets::waitingFor( $queues, $day, array() )['total'],
+			'dark'    => $dark,
 		);
 	}
 
@@ -378,7 +420,7 @@ final class Board {
 		return array(
 			'service' => null === $service ? '' : (string) $service['name'],
 			'color'   => $color,
-			'ink'     => '' === $color ? '' : Config::ink( $color ),
+			'ink'     => '' === $color ? '' : Color::ink( $color ),
 		);
 	}
 

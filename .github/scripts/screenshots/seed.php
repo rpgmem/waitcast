@@ -46,10 +46,12 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Issuer\Printing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
+use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Model\SyncGroups;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WaitCast\Reports\Consolidation;
@@ -260,6 +262,45 @@ if ( '1' === getenv( 'WAITCAST_SMOKE' ) ) {
 	}
 	$tokens['bridge']    = $claimed['token'];
 	$tokens['bridge_id'] = (int) $device['device']['id'];
+
+	// Two panels in one sync group (#651), which the smoke opens apart and
+	// expects on the same slot.
+	$group = SyncGroups::insert(
+		array(
+			'location_id' => $location,
+			'label'       => 'Hall',
+			'mode'        => SyncGroups::MODE_SYNC,
+		)
+	);
+	foreach ( array( 'sync_a' => 'Hall TV left', 'sync_b' => 'Hall TV right' ) as $key => $label ) {
+		$pairing = Pairing::create( 'panel', $location, $label, 1, $now );
+		$claimed = is_array( $pairing ) ? Pairing::claim( $pairing['code'], '192.0.2.' . ( 'sync_a' === $key ? 40 : 41 ), $now ) : $pairing;
+		$device  = is_array( $claimed ) ? DeviceAuth::authenticate( $claimed['token'], $now ) : null;
+		if ( is_wp_error( $group ) || ! is_array( $device ) || is_wp_error( Devices::update( (int) $device['device']['id'], array( 'sync_group_id' => $group ) ) ) ) {
+			fwrite( STDERR, "Could not pair the sync group's panels.\n" );
+			exit( 1 );
+		}
+		$tokens[ $key ] = $claimed['token'];
+	}
+
+	// A panel of a room of its own whose one item is an online video (#652):
+	// the HLS stream the workflow makes under the site's root, so the smoke
+	// plays a real playlist without reaching the network.
+	$room   = (int) Locations::insert( array( 'name' => 'Stream room' ) );
+	$stream = ContentItems::insert(
+		array(
+			'location_id' => $room,
+			'kind'        => ContentItems::KIND_STREAM,
+			'url'         => home_url( '/smoke-hls/index.m3u8' ),
+		)
+	);
+	$pairing = Pairing::create( 'panel', $room, 'Stream room TV', 1, $now );
+	$claimed = is_array( $pairing ) ? Pairing::claim( $pairing['code'], '192.0.2.50', $now ) : $pairing;
+	if ( ! is_int( $stream ) || ! is_array( $claimed ) ) {
+		fwrite( STDERR, "Could not add the online video's panel.\n" );
+		exit( 1 );
+	}
+	$tokens['stream'] = $claimed['token'];
 }
 
 // The operators' page.

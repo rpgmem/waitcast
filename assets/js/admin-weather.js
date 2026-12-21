@@ -10,6 +10,8 @@
 ( function ( root ) {
 	'use strict';
 
+	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
+
 	/**
 	 * Wire the card.
 	 *
@@ -29,9 +31,9 @@
 		var status = card.querySelector( '[data-wc-weather-status]' );
 		var list = card.querySelector( '[data-wc-weather-results]' );
 
-		function say( key ) {
+		function say( key, message ) {
 			if ( status ) {
-				status.textContent = key ? status.getAttribute( 'data-' + key ) || '' : '';
+				status.textContent = message || ( key ? status.getAttribute( 'data-' + key ) || '' : '' );
 			}
 		}
 
@@ -76,23 +78,16 @@
 			}
 			say( 'searching' );
 			var address = url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'name=' + encodeURIComponent( name );
-			return win.fetch( address, {
-				credentials: 'same-origin',
-				headers: { 'X-WP-Nonce': nonce },
-			} ).then( function ( response ) {
-				if ( ! response.ok ) {
-					throw new Error( 'search' );
+			return Rest.request( address, { nonce: nonce, window: win } ).then( function ( answer ) {
+				if ( ! answer.ok ) {
+					show( [] );
+					say( 'failed', Rest.message( answer, '' ) );
+					return -1;
 				}
-				return response.json();
-			} ).then( function ( data ) {
-				var places = data && Array.isArray( data.places ) ? data.places : [];
+				var places = answer.data && Array.isArray( answer.data.places ) ? answer.data.places : [];
 				show( places );
 				say( places.length ? '' : 'none' );
 				return places.length;
-			} ).catch( function () {
-				show( [] );
-				say( 'failed' );
-				return -1;
 			} );
 		}
 

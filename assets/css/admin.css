@@ -374,6 +374,75 @@
 	margin-inline-start: 100px;
 }
 
+/* A ticker's feeds (#648): one row per feed, the address beside its name,
+ * and what the site last read of it under them. */
+.wc-content-choices.wc-content-feeds {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.wc-content-feed-list {
+	align-self: stretch;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-content-under-items {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-content-passes {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 24px;
+}
+
+.wc-content-passes label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.wc-content-feed {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 8px 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--wc-admin-line);
+}
+
+.wc-content-feed label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-content-feed .description {
+	flex-basis: 100%;
+	margin: 0;
+}
+
+.wc-content-feed .description.is-failing {
+	color: var(--wc-admin-danger);
+}
+
+.wc-content-every {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+
 .wc-content-none {
 	margin-top: 16px;
 }
@@ -445,6 +514,21 @@
 }
 
 .wc-content-only[hidden] {
+	display: none;
+}
+
+.wc-content-sync {
+	display: block;
+	flex-basis: 100%;
+	margin-top: 4px;
+	padding: 4px 8px;
+	border: 1px solid currentcolor;
+	border-radius: 6px;
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.wc-content-sync[hidden] {
 	display: none;
 }
 
@@ -587,6 +671,44 @@
 .wc-content-picture .wc-admin-actions {
 	flex-basis: 100%;
 	margin: 0;
+}
+
+/* A PDF's pages on its rules form (#650): numbered pictures in a row that wraps. */
+.wc-content-pages-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-content-pages-strip li {
+	position: relative;
+	width: 88px;
+	margin: 0;
+}
+
+.wc-content-pages-strip img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	object-fit: contain;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 6px;
+}
+
+.wc-content-pages-strip span {
+	position: absolute;
+	right: 6px;
+	bottom: 4px;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 }
 
 /* Copy to other locations: one control per row, so the card reads the same in the narrow side column (#558). */
@@ -1398,18 +1520,132 @@ p.wc-structure-none {
 	margin: 12px 0 0;
 }
 
-/* A location's operators (#210), where each may serve and their queues (#363). */
-.wc-operators {
-	margin: 0 0 1rem;
+/* The two-column picker (#621): what is not chosen on the left, what is on the right. */
+.wc-transfer {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 12px;
+	align-items: stretch;
+	margin: 12px 0 0;
 }
 
-.wc-operators label {
+.wc-transfer-col {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+}
+
+.wc-transfer-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--wc-admin-line);
+	font-weight: 600;
+}
+
+.wc-transfer-count {
+	color: var(--wc-admin-muted);
+	font-weight: 400;
+}
+
+.waitcast-admin .wc-transfer-filter {
+	width: auto;
+	margin: 8px 12px;
+}
+
+.wc-transfer-items {
+	flex: 1;
+	min-height: 120px;
+	max-height: 280px;
+	margin: 0;
+	padding: 0 4px 8px;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.wc-transfer-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin: 2px 0;
+	padding: 6px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.wc-transfer-item:hover {
+	background: var(--wc-admin-track);
+}
+
+.wc-transfer-item:focus-visible {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: -2px;
+}
+
+.wc-transfer-item[aria-selected="true"] {
+	border-color: var(--wc-admin-accent);
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+}
+
+.wc-transfer-item.is-fixed {
+	color: var(--wc-admin-muted);
+	cursor: default;
+}
+
+.wc-transfer-item .waitcast-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.wc-transfer-name {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wc-transfer-badge {
+	padding: 0 6px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 10px;
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-muted);
+	font-size: 0.85em;
 	white-space: nowrap;
 }
 
-.wc-operators small {
-	display: block;
-	color: var(--wc-admin-muted);
+[data-wc-transfer-side="selected"] .wc-transfer-badge[data-wc-transfer-only="available"],
+[data-wc-transfer-side="available"] .wc-transfer-badge[data-wc-transfer-only="selected"] {
+	display: none;
+}
+
+.wc-transfer-actions {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+}
+
+@media (max-width: 782px) {
+	.wc-transfer {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wc-transfer-actions {
+		flex-direction: row;
+		justify-content: center;
+	}
+
+	.wc-transfer-actions .waitcast-icon {
+		transform: rotate(90deg);
+	}
 }
 
 @media (max-width: 1280px) {
@@ -1501,7 +1737,7 @@ p.wc-structure-none {
 	font-weight: 600;
 }
 
-.wc-tickets-pages {
+.wc-admin-pages {
 	align-items: center;
 }
 
@@ -1563,6 +1799,47 @@ p.wc-structure-none {
 	padding-left: 16px;
 	list-style: disc;
 	color: var(--wc-admin-warning);
+}
+
+/*
+ * Sync groups (#651): the mode and a panel's place in its group, the members
+ * in the order they count their place, and the side card's panels.
+ */
+.wc-sync-pill {
+	display: inline-block;
+	padding: 0 8px;
+	border: 1px solid currentcolor;
+	border-radius: 999px;
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.6;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.wc-sync-members {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.wc-sync-alone {
+	margin: 4px 0 0;
+	color: var(--wc-admin-warning);
+}
+
+.wc-sync-panels {
+	margin: 0 0 8px;
+}
+
+.wc-sync-panels li {
+	margin: 0 0 4px;
+}
+
+.wc-sync-panels li[hidden],
+.wc-sync-none[hidden] {
+	display: none;
 }
 
 .wc-pair-code-body {

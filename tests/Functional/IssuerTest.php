@@ -16,7 +16,9 @@ use WaitCast\Model\Services;
 use WaitCast\Panel\Signal;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
+use WaitCast\Database\Schema;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Security\RateWindow;
 use WaitCast\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -31,6 +33,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Settings
  */
 final class IssuerTest extends WP_UnitTestCase {
+
+	use SiteClockAtNoon;
 
 	private int $location;
 	private int $service;
@@ -268,7 +272,9 @@ final class IssuerTest extends WP_UnitTestCase {
 		self::assertSame( 201, $this->issue( $other, 'José Santos' )->get_status(), 'The limit is per device.' );
 
 		$device = Devices::where( array( 'kind' => Devices::KIND_ISSUER ), 'id' )[0];
-		set_transient( Issuer::RATE_PREFIX . $device['id'], array( 'start' => time() - MINUTE_IN_SECONDS, 'count' => 99 ), MINUTE_IN_SECONDS );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a test moving the window's start a minute back.
+		$wpdb->update( $wpdb->prefix . Schema::RATE_WINDOWS, array( 'started_at' => time() - MINUTE_IN_SECONDS, 'hits' => 99 ), array( 'scope' => RateWindow::ISSUE, 'subject' => (string) $device['id'] ) );
 		self::assertSame( 201, $this->issue( $token, 'Ana Souza' )->get_status(), 'A new minute starts a new count.' );
 	}
 
@@ -322,10 +328,11 @@ final class IssuerTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_state_names_the_signal_and_when_issuing_turns(): void {
+		$this->siteClockAtNoon();
 		$token = $this->token();
 		$data  = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( Issuer::SIGNAL_HEARTBEAT, $data['signal']['heartbeat'] );
-		self::assertSame( 300, Issuer::SIGNAL_HEARTBEAT, 'Five minutes: the longest a change no write marks waits (#520).' );
+		self::assertSame( Signal::ISSUER_HEARTBEAT, $data['signal']['heartbeat'] );
+		self::assertSame( 300, Signal::ISSUER_HEARTBEAT, 'Five minutes: the longest a change no write marks waits (#520).' );
 		self::assertSame( Signal::url( $this->location ), $data['signal']['url'] );
 		self::assertNull( $data['changes_at'], 'No hours: issuing never turns.' );
 

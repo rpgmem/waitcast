@@ -9,12 +9,14 @@ declare(strict_types=1);
 
 namespace WaitCast\Follow;
 
+use WaitCast\Format;
 use WaitCast\Devices\Page as DevicePage;
-use WaitCast\Panel\Config;
+use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FollowController;
 use WaitCast\Settings;
+use WaitCast\Color;
 
 /**
  * `/waitcast/follow/#<token>`: where a person follows their ticket in any
@@ -108,7 +110,10 @@ final class Page {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 		}
 		wp_enqueue_style( 'waitcast-follow', Plugin::asset( 'css/follow.css' ), array(), Plugin::assetVersion( 'css/follow.css' ) );
-		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array(), Plugin::assetVersion( 'js/follow.js' ), true );
+		Signal::registerScript();
+		Format::registerScript();
+		Color::registerScript();
+		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
 		wp_localize_script(
 			'waitcast-follow',
 			'waitcastFollow',
@@ -119,7 +124,7 @@ final class Page {
 				// The site's accent (#518), for a ticket whose service has no
 				// colour and for the card of a link that no longer follows.
 				'accent'     => Settings::followAccent(),
-				'accent_ink' => Config::ink( Settings::followAccent() ),
+				'accent_ink' => Color::ink( Settings::followAccent() ),
 			)
 		);
 		ob_start();

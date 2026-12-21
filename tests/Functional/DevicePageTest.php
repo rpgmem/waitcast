@@ -162,7 +162,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
 		}
-		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer' ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
+		self::assertSame( array( 'waitcast-device', 'waitcast-qr', 'waitcast-issuer-printer', \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Format::SCRIPT, \WaitCast\Color::SCRIPT ), wp_scripts()->registered['waitcast-issuer']->deps, 'The printer panel loads first, so it hears the first state.' );
 	}
 
 	public function test_the_printer_panel_receives_its_words_the_site_clock_and_its_paper(): void {
@@ -184,7 +184,8 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertNotContains( '', $config['strings'] );
 		self::assertSame( \WaitCast\Issuer\PrinterProfiles::ids(), array_keys( $config['strings']['tablesBrands'] ), 'the table test names every brand' );
 		self::assertSame( 'Elgin', $config['strings']['tablesBrands']['elgin'] );
-		self::assertSame( array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link' ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-escpos', 'waitcast-printer-link', \WaitCast\Format::SCRIPT ), wp_scripts()->registered['waitcast-issuer-printer']->deps );
+		self::assertSame( array( \WaitCast\Follow\Qr::ENCODER, \WaitCast\Format::SCRIPT ), wp_scripts()->registered['waitcast-escpos']->deps, 'The paper fills its words through WaitCast.format() (#689).' );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {

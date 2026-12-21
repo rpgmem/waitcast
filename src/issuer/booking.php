@@ -15,6 +15,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
+use WaitCast\Security\RateWindow;
 use WP_Error;
 
 /**
@@ -56,11 +57,6 @@ final class Booking {
 	 */
 	public const UNBOOKABLE_REFUSED = 'refused';
 
-	/**
-	 * Prefix of the transient that counts a device's booking attempts in the
-	 * current hour; the device id follows.
-	 */
-	public const RATE_PREFIX = 'waitcast_book_';
 
 	/**
 	 * A CPF (11 digits) or an RF (7 digits), once everything but digits is
@@ -397,16 +393,6 @@ final class Booking {
 	 * @param int $now    The moment, Unix UTC seconds.
 	 */
 	private static function withinRate( int $device, int $now ): bool {
-		$key    = self::RATE_PREFIX . $device;
-		$window = get_transient( $key );
-		if ( ! is_array( $window ) || ! isset( $window['start'], $window['count'] ) || $now - (int) $window['start'] >= HOUR_IN_SECONDS ) {
-			$window = array(
-				'start' => $now,
-				'count' => 0,
-			);
-		}
-		$window['count'] = (int) $window['count'] + 1;
-		set_transient( $key, $window, HOUR_IN_SECONDS );
-		return $window['count'] <= Settings::bookRate();
+		return RateWindow::hit( RateWindow::BOOK, (string) $device, HOUR_IN_SECONDS, $now ) <= Settings::bookRate();
 	}
 }

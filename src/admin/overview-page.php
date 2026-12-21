@@ -13,7 +13,9 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Content\PrivateMedia;
+use WaitCast\Content\TickerFeeds;
 use WaitCast\Follow\Survey;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
@@ -87,7 +89,8 @@ final class OverviewPage {
 	 * The script that refreshes the live cards.
 	 */
 	public static function enqueue(): void {
-		wp_enqueue_script( 'waitcast-admin-overview', Plugin::asset( 'js/admin-overview.js' ), array(), Plugin::assetVersion( 'js/admin-overview.js' ), true );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-overview', Plugin::asset( 'js/admin-overview.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-overview.js' ), true );
 	}
 
 	/**
@@ -297,6 +300,33 @@ final class OverviewPage {
 				'text' => __( 'Panels-only files can be opened from the internet: this web server ignores their folder\'s deny rule. See the documentation for the rule to add.', 'waitcast' ),
 				'url'  => '',
 			);
+		}
+		// A headlines ticker's feed that fails (#648) keeps its last titles
+		// on the panels, so nothing on screen says so.
+		if ( current_user_can( Roles::MANAGE_CONTENT ) ) {
+			foreach ( TickerFeeds::failing() as $feed ) {
+				$lines[] = array(
+					'text' => sprintf(
+						/* translators: 1: a feed's address, 2: a time. */
+						__( 'The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels.', 'waitcast' ),
+						$feed['url'],
+						wp_date( (string) get_option( 'time_format' ), $feed['since'] )
+					),
+					'url'  => Menu::url( Menu::CONTENT ),
+				);
+			}
+			// A ticker kept to items that were all deleted (#675) never runs.
+			foreach ( ContentItems::strandedTickers() as $ticker ) {
+				$location = Locations::find( (int) $ticker['location_id'] );
+				$lines[]  = array(
+					'text' => sprintf(
+						/* translators: %s: a location's name. */
+						__( '%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item.', 'waitcast' ),
+						null === $location ? '' : (string) $location['name']
+					),
+					'url'  => Menu::url( Menu::CONTENT ),
+				);
+			}
 		}
 		return $lines;
 	}

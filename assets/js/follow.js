@@ -51,14 +51,13 @@
 	var OFFLINE_AFTER = 3;
 	var VIBRATION = [ 300, 150, 300, 150, 600 ];
 
-	// The change signal (#518), as the panel reads it (#450).
-	var SIGNAL_HEADER = 'X-WaitCast-Signal';
-	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
-	var SIGNAL_TIMEOUT = 5 * 1000;
+	// The change signal (#518), read through signal.js as the panel reads it (#450, #687).
+	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
-	var HEX = /^#[0-9a-f]{6}$/i;
 
 	/**
 	 * Set or clear a colour property, only for a `#rrggbb` value.
@@ -71,36 +70,12 @@
 		if ( ! node || ! node.style ) {
 			return;
 		}
-		if ( HEX.test( String( value || '' ) ) ) {
-			node.style.setProperty( name, value );
+		var color = Colors.hex( value );
+		if ( color ) {
+			node.style.setProperty( name, color );
 		} else {
 			node.style.removeProperty( name );
 		}
-	}
-
-	/**
-	 * A format string with its one placeholder replaced.
-	 *
-	 * @param {string} format The format, with `%d` or `%s`.
-	 * @param {*}      value  The value.
-	 * @return {string} The text.
-	 */
-	function format( format, value ) {
-		return String( format || '' ).replace( /%[ds]/, String( value ) );
-	}
-
-	/**
-	 * A format string with numbered placeholders (`%1$s`, `%2$s`) replaced.
-	 *
-	 * @param {string} format The format.
-	 * @param {Array}  values The values, the first for `%1$s`.
-	 * @return {string} The text.
-	 */
-	function formatEach( format, values ) {
-		return String( format || '' ).replace( /%(\d)\$[ds]/g, function ( match, index ) {
-			var value = values[ Number( index ) - 1 ];
-			return undefined === value ? match : String( value );
-		} );
 	}
 
 	/**
@@ -140,7 +115,12 @@
 		var stopped = false;
 		var sent = false;
 		var sending = false;
-		var signal = { url: null, heartbeat: 0, last: null, polled: 0 };
+		var signal = Signals.create( {
+			fetch: function ( url, options ) {
+				return win.fetch( url, options );
+			},
+			AbortController: win.AbortController,
+		} );
 		// A ticket carried to a later day (#591) is not asked about until
 		// its queue opens then: the moment, in milliseconds, or 0.
 		var resumeAt = 0;
@@ -216,7 +196,7 @@
 				service.textContent = [ label, state.service || '' ].filter( Boolean ).join( ' · ' );
 			}
 			var head = part( 'head' );
-			var ok = HEX.test( String( state.color || '' ) ) && HEX.test( String( state.ink || '' ) );
+			var ok = !! ( Colors.hex( state.color ) && Colors.hex( state.ink ) );
 			paint( head, '--wc-f-head', ok ? state.color : '' );
 			paint( head, '--wc-f-head-ink', ok ? state.ink : '' );
 		}
@@ -361,12 +341,15 @@
 			day.hidden = ! later;
 			// Why it moved, and from when it is called (#591).
 			var why = 'forwarded' === state.reason ? note.dataset.forwarded : note.dataset.closed;
-			var when = tomorrow ? format( note.dataset.tomorrow, opens ) : formatEach( note.dataset.on, [ state.day, opens ] );
+			var when = tomorrow ? format( note.dataset.tomorrow, opens ) : format( note.dataset.on, [ state.day, opens ] );
 			note.textContent = later ? why + ' ' + when : note.dataset.moved;
 			var pausing = later && state.resume > 0;
-			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : formatEach( pause.dataset.on, [ state.day, opens ] ) );
+			pause.textContent = ! pausing ? '' : ( tomorrow ? format( pause.dataset.tomorrow, opens ) : format( pause.dataset.on, [ state.day, opens ] ) );
 			pause.hidden = ! pausing;
-			resumeAt = pausing ? state.resume * 1000 : 0;
+			// When it resumes, on this phone's clock (#707): the seconds left as
+			// the site counted them, never the site's instant against a clock
+			// that may be off.
+			resumeAt = pausing ? Date.now() + ( Number( state.resume_in ) || 0 ) * 1000 : 0;
 		}
 
 		/**
@@ -484,47 +467,6 @@
 		}
 
 		/**
-		 * Keep the signal's address and heartbeat from the route's answer;
-		 * an answer without them turns the signal off.
-		 *
-		 * @param {Object} headers The answer's headers.
-		 */
-		function follow( headers ) {
-			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
-			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
-			if ( url !== signal.url ) {
-				signal.last = null;
-			}
-			signal.url = url && seconds > 0 ? url : null;
-			signal.heartbeat = seconds * 1000;
-		}
-
-		/**
-		 * Read the signal file, never from a cache.
-		 *
-		 * @return {Promise<string|null>} What it says, null when it could not be read.
-		 */
-		function readSignal() {
-			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
-			var guard = setTimeout( function () {
-				if ( controller ) {
-					controller.abort();
-				}
-			}, SIGNAL_TIMEOUT );
-			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
-			return win.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
-				return response.ok ? response.text() : null;
-			} ).then( function ( body ) {
-				clearTimeout( guard );
-				var value = null === body ? '' : String( body ).trim();
-				return /^\d+$/.test( value ) ? value : null;
-			}, function () {
-				clearTimeout( guard );
-				return null;
-			} );
-		}
-
-		/**
 		 * One step of the loop: the route while the signal is off, failing
 		 * or due its heartbeat; otherwise the signal, and the route only when
 		 * it moved. A signal that cannot be read falls back to the route.
@@ -535,15 +477,11 @@
 			if ( stopped ) {
 				return Promise.resolve();
 			}
-			if ( ! signal.url || failures > 0 || Date.now() - signal.polled >= signal.heartbeat ) {
+			if ( failures > 0 || signal.due() ) {
 				return poll();
 			}
-			return readSignal().then( function ( value ) {
-				if ( null === value || value !== signal.last ) {
-					signal.last = value;
-					return poll();
-				}
-				return schedule();
+			return signal.check().then( function ( moved ) {
+				return moved ? poll() : schedule();
 			} );
 		}
 
@@ -556,7 +494,7 @@
 			if ( etag ) {
 				headers[ 'If-None-Match' ] = etag;
 			}
-			signal.polled = Date.now();
+			signal.polled();
 			return win.fetch( config.rest, { headers: headers, credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
 				if ( 404 === response.status ) {
 					gone();
@@ -564,7 +502,7 @@
 				}
 				if ( 304 === response.status ) {
 					failures = 0;
-					follow( response.headers );
+					signal.fromHeaders( response.headers );
 					connection();
 					return null;
 				}
@@ -573,7 +511,7 @@
 					return null;
 				}
 				failures = 0;
-				follow( response.headers );
+				signal.fromHeaders( response.headers );
 				connection();
 				etag = response.headers.get( 'ETag' ) || '';
 				return response.json().then( draw );
@@ -583,7 +521,7 @@
 		function start() {
 			// The site's accent, which the gone card's head takes too.
 			var html = doc.documentElement;
-			var accent = HEX.test( String( config.accent || '' ) ) && HEX.test( String( config.accent_ink || '' ) );
+			var accent = !! ( Colors.hex( config.accent ) && Colors.hex( config.accent_ink ) );
 			paint( html, '--wc-f-head', accent ? config.accent : '' );
 			paint( html, '--wc-f-head-ink', accent ? config.accent_ink : '' );
 			if ( ! token || ! config.rest ) {
@@ -623,7 +561,7 @@
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, formatEach: formatEach, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER, SIGNAL_HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER: HEARTBEAT_HEADER, SIGNAL_TIMEOUT: SIGNAL_TIMEOUT };
+		module.exports = { createFollow: createFollow, tokenOf: tokenOf, POLL_EVERY: POLL_EVERY, REST_STEP: REST_STEP, OFFLINE_AFTER: OFFLINE_AFTER };
 	}
 	if ( root && root.document && root.waitcastFollow ) {
 		createFollow( { document: root.document, window: root, config: root.waitcastFollow } ).start();

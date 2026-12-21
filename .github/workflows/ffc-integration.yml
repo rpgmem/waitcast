@@ -1,0 +1,133 @@
+name: Free Form Certificate integration
+
+# This plugin and Free Form Certificate in one WordPress
+# (rpgmem/ffcertificate#3290).
+#
+# The two meet through hooks, and both sides are defensive, so a break is
+# silent: a booking source that does not register leaves the issuer without
+# receipts, a panel filter nobody answers sends nothing, an identity lookup
+# nobody answers reads as "no account". No test in this repository can see
+# that, because none loads Free Form Certificate. This job installs a
+# throwaway WordPress, activates this checkout beside Free Form Certificate's
+# `develop`, and runs that repository's
+# `.github/scripts/waitcast-integration-check.php`. The check belongs to the
+# consumer, which knows what it registers; Free Form Certificate's
+# `waitcast-integration.yml` runs the same file against this repository's
+# `develop`.
+#
+# It is not a required check: a red run can be Free Form Certificate's
+# `develop`, which no pull request here can fix. It runs on pull requests so
+# the author sees what a change does to the other plugin, on `develop`, and
+# daily. Until the script is on Free Form Certificate's `develop`, the check
+# step says so and passes, and the icons step still runs.
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  schedule:
+    # 06:59 UTC: off the hour, and after Free Form Certificate's own run.
+    - cron: '59 6 * * *'
+  workflow_dispatch:
+    inputs:
+      ffc_ref:
+        description: Free Form Certificate branch, tag or commit to check against
+        required: false
+        default: develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Free Form Certificate integration (PHP 8.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: waitcast
+      - uses: actions/checkout@v7
+        with:
+          repository: rpgmem/ffcertificate
+          ref: ${{ github.event.inputs.ffc_ref || 'develop' }}
+          path: ffcertificate
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, zip, gd
+          coverage: none
+      - name: Install WP-CLI
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsSL --connect-timeout 20 -o wp-cli.phar \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::could not download the wp-cli phar after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::wp-cli download attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          chmod +x wp-cli.phar
+          sudo mv wp-cli.phar /usr/local/bin/wp
+      - name: Install a throwaway WordPress
+        run: |
+          for attempt in 1 2 3; do
+            rm -rf "$HOME/wp"
+            if wp core download --path="$HOME/wp"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::could not download WordPress core after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::WordPress download attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          wp config create --path="$HOME/wp" \
+            --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1
+          wp core install --path="$HOME/wp" \
+            --url=http://localhost --title="Free Form Certificate integration" \
+            --admin_user=admin --admin_password=admin \
+            --admin_email=ci@example.invalid --skip-email
+      - name: Activate both plugins
+        run: |
+          for plugin in ffcertificate waitcast; do
+            mkdir -p "$HOME/wp/wp-content/plugins/$plugin"
+            rsync -a --exclude '.git' "$plugin/" "$HOME/wp/wp-content/plugins/$plugin/"
+          done
+          wp plugin activate ffcertificate waitcast --path="$HOME/wp"
+          echo "Free Form Certificate at $(git -C ffcertificate rev-parse --short HEAD)"
+      - name: Check the contract with Free Form Certificate's script
+        run: |
+          script=ffcertificate/.github/scripts/waitcast-integration-check.php
+          if [ ! -f "$script" ]; then
+            echo "::notice::$script is not on that Free Form Certificate ref yet (rpgmem/ffcertificate#3290); nothing to check."
+            exit 0
+          fi
+          php "$script" "$HOME/wp" --write
+      # The admin draws Free Form Certificate's icons: the copy in
+      # src/icons.php must match that repository's registry.
+      - name: Icons match Free Form Certificate's registry
+        run: php waitcast/bin/sync-ffc-icons.php --check ffcertificate/includes/core/class-ffc-icons.php

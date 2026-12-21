@@ -320,4 +320,30 @@ final class DeviceAlertTest extends WP_UnitTestCase {
 		DeviceAlert::handle();
 		self::assertCount( 1, $this->sent );
 	}
+
+	public function test_an_overlapping_run_sends_nothing_and_the_next_scheduled_one_runs(): void {
+		$panel = $this->device( Devices::KIND_PANEL, self::NOW - self::limit() - 1 );
+
+		// The first run's first push starts a second run, as a second spawn
+		// of the event would, before the first has written what it sent.
+		$started = false;
+		$inner   = false;
+		add_action(
+			'site_pwa_push',
+			static function () use ( &$started, &$inner ): void {
+				if ( ! $started ) {
+					$started = true;
+					$inner   = DeviceAlert::runOnce( self::NOW + 5 );
+				}
+			},
+			20
+		);
+
+		self::assertSame( array( 'down' => array( $panel ), 'back' => array() ), DeviceAlert::runOnce( self::NOW ) );
+		self::assertNull( $inner, 'The overlapping run returned without checking.' );
+		self::assertCount( 1, $this->sent, 'The managers heard once.' );
+
+		self::assertNull( DeviceAlert::runOnce( self::NOW + DeviceAlert::LOCK - 1 ) );
+		self::assertSame( array( 'down' => array(), 'back' => array() ), DeviceAlert::runOnce( self::NOW + DeviceAlert::EVERY ), 'The next scheduled run is not kept out.' );
+	}
 }

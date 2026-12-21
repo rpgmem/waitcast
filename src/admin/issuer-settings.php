@@ -45,8 +45,8 @@ final class IssuerSettings {
 	 * @return array<string, mixed>|null The row, or null.
 	 */
 	public static function issuer( int $id ): ?array {
-		$device = Devices::find( $id );
-		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+		$device = Devices::active( $id, Devices::KIND_ISSUER );
+		if ( null === $device ) {
 			return null;
 		}
 		return $device;

@@ -5,6 +5,7 @@ import { runInThisContext } from 'node:vm';
 import { Blob as NodeBlob } from 'node:buffer';
 
 const require = createRequire( import.meta.url );
+const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const path = require.resolve( '../../assets/js/panel-content.js' );
 const {
 	createContent,
@@ -13,12 +14,20 @@ const {
 	byRule,
 	draw,
 	plan,
+	nextPage,
+	leads,
+	seeded,
+	syncRound,
+	timeline,
+	syncSound,
+	SYNC_PERIOD,
+	SYNC_DRIFT,
+	SYNC_CHECK,
 	countdownParts,
 	pick,
 	fit,
 	files,
 	MANIFEST_EVERY,
-	SIGNAL_TIMEOUT,
 	IDLE_CHECK,
 	VIDEO_SLACK,
 	VIDEO_WAIT,
@@ -43,6 +52,8 @@ const {
 	MAKEUP_HEADER,
 	agendaEvents,
 } = require( path );
+const Signals = require( '../../assets/js/signal.js' );
+const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
 const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
@@ -99,7 +110,7 @@ function entry( id, kind, extra ) {
  * @return {Object} The report.
  */
 function reported( bytes, pending, extra ) {
-	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0, rejected_items: 0 }, extra || {} );
+	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0, rejected_items: 0, stream_failures: 0 }, extra || {} );
 }
 
 function manifest( extra ) {
@@ -218,7 +229,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume, hls: opts.hls }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays, stream: opts.stream } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -984,7 +995,7 @@ describe( 'the manifest and the cache', () => {
 	it( 'reports no cache figures until a sync has listed the cache, then asks for one report (#316)', async () => {
 		const { content, device } = setup();
 		device.health = vi.fn();
-		expect( content.report() ).toEqual( {}, 'Before the cache is read, nothing is known.' );
+		expect( content.report() ).toEqual( { stream_failures: 0 }, 'Before the cache is read, nothing is known.' );
 		await content.start();
 		await flush();
 		expect( content.report() ).toEqual( reported( 400, 0 ) );
@@ -1005,7 +1016,7 @@ describe( 'the manifest and the cache', () => {
 		const fetch = vi.fn( async ( url ) => served( url ) );
 		const again = createContent( { window: first.env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
 		again.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
-		expect( again.report() ).toEqual( {} );
+		expect( again.report() ).toEqual( { stream_failures: 0 } );
 		await again.start();
 		await flush();
 		expect( fetch ).not.toHaveBeenCalled();
@@ -1034,7 +1045,7 @@ describe( 'the manifest and the cache', () => {
 		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
 		await failing.content.start();
 		expect( failing.content.state().manifest ).toBe( null );
-		expect( failing.content.report() ).toEqual( {}, 'Without a manifest the cache was never listed (#316).' );
+		expect( failing.content.report() ).toEqual( { stream_failures: 0 }, 'Without a manifest the cache was never listed (#316).' );
 		failing.content.stop();
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -2179,6 +2190,8 @@ describe( 'wiring', () => {
 		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ];
 		const music = [ entry( 4, 'music' ) ];
 		window.WaitCast = {
+			lastHour,
+			signal: Signals,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items, music } ), 200, '"w"' ) ),
@@ -2398,6 +2411,8 @@ describe( 'the play rule (#189)', () => {
 		window.fetch = vi.fn( async ( url ) => served( url ) );
 		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
 		window.WaitCast = {
+			lastHour,
+			signal: Signals,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),
@@ -2477,30 +2492,35 @@ describe( 'a video with its sound (#188)', () => {
 	} );
 
 	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
-		const { content, media } = await start( true );
+		const { content, media, playlist } = await start( true );
 		const video = media.querySelector( 'video' );
 		expect( video.muted ).toBe( false );
 		expect( video.hasAttribute( 'muted' ) ).toBe( false );
 		expect( played ).toEqual( [ false ] );
 		expect( content.state().voiced ).toBe( true );
 		expect( FakeAudio.last.paused ).toBe( true );
+		expect( playlist.hidden ).toBe( true, 'No track is named while nobody hears it (#677).' );
 
 		video.dispatchEvent( new Event( 'ended' ) );
 		await flush();
 		expect( media.querySelector( 'img' ) ).not.toBe( null );
 		expect( content.state().voiced ).toBe( false );
 		expect( FakeAudio.last.paused ).toBe( false );
+		expect( playlist.hidden ).toBe( false, 'The name comes back with the music.' );
+		expect( playlist.textContent ).not.toBe( '' );
 		content.stop();
 	} );
 
 	it( 'leaves the music alone under a muted video', async () => {
-		const { content, media } = await start( false );
+		const { content, media, playlist } = await start( false );
 		const video = media.querySelector( 'video' );
 		expect( video.muted ).toBe( true );
 		expect( played ).toEqual( [] );
 		expect( FakeAudio.last.paused ).toBe( false );
+		expect( playlist.hidden ).toBe( false );
 		content.hold();
 		expect( paused ).toEqual( [], 'A muted video plays through a call.' );
+		expect( playlist.hidden ).toBe( false, 'A call only holds the music, so its name stays (#677).' );
 		content.release();
 		content.stop();
 	} );
@@ -3540,6 +3560,179 @@ describe( 'an agenda (#477)', () => {
 	} );
 } );
 
+describe( 'what the panel showed (#649)', () => {
+	const counting = require( '../../assets/js/panel-plays.js' );
+	const counter = () => counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+	const rows = ( plays ) => Object.fromEntries( ( plays.report().plays || [] ).map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+	const COUNTS = { image: 'plays', video: 'plays', music: 'plays', post: 'post', ticker: 'time' };
+
+	it( 'counts each time a thing reaches the screen, and the music by the time it plays', async () => {
+		const plays = counter();
+		const { content } = setup( { plays, request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], counts: COUNTS } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		audio.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		await flush();
+		// A pause for a call stops its time; going on adds no play.
+		audio.emit( 'pause' );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		audio.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		audio.emit( 'ended' );
+		await flush();
+		FakeAudio.last.emit( 'playing' );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		content.stop();
+		await vi.advanceTimersByTimeAsync( 60000 );
+		expect( rows( plays ) ).toEqual( {
+			// Placed at 0, 10 and 20 seconds: the same image again is another play.
+			'image:1': [ 3, 22 ],
+			'music:4': [ 1, 15 ],
+			'music:5': [ 1, 2 ],
+		} );
+	} );
+
+	it( 'counts a post by its item and post, and a kind the manifest does not name as plays', async () => {
+		document.body.innerHTML = POST_TEMPLATE;
+		const plays = counter();
+		const { content } = setup( { plays, request: () => answer( manifest( { items: [ postEntry( 7, 70 ), entry( 2, 'image' ) ], music: [], counts: { post: 'post' } } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		await flush();
+		content.stop();
+		expect( Object.keys( rows( plays ) ) ).toEqual( [ 'post:7:70', 'image:2' ] );
+		expect( rows( plays )[ 'image:2' ][ 0 ] ).toBe( 1 );
+		document.body.innerHTML = '';
+	} );
+
+	it( 'plays on without a counter', async () => {
+		const { content, media } = setup( { plays: { start: 'no' } } );
+		await content.start();
+		await flush();
+		expect( media.hidden ).toBe( false );
+		content.stop();
+	} );
+} );
+
+describe( 'a PDF\'s pages (#650)', () => {
+	const page = ( id, index, of, extra ) => entry( id, 'pdf', Object.assign( {
+		url: 'https://site.test/wp-content/uploads/' + id + '-page-' + index + '.jpg',
+		seconds: 10,
+		page: { index, of },
+	}, extra || {} ) );
+	const pdf = ( id, of ) => Array.from( { length: of }, ( _, at ) => page( id, at + 1, of ) );
+	const label = ( media ) => {
+		const el = media.querySelector( '.wc-content-page' );
+		return el ? el.textContent : '';
+	};
+	const ready = ( options ) => {
+		const made = setup( options );
+		made.media.setAttribute( 'data-waitcast-page-format', '%1$d of %2$d' );
+		return made;
+	};
+
+	it( 'leads with an item\'s first page that plays and goes on with the next one', () => {
+		const pages = pdf( 9, 3 );
+		const image = entry( 1, 'image' );
+		expect( leads( [ pages[ 1 ], image, pages[ 0 ], pages[ 2 ] ] ) ).toEqual( [ image, pages[ 0 ] ] );
+		expect( leads( [ pages[ 2 ], pages[ 1 ] ] ) ).toEqual( [ pages[ 1 ] ], 'A missing first page leaves the second to lead.' );
+		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image, pages[ 1 ] ] ) ).toBe( pages[ 1 ] );
+		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image ] ) ).toBe( pages[ 2 ], 'A page that cannot play is passed.' );
+		expect( nextPage( pages[ 2 ], pages ) ).toBe( null, 'The last page ends the run.' );
+		expect( nextPage( pages[ 0 ], pdf( 8, 3 ) ) ).toBe( null, 'Another PDF\'s pages are not this one\'s.' );
+		expect( nextPage( image, pages ) ).toBe( null );
+		expect( nextPage( null, pages ) ).toBe( null );
+	} );
+
+	it( 'plays the pages in a row, under one dot, saying which page is on screen', async () => {
+		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
+		const { content, media } = ready( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		let changes = 0;
+		const changed = () => changes++;
+		document.addEventListener( 'waitcast:shown', changed );
+		await content.start();
+		await flush();
+		const seen = [];
+		const dot = () => Array.from( media.querySelectorAll( '.wc-content-dots li' ) ).findIndex( ( li ) => 'is-current' === li.className );
+		for ( let turn = 0; turn < 5; turn++ ) {
+			seen.push( [ label( media ), dot(), changes ] );
+			await vi.advanceTimersByTimeAsync( 10000 );
+			await flush();
+		}
+		content.stop();
+		document.removeEventListener( 'waitcast:shown', changed );
+		// Each page is a change the eye expects (#276).
+		expect( seen.map( ( one, at ) => one[ 2 ] - seen[ 0 ][ 2 ] - at ) ).toEqual( [ 0, 0, 0, 0, 0 ] );
+		expect( seen.map( ( one ) => one.slice( 0, 2 ) ) ).toEqual( [
+			[ '1 of 3', 0 ],
+			[ '2 of 3', 0 ],
+			[ '3 of 3', 0 ],
+			[ '', 1 ],
+			[ '1 of 3', 0 ],
+		] );
+	} );
+
+	it( 'keeps the pages together in a shuffled list and as a more-often item', async () => {
+		for ( const order of [ 'random', 'list' ] ) {
+			const often = { mode: 'more', every: 2 };
+			const items = 'random' === order
+				? [ entry( 1, 'image' ), ...pdf( 9, 3 ), entry( 2, 'image' ) ]
+				: [ entry( 1, 'image' ), ...pdf( 9, 3 ).map( ( one ) => Object.assign( one, { frequency: often } ) ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+			const { content, media } = ready( { caches: false, random: () => 0.6, request: () => answer( manifest( { order, items, music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const labels = [];
+			for ( let turn = 0; turn < 12; turn++ ) {
+				labels.push( label( media ) || '-' );
+				await vi.advanceTimersByTimeAsync( 10000 );
+				await flush();
+			}
+			content.stop();
+			const runs = labels.join( ' ' ).split( /\s*-\s*/ ).filter( Boolean );
+			expect( runs.length ).toBeGreaterThan( 0 );
+			runs.forEach( ( run, at ) => {
+				// A run cut by the end of the watch is only ever the last one.
+				const whole = '1 of 3 2 of 3 3 of 3';
+				expect( at === runs.length - 1 ? whole.startsWith( run ) : run === whole ).toBe( true, order + ': ' + labels.join( ', ' ) );
+			} );
+		}
+	} );
+
+	it( 'shows no page label for a lone page, or without the stage\'s words', async () => {
+		const lone = ready( { caches: false, request: () => answer( manifest( { items: [ page( 9, 1, 1 ), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await lone.content.start();
+		await flush();
+		expect( lone.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( label( lone.media ) ).toBe( '' );
+		lone.content.stop();
+
+		const bare = setup( { caches: false, request: () => answer( manifest( { items: pdf( 9, 2 ), music: [] } ), 200, '"e1"' ) } );
+		await bare.content.start();
+		await flush();
+		expect( bare.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( label( bare.media ) ).toBe( '' );
+		bare.content.stop();
+	} );
+
+	it( 'counts a run of the pages as one play and every page\'s time', async () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
+		const { content } = ready( { caches: false, plays, request: () => answer( manifest( { items, music: [], counts: { pdf: 'run', image: 'plays' } } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 50000 );
+		await flush();
+		content.stop();
+		const rows = Object.fromEntries( ( plays.report().plays || [] ).map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+		expect( rows[ 'pdf:9' ] ).toEqual( [ 2, 40 ] );
+		expect( rows[ 'image:1' ] ).toEqual( [ 1, 10 ] );
+	} );
+} );
+
 describe( 'the headlines ticker (#476)', () => {
 	const STAGE = '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div>'
 		+ '<div class="wc-panel-ticker" data-waitcast-ticker hidden><span>Latest</span>'
@@ -3584,6 +3777,29 @@ describe( 'the headlines ticker (#476)', () => {
 		content.stop();
 	} );
 
+	it( 'counts the ticker by its time on the screen, new headlines and all (#649)', async () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+		Object.defineProperty( document.querySelector( '.wc-panel-band' ), 'offsetHeight', { value: 90 } );
+		const media = document.querySelector( '[data-m]' );
+		let version = 't8';
+		const made = setup( { plays, request: () => answer( manifest( { music: [], items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, [ 'One' ], { version } ) ], counts: { text: 'plays', ticker: 'time' } } ), 200, '"e' + version + '"' ) } );
+		made.content.attach( { media, playlist: null } );
+		await made.content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		version = 't8b';
+		await made.content.poll();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 15000 );
+		made.content.stop();
+		await vi.advanceTimersByTimeAsync( 60000 );
+		const sent = Object.fromEntries( plays.report().plays.map( ( row ) => [ row.kind + ':' + row.ref, [ row.plays, row.seconds ] ] ) );
+		expect( sent[ 'ticker:8' ] ).toEqual( [ 0, 30 ] );
+		expect( sent[ 'text:1' ][ 0 ] + sent[ 'text:2' ][ 0 ] ).toBeGreaterThanOrEqual( 2 );
+	} );
+
 	it( 'runs longer with longer headlines', async () => {
 		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ 'x'.repeat( 200 ) ] ) ] } );
 		await content.start();
@@ -3621,6 +3837,78 @@ describe( 'the headlines ticker (#476)', () => {
 		content.stop();
 	} );
 
+	it( 'shows where each headline comes from and how long ago, on the site\'s clock (#648)', async () => {
+		document.documentElement.lang = 'en';
+		const at = ( seconds ) => Math.floor( NOW.getTime() / 1000 ) - seconds;
+		const said = new Intl.RelativeTimeFormat( 'en', { numeric: 'always', style: 'short' } );
+		const headlines = [
+			{ text: 'Flu shots', source: 'Health', at: at( 300 ) },
+			{ text: 'New hours', source: '', at: null },
+			{ text: 'Old one', source: 'Site', at: at( 3 * 3600 + 60 ) },
+			{ text: 'Older', source: '', at: at( 2 * 86400 + 5 ) },
+			{ text: 'Just now', source: '', at: at( 10 ) },
+			{ text: 'Ahead', source: '', at: at( -600 ) },
+		];
+		const made = mount( { items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, headlines ) ] } );
+		made.env.Intl = Intl;
+		await made.content.start();
+		await flush();
+		const items = [ ...made.track.querySelector( '.wc-panel-ticker-pass' ).children ];
+		expect( items[ 0 ].querySelector( '.wc-panel-ticker-source' ).textContent ).toBe( 'Health' );
+		expect( items[ 1 ].querySelector( '.wc-panel-ticker-source' ) ).toBe( null );
+		expect( items[ 1 ].querySelector( '.wc-panel-ticker-age' ) ).toBe( null );
+		const age = ( index ) => items[ index ].querySelector( '.wc-panel-ticker-age' );
+		expect( age( 0 ).textContent ).toBe( said.format( -5, 'minute' ) );
+		expect( age( 2 ).textContent ).toBe( said.format( -3, 'hour' ) );
+		expect( age( 3 ).textContent ).toBe( said.format( -2, 'day' ) );
+		expect( age( 4 ).textContent ).toBe( said.format( -1, 'minute' ) );
+		expect( age( 5 ).hidden ).toBe( true );
+		expect( age( 0 ).hidden ).toBe( false );
+		// The headline's own text sits between the two, as text.
+		expect( items[ 0 ].childNodes[ 1 ].nodeType ).toBe( 3 );
+		expect( items[ 0 ].childNodes[ 1 ].nodeValue ).toBe( 'Flu shots' );
+		// Text and source count for the speed: 52 characters × 0.22 is under the floor.
+		expect( made.track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '20s' );
+
+		const first = made.track.firstElementChild;
+		await vi.advanceTimersByTimeAsync( 15 * 60000 );
+		await flush();
+		expect( made.track.firstElementChild ).toBe( first );
+		expect( age( 0 ).textContent ).not.toBe( said.format( -5, 'minute' ) );
+		expect( age( 0 ).textContent ).toBe( said.format( -Math.floor( ( Date.now() / 1000 - at( 300 ) ) / 60 ), 'minute' ) );
+		made.content.stop();
+		document.documentElement.lang = '';
+	} );
+
+	it( 'counts the source in the speed (#648)', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'x'.repeat( 100 ), source: 'y'.repeat( 100 ), at: null } ] ) ] } );
+		await content.start();
+		await flush();
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '44s' );
+		content.stop();
+	} );
+
+	it( 'shows no age where the browser cannot say one (#648)', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'One', source: '', at: Math.floor( NOW.getTime() / 1000 ) - 120 } ] ) ] } );
+		await content.start();
+		await flush();
+		const age = track.querySelector( '.wc-panel-ticker-age' );
+		expect( age.hidden ).toBe( true );
+		expect( age.textContent ).toBe( '' );
+		content.stop();
+	} );
+
+	it( 'shows no age where the panel\'s language is one the browser refuses (#648)', async () => {
+		document.documentElement.lang = 'not a language!';
+		const made = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ { text: 'One', source: '', at: Math.floor( NOW.getTime() / 1000 ) - 120 } ] ) ] } );
+		made.env.Intl = Intl;
+		await made.content.start();
+		await flush();
+		expect( made.track.querySelector( '.wc-panel-ticker-age' ).hidden ).toBe( true );
+		made.content.stop();
+		document.documentElement.lang = '';
+	} );
+
 	it( 'leaves a stage without the strip alone', async () => {
 		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 1 ) ], music: [], tickers: [ ticker( 8, [ 'One' ] ) ] } ), 200, '"e1"' ) } );
 		document.body.innerHTML = TEXT_TEMPLATE;
@@ -3628,6 +3916,134 @@ describe( 'the headlines ticker (#476)', () => {
 		await flush();
 		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
 		content.stop();
+	} );
+
+	describe( 'where a ticker runs and how tickers take turns (#675)', () => {
+		const on = ( track ) => track.querySelector( '.wc-panel-ticker-pass' ).firstElementChild.textContent;
+		const lap = async ( track ) => {
+			track.dispatchEvent( new Event( 'animationiteration' ) );
+			await flush();
+			return on( track );
+		};
+
+		it( 'runs only under the kinds or the items it is kept to', async () => {
+			const { content, bar, track } = mount( {
+				items: [ text( 1 ), text( 2 ) ],
+				tickers: [
+					ticker( 9, [ 'Images only' ], { under: { kinds: [ 'image' ], items: [] } } ),
+					ticker( 8, [ 'Under the second' ], { under: { kinds: [], items: [ 2 ] } } ),
+					ticker( 7, [ 'Texts' ], { under: { kinds: [ 'text' ], items: [] } } ),
+				],
+			} );
+			await content.start();
+			await flush();
+			expect( bar.hidden ).toBe( false );
+			expect( on( track ) ).toBe( 'Texts', 'Neither the images\' ticker nor the second item\'s runs under the first text.' );
+			await vi.advanceTimersByTimeAsync( 15000 );
+			await flush();
+			expect( document.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Text 2' );
+			expect( on( track ) ).toBe( 'Texts', 'A new item on the stage never cuts a pass.' );
+			expect( await lap( track ) ).toBe( 'Under the second', 'At the end of the pass the first ticker that may run takes the strip.' );
+			content.stop();
+		} );
+
+		it( 'leaves the strip empty, at the end of its pass, under an item no ticker runs under', async () => {
+			const { content, bar, track } = mount( {
+				items: [ text( 1 ), text( 2 ) ],
+				tickers: [ ticker( 8, [ 'First only' ], { under: { kinds: [], items: [ 1 ] } } ) ],
+			} );
+			await content.start();
+			await flush();
+			expect( on( track ) ).toBe( 'First only' );
+			await vi.advanceTimersByTimeAsync( 15000 );
+			await flush();
+			expect( bar.hidden ).toBe( false, 'It ends its pass first.' );
+			track.dispatchEvent( new Event( 'animationiteration' ) );
+			await flush();
+			expect( bar.hidden ).toBe( true );
+			content.stop();
+		} );
+
+		it( 'keeps a ticker for its passes visible, then gives the strip to the next for its passes out', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [ ticker( 9, [ 'Health' ], { cycle: { on: 2, off: 1 } } ), ticker( 8, [ 'City' ] ) ],
+			} );
+			await content.start();
+			await flush();
+			const seen = [ on( track ) ];
+			for ( let i = 0; i < 5; i++ ) {
+				seen.push( await lap( track ) );
+			}
+			expect( seen ).toEqual( [ 'Health', 'Health', 'City', 'Health', 'Health', 'City' ] );
+			content.stop();
+		} );
+
+		it( 'takes turns among alternating tickers, in the manifest\'s order', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [
+					ticker( 9, [ 'One' ], { cycle: { on: 1, off: 1 } } ),
+					ticker( 8, [ 'Two' ], { cycle: { on: 1, off: 1 } } ),
+					ticker( 7, [ 'Three' ], { cycle: { on: 1, off: 1 } } ),
+				],
+			} );
+			await content.start();
+			await flush();
+			const seen = [ on( track ) ];
+			for ( let i = 0; i < 5; i++ ) {
+				seen.push( await lap( track ) );
+			}
+			expect( seen ).toEqual( [ 'One', 'Two', 'Three', 'One', 'Two', 'Three' ], 'The first is back after one pass out, yet the turn goes on to the third.' );
+			content.stop();
+		} );
+
+		it( 'keeps an alternating ticker on when nothing else may run', async () => {
+			const { content, bar, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Alone' ], { cycle: { on: 1, off: 3 } } ) ] } );
+			await content.start();
+			await flush();
+			const first = track.firstElementChild;
+			await lap( track );
+			await lap( track );
+			expect( bar.hidden ).toBe( false );
+			expect( track.firstElementChild ).toBe( first, 'Staying on, its scroll is not rebuilt.' );
+			content.stop();
+		} );
+
+		it( 'takes new headlines at the end of the pass, not in the middle of it', async () => {
+			let headlines = [ 'Old' ];
+			let version = 'a';
+			document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+			const media = document.querySelector( '[data-m]' );
+			const { content } = setup( { request: () => answer( manifest( { music: [], items: [ text( 1 ) ], tickers: [ ticker( 8, headlines, { version } ) ] } ), 200, '"e' + version + '"' ) } );
+			content.attach( { media, playlist: null } );
+			const track = document.querySelector( '[data-waitcast-ticker-track]' );
+			await content.start();
+			await flush();
+			headlines = [ 'New' ];
+			version = 'b';
+			await content.poll();
+			await flush();
+			expect( on( track ) ).toBe( 'Old' );
+			expect( await lap( track ) ).toBe( 'New' );
+			content.stop();
+		} );
+
+		it( 'counts its passes on a clock where the track does not scroll', async () => {
+			const { content, track } = mount( {
+				items: [ text( 1 ) ],
+				tickers: [ ticker( 9, [ 'One' ], { cycle: { on: 1, off: 1 } } ), ticker( 8, [ 'Two' ], { cycle: { on: 1, off: 1 } } ) ],
+			} );
+			track.style.animationName = 'none';
+			await content.start();
+			await flush();
+			expect( on( track ) ).toBe( 'One' );
+			await vi.advanceTimersByTimeAsync( 20000 );
+			await flush();
+			expect( on( track ) ).toBe( 'Two', 'A pass of 20 seconds ended on the clock.' );
+			content.stop();
+			expect( track.hasAttribute( 'data-wc-paced' ) ).toBe( true );
+		} );
 	} );
 } );
 
@@ -4119,6 +4535,414 @@ describe( 'error and fallback paths (#539)', () => {
 		first.emit( 'timeupdate' );
 		expect( content.state().fading ).toBe( false );
 		expect( playlist.textContent ).toBe( 'Item 4' );
+		content.stop();
+	} );
+} );
+
+describe( 'a sync group (#651)', () => {
+	const length = ( one ) => one.seconds * 1000;
+	const at = ( offset ) => Math.floor( NOW / SYNC_PERIOD ) * SYNC_PERIOD + offset;
+	const keys = ( slots ) => slots.map( ( slot ) => slot.entry.id + ( slot.entry.page ? '.' + slot.entry.page.index : '' ) );
+	const group = ( extra ) => Object.assign( { order: 'list', seed: 7, mode: 'sync', index: 0, count: 2, length }, extra || {} );
+	const images = ( count ) => Array.from( { length: count }, ( _, n ) => entry( n + 1, 'image' ) );
+
+	it( 'puts every member on the same slot, from the clock alone', () => {
+		const list = images( 3 );
+		expect( timeline( list, at( 0 ), group() ).entry.id ).toBe( 1 );
+		expect( timeline( list, at( 9999 ), group() ).entry.id ).toBe( 1 );
+		expect( timeline( list, at( 10000 ), group() ).entry.id ).toBe( 2 );
+		expect( timeline( list, at( 25000 ), group( { index: 1 } ) ).entry.id ).toBe( 3, 'In sync the member\'s place changes nothing.' );
+		expect( timeline( list, at( 35000 ), group() ).entry.id ).toBe( 1, 'The round comes back.' );
+		const slot = timeline( list, at( 12000 ), group() );
+		expect( [ slot.start, slot.end, slot.run, slot.runs ] ).toEqual( [ at( 10000 ), at( 20000 ), 1, 3 ] );
+		expect( timeline( list, at( SYNC_PERIOD + 1000 ), group() ).entry.id ).toBe( 1, 'Each period starts the rounds again.' );
+		expect( timeline( [], at( 0 ), group() ) ).toBe( null );
+	} );
+
+	it( 'spreads the members over one round', () => {
+		const list = images( 4 );
+		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 0 } ) ).entry.id ).toBe( 1 );
+		const second = timeline( list, at( 0 ), group( { mode: 'spread', index: 1 } ) );
+		expect( second.entry.id ).toBe( 3, 'Half a round on.' );
+		expect( second.start ).toBe( at( 0 ), 'The times stay on the site\'s clock.' );
+		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 1, count: 4 } ) ).entry.id ).toBe( 2 );
+	} );
+
+	it( 'shuffles alike on every member, each entry once a round, never opening with the last', () => {
+		const list = images( 5 );
+		const state = () => ( { more: {}, last: '' } );
+		const first = keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) );
+		expect( keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) ) ).toEqual( first );
+		expect( [ ...first ].sort() ).toEqual( [ '1', '2', '3', '4', '5' ] );
+		const rounds = [];
+		const carried = state();
+		for ( let round = 0; round < 20; round++ ) {
+			rounds.push( keys( syncRound( list, round, { order: 'random', seed: 3 }, carried ) ) );
+		}
+		expect( new Set( rounds.map( ( one ) => one.join() ) ).size ).toBeGreaterThan( 1 );
+		rounds.slice( 1 ).forEach( ( one, n ) => expect( one[ 0 ] ).not.toBe( rounds[ n ][ 4 ] ) );
+		const random = seeded( 42 );
+		const again = seeded( 42 );
+		const numbers = [ random(), random(), random() ];
+		expect( [ again(), again(), again() ] ).toEqual( numbers );
+		numbers.forEach( ( one ) => expect( one >= 0 && one < 1 ).toBe( true ) );
+	} );
+
+	it( 'slots a more-often item every N entries, a less-often one in its rounds, and a PDF\'s pages in a row', () => {
+		const more = entry( 8, 'image', { frequency: { mode: 'more', every: 2 } } );
+		const less = entry( 4, 'image', { frequency: { mode: 'less', every: 2 } } );
+		const pages = [ 1, 2 ].map( ( index ) => entry( 9, 'pdf', { seconds: 10, page: { index, of: 2 } } ) );
+		const list = [ ...images( 3 ), more, less, ...pages ];
+		const state = { more: {}, last: '' };
+		const round = ( n ) => keys( syncRound( list, n, { order: 'list', seed: 1 }, state ) );
+		expect( round( 0 ) ).toEqual( [ '1', '2', '8', '3', '4', '8', '9.1', '9.2' ] );
+		expect( round( 1 ) ).toEqual( [ '1', '2', '8', '3', '9.1', '9.2', '8' ] );
+		const posts = [ 1, 2 ].map( ( post ) => entry( 6, 'post', { post, frequency: { mode: 'more', every: 2 } } ) );
+		const carried = { more: {}, last: '' };
+		expect( syncRound( [ ...images( 4 ), ...posts ], 0, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1, 0, 0, 2 ], 'A more-often item\'s posts take turns.' );
+		expect( syncRound( [ ...images( 2 ), ...posts ], 1, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1 ], 'And go on from round to round.' );
+		const slots = syncRound( list, 0, { order: 'list', seed: 1 }, { more: {}, last: '' } );
+		expect( slots[ 7 ].continues ).toBe( true );
+		expect( slots[ 7 ].run ).toBe( slots[ 6 ].run, 'A page keeps its run\'s dot.' );
+	} );
+
+	it( 'mutes a video\'s sound on every member but the first in sync', () => {
+		const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+		const follower = syncSound( manifest( { items, sync: { group: 1, mode: 'sync', index: 1, count: 2, sound: false } } ) );
+		expect( follower.items.map( ( one ) => one.sound ) ).toEqual( [ false, undefined ] );
+		const first = manifest( { items, sync: { group: 1, mode: 'sync', index: 0, count: 2, sound: true } } );
+		expect( syncSound( first ) ).toBe( first );
+		const alone = manifest( { items } );
+		expect( syncSound( alone ) ).toBe( alone );
+	} );
+
+	describe( 'on the panel', () => {
+		let played;
+		beforeEach( () => {
+			played = [];
+			vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+				played.push( this );
+				return Promise.resolve();
+			} );
+			vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		} );
+		afterEach( () => {
+			vi.restoreAllMocks();
+		} );
+		const sync = ( index ) => ( { group: 5, mode: 'sync', index, count: 2, sound: 0 === index } );
+		const shown = ( media ) => {
+			const el = media.querySelector( 'img, video' );
+			return el ? el.getAttribute( 'src' ) : '';
+		};
+
+		it( 'shows what the other members show, whenever it starts', async () => {
+			vi.setSystemTime( at( 4000 ) );
+			const items = images( 3 );
+			const one = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await one.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 13000 );
+			const two = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ) } );
+			await two.content.start();
+			await flush();
+			expect( shown( two.media ) ).toBe( shown( one.media ) );
+			expect( shown( one.media ) ).toContain( '/2.jpg' );
+			await vi.advanceTimersByTimeAsync( 3100 );
+			await flush();
+			expect( shown( one.media ) ).toContain( '/3.jpg', 'The turn ends with the group\'s slot, not a full item later.' );
+			expect( shown( two.media ) ).toBe( shown( one.media ) );
+			one.content.stop();
+			two.content.stop();
+		} );
+
+		it( 'shows the next ready entry for a slot whose file it lacks', async () => {
+			vi.setSystemTime( at( 1000 ) );
+			const items = images( 3 );
+			const made = setup( {
+				request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ),
+				fetch: async ( url ) => ( /\/1\.jpg/.test( url ) ? new Response( '', { status: 404 } ) : served( url ) ),
+			} );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 100 );
+			await flush();
+			const id = () => made.content.state().shown.id;
+			expect( id() ).toBe( 2 );
+			await vi.advanceTimersByTimeAsync( 9000 );
+			await flush();
+			expect( id() ).toBe( 2, 'Slot 2 is item 2 itself.' );
+			await vi.advanceTimersByTimeAsync( 10000 );
+			await flush();
+			expect( id() ).toBe( 3 );
+			made.content.stop();
+		} );
+
+		it( 'starts a video where the group is, keeps it in step and holds it to the slot\'s end', async () => {
+			vi.setSystemTime( at( 6000 ) );
+			const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+			const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 1 ) } ), 200, '"e1"' ) } );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
+			await flush();
+			const video = made.media.querySelector( 'video' );
+			expect( video ).not.toBe( null );
+			expect( video.currentTime ).toBeGreaterThanOrEqual( 6 );
+			expect( video.currentTime ).toBeLessThan( 6 + VIDEO_WAIT / 1000 + 0.1 );
+			expect( video.muted ).toBe( true, 'Only the first member plays the sound.' );
+			Object.defineProperty( video, 'paused', { value: false, configurable: true } );
+			video.currentTime = 1;
+			await vi.advanceTimersByTimeAsync( SYNC_CHECK );
+			const fixed = video.currentTime;
+			expect( fixed ).toBeGreaterThan( 6 );
+			expect( fixed ).toBeLessThanOrEqual( ( Date.now() - at( 0 ) ) / 1000 );
+			expect( fixed ).toBeGreaterThan( ( Date.now() - at( 0 ) - SYNC_CHECK ) / 1000, 'Put on the group\'s time at the last check.' );
+			// Just before the next check, a drift under the limit.
+			const next = at( 0 ) + fixed * 1000 + SYNC_CHECK;
+			await vi.advanceTimersByTimeAsync( next - 1 - Date.now() );
+			video.currentTime = ( next - at( 0 ) + SYNC_DRIFT - 100 ) / 1000;
+			const close = video.currentTime;
+			await vi.advanceTimersByTimeAsync( 1 );
+			expect( video.currentTime ).toBe( close, 'A drift under the limit is left alone.' );
+			const before = made.content.state().shown;
+			video.dispatchEvent( new Event( 'ended' ) );
+			await flush();
+			expect( made.content.state().shown ).toBe( before, 'A video that ends early holds its slot.' );
+			await vi.advanceTimersByTimeAsync( at( 20000 ) - Date.now() );
+			await flush();
+			expect( made.media.querySelector( 'img' ) ).not.toBe( null );
+			made.content.stop();
+		} );
+
+		it( 'goes back to the group\'s time after a message and ends a call\'s video with its slot', async () => {
+			vi.setSystemTime( at( 2000 ) );
+			const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
+			const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await made.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
+			await flush();
+			const first = made.media.querySelector( 'video' );
+			made.content.quiet( true );
+			await vi.advanceTimersByTimeAsync( 4000 );
+			made.content.quiet( false );
+			await flush();
+			const video = made.media.querySelector( 'video' );
+			expect( played ).toContain( video );
+			expect( video.currentTime ).toBeCloseTo( ( Date.now() - at( 0 ) ) / 1000, 0 );
+			expect( made.content.state().shown.sync.start ).toBe( at( 0 ) );
+			expect( first ).toBe( video, 'The same video, moved to the group\'s time.' );
+			// A call holds the voiced video; it still ends with its slot.
+			made.content.hold();
+			await vi.advanceTimersByTimeAsync( 3000 );
+			made.content.release();
+			await vi.advanceTimersByTimeAsync( at( 20000 ) - Date.now() - 50 );
+			expect( made.media.querySelector( 'img' ) ).toBe( null );
+			await vi.advanceTimersByTimeAsync( 100 );
+			await flush();
+			expect( made.media.querySelector( 'img' ) ).not.toBe( null, 'The image\'s slot came on time, not 3 s late.' );
+			made.content.stop();
+		} );
+	} );
+} );
+
+describe( 'an online video (#652)', () => {
+	/** A stand-in for panel-stream.js that records what the player asks. */
+	function fakeStream() {
+		const opened = [];
+		return {
+			opened,
+			open( item, env ) {
+				const element = document.createElement( 'iframe' );
+				element.className = 'wc-panel-stream';
+				const made = {
+					element,
+					item,
+					env,
+					started: false,
+					ended: false,
+					closed: false,
+					calls: [],
+					mute: ( on ) => made.calls.push( 'mute:' + on ),
+					pause: () => made.calls.push( 'pause' ),
+					play: () => made.calls.push( 'play' ),
+					restart: () => made.calls.push( 'restart' ),
+					close: () => {
+						made.closed = true;
+					},
+				};
+				opened.push( made );
+				return made;
+			},
+		};
+	}
+
+	function video( id, extra ) {
+		return entry( id, 'stream', Object.assign( {
+			url: 'https://www.youtube-nocookie.com/embed/v' + id,
+			bytes: 0,
+			seconds: 300,
+			sound: true,
+			stream: { provider: 'youtube', ends: 'video', live: false },
+		}, extra || {} ) );
+	}
+
+	function run( items, options ) {
+		const streams = fakeStream();
+		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.4.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
+		return Object.assign( made, { streams } );
+	}
+
+	const PAGE = () => entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } );
+
+	it( 'opens the player on the stage, unmutes it once it plays and moves on when the video ends', async () => {
+		const { content, media, streams, playlist } = run( [ video( 1 ), PAGE() ], { request: () => answer( manifest( { items: [ video( 1 ), PAGE() ], music: [ entry( 4, 'music' ) ] } ) ) } );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
+		expect( media.hidden ).toBe( false );
+		expect( player.env.loop ).toBe( false );
+		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( content.state().voiced ).toBe( true, 'Its sound holds the music.' );
+		expect( playlist.hidden ).toBe( true, 'Nor is the paused track named (#677).' );
+		player.env.onStart();
+		expect( player.calls ).toEqual( [ 'mute:false' ] );
+		player.env.onEnd();
+		await flush();
+		expect( player.closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		// A late word from the closed player moves nothing.
+		player.env.onEnd();
+		player.env.onFail();
+		await flush();
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		expect( content.report() ).toMatchObject( { stream_failures: 0 } );
+		expect( content.report() ).not.toHaveProperty( 'stream_failure_ago' );
+		content.stop();
+	} );
+
+	it( 'ends at the item\'s seconds at most', async () => {
+		const { content, media, streams } = run( [ video( 1, { seconds: 60 } ), PAGE() ] );
+		await content.start();
+		await vi.advanceTimersByTimeAsync( 60 * 1000 - 1 );
+		expect( streams.opened[ 0 ].closed ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'plays again until its time an item shown for its time, a stream and a sync slot', async () => {
+		const timed = run( [ video( 1, { stream: { provider: 'youtube', ends: 'time', live: false } } ) ] );
+		await timed.content.start();
+		expect( timed.streams.opened[ 0 ].env.loop ).toBe( true );
+		timed.content.stop();
+		// Each run starts from its own manifest, never the one kept by the last.
+		window.localStorage.clear();
+
+		const live = run( [ video( 1, { stream: { provider: 'hls', ends: 'video', live: true } } ) ] );
+		await live.content.start();
+		expect( live.streams.opened[ 0 ].env.loop ).toBe( true );
+		live.content.stop();
+		window.localStorage.clear();
+
+		const streams = fakeStream();
+		const member = setup( { stream: streams, caches: false, request: () => answer( manifest( { items: [ video( 1 ) ], music: [], sync: { group: 1, mode: 'sync', index: 0, count: 2, sound: true } } ) ) } );
+		await member.content.start();
+		await flush();
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( member.content.state().shown.sync ).toBeTruthy();
+		expect( streams.opened[ 0 ].env.loop ).toBe( true, 'A sync group\'s slot is the item\'s time.' );
+		member.content.stop();
+	} );
+
+	it( 'keeps its sound off when the item has none', async () => {
+		const { content, streams } = run( [ video( 1, { sound: false } ) ] );
+		await content.start();
+		expect( content.state().voiced ).toBe( false );
+		streams.opened[ 0 ].env.onStart();
+		content.hold();
+		content.release();
+		expect( streams.opened[ 0 ].calls ).toEqual( [], 'Nothing to mute under a call either.' );
+		content.stop();
+	} );
+
+	it( 'counts one that would not play, shows the next at once and reports it for an hour', async () => {
+		const { content, media, streams } = run( [ video( 1 ), PAGE() ] );
+		await content.start();
+		await vi.advanceTimersByTimeAsync( 5000 );
+		streams.opened[ 0 ].env.onFail( 'start' );
+		await flush();
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		expect( content.report() ).toMatchObject( { stream_failures: 1, stream_failure_ago: 0 } );
+		expect( content.state().step.name ).not.toBe( 'stalled' );
+		await vi.advanceTimersByTimeAsync( 90 * 1000 );
+		expect( content.report() ).toMatchObject( { stream_failures: 1, stream_failure_ago: 90 } );
+		await vi.advanceTimersByTimeAsync( 60 * 60 * 1000 - 90 * 1000 );
+		expect( content.report() ).toMatchObject( { stream_failures: 0 } );
+		expect( content.report() ).not.toHaveProperty( 'stream_failure_ago' );
+		content.stop();
+	} );
+
+	it( 'goes on without its sound under a call, and gets it back after', async () => {
+		const { content, streams } = run( [ video( 1 ) ] );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		content.hold();
+		content.release();
+		expect( player.calls ).toEqual( [ 'mute:true' ], 'Not started: its sound waits for the start.' );
+		player.started = true;
+		content.hold();
+		expect( player.calls ).toEqual( [ 'mute:true', 'mute:true' ] );
+		content.release();
+		expect( player.calls ).toEqual( [ 'mute:true', 'mute:true', 'mute:false' ] );
+		// Its start under a call keeps the sound off.
+		content.hold();
+		player.env.onStart();
+		expect( player.calls.slice( -1 ) ).toEqual( [ 'mute:true' ] );
+		content.stop();
+	} );
+
+	it( 'pauses for a message', async () => {
+		const { content, streams } = run( [ video( 1 ) ] );
+		await content.start();
+		content.quiet( true );
+		expect( streams.opened[ 0 ].calls ).toEqual( [ 'pause' ] );
+		streams.opened[ 0 ].env.onStart();
+		expect( streams.opened[ 0 ].calls ).toEqual( [ 'pause' ], 'Its sound waits for the message.' );
+		content.stop();
+	} );
+
+	it( 'keeps a lone online video playing on the next turn, or starts it again once ended', async () => {
+		const { content, media, streams } = run( [ video( 1, { seconds: 60 } ) ] );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
+		expect( player.calls ).toEqual( [ 'play' ] );
+		player.ended = true;
+		player.env.onEnd();
+		await flush();
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( player.calls ).toEqual( [ 'play', 'restart' ] );
+		content.stop();
+		expect( player.closed ).toBe( true );
+	} );
+
+	it( 'moves on when the device has no stream player, and when it goes offline', async () => {
+		const none = run( [ video( 1 ), PAGE() ], { stream: undefined } );
+		await none.content.start();
+		await flush();
+		expect( none.media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		none.content.stop();
+
+		const { content, streams } = run( [ video( 1 ), PAGE() ] );
+		await content.start();
+		content.offline( true );
+		await flush();
+		expect( streams.opened[ 0 ].closed ).toBe( true );
 		content.stop();
 	} );
 } );

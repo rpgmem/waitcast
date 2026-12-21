@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
-const { init, ink, contrast } = require( '../../assets/js/admin-card-color.js' );
+const { init } = require( '../../assets/js/admin-card-color.js' );
 
 // The shape of a service's cell in templates/admin/location/queues.php.
 function cell( checked = '', custom = '#f5b942' ) {
@@ -31,23 +31,6 @@ function pick( value ) {
 describe( 'a service\'s card colour (#345)', () => {
 	beforeEach( () => {
 		document.body.innerHTML = cell();
-	} );
-
-	it( 'chooses black or white text, whichever contrasts more, always at 4.5:1 or above', () => {
-		expect( ink( '#1d4ed8' ) ).toBe( '#ffffff' );
-		expect( ink( '#facc15' ) ).toBe( '#000000' );
-		expect( ink( '#000000' ) ).toBe( '#ffffff' );
-		expect( ink( '#ffffff' ) ).toBe( '#000000' );
-		let worst = 21;
-		for ( let r = 0; r < 256; r += 15 ) {
-			for ( let g = 0; g < 256; g += 15 ) {
-				for ( let b = 0; b < 256; b += 15 ) {
-					const color = '#' + [ r, g, b ].map( ( v ) => v.toString( 16 ).padStart( 2, '0' ) ).join( '' );
-					worst = Math.min( worst, contrast( color, ink( color ) ) );
-				}
-			}
-		}
-		expect( worst ).toBeGreaterThanOrEqual( 4.5 );
 	} );
 
 	it( 'hides the sample with the panel\'s colour and paints it with a swatch', () => {

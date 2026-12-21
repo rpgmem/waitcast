@@ -20,6 +20,7 @@
 
 	var REFRESH = 2 * 1000;
 	var ASIDE = [ 'is-calling', 'has-message', 'has-emergency' ];
+	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 
 	/**
 	 * Bytes as megabytes with one decimal.
@@ -32,18 +33,20 @@
 	}
 
 	/**
-	 * A pattern with `%s`, `%1$s`, `%2$s` replaced in order.
+	 * A moment as a time of day in the site's language and time zone (#707),
+	 * or the device's zone when the browser does not know the site's.
 	 *
-	 * @param {string} pattern The pattern.
-	 * @param {Array}  values  The values.
-	 * @return {string} The text.
+	 * @param {number} now    Milliseconds since the epoch.
+	 * @param {Object} config The panel's data (locale, timezone).
+	 * @return {string} The time.
 	 */
-	function format( pattern, values ) {
-		var next = 0;
-		return String( pattern || '' ).replace( /%(?:(\d)\$)?s/g, function ( all, index ) {
-			var at = index ? Number( index ) - 1 : next++;
-			return undefined === values[ at ] ? '' : String( values[ at ] );
-		} );
+	function siteTime( now, config ) {
+		var options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+		try {
+			return new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone }, options ) ).format( new Date( now ) );
+		} catch {
+			return new Date( now ).toLocaleTimeString();
+		}
 	}
 
 	/**
@@ -54,6 +57,7 @@
 	 * @param {Object}  env.device The device controller (WaitCast.device).
 	 * @param {Element} env.card   The card's element.
 	 * @param {Element} env.panel  The panel's root, read for the step aside.
+	 * @param {Object}  env.config The panel's data (locale, timezone).
 	 * @return {Object} The card's controls.
 	 */
 	function createDiagnostic( env ) {
@@ -117,17 +121,15 @@
 			} catch {
 				// Unknown without storage.
 			}
-			return {
+			var all = {
 				location: current ? current.location || '' : '',
 				panel: about.label || '',
 				version: about.version || '',
 				revision: about.revision || '',
 				site_pwa: site && site.api >= 1 ? String( site.api ) : words( 'no' ),
-				site_time: new Date( now ).toLocaleTimeString(),
+				site_time: siteTime( now, env.config || {} ),
 				clock_offset: isFinite( offset ) && '' !== health.clock_offset && undefined !== health.clock_offset ? format( words( 'seconds' ), [ offset ] ) : words( 'unknown' ),
 				answered: panel.answered ? format( words( 'ago' ), [ Math.max( 0, Math.round( ( Date.now() - panel.answered ) / 1000 ) ) ] ) : words( 'unknown' ),
-				failures: String( Number( panel.failures ) || 0 ),
-				site_errors: String( Number( panel.site_errors ) || 0 ),
 				network: connection || words( 'unknown' ),
 				storage: undefined === health.cache_bytes ? words( 'unknown' ) : format( words( 'of' ), [ megabytes( health.cache_bytes ), megabytes( health.cache_limit ) ] ),
 				pending: String( Number( health.pending_items ) || 0 ),
@@ -136,12 +138,19 @@
 				stalled: stalled ? stalled + ( health.stall_step ? ' · ' + health.stall_step : '' ) : '0',
 				playing: shown ? [ shown.kind, shown.title, step ].filter( Boolean ).join( ' · ' ) : ( step || words( 'unknown' ) ),
 				voice: yes( undefined === health.voice ? null : !! health.voice ),
-				voice_failures: String( Number( health.voice_failures ) || 0 ),
 				sound: sound ? yes( 'free' === sound ) : words( 'unknown' ),
 				fullscreen: yes( undefined === health.fullscreen ? null : !! health.fullscreen ),
 				awake: yes( !! ( site && site.api >= 1 && 'function' === typeof site.keepAwake ) ),
 				resolution: ( screen.width || 0 ) + ' × ' + ( screen.height || 0 ) + ( win.devicePixelRatio ? ' @' + win.devicePixelRatio + 'x' : '' ),
 			};
+			// Every failure counter of the report (#688), one line each as
+			// the page lists them: the panel's own figure while it has it,
+			// otherwise the report's.
+			Array.prototype.forEach.call( card.querySelectorAll( '[data-wc-diag-count]' ), function ( el ) {
+				var key = el.getAttribute( 'data-wc-diag' );
+				all[ key ] = String( Number( undefined === panel[ key ] ? health[ key ] : panel[ key ] ) || 0 );
+			} );
+			return all;
 		}
 
 		/**
@@ -214,7 +223,7 @@
 	var api = {
 		createDiagnostic: createDiagnostic,
 		megabytes: megabytes,
-		format: format,
+		siteTime: siteTime,
 		REFRESH: REFRESH,
 	};
 
@@ -237,6 +246,7 @@
 				device: waitcast.device,
 				card: el,
 				panel: doc.querySelector( '[data-wc-panel="root"]' ),
+				config: root.waitcastPanel || {},
 			} );
 		}
 		return diagnostic;

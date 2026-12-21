@@ -22,7 +22,7 @@ use WP_Error;
  * Reads are kept in the object cache, keyed on the table's last change, so a
  * write invalidates them without knowing which keys exist.
  *
- * @phpstan-type Column array{type: string, max?: int, values?: list<string>, range?: array{int, int}, pattern?: string, lines?: bool, null?: bool, default?: mixed, ref?: class-string<TableRepository>}
+ * @phpstan-type Column array{type: string, max?: int, values?: list<string>, range?: array{int, int}, pattern?: string, lines?: bool, raw?: bool, null?: bool, default?: mixed, ref?: class-string<TableRepository>}
  * @phpstan-type Row array<string, mixed>
  */
 abstract class TableRepository {
@@ -154,7 +154,7 @@ abstract class TableRepository {
 
 		$current = static::find( $id );
 		if ( null === $current ) {
-			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
 		}
 		$changes = array_intersect_key( $data, static::COLUMNS );
 		$row     = self::validate( array_merge( array_intersect_key( $current, static::COLUMNS ), $changes ), $id );
@@ -344,8 +344,12 @@ abstract class TableRepository {
 				if ( ! is_string( $value ) ) {
 					return new WP_Error( 'string' );
 				}
-				// A column that keeps line breaks (#599) is cleaned as a textarea.
-				$value = empty( $spec['lines'] ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
+				// A column that keeps line breaks (#599) is cleaned as a textarea;
+				// a raw one (#648) holds JSON whose addresses the cleaning would
+				// break, and its table's check() validates every part of it.
+				if ( empty( $spec['raw'] ) ) {
+					$value = empty( $spec['lines'] ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
+				}
 				if ( mb_strlen( $value ) > ( $spec['max'] ?? 255 ) || ( isset( $spec['pattern'] ) && 1 !== preg_match( $spec['pattern'], $value ) ) ) {
 					return new WP_Error( 'string' );
 				}
@@ -377,7 +381,10 @@ abstract class TableRepository {
 			'waitcast_invalid',
 			/* translators: %s: the column's name, such as "prefix_general". */
 			sprintf( __( 'The value of %s is not valid.', 'waitcast' ), $column ),
-			array( 'column' => $column )
+			array(
+				'status' => 400,
+				'column' => $column,
+			)
 		);
 	}
 
@@ -385,7 +392,7 @@ abstract class TableRepository {
 	 * The error for a write the database refused, such as a duplicate key.
 	 */
 	private static function failed(): WP_Error {
-		return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ) );
+		return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ), array( 'status' => 500 ) );
 	}
 
 	/**

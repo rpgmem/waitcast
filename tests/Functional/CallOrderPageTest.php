@@ -30,6 +30,7 @@ use WP_UnitTestCase;
  */
 final class CallOrderPageTest extends WP_UnitTestCase {
 
+	use SiteClockAtNoon;
 	use ChangesCallOrder;
 
 	private int $location;
@@ -420,6 +421,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_simulation_lists_codes_in_call_order_and_writes_nothing(): void {
+		$this->siteClockAtNoon();
 		global $wpdb;
 		$now     = time();
 		$general = $this->issue( 'Maria Silva', TicketService::TYPE_GENERAL, $now - 30 );
@@ -458,6 +460,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_simulation_stops_at_five_and_says_when_nothing_waits(): void {
+		$this->siteClockAtNoon();
 		$now = time();
 		self::assertSame( array(), CallOrderPage::simulate( $this->desk, $now ) );
 		self::assertNull( CallOrderPage::simulate( 999999, $now ) );
