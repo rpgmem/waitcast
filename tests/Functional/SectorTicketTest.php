@@ -278,6 +278,7 @@ final class SectorTicketTest extends WP_UnitTestCase {
 		self::assertSame( 'forwarded', $view['reason'] );
 		self::assertTrue( $view['tomorrow'] );
 		self::assertSame( $resume, $view['resume'], 'Its page asks again when Finance opens.' );
+		self::assertSame( $resume - ( self::NOW + 30 ), $view['resume_in'], 'And it is told how long that is, so the phone counts on its own clock (#707).' );
 		self::assertSame( wp_date( (string) get_option( 'time_format' ), $resume ), $view['opens'] );
 
 		// Tuesday at 08:30, the follow link still answers, and the ticket waits as any other.
@@ -286,6 +287,7 @@ final class SectorTicketTest extends WP_UnitTestCase {
 		self::assertSame( '', $next['reason'] );
 		self::assertFalse( $next['tomorrow'] );
 		self::assertSame( 0, $next['resume'] );
+		self::assertSame( 0, $next['resume_in'] );
 		self::assertSame( 'Recursos Humanos', $next['from'], 'Where it came from stays while it waits.' );
 
 		// Called at a Finance desk, the page shows the call, not the move.

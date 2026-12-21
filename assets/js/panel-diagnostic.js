@@ -33,6 +33,23 @@
 	}
 
 	/**
+	 * A moment as a time of day in the site's language and time zone (#707),
+	 * or the device's zone when the browser does not know the site's.
+	 *
+	 * @param {number} now    Milliseconds since the epoch.
+	 * @param {Object} config The panel's data (locale, timezone).
+	 * @return {string} The time.
+	 */
+	function siteTime( now, config ) {
+		var options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+		try {
+			return new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone }, options ) ).format( new Date( now ) );
+		} catch {
+			return new Date( now ).toLocaleTimeString();
+		}
+	}
+
+	/**
 	 * The card.
 	 *
 	 * @param {Object}  env        The environment.
@@ -40,6 +57,7 @@
 	 * @param {Object}  env.device The device controller (WaitCast.device).
 	 * @param {Element} env.card   The card's element.
 	 * @param {Element} env.panel  The panel's root, read for the step aside.
+	 * @param {Object}  env.config The panel's data (locale, timezone).
 	 * @return {Object} The card's controls.
 	 */
 	function createDiagnostic( env ) {
@@ -109,7 +127,7 @@
 				version: about.version || '',
 				revision: about.revision || '',
 				site_pwa: site && site.api >= 1 ? String( site.api ) : words( 'no' ),
-				site_time: new Date( now ).toLocaleTimeString(),
+				site_time: siteTime( now, env.config || {} ),
 				clock_offset: isFinite( offset ) && '' !== health.clock_offset && undefined !== health.clock_offset ? format( words( 'seconds' ), [ offset ] ) : words( 'unknown' ),
 				answered: panel.answered ? format( words( 'ago' ), [ Math.max( 0, Math.round( ( Date.now() - panel.answered ) / 1000 ) ) ] ) : words( 'unknown' ),
 				network: connection || words( 'unknown' ),
@@ -205,6 +223,7 @@
 	var api = {
 		createDiagnostic: createDiagnostic,
 		megabytes: megabytes,
+		siteTime: siteTime,
 		REFRESH: REFRESH,
 	};
 
@@ -227,6 +246,7 @@
 				device: waitcast.device,
 				card: el,
 				panel: doc.querySelector( '[data-wc-panel="root"]' ),
+				config: root.waitcastPanel || {},
 			} );
 		}
 		return diagnostic;

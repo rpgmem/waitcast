@@ -50,8 +50,10 @@ use WaitCast\Color;
  * ticket left; '' for each elsewhere. While a carried ticket waits for its
  * day, `reason` says why it moved (`closed`, or `forwarded` when it was
  * forwarded after its new queue's day was over), `tomorrow` whether that
- * day is the next one, `opens` the time its queue opens then, and `resume`
- * that moment, from which the page asks again; '', false and 0 otherwise.
+ * day is the next one, `opens` the time its queue opens then, `resume`
+ * that moment, and `resume_in` the seconds left until it, from which the
+ * page asks again on its own clock (#707), since a phone's clock may be off
+ * the site's; '', false and 0 otherwise.
  *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
@@ -59,7 +61,7 @@ use WaitCast\Color;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string, reclassified: string, color: string, ink: string, level: string, level_color: string, level_mark: string, sector: string, place: string, from: string, reason: string, tomorrow: bool, opens: string, resume: int}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string, reclassified: string, color: string, ink: string, level: string, level_color: string, level_mark: string, sector: string, place: string, from: string, reason: string, tomorrow: bool, opens: string, resume: int, resume_in: int}
  * @phpstan-type Where array{sector: string, place: string, from: string}
  */
 final class View {
@@ -211,6 +213,7 @@ final class View {
 			'tomorrow'     => $early && LocationDay::shift( LocationDay::day( $ticket['location_id'], $now ), 1 ) === $ticket['day'],
 			'opens'        => 0 === $at ? '' : (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at ),
 			'resume'       => $at,
+			'resume_in'    => 0 === $at ? 0 : max( 0, $at - $now ),
 		);
 	}
 
