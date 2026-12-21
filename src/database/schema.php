@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 56;
+	public const REVISION = 57;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -54,7 +54,8 @@ final class Schema {
 	public const ENTRIES        = 'waitcast_access_entries';
 	public const PLAYS          = 'waitcast_plays';
 	public const SYNC_GROUPS    = 'waitcast_sync_groups';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS );
+	public const RATE_WINDOWS   = 'waitcast_rate_windows';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -507,6 +508,17 @@ label varchar(50) NOT NULL DEFAULT '',
 mode varchar(10) NOT NULL DEFAULT 'sync',
 PRIMARY KEY  (id),
 KEY location_id (location_id)
+) $collate;",
+			// Attempts counted in a fixed window (#703), one row per limit
+			// and subject, counted in one statement by `RateWindow::hit()`.
+			"CREATE TABLE {$t[self::RATE_WINDOWS]} (
+scope varchar(16) NOT NULL,
+subject varchar(64) NOT NULL,
+started_at bigint(20) unsigned NOT NULL,
+hits int(10) unsigned NOT NULL DEFAULT 0,
+expires_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (scope,subject),
+KEY expires_at (expires_at)
 ) $collate;",
 		);
 	}

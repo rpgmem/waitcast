@@ -21,7 +21,7 @@ global $wpdb;
 
 // The tables, named here because uninstall runs without the plugin loaded;
 // UninstallTest holds this list to Schema::ALL. On a network, every site.
-$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_desk_services', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items', 'waitcast_pauses', 'waitcast_hourly_stats', 'waitcast_operator_stats', 'waitcast_pause_stats', 'waitcast_ratings', 'waitcast_access_visitors', 'waitcast_access_entries', 'waitcast_plays', 'waitcast_sync_groups' );
+$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_desk_services', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items', 'waitcast_pauses', 'waitcast_hourly_stats', 'waitcast_operator_stats', 'waitcast_pause_stats', 'waitcast_ratings', 'waitcast_access_visitors', 'waitcast_access_entries', 'waitcast_plays', 'waitcast_sync_groups', 'waitcast_rate_windows' );
 $waitcast_sites  = is_multisite() ? get_sites( array( 'fields' => 'ids' ) ) : array( 0 );
 foreach ( $waitcast_sites as $waitcast_site ) {
 	if ( is_multisite() ) {
@@ -111,18 +111,6 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	remove_role( 'waitcast_integration' );
 	remove_role( 'waitcast_integration_emergency' );
 	delete_option( 'waitcast_roles_revision' );
-	// The pairing lockouts, one transient per address that sent a wrong code.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_pair_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_pair_' ) . '%' ) );
-	// Each issuer's count of the current minute, one transient per device.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within a minute where an object cache holds them.
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_issue_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_issue_' ) . '%' ) );
-	// Each issuer's count of booking attempts in the current hour (#305).
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within an hour where an object cache holds them.
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_book_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_book_' ) . '%' ) );
-	// Each issuer's count of visitor lookups in the current hour (#379).
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within an hour where an object cache holds them.
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_lookup_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_lookup_' ) . '%' ) );
 	// An agenda's events (#477), one transient per item and day, and the
 	// version of each item's last answer.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by an item and a hash cannot be listed any other way; they expire within a day where an object cache holds them.
