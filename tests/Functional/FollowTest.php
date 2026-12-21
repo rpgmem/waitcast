@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Color;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -14,7 +15,6 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
-use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
@@ -308,7 +308,7 @@ final class FollowTest extends WP_UnitTestCase {
 		$response = $this->follow( $mine['token'], $etag );
 		self::assertSame( 200, $response->get_status(), 'A new colour moves the ETag.' );
 		self::assertSame( '#1d4ed8', $response->get_data()['color'] );
-		self::assertSame( Config::ink( '#1d4ed8' ), $response->get_data()['ink'] );
+		self::assertSame( Color::ink( '#1d4ed8' ), $response->get_data()['ink'] );
 	}
 
 	public function test_a_priority_ticket_carries_its_level_as_the_console_marks_it(): void {
@@ -340,6 +340,6 @@ final class FollowTest extends WP_UnitTestCase {
 		AssetQueues::reset();
 		$html = Page::document();
 		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
-		self::assertStringContainsString( '"accent_ink":"' . Config::ink( '#ffeeaa' ) . '"', $html );
+		self::assertStringContainsString( '"accent_ink":"' . Color::ink( '#ffeeaa' ) . '"', $html );
 	}
 }

@@ -17,7 +17,6 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
-use WaitCast\Panel\Config;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
@@ -25,6 +24,7 @@ use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Color;
 
 /**
  * The answer `GET waitcast/v1/follow` gives the holder of a ticket's token
@@ -198,7 +198,7 @@ final class View {
 				? ( TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] )['name'] : TicketService::TYPE_GENERAL )
 				: '',
 			'color'        => $color,
-			'ink'          => '' === $color ? '' : Config::ink( $color ),
+			'ink'          => '' === $color ? '' : Color::ink( $color ),
 			'level'        => null === $level ? '' : $level['name'],
 			'level_color'  => null === $level ? '' : $level['color'],
 			'level_mark'   => null === $level ? '' : PriorityTiers::mark( $level ),
@@ -261,8 +261,7 @@ final class View {
 	 * @param array<string, mixed>|null $service The service's row.
 	 */
 	private static function color( ?array $service ): string {
-		$color = strtolower( (string) ( $service['card_color'] ?? '' ) );
-		return 1 === preg_match( '/^#[0-9a-f]{6}$/', $color ) ? $color : '';
+		return Color::hex( $service['card_color'] ?? null ) ?? '';
 	}
 
 	/**

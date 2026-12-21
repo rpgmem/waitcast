@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel, content player, issuer, console and follow page read the change signal through one loop** (#687). The server answers through `Signal::respond()` and the scripts share `WaitCast.signal`, so each heartbeat is one constant, counted from the last ask, and a read that cannot be aborted still gives up.
 - **A device's failure counters of the last hour are one table** (#688). `DeviceHealth::counters()` feeds the report, the warnings, Devices' text and the panel's diagnostic card, and `WaitCast.lastHour()` keeps each count on the device, sending 0 after a quiet hour.
 - **A refusal's status says what refused it** (#691). Every error the plugin builds names its status: a record that no longer exists answers 404, a conflict with the queue's state 409, a failed write 500, where a controller used to give its own default. One `Rest\Errors::withStatus()` replaces two copies, and a guard refuses an error without a status.
+- **A colour is checked and inked in one place** (#693). `WaitCast\Color` and `WaitCast.color` replace four copies of the hex check on each side and the admin preview's copy of the ink rule, and a test holds the two to the same answers. A short `#rgb` reads as its `#rrggbb`, so an agenda audience's colour reaches the panel in the same shape as every other.
 
 ### Fixed
 

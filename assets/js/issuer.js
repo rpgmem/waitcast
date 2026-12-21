@@ -42,6 +42,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -78,9 +79,6 @@
 
 	// An address the site will accept (Booking::person() asks is_email()).
 	var EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
-
-	// A service's card colour as the server stores it (#345, #428).
-	var CARD_COLOR = /^#[0-9a-f]{6}$/;
 
 	// A level's colour is a slug of the issuer's palette (#503), never a value.
 	var TIER_COLOR = /^[a-z]{1,12}$/;
@@ -282,8 +280,8 @@
 		if ( ! el ) {
 			return;
 		}
-		var color = CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
-		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		var color = Colors.hex( ticket.color );
+		var ink = color ? Colors.hex( ticket.ink ) : '';
 		if ( color && ink ) {
 			el.style.setProperty( '--wc-accent', color );
 			el.style.setProperty( '--wc-accent-ink', ink );

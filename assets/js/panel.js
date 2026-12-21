@@ -89,6 +89,7 @@
 	// the route's headers, and signal.js reads it.
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
+	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	// The call queue (#543): each call stays on screen AFTER_SOUND past the
@@ -120,8 +121,6 @@
 	// last one, until the site answers.
 	var BOOT_RETRY = [ 10 * 1000, 20 * 1000, 40 * 1000, 80 * 1000, 160 * 1000 ];
 	var BOARD_KEY = 'waitcast-board';
-	// A service's card colour and its text colour, as the board sends them (#345).
-	var CARD_COLOR = /^#[0-9a-f]{6}$/;
 	// A priority level's colour slug, as the board sends it (#504).
 	var TIER_COLOR = /^[a-z]{1,12}$/;
 
@@ -322,8 +321,8 @@
 		if ( ! el ) {
 			return;
 		}
-		var color = ticket && CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
-		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		var color = ticket ? Colors.hex( ticket.color ) : '';
+		var ink = color ? Colors.hex( ticket.ink ) : '';
 		if ( color && ink ) {
 			el.style.setProperty( '--wc-p-accent', color );
 			el.style.setProperty( '--wc-p-accent-ink', ink );

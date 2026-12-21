@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Color;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -190,13 +191,13 @@ final class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_contrast_and_ink_follow_wcag(): void {
-		self::assertEqualsWithDelta( 21.0, Config::contrast( '#000000', '#ffffff' ), 0.01 );
-		self::assertEqualsWithDelta( 1.0, Config::contrast( '#f5b942', '#f5b942' ), 0.01 );
-		self::assertGreaterThanOrEqual( Config::GRAPHIC_RATIO, Config::contrast( Config::ACCENT_DEFAULT, Config::BACKGROUND_DEFAULT ) );
-		self::assertSame( '#000000', Config::ink( Config::ACCENT_DEFAULT ) );
-		self::assertSame( '#ffffff', Config::ink( Config::BACKGROUND_DEFAULT ) );
+		self::assertEqualsWithDelta( 21.0, Color::contrast( '#000000', '#ffffff' ), 0.01 );
+		self::assertEqualsWithDelta( 1.0, Color::contrast( '#f5b942', '#f5b942' ), 0.01 );
+		self::assertGreaterThanOrEqual( Config::GRAPHIC_RATIO, Color::contrast( Config::ACCENT_DEFAULT, Config::BACKGROUND_DEFAULT ) );
+		self::assertSame( '#000000', Color::ink( Config::ACCENT_DEFAULT ) );
+		self::assertSame( '#ffffff', Color::ink( Config::BACKGROUND_DEFAULT ) );
 		foreach ( array( '#777777', '#1d4f9c', '#f5b942', '#808080', '#00ff00' ) as $color ) {
-			self::assertGreaterThanOrEqual( Config::TEXT_RATIO, Config::contrast( $color, Config::ink( $color ) ), $color );
+			self::assertGreaterThanOrEqual( Config::TEXT_RATIO, Color::contrast( $color, Color::ink( $color ) ), $color );
 		}
 	}
 
