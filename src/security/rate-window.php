@@ -40,6 +40,12 @@ final class RateWindow {
 	public const PAIRING = 'pairing';
 
 	/**
+	 * One run of the device check at a time (#710): a window, not a count of
+	 * attempts, whose first hit is the run that works.
+	 */
+	public const DEVICE_ALERT = 'device-alert';
+
+	/**
 	 * Count one attempt and answer how many the window holds with it.
 	 *
 	 * @param string $scope   One of the scope constants.
