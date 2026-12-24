@@ -13,6 +13,7 @@ use WaitCast\Console\OperatorQueues;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\PaperNotes;
 use WP_Error;
 
 /**
@@ -120,6 +121,18 @@ final class Locations extends TableRepository {
 			'type'    => 'string',
 			'max'     => PaperHeader::MAX,
 			'lines'   => true,
+			'default' => '',
+		),
+		// The two lines under a printed ticket's QR code (#721), one line each,
+		// cleaned like any text column; empty prints the translated default.
+		'paper_follow_note'  => array(
+			'type'    => 'string',
+			'max'     => PaperNotes::MAX,
+			'default' => '',
+		),
+		'paper_panel_note'   => array(
+			'type'    => 'string',
+			'max'     => PaperNotes::MAX,
 			'default' => '',
 		),
 		// Whether an operator may mark a called ticket absent (#346, #365);

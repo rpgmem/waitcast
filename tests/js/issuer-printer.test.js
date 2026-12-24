@@ -21,7 +21,6 @@ const STRINGS = {
 	none: 'No printer connected',
 	unavailable: 'Not available here',
 	priority: 'Priority',
-	advice: 'Watch the panel.',
 	testBanner: '*** TEST PRINT ***',
 	testInvalid: 'Not a valid ticket',
 	connected: 'Connected',
@@ -65,7 +64,7 @@ const MARKUP = `
 		</div>
 	</div>`;
 
-const ON = { print: true, connection: 'bluetooth', width: 58, header: [ 'Centro' ], setup_until: null, sample: null, follow_length: 80 };
+const ON = { print: true, connection: 'bluetooth', width: 58, header: [ 'Centro' ], notes: { follow: 'Follow it above.', panel: 'Panel by the door.' }, setup_until: null, sample: null, follow_length: 80 };
 
 function part( key ) {
 	return document.querySelector( '[data-wc-printer="' + key + '"]' );
@@ -119,9 +118,10 @@ describe( 'paper', () => {
 			place: '2º andar',
 			service: 'Protocolo',
 			follow: 'https://x.test/#t',
-			advice: 'Watch the panel.',
+			followNote: 'Follow it above.',
+			panelNote: 'Panel by the door.',
 		} );
-		expect( paperTicket( { code: 'A001', type: 'general' }, {}, NOW, { strings: {} } ) ).toMatchObject( { header: [], level: '', sector: '', follow: '', advice: '' } );
+		expect( paperTicket( { code: 'A001', type: 'general' }, {}, NOW, { strings: {} } ) ).toMatchObject( { header: [], level: '', sector: '', follow: '', followNote: '', panelNote: '' } );
 		expect( paperTicket( { code: 'P001', type: 'priority', level: 'Gestante' }, ON, NOW, CONFIG ).level ).toBe( 'Gestante' );
 	} );
 
@@ -136,7 +136,8 @@ describe( 'paper', () => {
 			sector: 'Recursos Humanos',
 			place: 'Sala 3',
 			service: 'Protocolo',
-			advice: 'Watch the panel.',
+			followNote: 'Follow it above.',
+			panelNote: 'Panel by the door.',
 			length: 80,
 		} );
 		expect( paperTest( ON, NOW, CONFIG, escpos ) ).toBeNull();

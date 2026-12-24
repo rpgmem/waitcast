@@ -14,6 +14,7 @@ use WaitCast\Color;
 use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\OperatorQueues;
 use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\PaperNotes;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
@@ -606,7 +607,7 @@ final class LocationsPage {
 				'paper_header' => PaperHeader::normalize( is_string( $post['paper_header'] ?? null ) ? sanitize_textarea_field( $post['paper_header'] ) : '' ),
 				'latitude'     => self::coordinate( $post['latitude'] ?? '' ),
 				'longitude'    => self::coordinate( $post['longitude'] ?? '' ),
-			)
+			) + array_map( static fn( string $column ): string => self::text( $post[ $column ] ?? '' ), array_combine( PaperNotes::COLUMNS, PaperNotes::COLUMNS ) )
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -617,6 +618,9 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
+			} elseif ( in_array( $column, PaperNotes::COLUMNS, true ) ) {
+				/* translators: %d: the most characters the line may have. */
+				self::$errors[ $column ] = sprintf( __( 'Write the line in up to %d characters.', 'waitcast' ), PaperNotes::MAX );
 			} elseif ( 'paper_header' === $column ) {
 				/* translators: 1: the most lines, 2: the most characters per line. */
 				self::$errors['paper_header'] = sprintf( __( 'Write the paper header in up to %1$d lines of up to %2$d characters.', 'waitcast' ), PaperHeader::LINES, PaperHeader::WIDTH );

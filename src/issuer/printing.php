@@ -389,11 +389,13 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, qr_size: string, columns: int, codepage_number: int|null, profile: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int, paper: string}|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, qr_size: string, columns: int, codepage_number: int|null, profile: string, header: list<string>, notes: array{follow: string, panel: string}, setup_until: int|null, test: array{id: string, until: int, paper: string}|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(
 			'header'        => PaperHeader::lines( $location ),
+			// The two lines under the QR code (#721), the defaults when none is saved.
+			'notes'         => PaperNotes::of( $location ),
 			'setup_until'   => self::until( $device, $now ),
 			// A test a manager asked from Devices (#605), printed once.
 			'test'          => PrintTest::pending( $device, $now ),
