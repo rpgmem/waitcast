@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: digital signage, signage, kiosk, queue, tickets
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -124,5 +124,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.10.0 =
-Signage grows: RSS and Atom feeds in the ticker, PDFs played as pages, YouTube, Vimeo and HLS videos, panels in sync groups, and reports of what each panel showed. Limits and once-only notices now hold under parallel requests. Details in CHANGELOG.md.
+= 1.11.0 =
+Printed tickets choose their QR code's size and carry two lines under it. YouTube addresses are checked as they are pasted, playlists play whole or one video a turn, and a stopped player is told to play again. Details in CHANGELOG.md.

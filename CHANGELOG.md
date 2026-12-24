@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.11.0] (2026-12-24)
+
 ### Added
 
 - **An issuer chooses how large its printed QR code is** (#719). **QR code size** on the issuer's Printing section prints Large, Medium or Small (6, 5 or 4 dots a module), as an image or through the printer's own code; an issuer never saved prints as before.
