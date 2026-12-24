@@ -54,6 +54,9 @@ final class ContentPage {
 		AdminRest::registerScript();
 		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor', Format::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
+		// An online video's address is checked as it is pasted (#728).
+		wp_enqueue_script( 'waitcast-admin-stream-check', Plugin::asset( 'js/admin-stream-check.js' ), array( Format::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-stream-check.js' ), true );
+		wp_localize_script( 'waitcast-admin-stream-check', 'waitcastStreamCheck', self::streamCheck() );
 	}
 
 	/**
@@ -124,6 +127,33 @@ final class ContentPage {
 				'music'  => Media::TYPES[ ContentItems::KIND_MUSIC ],
 			),
 			'kinds'     => self::kinds(),
+		);
+	}
+
+	/**
+	 * What the check of a pasted online video's address starts from (#728):
+	 * the route, the REST nonce and what it says.
+	 *
+	 * @return array{rest: string, nonce: string, strings: array<string, string>}
+	 */
+	public static function streamCheck(): array {
+		return array(
+			'rest'    => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
+			'nonce'   => wp_create_nonce( 'wp_rest' ),
+			'strings' => array(
+				'checking'        => __( 'Checking the address…', 'waitcast' ),
+				'asking'          => __( 'Asking YouTube\'s player, as a panel does…', 'waitcast' ),
+				'plays'           => __( 'It plays: YouTube\'s player started this video here, as it would on a panel.', 'waitcast' ),
+				'live'            => __( 'It plays: YouTube\'s player started this live stream here, as it would on a panel.', 'waitcast' ),
+				/* translators: %d: how many videos the playlist has. */
+				'playlist'        => __( 'It plays: a playlist of %d videos. The item ends with its last video.', 'waitcast' ),
+				'playlistUnknown' => __( 'It plays, but YouTube\'s player did not say how many videos the playlist has.', 'waitcast' ),
+				'missing'         => __( 'YouTube cannot find this video: it was deleted, or it is private. It will not play on the panels.', 'waitcast' ),
+				'refused'         => __( 'The owner of this video does not let it play outside YouTube. It will not play on the panels.', 'waitcast' ),
+				/* translators: %d: the error code YouTube's player gave, such as 2. */
+				'error'           => __( 'YouTube\'s player gave the error %d for this address.', 'waitcast' ),
+				'silent'          => __( 'YouTube\'s player did not start the video within 15 seconds in this browser. Check the address; a panel on another network may still play it.', 'waitcast' ),
+			),
 		);
 	}
 

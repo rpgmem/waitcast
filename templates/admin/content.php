@@ -454,7 +454,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Headlines ticker', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site\'s posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site\'s posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns.', 'waitcast' ); ?></p>
 				<ol class="wc-content-list" data-wc-list="ticker"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-ticker-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="ticker"><?php esc_html_e( 'No headlines ticker.', 'waitcast' ); ?></p>
@@ -657,8 +657,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</p>
 				<label>
 					<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
-					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500" data-wc-stream-check-url>
 				</label>
+				<div class="wc-admin-state wc-stream-check" data-wc-stream-check aria-live="polite" hidden><p data-wc-stream-check-text></p></div>
 				<p class="description"><?php esc_html_e( 'A YouTube or Vimeo video, or an HLS stream (.m3u8). It plays from the network and is never kept offline. A camera\'s RTSP needs a gateway that publishes HLS; see the documentation.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
@@ -1032,8 +1033,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<div class="wc-content-grid" data-wc-for="stream">
 					<label class="wc-content-wide">
 						<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
-						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500">
+						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500" data-wc-stream-check-url>
 					</label>
+					<div class="wc-admin-state wc-stream-check" data-wc-stream-check aria-live="polite" hidden><p data-wc-stream-check-text></p></div>
 				</div>
 				<fieldset class="wc-content-choices" data-wc-for="stream">
 					<legend><?php esc_html_e( 'Ends', 'waitcast' ); ?></legend>
@@ -1041,7 +1043,15 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_VIDEO ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'With the video', 'waitcast' ); ?></span></label>
 						<label class="wc-segmented-option"><input type="radio" name="stream_end" value="<?php echo esc_attr( ContentItems::STREAM_END_TIME ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'After its seconds', 'waitcast' ); ?></span></label>
 					</div>
-					<p class="description"><?php esc_html_e( 'With the video, it ends when the video does, and at its seconds at most. After its seconds, it plays again until they pass. A live stream always plays for its seconds.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'With the video, it ends when the video does, and at its seconds at most. After its seconds, it plays again until they pass. A live stream always plays for its seconds. In a playlist the seconds count for each video.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="stream" data-wc-stream-turn hidden>
+					<legend><?php esc_html_e( 'Each turn plays', 'waitcast' ); ?></legend>
+					<div class="wc-segmented">
+						<label class="wc-segmented-option"><input type="radio" name="stream_turn" value="<?php echo esc_attr( ContentItems::STREAM_TURN_WHOLE ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'The whole playlist', 'waitcast' ); ?></span></label>
+						<label class="wc-segmented-option"><input type="radio" name="stream_turn" value="<?php echo esc_attr( ContentItems::STREAM_TURN_ONE ); ?>"><span class="wc-segmented-label"><?php esc_html_e( 'One video', 'waitcast' ); ?></span></label>
+					</div>
+					<p class="description"><?php esc_html_e( 'The whole playlist plays every video to the last, then the next item. One video plays the video after the one the panel played last, then the next item. After the last video the playlist starts again from the first. Each panel keeps its own place.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices" data-wc-for="video stream">
 					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>

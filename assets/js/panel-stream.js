@@ -45,6 +45,19 @@
 	var YT_PLAYING = 1;
 
 	/**
+	 * The states in which a YouTube player that should play has stopped on
+	 * its own (#734): unstarted, paused and cued.
+	 */
+	var YT_STOPPED = [ -1, 2, 5 ];
+
+	/**
+	 * How often, and how many times, a stopped YouTube player is told to
+	 * play again (#734): a command sent while a playlist loads can be lost.
+	 */
+	var KICK_EVERY = 2000;
+	var KICK_TRIES = 5;
+
+	/**
 	 * A message from a frame as an object: the providers send JSON text,
 	 * Vimeo sometimes an object.
 	 *
@@ -225,6 +238,27 @@
 		var muted = true;
 		var paused = false;
 		var listen = null;
+		// A YouTube playlist (#728): its size and the video playing, as the
+		// player reports them, so the item ends with the last video only.
+		var playlist = !! ( entry.stream && entry.stream.playlist ) && ! vimeo;
+		var size = 0;
+		var index = 0;
+		// A playlist played by turns (#732): the whole of it, or one video,
+		// each video for `each` milliseconds at most, starting at `first`.
+		// `timed` is the video whose time runs, `aim` the one asked for and
+		// not playing yet, and `state` the player's last state.
+		var turn = playlist && ( 'whole' === env.turn || 'one' === env.turn ) ? env.turn : '';
+		var each = Math.max( 0, Number( env.each ) || 0 );
+		var aim = turn && Number( env.first ) > 0 ? Math.floor( Number( env.first ) ) : -1;
+		var timed = -1;
+		var state = -1;
+		var clock = null;
+		// Tries left to make a stopped player play (#734), and their timer.
+		var kicks = 0;
+		var kicker = null;
+		var insisting = false;
+		// Whether the video asked for first was asked for already (#734).
+		var aimed = false;
 
 		function send( message ) {
 			if ( ! frame.contentWindow || -1 === allowed.indexOf( target ) ) {
@@ -262,7 +296,119 @@
 			self.start();
 		}
 
+		/**
+		 * Tell a stopped YouTube player to play again, a few times (#734),
+		 * unless the panel paused it or it plays.
+		 */
+		function kick() {
+			win.clearTimeout( kicker );
+			if ( vimeo || ! ready || paused || self.closed || YT_PLAYING === state || kicks < 1 ) {
+				return;
+			}
+			kicks--;
+			command( 'playVideo' );
+			kicker = win.setTimeout( kick, KICK_EVERY );
+		}
+
+		/**
+		 * Start insisting that the player plays (#734).
+		 */
+		function insist() {
+			if ( vimeo ) {
+				return;
+			}
+			insisting = true;
+			kicks = KICK_TRIES;
+			win.clearTimeout( kicker );
+			kicker = win.setTimeout( kick, KICK_EVERY );
+		}
+
+		/**
+		 * Go to a video of the playlist, and make sure it plays (#734).
+		 *
+		 * @param {number} at The video's index.
+		 */
+		function playAt( at ) {
+			command( 'playVideoAt', at );
+			command( 'playVideo' );
+			insist();
+		}
+
+		/**
+		 * Time the video playing now (#732), once it is the one asked for:
+		 * a new video in a whole playlist gets its own time, and one after
+		 * the video it played ends a playlist played one video a turn.
+		 */
+		function track() {
+			if ( ! turn || YT_PLAYING !== state ) {
+				return;
+			}
+			if ( aim >= 0 ) {
+				if ( index !== aim ) {
+					return;
+				}
+				aim = -1;
+			}
+			if ( timed === index ) {
+				return;
+			}
+			if ( timed >= 0 && 'one' === turn ) {
+				self.end();
+				return;
+			}
+			timed = index;
+			win.clearTimeout( clock );
+			if ( each > 0 ) {
+				clock = win.setTimeout( onward, each );
+			}
+			if ( 'function' === typeof env.onVideo ) {
+				env.onVideo( index, size );
+			}
+		}
+
+		/**
+		 * The video asked for first (#732), once the playlist's size is
+		 * known: past the last, the first; asked for when another plays.
+		 */
+		function aimAt() {
+			if ( aim < 0 || size < 1 ) {
+				return;
+			}
+			if ( aim >= size ) {
+				aim = 0;
+			}
+			if ( aim !== index && ! aimed ) {
+				aimed = true;
+				playAt( aim );
+			}
+		}
+
+		/**
+		 * A video's time is up, or it ended (#732): the next video of a
+		 * whole playlist, or the item's end after one video or the last.
+		 */
+		function onward() {
+			win.clearTimeout( clock );
+			if ( 'one' === turn || size < 1 || index >= size - 1 ) {
+				self.end();
+				return;
+			}
+			playAt( index + 1 );
+		}
+
 		function ended() {
+			if ( turn ) {
+				onward();
+				return;
+			}
+			if ( playlist && index < size - 1 ) {
+				// YouTube goes on to the playlist's next video by itself.
+				return;
+			}
+			if ( playlist && env.loop ) {
+				playAt( 0 );
+				return;
+			}
 			if ( env.loop ) {
 				// An item shown for its time plays the video again until then.
 				command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
@@ -302,17 +448,41 @@
 				command( 'addEventListener', 'onStateChange' );
 				command( 'addEventListener', 'onError' );
 				apply();
+				// Until it reports playing, it is told again (#734).
+				if ( ! paused ) {
+					insist();
+				}
 			}
 			if ( 'onError' === message.event ) {
 				self.fail( 'error' );
 				return;
 			}
-			var state = youtubeState( message );
-			if ( YT_PLAYING === state ) {
-				started();
-			} else if ( YT_ENDED === state ) {
-				ended();
+			var info = message.info;
+			if ( playlist && 'infoDelivery' === message.event && info && 'object' === typeof info ) {
+				if ( Array.isArray( info.playlist ) ) {
+					size = info.playlist.length;
+				}
+				if ( 'number' === typeof info.playlistIndex ) {
+					index = info.playlistIndex;
+				}
+				aimAt();
 			}
+			var now = youtubeState( message );
+			if ( null !== now ) {
+				state = now;
+			}
+			if ( YT_PLAYING === now ) {
+				insisting = false;
+				win.clearTimeout( kicker );
+				started();
+			} else if ( YT_ENDED === now ) {
+				ended();
+				return;
+			} else if ( -1 !== YT_STOPPED.indexOf( now ) && ! paused && ! insisting ) {
+				// Stopped on its own: a command lost while it loaded (#734).
+				insist();
+			}
+			track();
 		}
 
 		win.addEventListener( 'message', onMessage );
@@ -340,21 +510,38 @@
 			},
 			pause: function () {
 				paused = true;
+				win.clearTimeout( clock );
 				apply();
 			},
 			play: function () {
 				paused = false;
+				if ( ready ) {
+					insist();
+				}
+				if ( timed >= 0 && each > 0 ) {
+					// A paused video's time starts over.
+					win.clearTimeout( clock );
+					clock = win.setTimeout( onward, each );
+				}
 				apply();
 			},
 			restart: function () {
 				self.ended = false;
 				paused = false;
-				command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
+				timed = -1;
+				win.clearTimeout( clock );
+				if ( playlist ) {
+					playAt( 0 );
+				} else {
+					command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
+				}
 				apply();
 			},
 			close: function () {
 				win.removeEventListener( 'message', onMessage );
 				win.clearInterval( listen );
+				win.clearTimeout( clock );
+				win.clearTimeout( kicker );
 				frame.src = 'about:blank';
 			},
 		} );

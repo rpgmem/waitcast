@@ -138,7 +138,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -303,6 +303,14 @@ final class ContentItems extends TableRepository {
 	public const STREAM_END_VIDEO = 'video';
 	public const STREAM_END_TIME  = 'time';
 	public const STREAM_ENDS      = array( self::STREAM_END_VIDEO, self::STREAM_END_TIME );
+
+	/**
+	 * What a YouTube playlist plays each time its item comes round (#732):
+	 * the whole playlist, or the video after the one the panel played last.
+	 */
+	public const STREAM_TURN_WHOLE = 'whole';
+	public const STREAM_TURN_ONE   = 'one';
+	public const STREAM_TURNS      = array( self::STREAM_TURN_WHOLE, self::STREAM_TURN_ONE );
 
 	public const RELOAD_MAX = 86400;
 
@@ -496,6 +504,11 @@ final class ContentItems extends TableRepository {
 			'type'    => 'enum',
 			'values'  => self::STREAM_ENDS,
 			'default' => self::STREAM_END_VIDEO,
+		),
+		'stream_turn'      => array(
+			'type'    => 'enum',
+			'values'  => self::STREAM_TURNS,
+			'default' => self::STREAM_TURN_WHOLE,
 		),
 		'frequency'        => array(
 			'type'    => 'enum',
@@ -866,6 +879,10 @@ final class ContentItems extends TableRepository {
 		// An online video (#652) says when it ends; nothing else does.
 		if ( ! Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) && self::STREAM_END_VIDEO !== $row['stream_end'] ) {
 			return self::invalid( 'stream_end' );
+		}
+		// Only a YouTube playlist plays one video a turn (#732).
+		if ( self::STREAM_TURN_WHOLE !== $row['stream_turn'] && ( ! Kinds::owns( $kind, Kinds::COLUMNS_STREAM ) || ! Streams::playlist( (string) $row['url'] ) ) ) {
+			return self::invalid( 'stream_turn' );
 		}
 		if ( null !== $row['card_image'] && ( ! Kinds::can( $kind, 'card_image' ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );

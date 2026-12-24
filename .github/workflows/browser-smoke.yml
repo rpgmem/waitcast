@@ -43,7 +43,7 @@ jobs:
       mariadb:
         image: mariadb:11.8
         env:
-          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: fake-db-password
           MARIADB_DATABASE: wordpress
         ports:
           - 3306:3306
@@ -105,13 +105,13 @@ jobs:
           # A local environment lets the devices talk over plain HTTP
           # (Devices\Transport); a real install serves HTTPS.
           wp config create --path="$HOME/wp" \
-            --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1 \
+            --dbname=wordpress --dbuser=root --dbpass=fake-db-password --dbhost=127.0.0.1 \
             --extra-php <<'PHP'
           define( 'WP_ENVIRONMENT_TYPE', 'local' );
           PHP
           wp core install --path="$HOME/wp" \
             --url=http://127.0.0.1:8890 --title="WaitCast browser smoke" \
-            --admin_user=admin --admin_password=admin \
+            --admin_user=admin --admin_password=fake-admin-password \
             --admin_email=ci@example.invalid --skip-email
           mkdir -p "$HOME/wp/wp-content/plugins/waitcast"
           rsync -a --exclude '.git' --exclude 'node_modules' --exclude 'vendor' waitcast/ "$HOME/wp/wp-content/plugins/waitcast/"
@@ -141,6 +141,8 @@ jobs:
           exit 1
       - name: Run the smoke
         working-directory: waitcast
+        env:
+          WAITCAST_SMOKE_PASS: fake-admin-password
         run: node .github/scripts/browser-smoke/smoke.mjs http://127.0.0.1:8890 "$RUNNER_TEMP/tokens.json"
       - name: Server log
         if: failure()

@@ -49,7 +49,7 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: fake-db-password
           MYSQL_DATABASE: wp_waitcast_tests
         ports:
           - 3306:3306
@@ -104,7 +104,7 @@ jobs:
       - name: Wait for MySQL
         run: |
           for i in $(seq 1 30); do
-            if mysqladmin ping -h127.0.0.1 -P3306 -uroot -proot --silent 2>/dev/null; then
+            if mysqladmin ping -h127.0.0.1 -P3306 -uroot -pfake-db-password --silent 2>/dev/null; then
               exit 0
             fi
             sleep 2
@@ -113,7 +113,7 @@ jobs:
           exit 1
 
       - name: Bootstrap WP test environment
-        run: bash bin/install-wp-tests.sh wp_waitcast_tests root root 127.0.0.1:3306 true latest
+        run: bash bin/install-wp-tests.sh wp_waitcast_tests root fake-db-password 127.0.0.1:3306 true latest
 
       - name: Run the functional suite in random order
         shell: bash

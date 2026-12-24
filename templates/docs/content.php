@@ -174,7 +174,8 @@ DocMarkup::heading( 'content', 'online', 'monitor', $waitcast_sections['online']
 DocMarkup::para( __( 'An online video plays from where it is published, without a copy on this site: a YouTube or Vimeo video, a live broadcast, or an HLS stream (an address ending in `.m3u8`), such as a camera\'s through a gateway.', 'waitcast' ) );
 DocMarkup::steps(
 	array(
-		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, or the stream\'s playlist.', 'waitcast' ),
+		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, a YouTube playlist, or the stream\'s playlist.', 'waitcast' ),
+		__( 'A YouTube address is checked as soon as it is pasted: the editor opens YouTube\'s player as a panel does and says whether the video plays, how many videos a playlist has, or why it will not play (the owner does not allow it outside YouTube, or it was deleted or is private). The check runs in this browser, on this network; a panel on another network can still be blocked.', 'waitcast' ),
 		__( '**Add** checks the address. A YouTube or Vimeo address is read as it is; an HLS stream is asked for once, as a panel would, and refused with the reason when it would not play.', 'waitcast' ),
 	)
 );
@@ -183,6 +184,7 @@ DocMarkup::options(
 	array(
 		__( 'Video address', 'waitcast' )           => __( 'Another address of the same kinds. A new HLS address is checked again.', 'waitcast' ),
 		__( 'Ends', 'waitcast' )                    => __( '**With the video** (the default) shows the next item when the video ends, and at its seconds at most. **After its seconds** plays it again until they pass. A live stream always plays for its seconds.', 'waitcast' ),
+		__( 'Each turn plays', 'waitcast' )         => __( 'For a YouTube playlist only: **The whole playlist** (the default) or **One video** each time the item comes round.', 'waitcast' ),
 		__( 'Seconds on screen', 'waitcast' )       => sprintf(
 			/* translators: %d: the seconds an online video starts with. */
 			__( 'Starts at %d.', 'waitcast' ),
@@ -197,6 +199,7 @@ DocMarkup::items(
 		__( 'An online video is never kept offline. A panel without a connection skips it; a video that must play offline goes to the Media Library and plays as a video.', 'waitcast' ),
 		__( 'A video that has not started in 20 seconds, or that its player reports as failing, gives way to the next item at once, and **Devices** says so for an hour.', 'waitcast' ),
 		__( 'In a sync group every panel plays it for its seconds, and only the first plays its sound.', 'waitcast' ),
+		__( 'In a YouTube playlist the seconds count for each video: **With the video** plays each until it ends, at its seconds at most, and **After its seconds** plays each for its seconds. **Each turn plays** picks **The whole playlist** (every video to the last, then the next item) or **One video** (the one after the video the panel played last, then the next item). After the last video the playlist starts again from the first, and each panel keeps its own place. In a sync group a playlist plays for the group\'s slot. A Mix (an address with `list=RD`) is refused: YouTube makes it for each viewer and it never ends.', 'waitcast' ),
 		__( 'Reports count one play each time it starts.', 'waitcast' ),
 		__( 'A web page saved earlier with a video\'s address still plays as a page, and its rules say so: add it again as an online video and remove the page.', 'waitcast' ),
 	)
@@ -278,9 +281,9 @@ DocMarkup::items(
 		__( 'A feed that cannot be read keeps its last headlines on the panels, is tried again after 10 minutes, and shows in **Needs a look** on the Overview to whoever manages content. An address of the local network is never read.', 'waitcast' ),
 		__( '**Name for this site\'s posts** is what the posts go by; empty, the site\'s name. **Each headline shows** adds **Where it comes from** and **How long ago it was published**, which the panel counts on its own clock and says in its own language.', 'waitcast' ),
 		__( 'Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list.', 'waitcast' ),
-		__( 'It steps aside while a post, a link card or a page\'s card plays (the card shows its own title) and stays off when no post matches.', 'waitcast' ),
+		__( 'It runs under a post\'s card and a link card too, and stays off when no post matches.', 'waitcast' ),
 		__( '**Order of the headlines** matters only with more than one source (the site\'s posts and each feed): **By date** mixes them newest first, **Taking turns between sources** shows one headline of each in turn, and **One source at a time** shows all of a source\'s headlines before the next.', 'waitcast' ),
-		__( '**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, web pages and the other kinds that leave it room) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**.', 'waitcast' ),
+		__( '**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, posts, link cards, web pages and the others) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**.', 'waitcast' ),
 		__( 'When several tickers can play under the same item, the first in their list shows: order them with ↑ and ↓. With **Take turns with other tickers** on, a ticker shows for **Shown for (passes)** passes, then stays out for **Then out for (passes)** passes and leaves the strip to the next one. A pass is one full run of the headlines; the switch waits for the pass to end, also when the item on screen changes.', 'waitcast' ),
 		__( 'On layout C it runs above the band, and the content above it leaves it room.', 'waitcast' ),
 	)

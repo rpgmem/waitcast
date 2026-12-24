@@ -62,7 +62,7 @@ jobs:
         run: bin/build-release-zip.sh "${{ steps.version.outputs.tag }}" build
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: bridge/go.mod
           cache: false

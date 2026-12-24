@@ -152,9 +152,9 @@ final class Kinds {
 	 * - `columns`: the group of columns only it owns (a COLUMNS_* value), or '';
 	 * - `measured` / `seconds`: whether its file says how long it plays, and its default;
 	 * - `counts`: how a panel counts what it showed (a COUNTS_* value, #649);
-	 * - `headlines`: whether a headlines ticker may run under it (#675): a
-	 *   post's card fills the stage with its own, and the music and the
-	 *   tickers are not on the screen list.
+	 * - `headlines`: whether a headlines ticker may run under it (#675): every
+	 *   kind of the screen list, a post's and a link's card too (#730); the
+	 *   music and the tickers are not on the screen list.
 	 *
 	 * @var array<string, Kind>
 	 */
@@ -307,7 +307,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_POST,
-			'headlines'  => false,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_LINK      => array(
 			'source'     => self::SOURCE_URL,
@@ -332,7 +332,7 @@ final class Kinds {
 			'measured'   => false,
 			'seconds'    => Media::POST_SECONDS,
 			'counts'     => self::COUNTS_PLAYS,
-			'headlines'  => false,
+			'headlines'  => true,
 		),
 		ContentItems::KIND_FIGURES   => array(
 			'source'     => self::SOURCE_NONE,

@@ -119,9 +119,9 @@ final class TickerPlacementTest extends WP_UnitTestCase {
 
 	public function test_a_ticker_runs_under_the_kinds_the_registry_allows(): void {
 		self::assertSame(
-			array( 'image', 'video', 'pdf', 'page', 'figures', 'countdown', 'text', 'agenda', 'stream' ),
+			array( 'image', 'video', 'pdf', 'page', 'post', 'link', 'figures', 'countdown', 'text', 'agenda', 'stream' ),
 			Kinds::underHeadlines(),
-			'A post or a link card fills the stage with its own card, and music and tickers are not on the screen.'
+			'Every kind of the screen list, posts and link cards too (#730); music and tickers are not on the screen.'
 		);
 	}
 
@@ -134,7 +134,8 @@ final class TickerPlacementTest extends WP_UnitTestCase {
 		self::assertSame( 'ok', self::column( $this->ticker( $kinds( 'image,video' ) ) ) );
 		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $kinds( '' ) ) ), 'Kept to kinds names one at least.' );
 		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $kinds( 'image,image' ) ) ), 'Each kind once.' );
-		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $kinds( 'post' ) ) ), 'A post plays its own card.' );
+		self::assertSame( 'ok', self::column( $this->ticker( $kinds( 'post,link' ) ) ), 'Under a post\'s card and a link card too (#730).' );
+		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $kinds( 'ticker' ) ) ), 'A ticker is not on the screen.' );
 		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $kinds( 'music' ) ) ) );
 		self::assertSame( 'ticker_kinds', self::column( $this->ticker( array( 'ticker_kinds' => 'image' ) ) ), 'Under every item names no kind.' );
 		self::assertSame( 'ticker_items', self::column( $this->ticker( array( 'ticker_items' => (string) $this->text ) ) ), 'Nor an item.' );
@@ -160,7 +161,7 @@ final class TickerPlacementTest extends WP_UnitTestCase {
 		self::assertSame( 'ok', self::column( $this->ticker( $items( $this->text . ',' . $this->second ) ) ) );
 		self::assertSame( 'ticker_items', self::column( $this->ticker( $items( $this->text . ',' . $this->text ) ) ), 'Each item once.' );
 		self::assertSame( 'ticker_items', self::column( $this->ticker( $items( (string) $elsewhere ) ) ), 'An item of another location.' );
-		self::assertSame( 'ticker_items', self::column( $this->ticker( $items( (string) $posts ) ) ), 'A posts item plays its own card.' );
+		self::assertSame( 'ok', self::column( $this->ticker( $items( (string) $posts ) ) ), 'A posts item too (#730).' );
 		self::assertSame( 'ticker_items', self::column( $this->ticker( $items( '999999' ) ) ), 'An item that does not exist.' );
 		self::assertSame( 'ticker_kinds', self::column( $this->ticker( $items( (string) $this->text ) + array( 'ticker_kinds' => 'image' ) ) ), 'Kept to items names no kind.' );
 	}
@@ -221,6 +222,21 @@ final class TickerPlacementTest extends WP_UnitTestCase {
 			),
 			$shown[ $items ]['under']
 		);
+	}
+
+	public function test_a_link_card_names_the_kind_it_is_listed_as(): void {
+		// A link card plays as a post card; a ticker kept to link cards finds it by this (#730).
+		$link    = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_LINK,
+				'url'           => 'https://example.org/survey',
+				'caption_title' => 'Survey',
+			)
+		);
+		$entries = array_column( Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['items'], null, 'id' );
+		self::assertSame( ContentItems::KIND_POST, $entries[ $link ]['kind'] );
+		self::assertSame( ContentItems::KIND_LINK, $entries[ $link ]['listed'] ?? null );
+		self::assertArrayNotHasKey( 'listed', $entries[ $this->text ], 'Only what plays as another kind says so.' );
 	}
 
 	public function test_deleting_an_item_takes_it_out_of_the_tickers_kept_to_it(): void {

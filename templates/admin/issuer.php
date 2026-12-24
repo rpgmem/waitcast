@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
  * @var array{code: string, until: int}|null $setup
  * @var array{active: bool, reason: string, waiting: bool, status: string, message: string, paper: string} $print_test
  * @var array{id: string, label: string, seen: string}|null $suggestion
@@ -360,6 +360,24 @@ $waitcast_cameras = array(
 					</fieldset>
 					<p class="description"><?php esc_html_e( 'If the test print has no QR code, or a garbled one, print it as an image.', 'waitcast' ); ?></p>
 					<?php $waitcast_reason( Printing::QR ); ?>
+					<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( Printing::QR_SIZE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<legend><?php esc_html_e( 'QR code size', 'waitcast' ); ?></legend>
+						<?php
+						$waitcast_qr_sizes = array(
+							'large'  => __( 'Large', 'waitcast' ),
+							'medium' => __( 'Medium', 'waitcast' ),
+							'small'  => __( 'Small (the least paper)', 'waitcast' ),
+						);
+						foreach ( Printing::QR_SIZES as $waitcast_qr_size ) :
+							?>
+							<label>
+								<input type="radio" name="<?php echo esc_attr( Printing::QR_SIZE ); ?>" value="<?php echo esc_attr( $waitcast_qr_size ); ?>" <?php checked( $values['print_qr_size'], $waitcast_qr_size ); ?>>
+								<?php echo esc_html( $waitcast_qr_sizes[ $waitcast_qr_size ] ); ?>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'A smaller code uses less paper. Print the test paper and read its code with a phone before choosing a smaller size.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Printing::QR_SIZE ); ?>
 					<p class="description"><?php esc_html_e( 'The text at the top of the paper is the location\'s Paper header, on its General tab.', 'waitcast' ); ?></p>
 					<div class="wc-printer-setup">
 						<?php if ( null !== $setup ) : ?>

@@ -122,7 +122,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 	/**
 	 * Every address a person pastes from the providers' pages, and what it is.
 	 *
-	 * @return array<string, array{0: string, 1: array{provider: string, id: string, hash: string, live: bool, url: string}|null}>
+	 * @return array<string, array{0: string, 1: array{provider: string, id: string, hash: string, live: bool, url: string, list: string}|null}>
 	 */
 	public function addresses(): array {
 		$youtube = static fn( string $id, string $hash = '', bool $live = false ): array => array(
@@ -131,6 +131,15 @@ final class StreamsTest extends \WP_UnitTestCase {
 			'hash'     => $hash,
 			'live'     => $live,
 			'url'      => '',
+			'list'     => '',
+		);
+		$list    = static fn( string $list ): array => array(
+			'provider' => 'youtube',
+			'id'       => '',
+			'hash'     => '',
+			'live'     => false,
+			'url'      => '',
+			'list'     => $list,
 		);
 		$vimeo   = static fn( string $id, string $hash = '', bool $live = false ): array => array(
 			'provider' => 'vimeo',
@@ -138,6 +147,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 			'hash'     => $hash,
 			'live'     => $live,
 			'url'      => '',
+			'list'     => '',
 		);
 		return array(
 			'watch'                => array( 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s', $youtube( 'dQw4w9WgXcQ' ) ),
@@ -156,7 +166,15 @@ final class StreamsTest extends \WP_UnitTestCase {
 			'a channel page'       => array( 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv', null ),
 			'channel id wrong'     => array( 'https://www.youtube.com/channel/UCabc/live', null ),
 			'channel videos'       => array( 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/videos', null ),
-			'a playlist'           => array( 'https://www.youtube.com/playlist?list=PL123', null ),
+			'a playlist'           => array( 'https://www.youtube.com/playlist?list=PLabcdefghij', $list( 'PLabcdefghij' ) ),
+			'a playlist embedded'  => array( 'https://www.youtube-nocookie.com/embed/videoseries?list=PLabcdefghij', $list( 'PLabcdefghij' ) ),
+			'a playlist player'    => array( 'https://www.youtube.com/embed?listType=playlist&list=PLabcdefghij', $list( 'PLabcdefghij' ) ),
+			'a video of a list'    => array( 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghij', $list( 'PLabcdefghij' ) ),
+			'uploads'              => array( 'https://www.youtube.com/playlist?list=UUBR8-60-B28hp2BmDPdntcQ', $list( 'UUBR8-60-B28hp2BmDPdntcQ' ) ),
+			'a list too short'     => array( 'https://www.youtube.com/playlist?list=PL123', null ),
+			'a mix'                => array( 'https://youtube.com/playlist?list=RDm09A78Ek6Tg', null ),
+			'a video of a mix'     => array( 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ', $youtube( 'dQw4w9WgXcQ' ) ),
+			'a list on a short'    => array( 'https://www.youtube.com/shorts/dQw4w9WgXcQ?list=PLabcdefghij', $youtube( 'dQw4w9WgXcQ' ) ),
 			'vimeo'                => array( 'https://vimeo.com/76979871', $vimeo( '76979871' ) ),
 			'vimeo unlisted'       => array( 'https://vimeo.com/76979871/abc123def4', $vimeo( '76979871', 'abc123def4' ) ),
 			'vimeo player'         => array( 'https://player.vimeo.com/video/76979871?h=abc123def4', $vimeo( '76979871', 'abc123def4' ) ),
@@ -171,8 +189,8 @@ final class StreamsTest extends \WP_UnitTestCase {
 			'vimeo event deep'     => array( 'https://vimeo.com/event/123456/embed', null ),
 			'vimeo player other'   => array( 'https://player.vimeo.com/api/76979871', null ),
 			'vimeo player deep'    => array( 'https://player.vimeo.com/video/76979871/more', null ),
-			'hls'                  => array( 'https://cdn.example.net/live/index.m3u8', array( 'provider' => 'hls', 'id' => '', 'hash' => '', 'live' => true, 'url' => 'https://cdn.example.net/live/index.m3u8' ) ),
-			'hls in capitals'      => array( 'https://cdn.example.net/LIVE.M3U8?token=1', array( 'provider' => 'hls', 'id' => '', 'hash' => '', 'live' => true, 'url' => 'https://cdn.example.net/LIVE.M3U8?token=1' ) ),
+			'hls'                  => array( 'https://cdn.example.net/live/index.m3u8', array( 'provider' => 'hls', 'id' => '', 'hash' => '', 'live' => true, 'url' => 'https://cdn.example.net/live/index.m3u8', 'list' => '' ) ),
+			'hls in capitals'      => array( 'https://cdn.example.net/LIVE.M3U8?token=1', array( 'provider' => 'hls', 'id' => '', 'hash' => '', 'live' => true, 'url' => 'https://cdn.example.net/LIVE.M3U8?token=1', 'list' => '' ) ),
 			'another site'         => array( 'https://example.org/watch?v=dQw4w9WgXcQ', null ),
 			'a lookalike host'     => array( 'https://notyoutube.com/watch?v=dQw4w9WgXcQ', null ),
 			'not the web'          => array( 'ftp://cdn.example.net/live.m3u8', null ),
@@ -198,6 +216,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 		$player = static fn( string $url ): string => Streams::player( (array) Streams::parse( $url ) );
 
 		self::assertSame( 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=http://example.org', $player( 'https://youtu.be/dQw4w9WgXcQ' ) );
+		self::assertSame( 'https://www.youtube-nocookie.com/embed?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=http://example.org&listType=playlist&list=PLabcdefghij', $player( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) );
 		self::assertSame( 'https://www.youtube-nocookie.com/embed/live_stream?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=http://example.org&channel=UCabcdefghijklmnopqrstuv', $player( 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/live' ) );
 		self::assertSame( 'https://player.vimeo.com/video/76979871?autoplay=1&muted=1&controls=0&playsinline=1&dnt=1', $player( 'https://vimeo.com/76979871' ) );
 		self::assertSame( 'https://player.vimeo.com/video/76979871?autoplay=1&muted=1&controls=0&playsinline=1&dnt=1&h=abc123def4', $player( 'https://vimeo.com/76979871/abc123def4' ) );
@@ -229,6 +248,92 @@ final class StreamsTest extends \WP_UnitTestCase {
 		self::assertSame( 'Paste the address of a YouTube or Vimeo video, or of an HLS stream (an address ending in .m3u8).', $this->refusal( $refused ) );
 		self::assertSame( array( 'status' => 400, 'column' => 'url' ), $refused instanceof WP_Error ? $refused->get_error_data() : null );
 		self::assertNotSame( '', $this->refusal( $this->save( 'not an address' ) ) );
+	}
+
+	public function test_a_youtube_mix_is_refused_with_why_and_a_playlist_is_saved(): void {
+		self::assertStringStartsWith( 'This is a YouTube Mix', $this->refusal( $this->save( 'https://youtube.com/playlist?list=RDm09A78Ek6Tg' ) ) );
+		self::assertTrue( Streams::mix( 'https://www.youtube.com/embed/videoseries?list=RDm09A78Ek6Tg' ) );
+		self::assertFalse( Streams::mix( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) );
+		self::assertFalse( Streams::mix( 'https://example.org/playlist?list=RDm09A78Ek6Tg' ) );
+		self::assertIsInt( $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) );
+		self::assertSame( array(), $this->requests );
+	}
+
+	public function test_only_a_playlist_plays_one_video_a_turn(): void {
+		$one = array( 'stream_turn' => ContentItems::STREAM_TURN_ONE );
+		self::assertSame( array( 'whole', 'one' ), ContentItems::STREAM_TURNS );
+		self::assertTrue( Streams::playlist( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) );
+		self::assertFalse( Streams::playlist( 'https://youtu.be/dQw4w9WgXcQ' ) );
+		self::assertFalse( Streams::playlist( 'https://vimeo.com/76979871' ) );
+		$list = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij', $one );
+		self::assertIsInt( $list );
+		self::assertSame( ContentItems::STREAM_TURN_ONE, ContentItems::find( $list )['stream_turn'] ?? null );
+		self::assertIsInt( $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij' ), 'The whole playlist by default.' );
+		self::assertSame( ContentItems::STREAM_TURN_WHOLE, ContentItems::find( (int) $this->save( 'https://youtu.be/dQw4w9WgXcQ' ) )['stream_turn'] ?? null );
+		foreach ( array( 'https://youtu.be/dQw4w9WgXcQ', 'https://vimeo.com/76979871' ) as $video ) {
+			$refused = $this->save( $video, $one );
+			self::assertInstanceOf( WP_Error::class, $refused, $video );
+			self::assertSame( array( 'status' => 400, 'column' => 'stream_turn' ), $refused->get_error_data() );
+		}
+		$never = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij', array( 'stream_turn' => 'some' ) );
+		self::assertInstanceOf( WP_Error::class, $never );
+		// A playlist that becomes a single video cannot keep playing by turns.
+		$moved = ContentItems::update( $list, array( 'url' => 'https://youtu.be/dQw4w9WgXcQ' ) );
+		self::assertInstanceOf( WP_Error::class, $moved );
+		self::assertSame( 'stream_turn', $moved->get_error_data()['column'] ?? '' );
+	}
+
+	public function test_a_panel_gets_what_a_playlist_plays_each_turn(): void {
+		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Screen', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$whole = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij' );
+		$one   = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghik', array( 'stream_turn' => ContentItems::STREAM_TURN_ONE ) );
+		self::assertIsInt( $whole );
+		self::assertIsInt( $one );
+		$manifest = static fn(): array => array_column( Schedule::manifest( (array) Devices::find( (int) $claim['device']['id'] ), '2026-12-21' )['items'], null, 'id' );
+		$entries  = $manifest();
+		self::assertSame( 'whole', $entries[ $whole ]['stream']['turn'] ?? null );
+		self::assertSame( 'one', $entries[ $one ]['stream']['turn'] ?? null );
+		self::assertTrue( $entries[ $one ]['stream']['playlist'] );
+		// What it plays each turn is part of what the panel keeps.
+		$before = $entries[ $whole ]['version'];
+		ContentItems::update( $whole, array( 'stream_turn' => ContentItems::STREAM_TURN_ONE ) );
+		self::assertNotSame( $before, $manifest()[ $whole ]['version'] );
+	}
+
+	public function test_a_manager_asks_what_a_pasted_address_is_without_a_request(): void {
+		$ask = static function ( string $url ): \WP_REST_Response {
+			$request = new \WP_REST_Request( 'POST', '/waitcast/v1/content/stream-check' );
+			$request->set_header( 'Content-Type', 'application/json' );
+			$request->set_body( (string) wp_json_encode( array( 'url' => $url ) ) );
+			return rest_do_request( $request );
+		};
+		self::assertSame( 401, $ask( 'https://youtu.be/dQw4w9WgXcQ' )->get_status() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::assertSame(
+			array(
+				'ok'       => true,
+				'message'  => '',
+				'provider' => 'youtube',
+				'player'   => Streams::player( (array) Streams::parse( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) ),
+				'playlist' => true,
+				'live'     => false,
+			),
+			$ask( ' https://www.youtube.com/playlist?list=PLabcdefghij ' )->get_data()
+		);
+		$mix = $ask( 'https://youtube.com/playlist?list=RDm09A78Ek6Tg' )->get_data();
+		self::assertFalse( $mix['ok'] );
+		self::assertStringStartsWith( 'This is a YouTube Mix', $mix['message'] );
+		// Vimeo and HLS get no player: the save checks them, and HLS is not reached here.
+		self::assertSame( '', $ask( 'https://vimeo.com/76979871' )->get_data()['player'] );
+		$hls = $ask( 'https://cdn.example.net/live/index.m3u8' )->get_data();
+		self::assertTrue( $hls['ok'] );
+		self::assertSame( '', $hls['player'] );
+		self::assertTrue( $hls['live'] );
+		self::assertSame( array(), $this->requests );
 	}
 
 	public function test_an_hls_stream_is_asked_for_once_as_a_panel_would(): void {
@@ -464,6 +569,8 @@ final class StreamsTest extends \WP_UnitTestCase {
 				'provider' => 'youtube',
 				'ends'     => 'video',
 				'live'     => false,
+				'playlist' => false,
+				'turn'     => '',
 			),
 			$entries[ $video ]['stream']
 		);
@@ -477,6 +584,8 @@ final class StreamsTest extends \WP_UnitTestCase {
 				'provider' => 'vimeo',
 				'ends'     => 'time',
 				'live'     => true,
+				'playlist' => false,
+				'turn'     => '',
 			),
 			$entries[ $live ]['stream']
 		);

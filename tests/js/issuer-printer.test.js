@@ -21,7 +21,6 @@ const STRINGS = {
 	none: 'No printer connected',
 	unavailable: 'Not available here',
 	priority: 'Priority',
-	advice: 'Watch the panel.',
 	testBanner: '*** TEST PRINT ***',
 	testInvalid: 'Not a valid ticket',
 	connected: 'Connected',
@@ -65,7 +64,7 @@ const MARKUP = `
 		</div>
 	</div>`;
 
-const ON = { print: true, connection: 'bluetooth', width: 58, header: [ 'Centro' ], setup_until: null, sample: null, follow_length: 80 };
+const ON = { print: true, connection: 'bluetooth', width: 58, header: [ 'Centro' ], notes: { follow: 'Follow it above.', panel: 'Panel by the door.' }, setup_until: null, sample: null, follow_length: 80 };
 
 function part( key ) {
 	return document.querySelector( '[data-wc-printer="' + key + '"]' );
@@ -119,9 +118,10 @@ describe( 'paper', () => {
 			place: '2º andar',
 			service: 'Protocolo',
 			follow: 'https://x.test/#t',
-			advice: 'Watch the panel.',
+			followNote: 'Follow it above.',
+			panelNote: 'Panel by the door.',
 		} );
-		expect( paperTicket( { code: 'A001', type: 'general' }, {}, NOW, { strings: {} } ) ).toMatchObject( { header: [], level: '', sector: '', follow: '', advice: '' } );
+		expect( paperTicket( { code: 'A001', type: 'general' }, {}, NOW, { strings: {} } ) ).toMatchObject( { header: [], level: '', sector: '', follow: '', followNote: '', panelNote: '' } );
 		expect( paperTicket( { code: 'P001', type: 'priority', level: 'Gestante' }, ON, NOW, CONFIG ).level ).toBe( 'Gestante' );
 	} );
 
@@ -136,7 +136,8 @@ describe( 'paper', () => {
 			sector: 'Recursos Humanos',
 			place: 'Sala 3',
 			service: 'Protocolo',
-			advice: 'Watch the panel.',
+			followNote: 'Follow it above.',
+			panelNote: 'Panel by the door.',
 			length: 80,
 		} );
 		expect( paperTest( ON, NOW, CONFIG, escpos ) ).toBeNull();
@@ -517,22 +518,23 @@ describe( 'connecting and printing', () => {
 		expect( link.written ).toHaveLength( 1 );
 	} );
 
-	it( 'prints in the columns, the table number and the QR the issuer\'s settings name (#610)', async () => {
+	it( 'prints in the columns, the table number and the QR the issuer\'s settings name (#610, #719)', async () => {
 		// The page's encoder, so the default would print the QR as an image.
 		start();
 		window.qrcodegen = sandbox.qrcodegen;
-		const set = Object.assign( {}, SAMPLE, { width: 80, columns: 42, codepage_number: 16, qr: 'printer' } );
+		const set = Object.assign( {}, SAMPLE, { width: 80, columns: 42, codepage_number: 16, qr: 'printer', qr_size: 'small' } );
 		const ticket = { code: 'A012', service: 'Atendimento de protocolo geral da unidade escola central', type: 'general', follow: 'https://x.test/f#t' };
 		state( set );
 		await printer.connect( 'usb' );
 		await printer.printTest();
 		await printer.printTicket( ticket );
-		const options = { width: 80, codepage: 'cp860', number: 16, columns: 42, qr: 'printer' };
+		const options = { width: 80, codepage: 'cp860', number: 16, columns: 42, qr: 'printer', qrSize: 'small' };
 		expect( Array.from( link.written[ 0 ] ) ).toEqual( Array.from( escpos.test( paperTest( set, NOW, CONFIG, escpos ), options ) ) );
 		expect( Array.from( link.written[ 1 ] ) ).toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), options ) ) );
 		expect( Array.from( link.written[ 1 ].slice( 0, 5 ) ) ).toEqual( [ 0x1b, 0x40, 0x1b, 0x74, 16 ] );
 		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { columns: 48 } ) ) ) );
 		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { qr: 'image' } ) ) ) );
+		expect( Array.from( link.written[ 1 ] ) ).not.toEqual( Array.from( escpos.ticket( paperTicket( ticket, set, NOW, CONFIG ), Object.assign( {}, options, { qrSize: 'large' } ) ) ) );
 	} );
 
 	it( 'prints with the brand the issuer\'s settings name, and reports a USB printer\'s vendor (#610)', async () => {

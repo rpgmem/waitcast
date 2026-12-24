@@ -104,7 +104,8 @@
 			place: ticket.place || '',
 			service: ticket.service || '',
 			follow: ticket.follow || '',
-			advice: strings.advice || '',
+			followNote: ( printing.notes || {} ).follow || '',
+			panelNote: ( printing.notes || {} ).panel || '',
 		};
 	}
 
@@ -157,7 +158,8 @@
 			sector: sample.sector || '',
 			place: sample.place || '',
 			service: sample.service || '',
-			advice: strings.advice || '',
+			followNote: ( printing.notes || {} ).follow || '',
+			panelNote: ( printing.notes || {} ).panel || '',
 			length: printing.follow_length || 0,
 		};
 	}
@@ -608,6 +610,7 @@
 				number: printing.codepage_number,
 				columns: printing.columns,
 				qr: printing.qr,
+				qrSize: printing.qr_size,
 				profile: printing.profile,
 			};
 		}

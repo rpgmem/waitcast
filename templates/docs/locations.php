@@ -66,6 +66,7 @@ DocMarkup::items(
 );
 DocMarkup::subheading( __( '**Printed ticket**', 'waitcast' ) );
 DocMarkup::para( __( '**Paper header** is the text at the top of each ticket an issuer of this location prints: up to 3 lines of up to 32 characters, which fit both papers. Left empty, it prints the location\'s name. Saved with **Save changes**, like the rest of the tab.', 'waitcast' ) );
+DocMarkup::para( __( 'Under the QR code, a ticket prints two lines of up to 64 characters each. **Line about the QR code** prints only when the ticket has a QR code; **Line about the panel** prints on every ticket, so say where the panel is, such as the floor or the room. Left empty, each prints the text the field shows.', 'waitcast' ) );
 DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
 DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** tab shows the location\'s, with the **Absent and returned** card below it; **Save changes** saves both.', 'waitcast' ) );
 DocMarkup::options(

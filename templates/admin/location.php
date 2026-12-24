@@ -66,7 +66,7 @@ $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active']
 // The day turnover (#348), shown as `H:i`.
 $waitcast_turnover = 'save_hours' === $waitcast_action && is_string( $old['day_turnover'] ?? null ) ? $old['day_turnover'] : substr( (string) ( $location['day_turnover'] ?? WaitCast\Model\LocationDay::MIDNIGHT ), 0, 5 );
 $waitcast_geo      = array();
-foreach ( array( 'place', 'latitude', 'longitude', 'paper_header' ) as $waitcast_key ) {
+foreach ( array( 'place', 'latitude', 'longitude', 'paper_header', 'paper_follow_note', 'paper_panel_note' ) as $waitcast_key ) {
 	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
 // Whether operators may mark absent (#346, #365), what was posted when a save was refused.
@@ -213,6 +213,33 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							?>
 						</p>
 					</div>
+					<?php
+					// The two lines under the QR code (#721): empty prints the default, shown as the placeholder.
+					$waitcast_notes = array(
+						'follow' => array(
+							'label' => __( 'Line about the QR code', 'waitcast' ),
+							'help'  => __( 'Printed under the QR code, only when the ticket has one.', 'waitcast' ),
+						),
+						'panel'  => array(
+							'label' => __( 'Line about the panel', 'waitcast' ),
+							'help'  => __( 'Printed at the foot of every ticket: say where the panel is, such as the floor or the room.', 'waitcast' ),
+						),
+					);
+					foreach ( WaitCast\Issuer\PaperNotes::COLUMNS as $waitcast_note => $waitcast_column ) :
+						$waitcast_field = 'waitcast-location-' . str_replace( '_', '-', $waitcast_column );
+						?>
+						<div class="wc-admin-field">
+							<label for="<?php echo esc_attr( $waitcast_field ); ?>"><?php echo esc_html( $waitcast_notes[ $waitcast_note ]['label'] ); ?></label>
+							<input type="text" id="<?php echo esc_attr( $waitcast_field ); ?>" class="regular-text" name="<?php echo esc_attr( $waitcast_column ); ?>" value="<?php echo esc_attr( $waitcast_geo[ $waitcast_column ] ); ?>" maxlength="<?php echo esc_attr( (string) WaitCast\Issuer\PaperNotes::MAX ); ?>" form="waitcast-location-general" placeholder="<?php echo esc_attr( WaitCast\Issuer\PaperNotes::fallback( $waitcast_note ) ); ?>" aria-describedby="<?php echo esc_attr( $waitcast_field . '-help' . ( isset( $errors[ $waitcast_column ] ) ? ' ' . $waitcast_field . '-error' : '' ) ); ?>" <?php echo isset( $errors[ $waitcast_column ] ) ? 'aria-invalid="true"' : ''; ?>>
+							<?php $waitcast_error( $waitcast_column, $waitcast_field . '-error' ); ?>
+							<p id="<?php echo esc_attr( $waitcast_field . '-help' ); ?>" class="description">
+								<?php
+								/* translators: %d: the most characters the line may have. */
+								echo esc_html( $waitcast_notes[ $waitcast_note ]['help'] . ' ' . sprintf( __( 'Up to %d characters. Left empty, it prints the text shown in the field.', 'waitcast' ), WaitCast\Issuer\PaperNotes::MAX ) );
+								?>
+							</p>
+						</div>
+					<?php endforeach; ?>
 				</section>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
