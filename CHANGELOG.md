@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A printed ticket says how to follow it and where the panel is** (#721). Two lines under the QR code, each set per location on its General tab: one about the QR code, printed only under one, and one about the panel. Left empty, each prints its default; they replace the fixed advice line.
 
+### Changed
+
+- **Agent sessions follow the PR workflow from skills** (#725). The `ship`, `steward` and `i18n-string` skills and the `code-search`, `mechanical-edit` and `pre-push-check` agents, adapted from Free Form Certificate; `CLAUDE.md` names each, and a guard holds them to their declared names and models.
+
 ### Fixed
 
 - **The test paper's QR code is as large as a real ticket's** (#719). Its filler text was all capitals, which the encoder packs denser than a follow address, so the test printed a smaller code than the tickets would.
