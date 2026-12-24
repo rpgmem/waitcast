@@ -124,9 +124,10 @@ describe( 'a YouTube player', () => {
 		const commands = sent.slice( 2 ).map( ( item ) => item.data.func + ( item.data.args.length ? ':' + item.data.args[ 0 ] : '' ) );
 		expect( commands ).toEqual( [ 'addEventListener:onStateChange', 'addEventListener:onError', 'unMute', 'setVolume:100', 'playVideo' ] );
 		// It stops saying it listens.
-		const count = sent.length;
+		const listening = () => sent.filter( ( item ) => 'listening' === item.data.event ).length;
+		const count = listening();
 		vi.advanceTimersByTime( 3000 );
-		expect( sent ).toHaveLength( count );
+		expect( listening() ).toBe( count );
 		made.close();
 	} );
 
@@ -175,7 +176,7 @@ describe( 'a YouTube player', () => {
 		const before = sent.length;
 		from( '{"event":"onStateChange","info":0}' );
 		expect( calls.end ).toBe( 0 );
-		expect( sent.slice( before ).map( ( item ) => [ item.data.func, item.data.args ] ) ).toEqual( [ [ 'playVideoAt', [ 0 ] ] ] );
+		expect( sent.slice( before ).map( ( item ) => [ item.data.func, item.data.args ] ) ).toEqual( [ [ 'playVideoAt', [ 0 ] ], [ 'playVideo', [] ] ] );
 		const restart = sent.length;
 		made.restart();
 		expect( sent[ restart ].data ).toMatchObject( { func: 'playVideoAt', args: [ 0 ] } );
@@ -184,6 +185,64 @@ describe( 'a YouTube player', () => {
 
 	/** The commands sent to the player, by name, with their argument. */
 	const asked = ( sent, name ) => sent.filter( ( item ) => name === item.data.func ).map( ( item ) => item.data.args[ 0 ] );
+
+	it( 'tells a player that stopped on its own to play, a few times, until it plays (#734)', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { playlist: true } );
+		from( '{"event":"initialDelivery","info":{}}' );
+		const plays = () => asked( sent, 'playVideo' ).length;
+		expect( plays() ).toBe( 1 );
+		// Cued and never playing: told again every 2 seconds, 5 times at most.
+		from( '{"event":"onStateChange","info":5}' );
+		vi.advanceTimersByTime( 1999 );
+		expect( plays() ).toBe( 1 );
+		vi.advanceTimersByTime( 1 );
+		expect( plays() ).toBe( 2 );
+		vi.advanceTimersByTime( 60000 );
+		expect( plays() ).toBe( 6 );
+		// Playing stops it; stopping on its own again starts it over.
+		from( '{"event":"onStateChange","info":1}' );
+		from( '{"event":"onStateChange","info":2}' );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays() ).toBe( 7 );
+		from( '{"event":"onStateChange","info":1}' );
+		vi.advanceTimersByTime( 60000 );
+		expect( plays() ).toBe( 7 );
+		made.close();
+	} );
+
+	it( 'leaves a player the panel paused alone, and insists again when it plays on (#734)', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"initialDelivery","info":{}}' );
+		from( '{"event":"onStateChange","info":1}' );
+		made.pause();
+		from( '{"event":"onStateChange","info":2}' );
+		const plays = () => asked( sent, 'playVideo' ).length;
+		const before = plays();
+		vi.advanceTimersByTime( 60000 );
+		expect( plays() ).toBe( before );
+		made.play();
+		expect( plays() ).toBe( before + 1 );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays() ).toBe( before + 2 );
+		// A pause while it insists ends the insisting.
+		from( '{"event":"onStateChange","info":5}' );
+		made.pause();
+		const paused = plays();
+		vi.advanceTimersByTime( 60000 );
+		expect( plays() ).toBe( paused );
+		made.close();
+		vi.advanceTimersByTime( 60000 );
+		expect( plays() ).toBe( paused );
+	} );
+
+	it( 'follows each move to another video with a play (#734)', () => {
+		const { sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 1 } );
+		from( '{"event":"infoDelivery","info":{"playerState":5,"playlist":["a","b"],"playlistIndex":0}}' );
+		from( '{"event":"infoDelivery","info":{"playlist":["a","b"],"playlistIndex":0}}' );
+		const funcs = sent.map( ( item ) => item.data.func ).filter( Boolean );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 1 ], 'Asked for once.' );
+		expect( funcs[ funcs.indexOf( 'playVideoAt' ) + 1 ] ).toBe( 'playVideo' );
+	} );
 
 	it( 'plays a whole playlist each video for its time, then ends after the last (#732)', () => {
 		const videos = [];

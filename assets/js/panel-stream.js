@@ -45,6 +45,19 @@
 	var YT_PLAYING = 1;
 
 	/**
+	 * The states in which a YouTube player that should play has stopped on
+	 * its own (#734): unstarted, paused and cued.
+	 */
+	var YT_STOPPED = [ -1, 2, 5 ];
+
+	/**
+	 * How often, and how many times, a stopped YouTube player is told to
+	 * play again (#734): a command sent while a playlist loads can be lost.
+	 */
+	var KICK_EVERY = 2000;
+	var KICK_TRIES = 5;
+
+	/**
 	 * A message from a frame as an object: the providers send JSON text,
 	 * Vimeo sometimes an object.
 	 *
@@ -240,6 +253,12 @@
 		var timed = -1;
 		var state = -1;
 		var clock = null;
+		// Tries left to make a stopped player play (#734), and their timer.
+		var kicks = 0;
+		var kicker = null;
+		var insisting = false;
+		// Whether the video asked for first was asked for already (#734).
+		var aimed = false;
 
 		function send( message ) {
 			if ( ! frame.contentWindow || -1 === allowed.indexOf( target ) ) {
@@ -275,6 +294,44 @@
 		function started() {
 			self.ended = false;
 			self.start();
+		}
+
+		/**
+		 * Tell a stopped YouTube player to play again, a few times (#734),
+		 * unless the panel paused it or it plays.
+		 */
+		function kick() {
+			win.clearTimeout( kicker );
+			if ( vimeo || ! ready || paused || self.closed || YT_PLAYING === state || kicks < 1 ) {
+				return;
+			}
+			kicks--;
+			command( 'playVideo' );
+			kicker = win.setTimeout( kick, KICK_EVERY );
+		}
+
+		/**
+		 * Start insisting that the player plays (#734).
+		 */
+		function insist() {
+			if ( vimeo ) {
+				return;
+			}
+			insisting = true;
+			kicks = KICK_TRIES;
+			win.clearTimeout( kicker );
+			kicker = win.setTimeout( kick, KICK_EVERY );
+		}
+
+		/**
+		 * Go to a video of the playlist, and make sure it plays (#734).
+		 *
+		 * @param {number} at The video's index.
+		 */
+		function playAt( at ) {
+			command( 'playVideoAt', at );
+			command( 'playVideo' );
+			insist();
 		}
 
 		/**
@@ -320,8 +377,9 @@
 			if ( aim >= size ) {
 				aim = 0;
 			}
-			if ( aim !== index ) {
-				command( 'playVideoAt', aim );
+			if ( aim !== index && ! aimed ) {
+				aimed = true;
+				playAt( aim );
 			}
 		}
 
@@ -335,7 +393,7 @@
 				self.end();
 				return;
 			}
-			command( 'playVideoAt', index + 1 );
+			playAt( index + 1 );
 		}
 
 		function ended() {
@@ -348,7 +406,7 @@
 				return;
 			}
 			if ( playlist && env.loop ) {
-				command( 'playVideoAt', 0 );
+				playAt( 0 );
 				return;
 			}
 			if ( env.loop ) {
@@ -390,6 +448,10 @@
 				command( 'addEventListener', 'onStateChange' );
 				command( 'addEventListener', 'onError' );
 				apply();
+				// Until it reports playing, it is told again (#734).
+				if ( ! paused ) {
+					insist();
+				}
 			}
 			if ( 'onError' === message.event ) {
 				self.fail( 'error' );
@@ -410,10 +472,15 @@
 				state = now;
 			}
 			if ( YT_PLAYING === now ) {
+				insisting = false;
+				win.clearTimeout( kicker );
 				started();
 			} else if ( YT_ENDED === now ) {
 				ended();
 				return;
+			} else if ( -1 !== YT_STOPPED.indexOf( now ) && ! paused && ! insisting ) {
+				// Stopped on its own: a command lost while it loaded (#734).
+				insist();
 			}
 			track();
 		}
@@ -448,6 +515,9 @@
 			},
 			play: function () {
 				paused = false;
+				if ( ready ) {
+					insist();
+				}
 				if ( timed >= 0 && each > 0 ) {
 					// A paused video's time starts over.
 					win.clearTimeout( clock );
@@ -461,7 +531,7 @@
 				timed = -1;
 				win.clearTimeout( clock );
 				if ( playlist ) {
-					command( 'playVideoAt', 0 );
+					playAt( 0 );
 				} else {
 					command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
 				}
@@ -471,6 +541,7 @@
 				win.removeEventListener( 'message', onMessage );
 				win.clearInterval( listen );
 				win.clearTimeout( clock );
+				win.clearTimeout( kicker );
 				frame.src = 'about:blank';
 			},
 		} );

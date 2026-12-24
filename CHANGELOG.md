@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A printed ticket says how to follow it and where the panel is** (#721). Two lines under the QR code, each set per location on its General tab: one about the QR code, printed only under one, and one about the panel. Left empty, each prints its default; they replace the fixed advice line.
 
-- **An online video's YouTube address is checked as it is pasted, and YouTube playlists play** (#728). The editor asks YouTube's player, as a panel does, whether it plays, a playlist's size, or why not; a playlist ends with its last video, and a Mix is refused.
+- **An online video's YouTube address is checked as it is pasted, and YouTube playlists play** (#728, #734). The editor asks YouTube's player, as a panel does, whether it plays, a playlist's size, or why not; a playlist ends with its last video, a player that stops on its own is told to play again, and a Mix is refused.
 
 - **A YouTube playlist plays whole or one video a turn** (#732). **Each turn plays** picks every video to the last or the one after the video the panel played last, kept per panel; the item's seconds now count for each video, and the playlist starts again from the first after the last.
 
