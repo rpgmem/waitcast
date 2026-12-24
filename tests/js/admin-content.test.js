@@ -149,6 +149,7 @@ const MARKUP = `
 			<div data-wc-for="page" data-wc-stream-address>A video address.</div>
 			<label data-wc-for="stream"><input type="url" name="stream_url"></label>
 			<fieldset data-wc-for="stream"><input type="radio" name="stream_end" value="video"><input type="radio" name="stream_end" value="time"></fieldset>
+			<fieldset data-wc-for="stream" data-wc-stream-turn hidden><input type="radio" name="stream_turn" value="whole"><input type="radio" name="stream_turn" value="one"></fieldset>
 			<fieldset data-wc-for="video stream"><input type="checkbox" name="video_sound" value="1"><p data-wc-for="video">Muted under the music.</p><p data-wc-for="stream">Muted until it plays.</p></fieldset>
 			<fieldset data-wc-for="video">
 				<input type="radio" name="video_fit" value="whole"><input type="radio" name="video_fit" value="cover">
@@ -1500,6 +1501,31 @@ describe( 'an online video (#652)', () => {
 		} );
 		expect( rules( form, 'stream' ).stream_end ).toBe( 'video' );
 		expect( rules( document.createElement( 'form' ), 'stream' ).video_sound ).toBe( 0 );
+	} );
+
+	it( 'offers what a playlist plays each turn for a playlist address only (#732)', async () => {
+		const LIST = 'https://www.youtube.com/playlist?list=PLabcdefghij12';
+		const { screen, fetch } = setup( { list: [ item( 7, 'stream', { attachment_id: null, url: LIST, stream_turn: 'one', bytes: 0, card: false } ), STREAM ] } );
+		await startAt( screen );
+		const [ playlist, single ] = rows( 'screen' );
+		const form = playlist.querySelector( '[data-wc-rules]' );
+		const box = form.querySelector( '[data-wc-stream-turn]' );
+		expect( box.hidden ).toBe( false );
+		expect( form.querySelector( 'input[name="stream_turn"][value="one"]' ).checked ).toBe( true );
+		expect( rules( form, 'stream' ).stream_turn ).toBe( 'one' );
+		expect( single.querySelector( '[data-wc-stream-turn]' ).hidden ).toBe( true, 'A single video has no turns.' );
+		// A Mix or a video address hides it and saves the whole playlist.
+		const address = form.elements.namedItem( 'stream_url' );
+		address.value = 'https://www.youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk';
+		address.dispatchEvent( new Event( 'input' ) );
+		expect( box.hidden ).toBe( true );
+		expect( rules( form, 'stream' ).stream_turn ).toBe( 'whole' );
+		address.value = 'https://m.youtube.com/watch?v=abcdefghijk&list=PLabcdefghij12';
+		address.dispatchEvent( new Event( 'input' ) );
+		expect( box.hidden ).toBe( false );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( item( 7, 'stream', { url: LIST } ), form );
+		expect( fetch.body( 1 ) ).toMatchObject( { stream_turn: 'one' } );
 	} );
 
 	it( 'warns on a web page that holds a video\'s address, and on no other page', async () => {

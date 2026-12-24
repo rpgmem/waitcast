@@ -259,6 +259,50 @@ final class StreamsTest extends \WP_UnitTestCase {
 		self::assertSame( array(), $this->requests );
 	}
 
+	public function test_only_a_playlist_plays_one_video_a_turn(): void {
+		$one = array( 'stream_turn' => ContentItems::STREAM_TURN_ONE );
+		self::assertSame( array( 'whole', 'one' ), ContentItems::STREAM_TURNS );
+		self::assertTrue( Streams::playlist( 'https://www.youtube.com/playlist?list=PLabcdefghij' ) );
+		self::assertFalse( Streams::playlist( 'https://youtu.be/dQw4w9WgXcQ' ) );
+		self::assertFalse( Streams::playlist( 'https://vimeo.com/76979871' ) );
+		$list = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij', $one );
+		self::assertIsInt( $list );
+		self::assertSame( ContentItems::STREAM_TURN_ONE, ContentItems::find( $list )['stream_turn'] ?? null );
+		self::assertIsInt( $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij' ), 'The whole playlist by default.' );
+		self::assertSame( ContentItems::STREAM_TURN_WHOLE, ContentItems::find( (int) $this->save( 'https://youtu.be/dQw4w9WgXcQ' ) )['stream_turn'] ?? null );
+		foreach ( array( 'https://youtu.be/dQw4w9WgXcQ', 'https://vimeo.com/76979871' ) as $video ) {
+			$refused = $this->save( $video, $one );
+			self::assertInstanceOf( WP_Error::class, $refused, $video );
+			self::assertSame( array( 'status' => 400, 'column' => 'stream_turn' ), $refused->get_error_data() );
+		}
+		$never = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij', array( 'stream_turn' => 'some' ) );
+		self::assertInstanceOf( WP_Error::class, $never );
+		// A playlist that becomes a single video cannot keep playing by turns.
+		$moved = ContentItems::update( $list, array( 'url' => 'https://youtu.be/dQw4w9WgXcQ' ) );
+		self::assertInstanceOf( WP_Error::class, $moved );
+		self::assertSame( 'stream_turn', $moved->get_error_data()['column'] ?? '' );
+	}
+
+	public function test_a_panel_gets_what_a_playlist_plays_each_turn(): void {
+		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Screen', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$whole = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghij' );
+		$one   = $this->save( 'https://www.youtube.com/playlist?list=PLabcdefghik', array( 'stream_turn' => ContentItems::STREAM_TURN_ONE ) );
+		self::assertIsInt( $whole );
+		self::assertIsInt( $one );
+		$manifest = static fn(): array => array_column( Schedule::manifest( (array) Devices::find( (int) $claim['device']['id'] ), '2026-12-21' )['items'], null, 'id' );
+		$entries  = $manifest();
+		self::assertSame( 'whole', $entries[ $whole ]['stream']['turn'] ?? null );
+		self::assertSame( 'one', $entries[ $one ]['stream']['turn'] ?? null );
+		self::assertTrue( $entries[ $one ]['stream']['playlist'] );
+		// What it plays each turn is part of what the panel keeps.
+		$before = $entries[ $whole ]['version'];
+		ContentItems::update( $whole, array( 'stream_turn' => ContentItems::STREAM_TURN_ONE ) );
+		self::assertNotSame( $before, $manifest()[ $whole ]['version'] );
+	}
+
 	public function test_a_manager_asks_what_a_pasted_address_is_without_a_request(): void {
 		$ask = static function ( string $url ): \WP_REST_Response {
 			$request = new \WP_REST_Request( 'POST', '/waitcast/v1/content/stream-check' );
@@ -526,6 +570,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 				'ends'     => 'video',
 				'live'     => false,
 				'playlist' => false,
+				'turn'     => '',
 			),
 			$entries[ $video ]['stream']
 		);
@@ -540,6 +585,7 @@ final class StreamsTest extends \WP_UnitTestCase {
 				'ends'     => 'time',
 				'live'     => true,
 				'playlist' => false,
+				'turn'     => '',
 			),
 			$entries[ $live ]['stream']
 		);

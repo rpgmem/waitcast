@@ -125,6 +125,40 @@
 	}
 
 	/**
+	 * Whether an address is a YouTube playlist a panel plays (#732), as
+	 * `Content\Streams::playlist()` reads it: a list named PL, OL, UU or FL.
+	 *
+	 * @param {string} address The address.
+	 * @return {boolean} Whether it is.
+	 */
+	function playlistAddress( address ) {
+		var url;
+		try {
+			url = new URL( String( address || '' ).trim() );
+		} catch {
+			return false;
+		}
+		var host = url.hostname.toLowerCase().replace( /^(www|m)\./, '' );
+		if ( 'youtube.com' !== host && 'youtube-nocookie.com' !== host ) {
+			return false;
+		}
+		return /^(PL|OL|UU|FL)[A-Za-z0-9_-]{10,}$/.test( url.searchParams.get( 'list' ) || '' );
+	}
+
+	/**
+	 * Show what a playlist plays each turn (#732) only for a playlist.
+	 *
+	 * @param {HTMLFormElement} form The rules form.
+	 */
+	function turnChoice( form ) {
+		var box = form.querySelector( '[data-wc-stream-turn]' );
+		var address = form.elements.namedItem( 'stream_url' );
+		if ( box ) {
+			box.hidden = ! playlistAddress( address ? address.value : '' );
+		}
+	}
+
+	/**
 	 * The sum of the values of a form's ticked boxes of one name.
 	 *
 	 * @param {Element} form The form.
@@ -829,6 +863,8 @@
 				return {
 					url: value( 'stream_url' ),
 					stream_end: value( 'stream_end' ) || 'video',
+					// Only a playlist plays by turns (#732).
+					stream_turn: playlistAddress( value( 'stream_url' ) ) ? value( 'stream_turn' ) || 'whole' : 'whole',
 					video_sound: sound && sound.checked ? 1 : 0,
 				};
 			},
@@ -843,6 +879,16 @@
 				}
 				set( 'stream_url', item.url );
 				set( 'stream_end', item.stream_end || 'video' );
+				set( 'stream_turn', item.stream_turn || 'whole' );
+				turnChoice( form );
+			},
+			watch: function ( form ) {
+				var address = form.querySelector( 'input[name="stream_url"]' );
+				if ( address ) {
+					address.addEventListener( 'input', function () {
+						turnChoice( form );
+					} );
+				}
 			},
 		},
 		link: {

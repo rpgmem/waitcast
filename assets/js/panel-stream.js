@@ -230,6 +230,16 @@
 		var playlist = !! ( entry.stream && entry.stream.playlist ) && ! vimeo;
 		var size = 0;
 		var index = 0;
+		// A playlist played by turns (#732): the whole of it, or one video,
+		// each video for `each` milliseconds at most, starting at `first`.
+		// `timed` is the video whose time runs, `aim` the one asked for and
+		// not playing yet, and `state` the player's last state.
+		var turn = playlist && ( 'whole' === env.turn || 'one' === env.turn ) ? env.turn : '';
+		var each = Math.max( 0, Number( env.each ) || 0 );
+		var aim = turn && Number( env.first ) > 0 ? Math.floor( Number( env.first ) ) : -1;
+		var timed = -1;
+		var state = -1;
+		var clock = null;
 
 		function send( message ) {
 			if ( ! frame.contentWindow || -1 === allowed.indexOf( target ) ) {
@@ -267,7 +277,72 @@
 			self.start();
 		}
 
+		/**
+		 * Time the video playing now (#732), once it is the one asked for:
+		 * a new video in a whole playlist gets its own time, and one after
+		 * the video it played ends a playlist played one video a turn.
+		 */
+		function track() {
+			if ( ! turn || YT_PLAYING !== state ) {
+				return;
+			}
+			if ( aim >= 0 ) {
+				if ( index !== aim ) {
+					return;
+				}
+				aim = -1;
+			}
+			if ( timed === index ) {
+				return;
+			}
+			if ( timed >= 0 && 'one' === turn ) {
+				self.end();
+				return;
+			}
+			timed = index;
+			win.clearTimeout( clock );
+			if ( each > 0 ) {
+				clock = win.setTimeout( onward, each );
+			}
+			if ( 'function' === typeof env.onVideo ) {
+				env.onVideo( index, size );
+			}
+		}
+
+		/**
+		 * The video asked for first (#732), once the playlist's size is
+		 * known: past the last, the first; asked for when another plays.
+		 */
+		function aimAt() {
+			if ( aim < 0 || size < 1 ) {
+				return;
+			}
+			if ( aim >= size ) {
+				aim = 0;
+			}
+			if ( aim !== index ) {
+				command( 'playVideoAt', aim );
+			}
+		}
+
+		/**
+		 * A video's time is up, or it ended (#732): the next video of a
+		 * whole playlist, or the item's end after one video or the last.
+		 */
+		function onward() {
+			win.clearTimeout( clock );
+			if ( 'one' === turn || size < 1 || index >= size - 1 ) {
+				self.end();
+				return;
+			}
+			command( 'playVideoAt', index + 1 );
+		}
+
 		function ended() {
+			if ( turn ) {
+				onward();
+				return;
+			}
 			if ( playlist && index < size - 1 ) {
 				// YouTube goes on to the playlist's next video by itself.
 				return;
@@ -328,13 +403,19 @@
 				if ( 'number' === typeof info.playlistIndex ) {
 					index = info.playlistIndex;
 				}
+				aimAt();
 			}
-			var state = youtubeState( message );
-			if ( YT_PLAYING === state ) {
+			var now = youtubeState( message );
+			if ( null !== now ) {
+				state = now;
+			}
+			if ( YT_PLAYING === now ) {
 				started();
-			} else if ( YT_ENDED === state ) {
+			} else if ( YT_ENDED === now ) {
 				ended();
+				return;
 			}
+			track();
 		}
 
 		win.addEventListener( 'message', onMessage );
@@ -362,15 +443,23 @@
 			},
 			pause: function () {
 				paused = true;
+				win.clearTimeout( clock );
 				apply();
 			},
 			play: function () {
 				paused = false;
+				if ( timed >= 0 && each > 0 ) {
+					// A paused video's time starts over.
+					win.clearTimeout( clock );
+					clock = win.setTimeout( onward, each );
+				}
 				apply();
 			},
 			restart: function () {
 				self.ended = false;
 				paused = false;
+				timed = -1;
+				win.clearTimeout( clock );
 				if ( playlist ) {
 					command( 'playVideoAt', 0 );
 				} else {
@@ -381,6 +470,7 @@
 			close: function () {
 				win.removeEventListener( 'message', onMessage );
 				win.clearInterval( listen );
+				win.clearTimeout( clock );
 				frame.src = 'about:blank';
 			},
 		} );

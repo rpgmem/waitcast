@@ -184,6 +184,7 @@ DocMarkup::options(
 	array(
 		__( 'Video address', 'waitcast' )           => __( 'Another address of the same kinds. A new HLS address is checked again.', 'waitcast' ),
 		__( 'Ends', 'waitcast' )                    => __( '**With the video** (the default) shows the next item when the video ends, and at its seconds at most. **After its seconds** plays it again until they pass. A live stream always plays for its seconds.', 'waitcast' ),
+		__( 'Each turn plays', 'waitcast' )         => __( 'For a YouTube playlist only: **The whole playlist** (the default) or **One video** each time the item comes round.', 'waitcast' ),
 		__( 'Seconds on screen', 'waitcast' )       => sprintf(
 			/* translators: %d: the seconds an online video starts with. */
 			__( 'Starts at %d.', 'waitcast' ),
@@ -198,7 +199,7 @@ DocMarkup::items(
 		__( 'An online video is never kept offline. A panel without a connection skips it; a video that must play offline goes to the Media Library and plays as a video.', 'waitcast' ),
 		__( 'A video that has not started in 20 seconds, or that its player reports as failing, gives way to the next item at once, and **Devices** says so for an hour.', 'waitcast' ),
 		__( 'In a sync group every panel plays it for its seconds, and only the first plays its sound.', 'waitcast' ),
-		__( 'A YouTube playlist ends with its last video, within the item\'s seconds; **After its seconds** starts it again from its first video. A Mix (an address with `list=RD`) is refused: YouTube makes it for each viewer and it never ends.', 'waitcast' ),
+		__( 'In a YouTube playlist the seconds count for each video: **With the video** plays each until it ends, at its seconds at most, and **After its seconds** plays each for its seconds. **Each turn plays** picks **The whole playlist** (every video to the last, then the next item) or **One video** (the one after the video the panel played last, then the next item). After the last video the playlist starts again from the first, and each panel keeps its own place. In a sync group a playlist plays for the group\'s slot. A Mix (an address with `list=RD`) is refused: YouTube makes it for each viewer and it never ends.', 'waitcast' ),
 		__( 'Reports count one play each time it starts.', 'waitcast' ),
 		__( 'A web page saved earlier with a video\'s address still plays as a page, and its rules say so: add it again as an online video and remove the page.', 'waitcast' ),
 	)

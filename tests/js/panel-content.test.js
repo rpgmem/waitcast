@@ -4856,6 +4856,54 @@ describe( 'an online video (#652)', () => {
 		member.content.stop();
 	} );
 
+	it( 'plays a playlist by turns, each video timed by the player (#732)', async () => {
+		const list = ( turn, ends ) => video( 1, { seconds: 60, stream: { provider: 'youtube', ends: ends || 'video', live: false, playlist: true, turn } } );
+		const whole = run( [ list( 'whole', 'time' ), PAGE() ] );
+		await whole.content.start();
+		const player = whole.streams.opened[ 0 ];
+		expect( player.env ).toMatchObject( { loop: false, turn: 'whole', each: 60000, first: 0 } );
+		// Each video re-arms the item's watch: three videos outlast its seconds.
+		for ( let video = 0; video < 3; video++ ) {
+			player.env.onVideo( video, 3 );
+			await vi.advanceTimersByTimeAsync( 60000 );
+			expect( player.closed ).toBe( false );
+		}
+		player.env.onEnd();
+		await flush();
+		expect( player.closed ).toBe( true );
+		whole.content.stop();
+		window.localStorage.clear();
+
+		const one = run( [ list( 'one' ), PAGE() ] );
+		await one.content.start();
+		expect( one.streams.opened[ 0 ].env ).toMatchObject( { turn: 'one', first: 0 } );
+		one.streams.opened[ 0 ].env.onVideo( 4, 6 );
+		one.content.stop();
+		const again = run( [ list( 'one' ), PAGE() ] );
+		await again.content.start();
+		expect( again.streams.opened[ 0 ].env.first ).toBe( 5, 'The next turn starts after the video this panel played last.' );
+		again.content.stop();
+	} );
+
+	it( 'moves a stalled playlist on a little after one video\'s time (#732)', async () => {
+		const { content, streams } = run( [ video( 1, { seconds: 60, stream: { provider: 'youtube', ends: 'video', live: false, playlist: true, turn: 'whole' } } ), PAGE() ] );
+		await content.start();
+		await vi.advanceTimersByTimeAsync( 60000 + 19999 );
+		expect( streams.opened[ 0 ].closed ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( streams.opened[ 0 ].closed ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'plays a playlist in a sync group for the group\'s slot, as before (#732)', async () => {
+		const streams = fakeStream();
+		const member = setup( { stream: streams, caches: false, request: () => answer( manifest( { items: [ video( 1, { stream: { provider: 'youtube', ends: 'video', live: false, playlist: true, turn: 'one' } } ) ], music: [], sync: { group: 1, mode: 'sync', index: 0, count: 2, sound: true } } ) ) } );
+		await member.content.start();
+		await flush();
+		expect( streams.opened[ 0 ].env ).toMatchObject( { loop: true, turn: '' } );
+		member.content.stop();
+	} );
+
 	it( 'keeps its sound off when the item has none', async () => {
 		const { content, streams } = run( [ video( 1, { sound: false } ) ] );
 		await content.start();
