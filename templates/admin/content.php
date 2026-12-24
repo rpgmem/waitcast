@@ -454,7 +454,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Headlines ticker', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site\'s posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the latest headlines, from this site\'s posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns.', 'waitcast' ); ?></p>
 				<ol class="wc-content-list" data-wc-list="ticker"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-ticker-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="ticker"><?php esc_html_e( 'No headlines ticker.', 'waitcast' ); ?></p>

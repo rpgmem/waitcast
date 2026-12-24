@@ -302,8 +302,8 @@
 	 *   when its file is drawn into its card; a live entry makes its frame;
 	 * - `card`: the card drawn for it, and `bare` when only an entry without a
 	 *   file is drawn as that card;
-	 * - `whole`: whether its card fills the stage, with its own dots and no
-	 *   headlines under it.
+	 * - `whole`: whether its card fills the stage with its own dots; the
+	 *   headlines run under it as under any other (#730).
 	 *
 	 * An entry whose kind is none of these is a picture.
 	 */
@@ -3239,8 +3239,8 @@
 		}
 
 		/**
-		 * The headlines ticker under the stage (#476), while something other
-		 * than a post's card is on the stage; layout C lifts it above its
+		 * The headlines ticker under the stage (#476), whatever is on the
+		 * stage, a post's card too (#730); layout C lifts it above its
 		 * band. Which ticker runs changes only at the end of a pass (#675),
 		 * whatever the stage does meanwhile, so a scroll is never cut: this
 		 * builds the strip when it is empty and hides it at once when the
@@ -3253,7 +3253,7 @@
 			if ( ! bar ) {
 				return;
 			}
-			if ( ! running || ! manifest || media.hidden || ! shown || kindOf( shown ).whole ) {
+			if ( ! running || ! manifest || media.hidden || ! shown ) {
 				strip( bar, null );
 				return;
 			}
@@ -3286,7 +3286,9 @@
 				}
 				var kinds = Array.isArray( under.kinds ) ? under.kinds : [];
 				var items = Array.isArray( under.items ) ? under.items : [];
-				return -1 !== kinds.indexOf( shown.kind ) || -1 !== items.indexOf( shown.id );
+				// A link card, or a page shown as a card, plays as a post's
+				// and is listed as its own kind (#730).
+				return -1 !== kinds.indexOf( shown.listed || shown.kind ) || -1 !== items.indexOf( shown.id );
 			} ), status, offline );
 		}
 

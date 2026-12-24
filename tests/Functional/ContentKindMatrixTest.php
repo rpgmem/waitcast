@@ -203,7 +203,7 @@ final class ContentKindMatrixTest extends \WP_UnitTestCase {
 		'countdown' => 'items countdown: bytes,countdown,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'figures'   => 'items figures: bytes,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'image'     => 'items image: bytes,caption,fit,frequency,from,id,kind,reload,same,seconds,sources,title,to,url,version,waiting,when',
-		'link'      => 'items post: bytes,card,frequency,from,id,kind,post,reload,same,seconds,title,to,url,version,waiting,when',
+		'link'      => 'items post: bytes,card,frequency,from,id,kind,listed,post,reload,same,seconds,title,to,url,version,waiting,when',
 		'music'     => 'music music: album,artist,bytes,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'page'      => 'items page: bytes,frequency,from,id,kind,reload,same,seconds,title,to,url,version,waiting,when',
 		'post'      => 'items post: bytes,card,frequency,from,id,kind,post,reload,same,seconds,sources,title,to,url,version,waiting,when',
