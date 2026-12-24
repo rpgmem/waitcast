@@ -174,7 +174,8 @@ DocMarkup::heading( 'content', 'online', 'monitor', $waitcast_sections['online']
 DocMarkup::para( __( 'An online video plays from where it is published, without a copy on this site: a YouTube or Vimeo video, a live broadcast, or an HLS stream (an address ending in `.m3u8`), such as a camera\'s through a gateway.', 'waitcast' ) );
 DocMarkup::steps(
 	array(
-		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, or the stream\'s playlist.', 'waitcast' ),
+		__( 'Open **Add**, pick **Online video** and paste the address as the browser shows it: a video\'s page, a short `youtu.be` link, a Shorts or live address, a YouTube playlist, or the stream\'s playlist.', 'waitcast' ),
+		__( 'A YouTube address is checked as soon as it is pasted: the editor opens YouTube\'s player as a panel does and says whether the video plays, how many videos a playlist has, or why it will not play (the owner does not allow it outside YouTube, or it was deleted or is private). The check runs in this browser, on this network; a panel on another network can still be blocked.', 'waitcast' ),
 		__( '**Add** checks the address. A YouTube or Vimeo address is read as it is; an HLS stream is asked for once, as a panel would, and refused with the reason when it would not play.', 'waitcast' ),
 	)
 );
@@ -197,6 +198,7 @@ DocMarkup::items(
 		__( 'An online video is never kept offline. A panel without a connection skips it; a video that must play offline goes to the Media Library and plays as a video.', 'waitcast' ),
 		__( 'A video that has not started in 20 seconds, or that its player reports as failing, gives way to the next item at once, and **Devices** says so for an hour.', 'waitcast' ),
 		__( 'In a sync group every panel plays it for its seconds, and only the first plays its sound.', 'waitcast' ),
+		__( 'A YouTube playlist ends with its last video, within the item\'s seconds; **After its seconds** starts it again from its first video. A Mix (an address with `list=RD`) is refused: YouTube makes it for each viewer and it never ends.', 'waitcast' ),
 		__( 'Reports count one play each time it starts.', 'waitcast' ),
 		__( 'A web page saved earlier with a video\'s address still plays as a page, and its rules say so: add it again as an online video and remove the page.', 'waitcast' ),
 	)

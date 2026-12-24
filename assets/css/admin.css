@@ -141,6 +141,24 @@
 	color: var(--wc-admin-ink);
 }
 
+/*
+ * The check of an online video's address (#728): what YouTube's player
+ * answers, with the player itself while it is asked. YouTube's terms want an
+ * embedded player at least 200px high.
+ */
+.wc-stream-check {
+	flex-wrap: wrap;
+	margin-top: 8px;
+}
+
+.wc-stream-check-player {
+	display: block;
+	width: 356px;
+	max-width: 100%;
+	height: 200px;
+	border: 0;
+}
+
 /* The badge beside a card's title: what the card's state comes to (#62). */
 .wc-admin-badge {
 	margin-left: auto;
