@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **An issuer chooses how large its printed QR code is** (#719). **QR code size** on the issuer's Printing section prints Large, Medium or Small (6, 5 or 4 dots a module), as an image or through the printer's own code; an issuer never saved prints as before.
+
+### Fixed
+
+- **The test paper's QR code is as large as a real ticket's** (#719). Its filler text was all capitals, which the encoder packs denser than a follow address, so the test printed a smaller code than the tickets would.
+
 ## [1.10.0] (2026-12-21) — `8a0dae9`
 
 ### Added

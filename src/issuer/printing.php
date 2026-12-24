@@ -41,7 +41,7 @@ use WP_Error;
  * is how the tablet learns to open the panel.
  *
  * @phpstan-type Setup array{hash: string, until: int, tries: int}
- * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, profile: string}
+ * @phpstan-type Config array{print: bool, connection: string, width: int, codepage: string, qr: string, qr_size: string, columns: int, codepage_number: int|null, profile: string}
  * @phpstan-type Sample array{prefix: string, sector: string, place: string, service: string}
  */
 final class Printing {
@@ -124,6 +124,27 @@ final class Printing {
 	public const QRS = array( 'image', 'printer' );
 
 	/**
+	 * How large the follow QR prints (#719).
+	 */
+	public const QR_SIZE = 'print_qr_size';
+
+	/**
+	 * The sizes a manager may choose, largest first. The paper gives each its
+	 * dots a module (`QR_SIZES` in `assets/js/escpos.js`), on either paper.
+	 */
+	public const QR_SIZES = array( 'large', 'medium', 'small' );
+
+	/**
+	 * The size an issuer never saved prints at: what each paper printed
+	 * before the size could be chosen, so nothing changes until a manager
+	 * chooses.
+	 */
+	public const QR_SIZE_DEFAULTS = array(
+		80 => 'large',
+		58 => 'medium',
+	);
+
+	/**
 	 * The characters a line holds (#610).
 	 */
 	public const COLUMNS = 'print_columns';
@@ -173,15 +194,18 @@ final class Printing {
 		$width      = $stored[ self::WIDTH ] ?? null;
 		$codepage   = $stored[ self::CODEPAGE ] ?? null;
 		$qr         = $stored[ self::QR ] ?? null;
+		$size       = $stored[ self::QR_SIZE ] ?? null;
 		$columns    = $stored[ self::COLUMNS ] ?? null;
 		$number     = $stored[ self::CODEPAGE_NUMBER ] ?? null;
 		$profile    = $stored[ self::PROFILE ] ?? null;
+		$width      = is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0];
 		return array(
 			'print'           => true === ( $stored[ self::PRINT ] ?? null ),
 			'connection'      => is_string( $connection ) && in_array( $connection, self::CONNECTIONS, true ) ? $connection : self::CONNECTIONS[0],
-			'width'           => is_int( $width ) && in_array( $width, self::WIDTHS, true ) ? $width : self::WIDTHS[0],
+			'width'           => $width,
 			'codepage'        => is_string( $codepage ) && in_array( $codepage, self::CODEPAGES, true ) ? $codepage : self::CODEPAGES[0],
 			'qr'              => is_string( $qr ) && in_array( $qr, self::QRS, true ) ? $qr : self::QRS[0],
+			'qr_size'         => is_string( $size ) && in_array( $size, self::QR_SIZES, true ) ? $size : self::QR_SIZE_DEFAULTS[ $width ],
 			'columns'         => is_int( $columns ) && in_array( $columns, self::COLUMN_COUNTS, true ) ? $columns : self::COLUMN_COUNTS[0],
 			'codepage_number' => self::number( $number ),
 			'profile'         => is_string( $profile ) && in_array( $profile, PrinterProfiles::ids(), true ) ? $profile : PrinterProfiles::ids()[0],
@@ -210,9 +234,10 @@ final class Printing {
 	 * @param int      $columns    One of {@see self::COLUMN_COUNTS}.
 	 * @param int|null $number     The table's number for `ESC t n`, or null for Epson's.
 	 * @param string   $profile    One of {@see PrinterProfiles::ids()}.
+	 * @param ?string  $size       One of {@see self::QR_SIZES}, or null to follow the paper's default.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage, string $qr = self::QRS[0], int $columns = 0, ?int $number = null, string $profile = 'generic' ): true|WP_Error {
+	public static function save( int $id, bool $prints, string $connection, int $width, string $codepage, string $qr = self::QRS[0], int $columns = 0, ?int $number = null, string $profile = 'generic', ?string $size = null ): true|WP_Error {
 		$device = self::issuer( $id );
 		if ( $device instanceof WP_Error ) {
 			return $device;
@@ -228,6 +253,9 @@ final class Printing {
 		}
 		if ( ! in_array( $qr, self::QRS, true ) ) {
 			return new WP_Error( 'waitcast_print_qr', __( 'Choose how the QR code is printed.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( null !== $size && ! in_array( $size, self::QR_SIZES, true ) ) {
+			return new WP_Error( 'waitcast_print_qr_size', __( 'Choose the QR code\'s size.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		if ( ! in_array( $columns, self::COLUMN_COUNTS, true ) ) {
 			return new WP_Error( 'waitcast_print_columns', __( 'Choose 48, 42 or 32 characters per line, or the paper\'s.', 'waitcast' ), array( 'status' => 400 ) );
@@ -247,6 +275,11 @@ final class Printing {
 		$stored[ self::QR ]         = $qr;
 		$stored[ self::COLUMNS ]    = $columns;
 		$stored[ self::PROFILE ]    = $profile;
+		if ( null === $size ) {
+			unset( $stored[ self::QR_SIZE ] );
+		} else {
+			$stored[ self::QR_SIZE ] = $size;
+		}
 		if ( null === $number ) {
 			unset( $stored[ self::CODEPAGE_NUMBER ] );
 		} else {
@@ -356,7 +389,7 @@ final class Printing {
 	 * @param array<string, mixed>      $device   The device's row.
 	 * @param array<string, mixed>|null $location Its location's row.
 	 * @param int                       $now      Unix UTC seconds.
-	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, columns: int, codepage_number: int|null, profile: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int, paper: string}|null, sample: Sample|null, follow_length: int}
+	 * @return array{print: bool, connection: string, width: int, codepage: string, qr: string, qr_size: string, columns: int, codepage_number: int|null, profile: string, header: list<string>, setup_until: int|null, test: array{id: string, until: int, paper: string}|null, sample: Sample|null, follow_length: int}
 	 */
 	public static function state( array $device, ?array $location, int $now ): array {
 		return self::of( $device ) + array(
@@ -365,8 +398,9 @@ final class Printing {
 			// A test a manager asked from Devices (#605), printed once.
 			'test'          => PrintTest::pending( $device, $now ),
 			'sample'        => null === $location ? null : self::sample( $location ),
-			// The test print's QR is as long as a follow address, so it is
-			// drawn at the same size and density as a real ticket's.
+			// The test print's QR is as long as a follow address and in the
+			// same encoding mode (`escpos.testQr()`, #719), so it is drawn at
+			// the same size and density as a real ticket's.
 			'follow_length' => mb_strlen( FollowPage::url( str_repeat( 'x', self::TOKEN_LENGTH ) ) ),
 		);
 	}

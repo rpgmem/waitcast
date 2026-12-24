@@ -608,6 +608,7 @@
 				number: printing.codepage_number,
 				columns: printing.columns,
 				qr: printing.qr,
+				qrSize: printing.qr_size,
 				profile: printing.profile,
 			};
 		}

@@ -149,6 +149,36 @@ describe( 'ticket', () => {
 		expect( escpos.COLUMNS[ 58 ] ).toBe( 32 );
 	} );
 
+	it( 'prints the printer\'s QR at the chosen size, or at the paper\'s when none is chosen', () => {
+		const module = ( options ) => {
+			const bytes = escpos.ticket( TICKET, { qr: 'printer', ...options } );
+			const at = find( bytes, [ GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43 ] );
+			expect( at ).not.toBe( -1 );
+			return bytes[ at + 7 ];
+		};
+		expect( module( { width: 80, qrSize: 'large' } ) ).toBe( 6 );
+		expect( module( { width: 80, qrSize: 'medium' } ) ).toBe( 5 );
+		expect( module( { width: 80, qrSize: 'small' } ) ).toBe( 4 );
+		expect( module( { width: 58, qrSize: 'large' } ) ).toBe( 6 );
+		expect( module( { width: 80 } ) ).toBe( 6 );
+		expect( module( { width: 58 } ) ).toBe( 5 );
+		expect( module( { width: 80, qrSize: 'huge' } ) ).toBe( 6 );
+		expect( module( { width: 80, qrSize: 'toString' } ) ).toBe( 6 );
+	} );
+
+	it( 'draws the QR image at the chosen size, each module a square of that many dots', () => {
+		const modules = escpos.matrix( TICKET.follow, qrcodegen ).length;
+		const across = ( options ) => {
+			const bytes = escpos.ticket( TICKET, { width: 80, qrcodegen, ...options } );
+			const at = find( bytes, [ GS, 0x76, 0x30, 0x00 ] );
+			expect( at ).not.toBe( -1 );
+			return bytes[ at + 4 ] | ( bytes[ at + 5 ] << 8 );
+		};
+		expect( across( { qrSize: 'small' } ) ).toBe( Math.ceil( ( modules * 4 ) / 8 ) );
+		expect( across( { qrSize: 'medium' } ) ).toBe( Math.ceil( ( modules * 5 ) / 8 ) );
+		expect( across( {} ) ).toBe( Math.ceil( ( modules * 6 ) / 8 ) );
+	} );
+
 	it( 'selects code page 850 when the issuer names it, and 860 for a name it does not know', () => {
 		expect( Array.from( escpos.ticket( TICKET, { codepage: 'cp850' } ).slice( 0, 5 ) ) ).toEqual( [ ESC, 0x40, ESC, 0x74, 2 ] );
 		expect( find( escpos.ticket( TICKET, { codepage: 'cp850' } ), [ 0x45, 0x44, 0x55, 0x43, 0x41, 0x80, 0xc7, 0x4f ] ) ).not.toBe( -1 );
@@ -174,7 +204,17 @@ describe( 'test print', () => {
 		expect( qr ).toHaveLength( 100 );
 		expect( qr.startsWith( escpos.TEST_QR + ' ' + escpos.TEST_QR ) ).toBe( true );
 		expect( escpos.testQr( 5 ) ).toBe( escpos.TEST_QR );
-		expect( escpos.TEST_QR ).toMatch( /^[A-Z -]+$/ );
+		expect( escpos.TEST_QR ).toMatch( /^[A-Za-z -]+$/ );
+	} );
+
+	it( 'draws the test QR as large as a real ticket\'s, in the same encoding mode', () => {
+		const token = 'Zx9_-aB3cD4eF5gH6iJ7kL8mN9oP0qR1sT2uV3wX4yZ';
+		[ 'https://reception.example.org', 'https://deeppink-dog-866880.hostingersite.com', 'https://a.example' ].forEach( ( home ) => {
+			const follow = home + '/waitcast/follow/#' + token;
+			const real = escpos.matrix( follow, qrcodegen );
+			const test = escpos.matrix( escpos.testQr( follow.length ), qrcodegen );
+			expect( test.length, follow ).toBe( real.length );
+		} );
 	} );
 
 	it( 'prints the banner at the top and the bottom, around a ticket\'s paper', () => {

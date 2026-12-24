@@ -145,6 +145,11 @@ final class IssuerSettings {
 		if ( ! in_array( $qr, Printing::QRS, true ) ) {
 			$errors[ Printing::QR ] = __( 'Choose how the QR code is printed.', 'waitcast' );
 		}
+		// Absent, the size follows the paper's default (#719).
+		$size = isset( $post[ Printing::QR_SIZE ] ) ? LocationsPage::text( $post[ Printing::QR_SIZE ] ) : null;
+		if ( null !== $size && ! in_array( $size, Printing::QR_SIZES, true ) ) {
+			$errors[ Printing::QR_SIZE ] = __( 'Choose the QR code\'s size.', 'waitcast' );
+		}
 		$columns = LocationsPage::int( $post[ Printing::COLUMNS ] ?? 0 );
 		if ( ! in_array( $columns, Printing::COLUMN_COUNTS, true ) ) {
 			$errors[ Printing::COLUMNS ] = __( 'Choose 48, 42 or 32 characters per line, or the paper\'s.', 'waitcast' );
@@ -193,7 +198,7 @@ final class IssuerSettings {
 				return null;
 			}
 		}
-		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number, $profile );
+		$saved = Printing::save( $id, in_array( $post[ Printing::PRINT ] ?? null, array( 1, '1', 'on' ), true ), $connection, $width, $codepage, $qr, $columns, $number, $profile, $size );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -296,7 +301,7 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_columns: int, print_codepage_number: string, print_profile: string}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
@@ -315,6 +320,7 @@ final class IssuerSettings {
 				'print_width'           => Printing::of( $device )['width'],
 				'print_codepage'        => Printing::of( $device )['codepage'],
 				'print_qr'              => Printing::of( $device )['qr'],
+				'print_qr_size'         => Printing::of( $device )['qr_size'],
 				'print_columns'         => Printing::of( $device )['columns'],
 				'print_codepage_number' => (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
 				'print_profile'         => Printing::of( $device )['profile'],
@@ -340,6 +346,7 @@ final class IssuerSettings {
 			'print_width'           => LocationsPage::int( $old[ Printing::WIDTH ] ?? Printing::of( $device )['width'] ),
 			'print_codepage'        => is_string( $old[ Printing::CODEPAGE ] ?? null ) ? $old[ Printing::CODEPAGE ] : Printing::of( $device )['codepage'],
 			'print_qr'              => is_string( $old[ Printing::QR ] ?? null ) ? $old[ Printing::QR ] : Printing::of( $device )['qr'],
+			'print_qr_size'         => is_string( $old[ Printing::QR_SIZE ] ?? null ) ? $old[ Printing::QR_SIZE ] : Printing::of( $device )['qr_size'],
 			'print_columns'         => LocationsPage::int( $old[ Printing::COLUMNS ] ?? Printing::of( $device )['columns'] ),
 			'print_codepage_number' => is_string( $old[ Printing::CODEPAGE_NUMBER ] ?? null ) ? LocationsPage::text( $old[ Printing::CODEPAGE_NUMBER ] ) : (string) ( Printing::of( $device )['codepage_number'] ?? '' ),
 			'print_profile'         => is_string( $old[ Printing::PROFILE ] ?? null ) ? $old[ Printing::PROFILE ] : Printing::of( $device )['profile'],
