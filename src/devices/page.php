@@ -395,7 +395,6 @@ final class Page {
 					'none'          => __( 'No printer connected', 'waitcast' ),
 					'unavailable'   => __( 'Not available on this tablet', 'waitcast' ),
 					'priority'      => _x( 'Priority', "a ticket's kind on a panel", 'waitcast' ),
-					'advice'        => __( 'Watch the panel and listen for your call.', 'waitcast' ),
 					'testBanner'    => __( '*** TEST PRINT ***', 'waitcast' ),
 					'testInvalid'   => __( 'Not a valid ticket', 'waitcast' ),
 					// The table test's words (#610) print without accents, so they read

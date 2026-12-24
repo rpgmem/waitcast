@@ -7,7 +7,7 @@
  *
  * A ticket prints the location's paper header, the date and time, the
  * priority level as text, the code in large type, the sector, where it is
- * and the service, the follow QR and one line of advice,
+ * and the service, the follow QR with a line about it, a line about the panel,
  * then cuts. Never a name, never the wait: both would be stale or private on
  * a paper that stays in a pocket. A test print is the same paper with a code
  * made from the clock, a QR that opens nothing, and a banner at the top and
@@ -40,8 +40,14 @@
 	// Rows per raster command: a few KB at most, under the smallest buffers.
 	var BAND = 64;
 
-	// The QR's module, in dots: as large as the paper leaves room for.
-	var QR_MODULE = { 80: 6, 58: 5 };
+	// The QR's module, in dots, by the size the issuer chose (#719): no
+	// smaller than 4, because a thermal print bleeds and a phone then
+	// misreads a 3-dot module.
+	var QR_SIZES = { large: 6, medium: 5, small: 4 };
+
+	// The size a paper prints at when the issuer names none: what each paper
+	// printed before the size could be chosen (`Printing::QR_SIZE_DEFAULTS`).
+	var QR_SIZE_DEFAULTS = { 80: 'large', 58: 'medium' };
 
 	// What a brand's paper sends before its first command and after its
 	// last (#610), by the brand's id in the issuer's settings. A Bematech
@@ -52,8 +58,11 @@
 		bematech: { start: [ GS, 0xf9, 0x20, 0x31 ], end: [ GS, 0xf9, 0x1f, 0x31 ] },
 	};
 
-	// What the test print's QR holds, repeated: plain letters, no link.
-	var TEST_QR = 'TESTE DE IMPRESSAO - SENHA INVALIDA';
+	// What the test print's QR holds, repeated: plain words, no link. In mixed
+	// case, so `qrcodegen` encodes it in byte mode as it does a follow address
+	// (lower case, `/`, `#`): all capitals would take the denser alphanumeric
+	// mode and print a smaller QR than a real ticket's (#719).
+	var TEST_QR = 'Teste de impressao - senha invalida';
 
 	// ESC t n: the code page's number in the ESC/POS table.
 	var CODE_PAGES = { cp860: 3, cp850: 2 };
@@ -213,6 +222,7 @@
 	 * @param {?number} options.number    The code page's number for `ESC t`, or null for Epson's.
 	 * @param {number}  options.columns   48, 42 or 32; anything else takes the paper's.
 	 * @param {string}  options.qr        `image` (the default) or `printer`.
+	 * @param {string}  options.qrSize    `large`, `medium` or `small`; anything else takes the paper's.
 	 * @param {Object}  options.qrcodegen The encoder; the page's `qrcodegen` when absent.
 	 * @param {string}  options.profile   The printer's brand, for the commands only it takes.
 	 * @return {Object} The writer.
@@ -223,6 +233,7 @@
 		var columns = DOTS[ options.columns ] ? options.columns : COLUMNS[ width ];
 		var number = savedNumber( options, codepage );
 		var image = 'printer' !== options.qr;
+		var qrDots = QR_SIZES[ Object.prototype.hasOwnProperty.call( QR_SIZES, options.qrSize ) ? options.qrSize : QR_SIZE_DEFAULTS[ width ] ];
 		var lib = options.qrcodegen || root.qrcodegen;
 		var brand = Object.prototype.hasOwnProperty.call( BRANDS, options.profile ) ? BRANDS[ options.profile ] : null;
 		var bytes = ( brand ? brand.start : [] ).concat( [ ESC, 0x40 ] );
@@ -257,21 +268,21 @@
 				bytes.push( ESC, 0x64, lines );
 				return writer;
 			},
-			// A QR as an image, at the printer's module size or as large as
+			// A QR as an image, at the chosen size's module or as large as
 			// the line leaves room for; or, when it cannot be drawn or the
 			// printer draws it (GS ( k), model 2, error correction M.
 			qr: function ( value ) {
 				var rows = image ? matrix( value, lib ) : null;
 				// The largest QR (177 modules) still takes 2 dots on 384.
 				if ( rows ) {
-					bytes.push.apply( bytes, raster( rows, Math.min( QR_MODULE[ width ], Math.floor( DOTS[ columns ] / rows.length ) ) ) );
+					bytes.push.apply( bytes, raster( rows, Math.min( qrDots, Math.floor( DOTS[ columns ] / rows.length ) ) ) );
 					bytes.push( LF );
 					return writer;
 				}
 				var data = encode( value, 'ascii' );
 				var length = data.length + 3;
 				bytes.push( GS, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00 );
-				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, QR_MODULE[ width ] );
+				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, qrDots );
 				bytes.push( GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31 );
 				bytes.push( GS, 0x28, 0x6b, length & 0xff, length >> 8, 0x31, 0x50, 0x30 );
 				bytes.push.apply( bytes, data );
@@ -335,11 +346,15 @@
 				out.text( line );
 			}
 		} );
+		// The line about the QR code only under one, then where the panel is (#721).
 		if ( qr ) {
 			out.feed( 1 ).qr( qr );
+			if ( ticket.followNote ) {
+				out.text( ticket.followNote );
+			}
 		}
-		if ( ticket.advice ) {
-			out.text( ticket.advice );
+		if ( ticket.panelNote ) {
+			out.text( ticket.panelNote );
 		}
 	}
 
@@ -355,7 +370,8 @@
 	 * @param {string}   ticket.place   Where it is, or ''.
 	 * @param {string}   ticket.service The service.
 	 * @param {string}   ticket.follow  The follow address, or '' for no QR.
-	 * @param {string}   ticket.advice  The line under the QR.
+	 * @param {string}   ticket.followNote The line about the QR, printed only under one.
+	 * @param {string}   ticket.panelNote  The line about the panel.
 	 * @param {Object}   options        The paper ({ width, codepage }).
 	 * @return {Uint8Array} The bytes.
 	 */
@@ -498,6 +514,7 @@
 		DOTS: DOTS,
 		BRANDS: BRANDS,
 		TEST_QR: TEST_QR,
+		QR_SIZES: QR_SIZES,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {

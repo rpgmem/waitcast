@@ -13,6 +13,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\PaperNotes;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
@@ -33,6 +34,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Issuer\Printing
  * @covers \WaitCast\Issuer\PaperHeader
+ * @covers \WaitCast\Issuer\PaperNotes
  * @covers \WaitCast\Issuer\PrinterProfiles
  * @covers \WaitCast\Model\Devices
  * @covers \WaitCast\Devices\DeviceHealth
@@ -103,6 +105,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'width'      => 80,
 				'codepage'   => 'cp860',
 				'qr'              => 'image',
+				'qr_size'         => 'large',
 				'columns'         => 0,
 				'codepage_number' => null,
 				'profile'         => 'generic',
@@ -128,6 +131,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'width'      => 58,
 				'codepage'   => 'cp860',
 				'qr'              => 'image',
+				'qr_size'         => 'medium',
 				'columns'         => 0,
 				'codepage_number' => null,
 				'profile'         => 'generic',
@@ -148,7 +152,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 
 	public function test_a_stored_value_out_of_shape_reads_as_its_default(): void {
 		$id = $this->deviceId( $this->token() );
-		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72,"print_codepage":"cp437","print_qr":"svg","print_columns":40,"print_codepage_number":256}' ) );
+		Devices::update( $id, array( 'settings' => '{"print":"yes","print_connection":"serial","print_width":72,"print_codepage":"cp437","print_qr":"svg","print_qr_size":"huge","print_columns":40,"print_codepage_number":256}' ) );
 		self::assertSame(
 			array(
 				'print'      => false,
@@ -156,6 +160,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'width'      => 80,
 				'codepage'   => 'cp860',
 				'qr'              => 'image',
+				'qr_size'         => 'large',
 				'columns'         => 0,
 				'codepage_number' => null,
 				'profile'         => 'generic',
@@ -335,6 +340,67 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'Write the paper header in up to 3 lines of up to 32 characters.', $html );
 		self::assertStringContainsString( 'name="paper_header"', $html );
+		unset( $_REQUEST['_wpnonce'] );
+	}
+
+	public function test_the_two_lines_under_the_qr_print_the_defaults_until_the_location_writes_them(): void {
+		$defaults = array(
+			'follow' => 'Follow your ticket with the QR code above.',
+			'panel'  => 'Wait for your call on the panel.',
+		);
+		self::assertSame( $defaults, PaperNotes::of( null ) );
+		self::assertSame( $defaults, PaperNotes::of( (array) Locations::find( $this->location ) ), 'empty prints the default' );
+
+		self::assertTrue( Locations::update( $this->location, array( 'paper_panel_note' => 'Painel no térreo, ao lado da entrada.' ) ) );
+		self::assertSame( array( 'follow' => $defaults['follow'], 'panel' => 'Painel no térreo, ao lado da entrada.' ), PaperNotes::of( (array) Locations::find( $this->location ) ) );
+
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => "  Siga\n pelo   QR " ) ) );
+		self::assertSame( 'Siga pelo QR', ( (array) Locations::find( $this->location ) )['paper_follow_note'], 'one line, its spaces collapsed' );
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => str_repeat( 'é', PaperNotes::MAX ) ) ), 'counted in characters, not bytes' );
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => '' ) ) );
+		foreach ( PaperNotes::COLUMNS as $column ) {
+			$refused = Locations::update( $this->location, array( $column => str_repeat( 'a', PaperNotes::MAX + 1 ) ) );
+			self::assertInstanceOf( WP_Error::class, $refused );
+			self::assertSame( array( 'status' => 400, 'column' => $column ), $refused->get_error_data() );
+		}
+
+		$id = $this->deviceId( $this->token() );
+		self::assertSame( array( 'follow' => $defaults['follow'], 'panel' => 'Painel no térreo, ao lado da entrada.' ), Issuer::state( (array) Devices::find( $id ), time() )['printing']['notes'] );
+	}
+
+	public function test_the_general_tab_saves_the_two_lines_and_says_why_it_refuses_one(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
+		$post                 = fn( string $follow, string $panel ): array => array(
+			'waitcast_action'   => 'save_general',
+			'location'          => (string) $this->location,
+			'name'              => 'Reception',
+			'active'            => '1',
+			'paper_follow_note' => $follow,
+			'paper_panel_note'  => $panel,
+		);
+
+		self::assertIsString( LocationsPage::process( $post( '  <b>Siga</b>   pelo QR ', 'Painel na sala 3' ) ) );
+		$row = (array) Locations::find( $this->location );
+		self::assertSame( array( 'Siga pelo QR', 'Painel na sala 3' ), array( $row['paper_follow_note'], $row['paper_panel_note'] ), 'tags and extra spaces are dropped' );
+
+		self::assertNull( LocationsPage::process( $post( 'Siga pelo QR', str_repeat( 'a', PaperNotes::MAX + 1 ) ) ) );
+		self::assertSame( 'Painel na sala 3', ( (array) Locations::find( $this->location ) )['paper_panel_note'], 'a refusal writes nothing' );
+
+		$_GET = array(
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		ob_start();
+		LocationsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'Write the line in up to 64 characters.', $html );
+		self::assertStringContainsString( 'id="waitcast-location-paper-panel-note-error"', $html );
+		self::assertStringContainsString( 'name="paper_follow_note" value="Siga pelo QR"', $html );
+		self::assertStringContainsString( 'placeholder="Wait for your call on the panel."', $html );
+
+		self::assertIsString( LocationsPage::process( $post( '', '' ) ) );
+		self::assertSame( array( 'follow' => 'Follow your ticket with the QR code above.', 'panel' => 'Wait for your call on the panel.' ), PaperNotes::of( (array) Locations::find( $this->location ) ), 'cleared, the defaults print again' );
 		unset( $_REQUEST['_wpnonce'] );
 	}
 
@@ -527,6 +593,7 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 				'width'      => 58,
 				'codepage'   => 'cp850',
 				'qr'              => 'image',
+				'qr_size'         => 'medium',
 				'columns'         => 0,
 				'codepage_number' => null,
 				'profile'         => 'generic',
@@ -629,6 +696,56 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/name="print_qr" value="printer"\s+checked/', $html );
 		self::assertMatchesRegularExpression( '/name="print_columns" value="48"\s+checked/', $html );
 		self::assertMatchesRegularExpression( '/name="print_codepage_number" value="3"/', $html );
+		unset( $_REQUEST['_wpnonce'] );
+		$_GET = array();
+	}
+
+	public function test_the_qr_size_is_saved_reaches_the_issuer_and_follows_the_paper_until_chosen(): void {
+		$id = $this->deviceId( $this->token() );
+		self::assertSame( array( 'large', 'medium', 'small' ), Printing::QR_SIZES );
+
+		self::assertTrue( Printing::save( $id, true, 'usb', 58, 'cp860' ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( 'medium', Printing::of( $device )['qr_size'], 'never chosen, 58 mm prints as it did' );
+		self::assertStringNotContainsString( Printing::QR_SIZE, (string) $device['settings'], 'no size keeps nothing' );
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp860' ) );
+		self::assertSame( 'large', Printing::of( (array) Devices::find( $id ) )['qr_size'], 'never chosen, 80 mm prints as it did' );
+
+		self::assertTrue( Printing::save( $id, true, 'usb', 80, 'cp860', 'image', 0, null, 'generic', 'small' ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( 'small', Printing::of( $device )['qr_size'] );
+		self::assertSame( 'small', Issuer::state( $device, time() )['printing']['qr_size'], 'the ticket and the test print read the same size' );
+		self::assertTrue( Printing::save( $id, true, 'usb', 58, 'cp860', 'image', 0, null, 'generic', 'small' ) );
+		self::assertSame( 'small', Printing::of( (array) Devices::find( $id ) )['qr_size'], 'a chosen size stays when the paper changes' );
+
+		self::assertSame( 'waitcast_print_qr_size', $this->code( Printing::save( $id, true, 'usb', 80, 'cp860', 'image', 0, null, 'generic', 'tiny' ) ) );
+		self::assertSame( 'small', Printing::of( (array) Devices::find( $id ) )['qr_size'], 'a refusal writes nothing' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$post                 = static fn( array $fields ): array => array(
+			'waitcast_action' => 'save_issuer',
+			'device'          => (string) $id,
+			Printing::PRINT   => '1',
+		) + $fields;
+		self::assertIsString( DevicesPage::process( $post( array( Printing::QR_SIZE => 'medium' ) ) ) );
+		self::assertSame( 'medium', Printing::of( (array) Devices::find( $id ) )['qr_size'] );
+
+		$_GET['issuer'] = (string) $id;
+		self::assertNull( DevicesPage::process( $post( array( Printing::QR_SIZE => 'tiny' ) ) ) );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'id="waitcast-issuer-' . Printing::QR_SIZE . '-error"', $html, 'the field says why' );
+		self::assertSame( 'medium', Printing::of( (array) Devices::find( $id ) )['qr_size'], 'a refused post writes nothing' );
+		self::assertSame( 'tiny', IssuerSettings::values( (array) Devices::find( $id ), array( Printing::QR_SIZE => 'tiny' ) )['print_qr_size'], 'a refused post shows what was posted' );
+
+		self::assertIsString( DevicesPage::process( $post( array( Printing::QR_SIZE => 'medium' ) ) ) );
+		$_GET = array( 'issuer' => (string) $id );
+		ob_start();
+		DevicesPage::render();
+		$html = (string) ob_get_clean();
+		self::assertMatchesRegularExpression( '/name="print_qr_size" value="medium"\s+checked/', $html );
 		unset( $_REQUEST['_wpnonce'] );
 		$_GET = array();
 	}
