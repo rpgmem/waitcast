@@ -36,7 +36,7 @@ use WaitCast\Model\SyncGroups;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool}, listed?: string}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, under: array{kinds: list<string>, items: list<int>}|null, cycle: array{on: int, off: int}|null, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
  * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
@@ -238,7 +238,7 @@ final class Schedule {
 	 * ticker shows them (`ticker_show`), so the version, and with it the
 	 * redraw, changes only with what is on screen. The panel turns the
 	 * moment into "5 min ago" on its own clock.
-	 * It claims nothing: a post card on the stage hides the ticker instead.
+	 * It claims nothing: a post can show as a card and as a headline at once.
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
@@ -711,6 +711,8 @@ final class Schedule {
 			'id'      => $item['id'],
 			'post'    => 0,
 			'kind'    => ContentItems::KIND_POST,
+			// The kind it is listed as, which a ticker kept to kinds matches (#730).
+			'listed'  => $item['kind'],
 			'url'     => false === $largest ? '' : $largest['url'],
 			'title'   => $card['title'],
 			'bytes'   => false === $largest ? 0 : $largest['bytes'],
@@ -766,6 +768,8 @@ final class Schedule {
 			'id'      => $item['id'],
 			'post'    => 0,
 			'kind'    => ContentItems::KIND_POST,
+			// The kind it is listed as, which a ticker kept to kinds matches (#730).
+			'listed'  => $item['kind'],
 			'url'     => false === $largest ? '' : $largest['url'],
 			'title'   => $card['title'],
 			'bytes'   => false === $largest ? 0 : $largest['bytes'],

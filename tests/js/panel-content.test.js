@@ -3820,13 +3820,30 @@ describe( 'the headlines ticker (#476)', () => {
 		content.stop();
 	} );
 
-	it( 'steps aside while a post plays', async () => {
+	it( 'runs under a post\'s card too (#730)', async () => {
 		const { content, stage, bar } = mount( { items: [ postEntry( 7, 70 ) ], tickers: [ ticker( 8, [ 'One' ] ) ] } );
 		await content.start();
 		await flush();
-		expect( bar.hidden ).toBe( true );
-		expect( stage.classList.contains( 'has-ticker' ) ).toBe( false );
+		expect( bar.hidden ).toBe( false );
+		expect( stage.classList.contains( 'has-ticker' ) ).toBe( true );
+		expect( bar.textContent ).toContain( 'One' );
 		content.stop();
+	} );
+
+	it( 'finds a link card by the kind it is listed as, not the post card it plays as (#730)', async () => {
+		const links = mount( { items: [ postEntry( 7, 70, null, { listed: 'link' } ) ], tickers: [ ticker( 8, [ 'Links' ], { under: { kinds: [ 'link' ], items: [] } } ) ] } );
+		await links.content.start();
+		await flush();
+		expect( links.bar.hidden ).toBe( false );
+		links.content.stop();
+	} );
+
+	it( 'leaves a link card out of a ticker kept to posts (#730)', async () => {
+		const posts = mount( { items: [ postEntry( 7, 70, null, { listed: 'link' } ) ], tickers: [ ticker( 8, [ 'Posts' ], { under: { kinds: [ 'post' ], items: [] } } ) ] } );
+		await posts.content.start();
+		await flush();
+		expect( posts.bar.hidden ).toBe( true );
+		posts.content.stop();
 	} );
 
 	it( 'stays hidden with no ticker, or none in its window', async () => {

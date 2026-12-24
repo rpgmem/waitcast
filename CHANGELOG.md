@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The test paper's QR code is as large as a real ticket's** (#719). Its filler text was all capitals, which the encoder packs denser than a follow address, so the test printed a smaller code than the tickets would.
+- **A headlines ticker stays on screen under a post's card or a link card** (#730). It stepped aside for them mid-pass, even set to **Every item**; it now runs under them like under any other item, and **Some kinds** offers posts and link cards.
 
 ## [1.10.0] (2026-12-21) — `8a0dae9`
 
