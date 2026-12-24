@@ -116,5 +116,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.10.0 =
-Mais sinalização: feeds RSS e Atom na faixa de manchetes, PDFs exibidos página a página, vídeos do YouTube, Vimeo e HLS, painéis em grupos sincronizados e relatórios do que cada painel exibiu. Limites e avisos únicos agora resistem a pedidos simultâneos. Detalhes no CHANGELOG.md.
+= 1.11.0 =
+As senhas impressas escolhem o tamanho do QR code e trazem duas linhas abaixo dele. Endereços do YouTube são conferidos ao colar, playlists tocam inteiras ou um vídeo por vez, e um player parado é mandado tocar de novo. Detalhes no CHANGELOG.md.
