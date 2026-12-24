@@ -168,7 +168,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name="post_categories"', (string) ob_get_clean(), 'No category, no box.' );
 	}
 
-	public function test_a_ticker_offers_the_kinds_that_leave_it_room_and_its_turns(): void {
+	public function test_a_ticker_offers_the_kinds_of_the_screen_list_and_its_turns(): void {
 		$this->manager();
 		Locations::insert( array( 'name' => 'Reception' ) );
 		ob_start();
@@ -178,7 +178,8 @@ final class ContentPageTest extends WP_UnitTestCase {
 		$offered = array_values( array_unique( $found[1] ) );
 		self::assertSame( Kinds::underHeadlines(), $offered, 'Only the kinds the registry lets a ticker run under (#675).' );
 		self::assertSame( 2 * count( $offered ), count( $found[1] ), 'In the new ticker and in an item\'s rules.' );
-		self::assertNotContains( ContentItems::KIND_POST, $offered, 'A post shows its own title.' );
+		self::assertContains( ContentItems::KIND_POST, $offered, 'Under a post\'s card too (#730).' );
+		self::assertNotContains( ContentItems::KIND_TICKER, $offered, 'A ticker is not on the screen.' );
 		$titles = Kinds::titles();
 		self::assertStringContainsString( 'value="' . ContentItems::KIND_VIDEO . '"> ' . $titles[ ContentItems::KIND_VIDEO ] . '</label>', $html );
 		foreach ( array_merge( ContentItems::TICKER_ORDERS, ContentItems::UNDERS ) as $value ) {

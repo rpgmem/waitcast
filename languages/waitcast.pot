@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.10.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-24 15:22+0000\n"
+"POT-Creation-Date: 2026-12-24 16:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5429,7 +5429,7 @@ msgid "An agenda lists the coming events of Free Form Certificate's public calen
 msgstr ""
 
 #: templates/admin/content.php:457
-msgid "A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns."
+msgid "A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns."
 msgstr ""
 
 #: templates/admin/content.php:460
@@ -10568,7 +10568,7 @@ msgid "Its rules narrow it by date, weekday, time, **Play when** and panel like 
 msgstr ""
 
 #: templates/docs/content.php:283
-msgid "It steps aside while a post, a link card or a page's card plays (the card shows its own title) and stays off when no post matches."
+msgid "It runs under a post's card and a link card too, and stays off when no post matches."
 msgstr ""
 
 #: templates/docs/content.php:284
@@ -10576,7 +10576,7 @@ msgid "**Order of the headlines** matters only with more than one source (the si
 msgstr ""
 
 #: templates/docs/content.php:285
-msgid "**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, web pages and the other kinds that leave it room) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**."
+msgid "**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, posts, link cards, web pages and the others) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**."
 msgstr ""
 
 #: templates/docs/content.php:286

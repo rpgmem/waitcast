@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-24 15:22+0000\n"
+"POT-Creation-Date: 2026-12-24 16:16+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -5427,8 +5427,8 @@ msgid "An agenda lists the coming events of Free Form Certificate's public calen
 msgstr "Uma agenda lista os próximos eventos dos calendários públicos do Free Form Certificate, por dia, e esconde cada um quando termina. Numa faixa larga, até três aparecem lado a lado."
 
 #: templates/admin/content.php:457
-msgid "A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns."
-msgstr "Uma faixa na parte de baixo do painel com as últimas manchetes, dos posts deste site, de até cinco feeds ou de ambos, correndo enquanto a tela toca, seja o que for e durante uma chamada. Ela sai de cena enquanto toca um post, que já mostra o próprio título. Uma faixa pode aparecer embaixo de todos os itens, de certos tipos ou de certos itens. Quando várias podem tocar, aparece a primeira desta lista, a menos que se alternem."
+msgid "A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns."
+msgstr "Uma faixa na parte de baixo do painel com as últimas manchetes, dos posts deste site, de até cinco feeds ou de ambos, correndo enquanto a tela toca, seja o que for e durante uma chamada. Uma faixa pode aparecer embaixo de todos os itens, de certos tipos ou de certos itens. Quando várias podem tocar, aparece a primeira desta lista, a menos que se alternem."
 
 #: templates/admin/content.php:460
 msgid "No headlines ticker."
@@ -10566,16 +10566,16 @@ msgid "Its rules narrow it by date, weekday, time, **Play when** and panel like 
 msgstr "As regras a limitam por data, dia da semana, horário, **Tocar quando** e painel, como qualquer item. Não tem segundos na tela nem **Frequência**, porque corre ao lado da lista."
 
 #: templates/docs/content.php:283
-msgid "It steps aside while a post, a link card or a page's card plays (the card shows its own title) and stays off when no post matches."
-msgstr "Ela sai de cena enquanto um post, um cartão de link ou o cartão de uma página é exibido (o cartão mostra o próprio título) e fica desligada quando nenhum post corresponde."
+msgid "It runs under a post's card and a link card too, and stays off when no post matches."
+msgstr "Ela corre também embaixo do cartão de um post e de um cartão de link, e fica desligada quando nenhum post corresponde."
 
 #: templates/docs/content.php:284
 msgid "**Order of the headlines** matters only with more than one source (the site's posts and each feed): **By date** mixes them newest first, **Taking turns between sources** shows one headline of each in turn, and **One source at a time** shows all of a source's headlines before the next."
 msgstr "**Ordem das manchetes** só faz diferença com mais de uma fonte (os posts do site e cada feed): **Por data** mistura as fontes, das mais recentes para as mais antigas, **Intercaladas entre fontes** mostra uma manchete de cada uma por vez, e **Uma fonte por vez** mostra todas as manchetes de uma fonte antes da próxima."
 
 #: templates/docs/content.php:285
-msgid "**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, web pages and the other kinds that leave it room) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**."
-msgstr "**Aparece embaixo de** escolhe onde a faixa corre: embaixo de **Todos os itens** da lista da tela, de **Certos tipos** (imagens, vídeos, páginas web e os outros tipos que deixam espaço para ela) ou de **Certos itens** deste local. Um item excluído depois sai da lista; uma faixa que fica sem nenhum nunca aparece e entra em **Precisa de atenção**."
+msgid "**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, posts, link cards, web pages and the others) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**."
+msgstr "**Aparece embaixo de** escolhe onde a faixa corre: embaixo de **Todos os itens** da lista da tela, de **Certos tipos** (imagens, vídeos, posts, cartões de link, páginas web e os outros) ou de **Certos itens** deste local. Um item excluído depois sai da lista; uma faixa que fica sem nenhum nunca aparece e entra em **Precisa de atenção**."
 
 #: templates/docs/content.php:286
 msgid "When several tickers can play under the same item, the first in their list shows: order them with ↑ and ↓. With **Take turns with other tickers** on, a ticker shows for **Shown for (passes)** passes, then stays out for **Then out for (passes)** passes and leaves the strip to the next one. A pass is one full run of the headlines; the switch waits for the pass to end, also when the item on screen changes."
@@ -14077,6 +14077,14 @@ msgstr "Tocando agora:"
 msgid "Digital signage for any room, corridor or lift, on the screens you already have. Add service tickets when a reception needs them."
 msgstr "Sinalização digital para qualquer sala, corredor ou elevador, nas telas que você já tem. Acrescente senhas de atendimento quando uma recepção precisar."
 
+#~ msgid "A strip along the bottom of the panel with the latest headlines, from this site's posts, from up to five feeds or from both, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. A ticker can show under every item, under some kinds or under some items. When several can play, the first in this list shows, unless they take turns."
+#~ msgstr "Uma faixa na parte de baixo do painel com as últimas manchetes, dos posts deste site, de até cinco feeds ou de ambos, correndo enquanto a tela toca, seja o que for e durante uma chamada. Ela sai de cena enquanto toca um post, que já mostra o próprio título. Uma faixa pode aparecer embaixo de todos os itens, de certos tipos ou de certos itens. Quando várias podem tocar, aparece a primeira desta lista, a menos que se alternem."
+
+#~ msgid "It steps aside while a post, a link card or a page's card plays (the card shows its own title) and stays off when no post matches."
+#~ msgstr "Ela sai de cena enquanto um post, um cartão de link ou o cartão de uma página é exibido (o cartão mostra o próprio título) e fica desligada quando nenhum post corresponde."
+
+#~ msgid "**Shows under** picks where the ticker runs: under **Every item** of the screen list, under **Some kinds** (images, videos, web pages and the other kinds that leave it room) or under **Some items** of this location. An item deleted later leaves the list; a ticker left with none never shows and appears in **Needs a look**."
+#~ msgstr "**Aparece embaixo de** escolhe onde a faixa corre: embaixo de **Todos os itens** da lista da tela, de **Certos tipos** (imagens, vídeos, páginas web e os outros tipos que deixam espaço para ela) ou de **Certos itens** deste local. Um item excluído depois sai da lista; uma faixa que fica sem nenhum nunca aparece e entra em **Precisa de atenção**."
 
 #~ msgid "Watch the panel and listen for your call."
 #~ msgstr "Fique atento ao painel e à chamada."
