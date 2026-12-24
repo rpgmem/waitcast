@@ -97,6 +97,10 @@ The same standard as Free Form Certificate (its `CLAUDE.md` → "Issues, pull re
 - **After each merge** the agent closes the issue by hand, ticking or naming each acceptance criterion.
 - **Branches.** Settings → General → "Automatically delete head branches" is on, so GitHub deletes a merged PR's branch. Whatever survives, the agent lists at the end of the batch for the maintainer to delete; local worktrees the agent removes itself.
 
+## Agent tooling — `.claude/skills/` and `.claude/agents/`
+
+Adapted from Free Form Certificate (#725). The `ship` skill runs the steps of "Issues, pull requests and the merge queue" in order, from the issue to the close-out; the `steward` skill holds this repository's conventions for CI failures, conflicts and the merge queue, and is read on every PR event; the `i18n-string` skill covers a translatable string end to end. The agents run on a cheaper model, and the main session delegates only above a threshold: `code-search` (Haiku) sweeps many files and returns the conclusion with its locations; `mechanical-edit` (Sonnet) applies one fully specified change across many files; `pre-push-check` (Sonnet) runs the checks a diff needs and returns only the failures. A lookup whose target is known, an edit of two or three files or a single test run is done inline, because the brief and the round trip cost more than they save. Nothing delegated is trusted unread: read `git diff` after `mechanical-edit` and open the locations `code-search` names before acting on them. A change to encryption, personal data, capabilities, SQL or the schema is never `mechanical-edit` work, however repetitive. `ClaudeRulesReferenceTest` holds every skill and agent to a `name` matching its file, a `description`, an accepted `model`, and a mention here.
+
 ## Versioning and CHANGELOG
 
 - **The version** lives in three places, all updated in the same commit:

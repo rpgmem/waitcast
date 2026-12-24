@@ -15,6 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Contributors find the conventions and two more guards hold them** (#723). `CONTRIBUTING.md` and a Code of Conduct, a dependency review on every pull request, and two guards from Free Form Certificate: no Portuguese comment or source string, and every credential literal in tests and CI starts with `fake-`.
 
+- **Agent sessions follow the PR workflow from skills** (#725). The `ship`, `steward` and `i18n-string` skills and the `code-search`, `mechanical-edit` and `pre-push-check` agents, adapted from Free Form Certificate; `CLAUDE.md` names each, and a guard holds them to their declared names and models.
+
 ### Fixed
 
 - **The test paper's QR code is as large as a real ticket's** (#719). Its filler text was all capitals, which the encoder packs denser than a follow address, so the test printed a smaller code than the tickets would.
