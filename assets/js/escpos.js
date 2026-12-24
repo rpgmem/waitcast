@@ -7,7 +7,7 @@
  *
  * A ticket prints the location's paper header, the date and time, the
  * priority level as text, the code in large type, the sector, where it is
- * and the service, the follow QR and one line of advice,
+ * and the service, the follow QR with a line about it, a line about the panel,
  * then cuts. Never a name, never the wait: both would be stale or private on
  * a paper that stays in a pocket. A test print is the same paper with a code
  * made from the clock, a QR that opens nothing, and a banner at the top and
@@ -346,11 +346,15 @@
 				out.text( line );
 			}
 		} );
+		// The line about the QR code only under one, then where the panel is (#721).
 		if ( qr ) {
 			out.feed( 1 ).qr( qr );
+			if ( ticket.followNote ) {
+				out.text( ticket.followNote );
+			}
 		}
-		if ( ticket.advice ) {
-			out.text( ticket.advice );
+		if ( ticket.panelNote ) {
+			out.text( ticket.panelNote );
 		}
 	}
 
@@ -366,7 +370,8 @@
 	 * @param {string}   ticket.place   Where it is, or ''.
 	 * @param {string}   ticket.service The service.
 	 * @param {string}   ticket.follow  The follow address, or '' for no QR.
-	 * @param {string}   ticket.advice  The line under the QR.
+	 * @param {string}   ticket.followNote The line about the QR, printed only under one.
+	 * @param {string}   ticket.panelNote  The line about the panel.
 	 * @param {Object}   options        The paper ({ width, codepage }).
 	 * @return {Uint8Array} The bytes.
 	 */

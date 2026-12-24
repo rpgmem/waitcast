@@ -59,7 +59,8 @@ const TICKET = {
 	place: '2º andar, sala 3',
 	service: 'Protocolo',
 	follow: 'https://example.test/waitcast/follow/#abc',
-	advice: 'Fique atento ao painel.',
+	followNote: 'Acompanhe sua senha pelo QR code acima.',
+	panelNote: 'Painel no térreo, ao lado da entrada.',
 };
 
 describe( 'encode', () => {
@@ -101,7 +102,7 @@ describe( 'ticket', () => {
 
 	it( 'prints every line of the paper, the code in large type', () => {
 		const bytes = escpos.ticket( TICKET, { width: 80 } );
-		[ 'Unidade Centro', '19/12/2026 14:32', 'Gestante', 'Recursos Humanos', 'Protocolo', 'Fique atento ao painel.' ].forEach( ( line ) => {
+		[ 'Unidade Centro', '19/12/2026 14:32', 'Gestante', 'Recursos Humanos', 'Protocolo', 'Acompanhe sua senha pelo QR code acima.', 'Painel no térreo, ao lado da entrada.' ].forEach( ( line ) => {
 			expect( find( bytes, escpos.encode( line, 'cp860' ) ), line ).not.toBe( -1 );
 		} );
 		expect( find( bytes, escpos.encode( 'SECRETARIA DE EDUCAÇÃO', 'cp860' ) ) ).not.toBe( -1 );
@@ -134,6 +135,24 @@ describe( 'ticket', () => {
 		const bytes = escpos.ticket( { code: 'A001', service: 'Protocolo' }, {} );
 		expect( find( bytes, [ GS, 0x28, 0x6b ] ) ).toBe( -1 );
 		expect( find( bytes, ascii( 'A001' ) ) ).not.toBe( -1 );
+	} );
+
+	it( 'prints the line about the QR under it only, and the line about the panel after it (#721)', () => {
+		const notes = { followNote: 'Follow it above.', panelNote: 'Panel on the ground floor.' };
+		const bytes = escpos.ticket( { ...TICKET, ...notes }, { width: 80, qr: 'printer' } );
+		const qr = find( bytes, [ GS, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30 ] );
+		const follow = find( bytes, ascii( 'Follow it above.' ) );
+		const panel = find( bytes, ascii( 'Panel on the ground floor.' ) );
+		expect( qr ).not.toBe( -1 );
+		expect( follow ).toBeGreaterThan( qr );
+		expect( panel ).toBeGreaterThan( follow );
+
+		const bare = escpos.ticket( { code: 'A001', service: 'Protocolo', ...notes }, {} );
+		expect( find( bare, ascii( 'Follow it above.' ) ) ).toBe( -1 );
+		expect( find( bare, ascii( 'Panel on the ground floor.' ) ) ).not.toBe( -1 );
+
+		const long = 'Painel de chamadas no terreo, ao lado da entrada principal do predio';
+		escpos.wrap( long, 32 ).forEach( ( line ) => expect( find( escpos.ticket( { code: 'A001', panelNote: long }, { width: 58 } ), ascii( line ) ) ).not.toBe( -1 ) );
 	} );
 
 	it( 'fits 58 mm paper: 32 characters a line, a smaller QR, a smaller code when it would not fit', () => {
@@ -280,7 +299,7 @@ describe( 'QR as an image', () => {
 		expect( printed.rows.length ).toBe( want.size );
 		printed.rows.forEach( ( row, y ) => row.forEach( ( dark, x ) => expect( dark ).toBe( want.getModule( x, y ) ) ) );
 		expect( printed.rows ).toEqual( escpos.matrix( follow, qrcodegen ) );
-		// A line feed after the image, as after the printer's QR, before the advice.
+		// A line feed after the image, as after the printer's QR, before the line about it.
 		expect( Array.from( bytes.slice( printed.end, printed.end + 1 ) ) ).toEqual( [ 0x0a ] );
 	} );
 

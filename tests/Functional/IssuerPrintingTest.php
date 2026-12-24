@@ -13,6 +13,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\PaperHeader;
+use WaitCast\Issuer\PaperNotes;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Model\Devices;
@@ -33,6 +34,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Issuer\Printing
  * @covers \WaitCast\Issuer\PaperHeader
+ * @covers \WaitCast\Issuer\PaperNotes
  * @covers \WaitCast\Issuer\PrinterProfiles
  * @covers \WaitCast\Model\Devices
  * @covers \WaitCast\Devices\DeviceHealth
@@ -338,6 +340,67 @@ final class IssuerPrintingTest extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'Write the paper header in up to 3 lines of up to 32 characters.', $html );
 		self::assertStringContainsString( 'name="paper_header"', $html );
+		unset( $_REQUEST['_wpnonce'] );
+	}
+
+	public function test_the_two_lines_under_the_qr_print_the_defaults_until_the_location_writes_them(): void {
+		$defaults = array(
+			'follow' => 'Follow your ticket with the QR code above.',
+			'panel'  => 'Wait for your call on the panel.',
+		);
+		self::assertSame( $defaults, PaperNotes::of( null ) );
+		self::assertSame( $defaults, PaperNotes::of( (array) Locations::find( $this->location ) ), 'empty prints the default' );
+
+		self::assertTrue( Locations::update( $this->location, array( 'paper_panel_note' => 'Painel no térreo, ao lado da entrada.' ) ) );
+		self::assertSame( array( 'follow' => $defaults['follow'], 'panel' => 'Painel no térreo, ao lado da entrada.' ), PaperNotes::of( (array) Locations::find( $this->location ) ) );
+
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => "  Siga\n pelo   QR " ) ) );
+		self::assertSame( 'Siga pelo QR', ( (array) Locations::find( $this->location ) )['paper_follow_note'], 'one line, its spaces collapsed' );
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => str_repeat( 'é', PaperNotes::MAX ) ) ), 'counted in characters, not bytes' );
+		self::assertTrue( Locations::update( $this->location, array( 'paper_follow_note' => '' ) ) );
+		foreach ( PaperNotes::COLUMNS as $column ) {
+			$refused = Locations::update( $this->location, array( $column => str_repeat( 'a', PaperNotes::MAX + 1 ) ) );
+			self::assertInstanceOf( WP_Error::class, $refused );
+			self::assertSame( array( 'status' => 400, 'column' => $column ), $refused->get_error_data() );
+		}
+
+		$id = $this->deviceId( $this->token() );
+		self::assertSame( array( 'follow' => $defaults['follow'], 'panel' => 'Painel no térreo, ao lado da entrada.' ), Issuer::state( (array) Devices::find( $id ), time() )['printing']['notes'] );
+	}
+
+	public function test_the_general_tab_saves_the_two_lines_and_says_why_it_refuses_one(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
+		$post                 = fn( string $follow, string $panel ): array => array(
+			'waitcast_action'   => 'save_general',
+			'location'          => (string) $this->location,
+			'name'              => 'Reception',
+			'active'            => '1',
+			'paper_follow_note' => $follow,
+			'paper_panel_note'  => $panel,
+		);
+
+		self::assertIsString( LocationsPage::process( $post( '  <b>Siga</b>   pelo QR ', 'Painel na sala 3' ) ) );
+		$row = (array) Locations::find( $this->location );
+		self::assertSame( array( 'Siga pelo QR', 'Painel na sala 3' ), array( $row['paper_follow_note'], $row['paper_panel_note'] ), 'tags and extra spaces are dropped' );
+
+		self::assertNull( LocationsPage::process( $post( 'Siga pelo QR', str_repeat( 'a', PaperNotes::MAX + 1 ) ) ) );
+		self::assertSame( 'Painel na sala 3', ( (array) Locations::find( $this->location ) )['paper_panel_note'], 'a refusal writes nothing' );
+
+		$_GET = array(
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		ob_start();
+		LocationsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'Write the line in up to 64 characters.', $html );
+		self::assertStringContainsString( 'id="waitcast-location-paper-panel-note-error"', $html );
+		self::assertStringContainsString( 'name="paper_follow_note" value="Siga pelo QR"', $html );
+		self::assertStringContainsString( 'placeholder="Wait for your call on the panel."', $html );
+
+		self::assertIsString( LocationsPage::process( $post( '', '' ) ) );
+		self::assertSame( array( 'follow' => 'Follow your ticket with the QR code above.', 'panel' => 'Wait for your call on the panel.' ), PaperNotes::of( (array) Locations::find( $this->location ) ), 'cleared, the defaults print again' );
 		unset( $_REQUEST['_wpnonce'] );
 	}
 

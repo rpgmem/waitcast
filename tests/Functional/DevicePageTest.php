@@ -179,7 +179,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		sort( $keys );
 		$wanted = array_values( array_unique( $read[1] ) );
 		sort( $wanted );
-		self::assertCount( 31, $wanted, 'The scan reads the script.' );
+		self::assertCount( 30, $wanted, 'The scan reads the script.' );
 		self::assertSame( $wanted, $keys );
 		self::assertNotContains( '', $config['strings'] );
 		self::assertSame( \WaitCast\Issuer\PrinterProfiles::ids(), array_keys( $config['strings']['tablesBrands'] ), 'the table test names every brand' );
