@@ -31,7 +31,8 @@ use WP_Error;
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule
  * @phpstan-import-type Window from Schedule
- * @phpstan-type Stream array{provider: string, id: string, hash: string, live: bool, url: string}
+ * @phpstan-type Stream array{provider: string, id: string, hash: string, live: bool, url: string, list: string}
+ * @phpstan-type Check array{ok: bool, message: string, provider: string, player: string, playlist: bool, live: bool}
  */
 final class Streams {
 
@@ -66,6 +67,13 @@ final class Streams {
 	 * YouTube's short links.
 	 */
 	private const YOUTUBE_SHORT = 'youtu.be';
+
+	/**
+	 * A YouTube playlist a panel can finish (#728): a person's or a
+	 * channel's list (`PL`, `OL`), a channel's uploads (`UU`) or favourites
+	 * (`FL`). A Mix (`RD`) is made by YouTube for each viewer and never ends.
+	 */
+	private const YOUTUBE_LIST = '/^(PL|OL|UU|FL)[A-Za-z0-9_-]{10,}$/';
 
 	/**
 	 * The hosts of Vimeo's pages and player.
@@ -128,7 +136,12 @@ final class Streams {
 				'origin'      => self::origin(),
 			);
 			$base = 'https://www.youtube-nocookie.com/embed/' . $stream['id'];
-			if ( '' !== $stream['hash'] ) {
+			if ( '' !== $stream['list'] ) {
+				// The form of the embedded player that reports the playlist (#728).
+				$base             = 'https://www.youtube-nocookie.com/embed';
+				$args['listType'] = 'playlist';
+				$args['list']     = $stream['list'];
+			} elseif ( '' !== $stream['hash'] ) {
 				// A channel's live stream, by the channel's id.
 				$base            = 'https://www.youtube-nocookie.com/embed/live_stream';
 				$args['channel'] = $stream['hash'];
@@ -165,6 +178,9 @@ final class Streams {
 	 */
 	public static function check( string $url, bool $changed ): ?WP_Error {
 		$stream = self::parse( $url );
+		if ( null === $stream && self::mix( $url ) ) {
+			return self::refuse( __( 'This is a YouTube Mix, which YouTube makes for each viewer and which never ends, so a panel cannot play it. Paste a playlist (an address with list=PL…) or a video.', 'waitcast' ) );
+		}
 		if ( null === $stream ) {
 			return self::refuse( __( 'Paste the address of a YouTube or Vimeo video, or of an HLS stream (an address ending in .m3u8).', 'waitcast' ) );
 		}
@@ -178,6 +194,44 @@ final class Streams {
 			return null;
 		}
 		return self::reach( $url );
+	}
+
+	/**
+	 * What an address is, for the editor's check when it is pasted (#728):
+	 * the save's own answer, without reaching an HLS stream, and for YouTube
+	 * the player the editor loads to ask whether it plays.
+	 *
+	 * @param string $url The address.
+	 * @return array<string, mixed>
+	 * @phpstan-return Check
+	 */
+	public static function probe( string $url ): array {
+		$refused = self::check( $url, false );
+		$stream  = null === $refused ? self::parse( $url ) : null;
+		return array(
+			'ok'       => null !== $stream,
+			'message'  => null === $refused ? '' : $refused->get_error_message(),
+			'provider' => null === $stream ? '' : $stream['provider'],
+			'player'   => null !== $stream && self::YOUTUBE === $stream['provider'] ? self::player( $stream ) : '',
+			'playlist' => null !== $stream && '' !== $stream['list'],
+			'live'     => null !== $stream && $stream['live'],
+		);
+	}
+
+	/**
+	 * Whether an address is a YouTube Mix: a list YouTube makes for each
+	 * viewer, which has no end and no size a panel can read.
+	 *
+	 * @param string $url An address.
+	 */
+	public static function mix( string $url ): bool {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		if ( ! in_array( $host, self::YOUTUBE_HOSTS, true ) ) {
+			return false;
+		}
+		$query = array();
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		return is_string( $query['list'] ?? null ) && str_starts_with( $query['list'], 'RD' );
 	}
 
 	/**
@@ -240,13 +294,16 @@ final class Streams {
 				'provider' => $stream['provider'],
 				'ends'     => $item['stream_end'],
 				'live'     => $stream['live'],
+				'playlist' => '' !== $stream['list'],
 			),
 		) + $window;
 	}
 
 	/**
 	 * A YouTube address by its path: a video, a short, a live video, an
-	 * embedded player, or a channel's live stream.
+	 * embedded player, a channel's live stream, or a playlist (#728) — the
+	 * playlist's page, its embedded player, or a video of it, which plays
+	 * the playlist. A video in a Mix is the video alone.
 	 *
 	 * @param array<int, string>       $segments The path's segments.
 	 * @phpstan-param list<string> $segments
@@ -255,6 +312,11 @@ final class Streams {
 	 */
 	private static function youtubePath( array $segments, array $query ): ?array {
 		$first = $segments[0] ?? '';
+		$list  = is_string( $query['list'] ?? null ) && 1 === preg_match( self::YOUTUBE_LIST, $query['list'] ) ? $query['list'] : '';
+		$whole = array( array( 'playlist' ), array( 'embed', 'videoseries' ), array( 'embed' ) );
+		if ( '' !== $list && ( in_array( $segments, $whole, true ) || ( 'watch' === $first && 1 === count( $segments ) ) ) ) {
+			return self::stream( self::YOUTUBE, '', '', false, '', $list );
+		}
 		if ( 'watch' === $first && 1 === count( $segments ) ) {
 			return self::youtube( is_string( $query['v'] ?? null ) ? $query['v'] : '' );
 		}
@@ -313,15 +375,17 @@ final class Streams {
 	 * @param string $hash     An unlisted Vimeo video's key, or a YouTube channel's id.
 	 * @param bool   $live     Whether it is live, with no end of its own.
 	 * @param string $url      An HLS playlist's address.
+	 * @param string $playlist A YouTube playlist's id.
 	 * @return Stream
 	 */
-	private static function stream( string $provider, string $id, string $hash, bool $live, string $url ): array {
+	private static function stream( string $provider, string $id, string $hash, bool $live, string $url, string $playlist = '' ): array {
 		return array(
 			'provider' => $provider,
 			'id'       => $id,
 			'hash'     => $hash,
 			'live'     => $live,
 			'url'      => $url,
+			'list'     => $playlist,
 		);
 	}
 

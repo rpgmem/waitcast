@@ -836,6 +836,11 @@
 				return { url: field( 'url' ) };
 			},
 			fill: function ( form, item, set ) {
+				// A check shown for the item opened before is not this one's (#728).
+				var check = form.querySelector( '[data-wc-stream-check]' );
+				if ( check ) {
+					check.hidden = true;
+				}
 				set( 'stream_url', item.url );
 				set( 'stream_end', item.stream_end || 'video' );
 			},

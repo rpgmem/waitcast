@@ -657,8 +657,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</p>
 				<label>
 					<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
-					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500" data-wc-stream-check-url>
 				</label>
+				<div class="wc-admin-state wc-stream-check" data-wc-stream-check aria-live="polite" hidden><p data-wc-stream-check-text></p></div>
 				<p class="description"><?php esc_html_e( 'A YouTube or Vimeo video, or an HLS stream (.m3u8). It plays from the network and is never kept offline. A camera\'s RTSP needs a gateway that publishes HLS; see the documentation.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
@@ -1032,8 +1033,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<div class="wc-content-grid" data-wc-for="stream">
 					<label class="wc-content-wide">
 						<span><?php esc_html_e( 'Video address', 'waitcast' ); ?></span>
-						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500">
+						<input type="url" class="regular-text" name="stream_url" required placeholder="https://" maxlength="500" data-wc-stream-check-url>
 					</label>
+					<div class="wc-admin-state wc-stream-check" data-wc-stream-check aria-live="polite" hidden><p data-wc-stream-check-text></p></div>
 				</div>
 				<fieldset class="wc-content-choices" data-wc-for="stream">
 					<legend><?php esc_html_e( 'Ends', 'waitcast' ); ?></legend>
