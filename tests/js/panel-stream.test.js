@@ -34,10 +34,10 @@ function page( extra ) {
 
 /** A player opened on the page, its frame in the document, its calls recorded. */
 function player( provider, url, extra ) {
-	const { window: own, ...rest } = extra || {};
+	const { window: own, playlist, ...rest } = extra || {};
 	const win = own && own.listeners ? own : page( own );
 	const calls = { start: 0, end: 0, fail: [] };
-	const made = open( { url, title: 'Live', stream: { provider, ends: 'video', live: false } }, Object.assign( {
+	const made = open( { url, title: 'Live', stream: { provider, ends: 'video', live: false, playlist: !! playlist } }, Object.assign( {
 		window: win,
 		document,
 		onStart: () => calls.start++,
@@ -153,6 +153,40 @@ describe( 'a YouTube player', () => {
 		expect( calls.end ).toBe( 0 );
 		expect( sent.slice( before ).map( ( item ) => item.data.func ) ).toEqual( [ 'seekTo', 'playVideo' ] );
 		expect( sent[ before ].data.args ).toEqual( [ 0 ] );
+		made.close();
+	} );
+
+	it( 'ends a playlist with its last video only, as the player reports it (#728)', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		from( '{"event":"onStateChange","info":0}' );
+		from( '{"event":"infoDelivery","info":{"playlistIndex":1}}' );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 0 );
+		from( '{"event":"infoDelivery","info":{"playlistIndex":2}}' );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 1 );
+		made.close();
+	} );
+
+	it( 'goes back to a playlist\'s first video when it loops or restarts (#728)', () => {
+		const { made, calls, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, loop: true } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":1}}' );
+		const before = sent.length;
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 0 );
+		expect( sent.slice( before ).map( ( item ) => [ item.data.func, item.data.args ] ) ).toEqual( [ [ 'playVideoAt', [ 0 ] ] ] );
+		const restart = sent.length;
+		made.restart();
+		expect( sent[ restart ].data ).toMatchObject( { func: 'playVideoAt', args: [ 0 ] } );
+		made.close();
+	} );
+
+	it( 'ends a playlist whose size the player never said at its first end', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true } );
+		from( '{"event":"onStateChange","info":1}' );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 1 );
 		made.close();
 	} );
 

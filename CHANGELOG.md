@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A printed ticket says how to follow it and where the panel is** (#721). Two lines under the QR code, each set per location on its General tab: one about the QR code, printed only under one, and one about the panel. Left empty, each prints its default; they replace the fixed advice line.
 
+- **An online video's YouTube address is checked as it is pasted, and YouTube playlists play** (#728). The editor asks YouTube's player, as a panel does, whether it plays, a playlist's size, or why not; a playlist ends with its last video, and a Mix is refused.
+
 ### Changed
 
 - **Contributors find the conventions and two more guards hold them** (#723). `CONTRIBUTING.md` and a Code of Conduct, a dependency review on every pull request, and two guards from Free Form Certificate: no Portuguese comment or source string, and every credential literal in tests and CI starts with `fake-`.
@@ -20,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The test paper's QR code is as large as a real ticket's** (#719). Its filler text was all capitals, which the encoder packs denser than a follow address, so the test printed a smaller code than the tickets would.
+
 - **A headlines ticker stays on screen under a post's card or a link card** (#730). It stepped aside for them mid-pass, even set to **Every item**; it now runs under them like under any other item, and **Some kinds** offers posts and link cards.
 
 ## [1.10.0] (2026-12-21) — `8a0dae9`

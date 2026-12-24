@@ -225,6 +225,11 @@
 		var muted = true;
 		var paused = false;
 		var listen = null;
+		// A YouTube playlist (#728): its size and the video playing, as the
+		// player reports them, so the item ends with the last video only.
+		var playlist = !! ( entry.stream && entry.stream.playlist ) && ! vimeo;
+		var size = 0;
+		var index = 0;
 
 		function send( message ) {
 			if ( ! frame.contentWindow || -1 === allowed.indexOf( target ) ) {
@@ -263,6 +268,14 @@
 		}
 
 		function ended() {
+			if ( playlist && index < size - 1 ) {
+				// YouTube goes on to the playlist's next video by itself.
+				return;
+			}
+			if ( playlist && env.loop ) {
+				command( 'playVideoAt', 0 );
+				return;
+			}
 			if ( env.loop ) {
 				// An item shown for its time plays the video again until then.
 				command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
@@ -307,6 +320,15 @@
 				self.fail( 'error' );
 				return;
 			}
+			var info = message.info;
+			if ( playlist && 'infoDelivery' === message.event && info && 'object' === typeof info ) {
+				if ( Array.isArray( info.playlist ) ) {
+					size = info.playlist.length;
+				}
+				if ( 'number' === typeof info.playlistIndex ) {
+					index = info.playlistIndex;
+				}
+			}
 			var state = youtubeState( message );
 			if ( YT_PLAYING === state ) {
 				started();
@@ -349,7 +371,11 @@
 			restart: function () {
 				self.ended = false;
 				paused = false;
-				command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
+				if ( playlist ) {
+					command( 'playVideoAt', 0 );
+				} else {
+					command( vimeo ? 'setCurrentTime' : 'seekTo', 0 );
+				}
 				apply();
 			},
 			close: function () {

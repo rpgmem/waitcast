@@ -152,6 +152,21 @@ final class ContentController {
 		);
 		register_rest_route(
 			DevicesController::NAMESPACE,
+			'/content/stream-check',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'streamCheck' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'url' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
 			'/content/capture',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -592,6 +607,17 @@ final class ContentController {
 		}
 		$type = wp_check_filetype( $path );
 		return new FileResponse( $path, (string) $type['type'] );
+	}
+
+	/**
+	 * What a pasted online video's address is (#728): the save's answer, and
+	 * for YouTube the player the editor asks whether it plays.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function streamCheck( WP_REST_Request $request ): WP_REST_Response {
+		return new WP_REST_Response( Streams::probe( trim( (string) $request->get_param( 'url' ) ) ) );
 	}
 
 	/**
