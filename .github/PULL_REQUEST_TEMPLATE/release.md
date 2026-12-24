@@ -11,7 +11,7 @@ until the maintainer confirms). See CLAUDE.md → "Releases".
 ## Checklist
 
 - [ ] Version bumped in the three sites (`Version:` header, `WAITCAST_VERSION`, `readme.txt` `Stable tag`)
-- [ ] `[Unreleased]` renamed to `[X.Y.Z] (YYYY-MM-DD)`, fresh empty `[Unreleased]` above
+- [ ] `[Unreleased]` condensed by story if it needs it (median bullet well above 300 characters, or a repeated heading), every delivering issue still cited, then renamed to `[X.Y.Z] (YYYY-MM-DD)` with a fresh empty `[Unreleased]` above
 - [ ] `readme.txt` `== Upgrade Notice ==` rewritten for this version, ≤300 characters
 - [ ] Documentation and README / screenshots reviewed against the batch
 

@@ -120,6 +120,16 @@ Adapted from Free Form Certificate (#725). The `ship` skill runs the steps of "I
   - then one or two short sentences, aiming for 300 characters.
 
   A released heading reads `` ## [X.Y.Z] (YYYY-MM-DD) — `<short-sha>` ``, the sha being the release commit on `main`.
+- **The release PR condenses `[Unreleased]` when it needs it, by story and not by PR.** `release.yml` publishes that section verbatim as the GitHub Release notes, so it is what a reader of the release sees.
+  - **When to condense.** Two cheap signals say a condense is due:
+    - the median bullet is well above the 300-character target;
+    - the same heading appears twice, which shows that batches were appended without anyone re-reading the section.
+  - **Check that nothing was lost.** After condensing, verify programmatically that every issue that delivered work is still cited. A reference may leave only when it was a precedent quoted in prose.
+  - **A large delivery gets its own `####` heading** under `Added`. Its bullets do not restate the context the heading already gives.
+  - **A fix to something no release has shipped belongs to its delivery,** not to `Fixed`. Its reference joins the delivery's bullet. `Fixed` holds only fixes to what a release shipped, and ⚠ marks only what breaks something a release shipped.
+  - **A published section is a record.** Its Release body cannot be edited by an agent, so an older version's section changes only to correct a fact, never to be condensed.
+
+  The rule comes from Free Form Certificate (#2989), where condensing the 7.0.0 section took 121 bullets down to 27.
 
 ## Releases, deploy and updates — `.claude/rules/release-and-deploy.md`
 
