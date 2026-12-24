@@ -14,6 +14,7 @@ The release, deploy and update procedure. Each step here is a rule: it was learn
 
 1. **On `develop`,** through a dedicated `release: X.Y.Z` PR:
    - bump the three version sites;
+   - condense `[Unreleased]` by story if it needs it (`CLAUDE.md` "Versioning and CHANGELOG");
    - rename `[Unreleased]` to `## [X.Y.Z] (YYYY-MM-DD)` and add a fresh `[Unreleased]` above it;
    - rewrite the `== Upgrade Notice ==` entry of both readmes for the new version (`ReadmeUpgradeNoticeTest`);
    - read `git diff origin/main...origin/develop -- readme.txt languages/readme-pt_BR.txt`: a change on one side only is a translation left behind.
