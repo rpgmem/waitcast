@@ -219,6 +219,17 @@ final class Streams {
 	}
 
 	/**
+	 * Whether an address is a YouTube playlist a panel plays (#728), which
+	 * may play one video a turn (#732).
+	 *
+	 * @param string $url An address.
+	 */
+	public static function playlist( string $url ): bool {
+		$stream = self::parse( $url );
+		return null !== $stream && '' !== $stream['list'];
+	}
+
+	/**
 	 * Whether an address is a YouTube Mix: a list YouTube makes for each
 	 * viewer, which has no end and no size a panel can read.
 	 *
@@ -284,7 +295,7 @@ final class Streams {
 			'url'     => $url,
 			'title'   => '',
 			'bytes'   => 0,
-			'version' => substr( md5( $url . '|' . $item['stream_end'] ), 0, 12 ),
+			'version' => substr( md5( $url . '|' . $item['stream_end'] . '|' . $item['stream_turn'] ), 0, 12 ),
 			'seconds' => Media::seconds( $item ),
 			'reload'  => 0,
 			'same'    => false,
@@ -295,6 +306,8 @@ final class Streams {
 				'ends'     => $item['stream_end'],
 				'live'     => $stream['live'],
 				'playlist' => '' !== $stream['list'],
+				// What a playlist plays each turn (#732); a video has no turns.
+				'turn'     => '' !== $stream['list'] ? $item['stream_turn'] : '',
 			),
 		) + $window;
 	}

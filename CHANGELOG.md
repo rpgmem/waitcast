@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **An online video's YouTube address is checked as it is pasted, and YouTube playlists play** (#728). The editor asks YouTube's player, as a panel does, whether it plays, a playlist's size, or why not; a playlist ends with its last video, and a Mix is refused.
 
+- **A YouTube playlist plays whole or one video a turn** (#732). **Each turn plays** picks every video to the last or the one after the video the panel played last, kept per panel; the item's seconds now count for each video, and the playlist starts again from the first after the last.
+
 ### Changed
 
 - **Contributors find the conventions and two more guards hold them** (#723). `CONTRIBUTING.md` and a Code of Conduct, a dependency review on every pull request, and two guards from Free Form Certificate: no Portuguese comment or source string, and every credential literal in tests and CI starts with `fake-`.

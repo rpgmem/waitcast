@@ -182,6 +182,74 @@ describe( 'a YouTube player', () => {
 		made.close();
 	} );
 
+	/** The commands sent to the player, by name, with their argument. */
+	const asked = ( sent, name ) => sent.filter( ( item ) => name === item.data.func ).map( ( item ) => item.data.args[ 0 ] );
+
+	it( 'plays a whole playlist each video for its time, then ends after the last (#732)', () => {
+		const videos = [];
+		const { calls, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000, onVideo: ( index, size ) => videos.push( [ index, size ] ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		expect( videos ).toEqual( [ [ 0, 3 ] ] );
+		vi.advanceTimersByTime( 29999 );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [] );
+		vi.advanceTimersByTime( 1 );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 1 ] );
+		from( '{"event":"infoDelivery","info":{"playlistIndex":1}}' );
+		expect( videos ).toEqual( [ [ 0, 3 ], [ 1, 3 ] ] );
+		// A video that ends before its time goes on to the next.
+		from( '{"event":"onStateChange","info":0}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 1, 2 ] );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":2}}' );
+		expect( calls.end ).toBe( 0 );
+		vi.advanceTimersByTime( 30000 );
+		expect( calls.end ).toBe( 1 );
+	} );
+
+	it( 'plays one video a turn from the one asked for, and ends when it is done (#732)', () => {
+		const videos = [];
+		const { calls, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 2, onVideo: ( index ) => videos.push( index ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 2 ] );
+		expect( videos ).toEqual( [] );
+		vi.advanceTimersByTime( 60000 );
+		expect( calls.end ).toBe( 0 );
+		from( '{"event":"infoDelivery","info":{"playlistIndex":2}}' );
+		expect( videos ).toEqual( [ 2 ] );
+		vi.advanceTimersByTime( 30000 );
+		expect( calls.end ).toBe( 1 );
+	} );
+
+	it( 'starts one video a turn again from the first past the last (#732)', () => {
+		const { sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 3 } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":1}}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 0 ] );
+	} );
+
+	it( 'ends one video a turn when it ends, or when the player moves on by itself (#732)', () => {
+		const ending = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 300000 } );
+		ending.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		ending.from( '{"event":"onStateChange","info":0}' );
+		expect( ending.calls.end ).toBe( 1 );
+		const moving = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 300000 } );
+		moving.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		moving.from( '{"event":"infoDelivery","info":{"playlistIndex":1}}' );
+		expect( moving.calls.end ).toBe( 1 );
+	} );
+
+	it( 'gives a paused playlist video its whole time again (#732)', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000 } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 20000 );
+		made.pause();
+		vi.advanceTimersByTime( 60000 );
+		expect( calls.end ).toBe( 0 );
+		made.play();
+		vi.advanceTimersByTime( 29999 );
+		expect( calls.end ).toBe( 0 );
+		vi.advanceTimersByTime( 1 );
+		expect( calls.end ).toBe( 1 );
+	} );
+
 	it( 'ends a playlist whose size the player never said at its first end', () => {
 		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true } );
 		from( '{"event":"onStateChange","info":1}' );

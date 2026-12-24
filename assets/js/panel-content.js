@@ -154,6 +154,18 @@
 	var REFERENCE_SECONDS = 3;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
+
+	/**
+	 * Where a panel keeps the video of a playlist it played last (#732),
+	 * by item: a playlist played one video a turn goes on from there.
+	 */
+	var PLAYLIST_KEY = 'waitcast-playlist-';
+
+	/**
+	 * How long past a playlist video's time the item may hold before it
+	 * moves on (#732): the time a next video takes to start.
+	 */
+	var PLAYLIST_SLACK = 20000;
 	// Loudness normalisation (#284): one gain per file, measured once when
 	// it enters the cache by `WaitCast.loudness` (assets/js/loudness.js, #318)
 	// and kept as this header of the stored response, so it leaves with the
@@ -2155,6 +2167,12 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
+			// A playlist played by turns (#732) times each video itself, and
+			// opens anew each turn to start where the turn starts.
+			var turn = true === entry.stream.playlist && ! entry.sync && ( 'whole' === entry.stream.turn || 'one' === entry.stream.turn ) ? entry.stream.turn : '';
+			if ( turn ) {
+				closeStream( null );
+			}
 			var still = stream && onStage( entry, '.wc-panel-stream' );
 			if ( still && still === stream.element ) {
 				remark();
@@ -2175,7 +2193,23 @@
 				window: win,
 				document: doc,
 				hls: config.hls || '',
-				loop: 'video' !== entry.stream.ends || true === entry.stream.live || !! entry.sync,
+				loop: ! turn && ( 'video' !== entry.stream.ends || true === entry.stream.live || !! entry.sync ),
+				turn: turn,
+				each: turn ? seconds : 0,
+				first: 'one' === turn ? lastVideo( entry ) + 1 : 0,
+				onVideo: function ( index ) {
+					if ( ! current() ) {
+						return;
+					}
+					if ( 'one' === turn ) {
+						keepVideo( entry, index );
+					}
+					// Each video gets its time, and the item a little more; a
+					// new video is progress, so a long playlist is not revived.
+					reach( 'playlist-video', entry );
+					clear( 'item' );
+					timers.item = win.setTimeout( advance, seconds + PLAYLIST_SLACK );
+				},
 				onStart: function () {
 					if ( current() && true === entry.sound && ! held && ! quiet ) {
 						made.mute( false );
@@ -2198,7 +2232,36 @@
 			stream = made;
 			place( made.element, '' );
 			onScreen = screenKey( entry );
-			timers.item = win.setTimeout( advance, seconds );
+			timers.item = win.setTimeout( advance, turn ? seconds + PLAYLIST_SLACK : seconds );
+		}
+
+		/**
+		 * The video of an item's playlist this panel played last (#732).
+		 *
+		 * @param {Object} entry The entry.
+		 * @return {number} Its index, or -1 for none.
+		 */
+		function lastVideo( entry ) {
+			try {
+				var kept = parseInt( win.localStorage.getItem( PLAYLIST_KEY + entry.id ) || '', 10 );
+				return kept >= 0 ? kept : -1;
+			} catch {
+				return -1;
+			}
+		}
+
+		/**
+		 * Keep the video of an item's playlist this panel plays (#732).
+		 *
+		 * @param {Object} entry The entry.
+		 * @param {number} index The video's index.
+		 */
+		function keepVideo( entry, index ) {
+			try {
+				win.localStorage.setItem( PLAYLIST_KEY + entry.id, String( index ) );
+			} catch {
+				// A browser that keeps nothing starts each turn from the first.
+			}
 		}
 
 		/**
