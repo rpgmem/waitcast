@@ -10,6 +10,7 @@ paths:
   - "templates/console.php"
   - "templates/follow.php"
   - "assets/js/console.js"
+  - "assets/js/console-close.js"
   - "assets/js/follow.js"
   - "assets/js/qr.js"
 ---
@@ -26,6 +27,7 @@ This file holds the queue, console and follow rules; the class and function docb
   - **A closed queue** stops issuing and calling through the scope's `shut` in `OpeningHours` and `Desks::openQueues()`; a desk left with no open queue is released at settle (`Shift::releaseClosed()`), and only after the Undo window.
   - **Two actors never both win:** `beginClose()` (`Model\DayClosing`, on the location's row or the queue's) records the close by a conditional update; `settleDue()` clears `closing_at` by a conditional update before moving anything, so an Undo and a settle never both win, and each ticket moves by a conditional update of its own. The backup `waitcast_settle_close` event is one per location and leaves on deactivation and uninstall.
   - **A carried ticket** keeps its code, token and queue, goes ahead of the day's own of its type, **never ahead of a priority ticket** (#361), is carried once, and **a booking's is never carried**. Its number moves on only when the day gave it away, and `Sequences::atLeast()` keeps **codes from repeating in a day**. Reports count it on the serving day, its wait from `carried_at` (`Reports\Consolidation`).
+  - **On the console, the close is `assets/js/console-close.js`** (`WaitCast.consoleClose.create()`, #761): the entries, the dialog, its hold-to-confirm and the Undo countdown. The console hands it the state, whether a request runs and its request helpers; the return hold (`wireHolds()`, `returnStart()`) stays in `console.js`.
 - **A ticket's move is told through `Queue\TicketEvents`** (#487): `waitcast_ticket_changed` fires after the conditional write succeeded, never before and never for a lost one, and never with `TicketEvents::PRIVATE_COLUMNS`. A new way a ticket's status changes fires it in the same PR, and `docs/hooks.md` lists its action.
 - **The estimate is `Queue\Estimate`, read live** (#11): with no trusted mean (`Estimate::MIN_SAMPLE`) it is null and the issuer shows nothing rather than guess.
 - **An operator's desk is `Console\Shift`** (#20): the desk holds until the end of its location's working day, and **nothing changes desk while a ticket is served there**. Taking a desk is one conditional update (`Desks::take()`), so two operators never both get it. The estimate counts only desks opened today (`Desks::closeStale()`, #209).

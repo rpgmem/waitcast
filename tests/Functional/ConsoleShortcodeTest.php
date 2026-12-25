@@ -37,6 +37,7 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'data-wc-console="root"', $html );
 		self::assertFalse( wp_script_is( Shortcode::HANDLE, 'enqueued' ) );
 		self::assertFalse( wp_style_is( Shortcode::HANDLE, 'enqueued' ) );
+		self::assertFalse( wp_script_is( Shortcode::CLOSE_HANDLE, 'registered' ), 'The day close loads only with the console (#761).' );
 	}
 
 	public function test_a_user_without_the_role_is_told_and_gets_no_assets(): void {
@@ -54,6 +55,9 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'data-wc-action="call"', $html );
 		self::assertTrue( wp_script_is( Shortcode::HANDLE, 'enqueued' ) );
 		self::assertTrue( wp_style_is( Shortcode::HANDLE, 'enqueued' ) );
+		// The day close (#761) is a dependency of the console's script, and loads only with it.
+		self::assertContains( Shortcode::CLOSE_HANDLE, wp_scripts()->registered[ Shortcode::HANDLE ]->deps );
+		self::assertSame( array( \WaitCast\Format::SCRIPT ), wp_scripts()->registered[ Shortcode::CLOSE_HANDLE ]->deps );
 
 		$data = (string) wp_scripts()->get_data( Shortcode::HANDLE, 'data' );
 		self::assertSame( 1, preg_match( '/var waitcastConsole = (\{.*\});/s', $data, $match ) );

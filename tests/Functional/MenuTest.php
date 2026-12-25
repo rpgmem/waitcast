@@ -189,12 +189,16 @@ final class MenuTest extends WP_UnitTestCase {
 		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-content' ) );
+		self::assertFalse( wp_script_is( \WaitCast\Admin\ContentPage::KINDS_SCRIPT, 'registered' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
 		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ), 'The image field loads where its card is.' );
 
 		$_GET['section'] = Menu::CONTENT;
 		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_script_is( 'waitcast-admin-content' ) );
+		// The kinds' editors (#762) load as the screen script's dependency.
+		self::assertContains( \WaitCast\Admin\ContentPage::KINDS_SCRIPT, wp_scripts()->registered['waitcast-admin-content']->deps );
+		self::assertSame( array( \WaitCast\Format::SCRIPT ), wp_scripts()->registered[ \WaitCast\Admin\ContentPage::KINDS_SCRIPT ]->deps );
 		self::assertTrue( wp_script_is( 'media-editor' ), 'The Media Library picker loads with it.' );
 		self::assertStringContainsString( 'var waitcastContent = ', (string) wp_scripts()->get_data( 'waitcast-admin-content', 'data' ) );
 
