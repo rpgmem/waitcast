@@ -11,6 +11,7 @@ namespace WaitCast\Follow;
 
 use WaitCast\Format;
 use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Push\TicketAlerts;
 use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
@@ -109,6 +110,9 @@ final class Page {
 		if ( DevicePage::sitePwa() ) {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 		}
+		// Site PWA's anonymous push channel (#746, Site PWA #375): it enqueues
+		// its subscribing script only while the channel is open to everyone.
+		do_action( 'site_pwa_push_subscriber' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its push subscriber.
 		wp_enqueue_style( 'waitcast-follow', Plugin::asset( 'css/follow.css' ), array(), Plugin::assetVersion( 'css/follow.css' ) );
 		Signal::registerScript();
 		Format::registerScript();
@@ -121,6 +125,10 @@ final class Page {
 				'rest'       => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow' ) ),
 				'rating'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow/rating' ) ),
 				'header'     => FollowController::HEADER,
+				// The push alert (#746): its route, and whether Site PWA's
+				// channel is open, so the page offers it only then.
+				'alert'      => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow/alert' ) ),
+				'push'       => wp_script_is( TicketAlerts::SCRIPT ) ? '1' : '',
 				// The site's accent (#518), for a ticket whose service has no
 				// colour and for the card of a link that no longer follows.
 				'accent'     => Settings::followAccent(),

@@ -42,6 +42,12 @@ const MARKUP = `
 				<p data-wc-follow="carried-note" data-closed="Today's service ended before your turn." data-forwarded="Your ticket was forwarded after today's service hours." data-tomorrow="It moved to tomorrow: called from %s." data-on="It moved to %1$s: called from %2$s." data-moved="Your ticket was carried over from an earlier day."></p>
 				<p data-wc-follow="carried-pause" data-tomorrow="Resumes tomorrow at %s." data-on="Resumes on %1$s at %2$s." hidden></p>
 			</div>
+			<div data-wc-follow="alert" hidden>
+				<p data-wc-follow="alert-note" data-ahead="Notify at %d ahead"></p>
+				<button type="button" data-wc-follow="alert-on">Notify me</button>
+				<p data-wc-follow="alert-set" hidden>On <button type="button" data-wc-follow="alert-off">Turn off</button></p>
+				<p data-wc-follow="alert-error" hidden data-denied="Blocked" data-failed="Could not"></p>
+			</div>
 		</div>
 		<div data-wc-state="called" hidden><p data-wc-follow="counter" data-at="Go to %s" data-none="Go to the service desk"></p></div>
 		<div data-wc-state="done" hidden>Done
@@ -873,5 +879,119 @@ describe( 'the follow page\'s browser boot', () => {
 		run();
 		expect( fetch ).not.toHaveBeenCalled();
 		expect( part( 'gone' ).hidden ).toBe( true );
+	} );
+} );
+
+describe( 'follow page push alert (#746)', () => {
+	const SUBSCRIPTION = { endpoint: 'https://fcm.googleapis.com/fcm/send/fake-1', p256dh: 'fake-key', auth: 'fake-auth' };
+	const ALERT = 'https://example.org/wp-json/waitcast/v1/follow/alert';
+	let win;
+	let answers;
+
+	function setup( push, subscribe, permission ) {
+		answers = [];
+		win = {
+			location: { hash: '#' + TOKEN },
+			navigator: { vibrate: vi.fn( () => true ), serviceWorker: {} },
+			PushManager: function () {},
+			Notification: { permission: permission || 'default' },
+			SitePwa: subscribe ? { push: { subscribe } } : undefined,
+			fetch: vi.fn( () => Promise.resolve( answers.shift() ) ),
+		};
+		return createFollow( { document, window: win, config: { rest: 'https://example.org/wp-json/waitcast/v1/follow', alert: ALERT, push: push, header: 'X-WaitCast-Ticket' } } );
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'is not offered without Site PWA\'s channel or without push in the browser', async () => {
+		let follow = setup( '', vi.fn() );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( true );
+
+		document.body.innerHTML = MARKUP;
+		follow = setup( '1', null );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( true );
+
+		document.body.innerHTML = MARKUP;
+		follow = setup( '1', vi.fn() );
+		delete win.PushManager;
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		// Safari outside the Home Screen has no PushManager.
+		expect( part( 'alert' ).hidden ).toBe( true );
+	} );
+
+	it( 'asks for permission only on a tap and hands the subscription to the site', async () => {
+		const subscribe = vi.fn( () => Promise.resolve( SUBSCRIPTION ) );
+		const follow = setup( '1', subscribe );
+		answers.push( reply( 200, state( { alert: false, alert_ahead: 4 } ), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( false );
+		expect( part( 'alert-note' ).textContent ).toBe( 'Notify at 4 ahead' );
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+		expect( subscribe ).not.toHaveBeenCalled();
+
+		answers.push( reply( 201, { alert: true } ) );
+		await follow.alertStart();
+		expect( subscribe ).toHaveBeenCalledTimes( 1 );
+		const [ url, init ] = win.fetch.mock.calls[ 1 ];
+		expect( url ).toBe( ALERT );
+		expect( init.method ).toBe( 'POST' );
+		expect( init.headers[ 'X-WaitCast-Ticket' ] ).toBe( TOKEN );
+		expect( JSON.parse( init.body ) ).toEqual( SUBSCRIPTION );
+		expect( part( 'alert-on' ).hidden ).toBe( true );
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+		expect( part( 'alert-error' ).hidden ).toBe( true );
+	} );
+
+	it( 'says when the browser blocks notifications, and sends nothing', async () => {
+		const follow = setup( '1', vi.fn( () => Promise.resolve( null ) ), 'denied' );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+		expect( part( 'alert-error' ).hidden ).toBe( false );
+		expect( part( 'alert-error' ).textContent ).toBe( 'Blocked' );
+		expect( part( 'alert-on' ).hidden ).toBe( false );
+	} );
+
+	it( 'says when the site refuses the subscription', async () => {
+		const follow = setup( '1', vi.fn( () => Promise.resolve( SUBSCRIPTION ) ) );
+		answers.push( reply( 200, state(), '"v1"' ), reply( 503, {} ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( part( 'alert-error' ).textContent ).toBe( 'Could not' );
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows an alert already on and turns it off', async () => {
+		const follow = setup( '1', vi.fn() );
+		answers.push( reply( 200, state( { alert: true } ), '"v1"' ), reply( 200, { alert: false } ) );
+		await follow.start();
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+		expect( part( 'alert-note' ).hidden ).toBe( true );
+		await follow.alertStop();
+		const [ url, init ] = win.fetch.mock.calls[ 1 ];
+		expect( url ).toBe( ALERT );
+		expect( init.method ).toBe( 'DELETE' );
+		expect( part( 'alert-on' ).hidden ).toBe( false );
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+	} );
+
+	it( 'is not offered once the ticket is called', async () => {
+		const follow = setup( '1', vi.fn() );
+		answers.push( reply( 200, state( { status: 'called', counter: 'Desk 2', key: '1-1' } ), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( true );
 	} );
 } );

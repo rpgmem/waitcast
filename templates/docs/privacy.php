@@ -70,7 +70,8 @@ DocMarkup::para( __( 'With the Site PWA plugin, a ticket tied to an account, suc
 DocMarkup::items(
 	array(
 		__( 'A notice shows on a locked screen, so it carries the ticket\'s code and the desk, never a name.', 'waitcast' ),
-		__( 'Each person can turn each kind off in the app\'s Preferences; a walk-in ticket gets none.', 'waitcast' ),
+		__( 'Each person can turn each kind off in the app\'s Preferences.', 'waitcast' ),
+		__( 'A walk-in ticket gets notices only when the person turns them on, on its follow page, where Site PWA\'s push is open to everyone: the page keeps the browser\'s push subscription with the ticket, and deletes it when the ticket is finished, when the page turns them off, and in any case the next night, once the ticket no longer waits nor is being called.', 'waitcast' ),
 		__( 'Staff get notices too, never with a name: whoever reads the reports, when someone rates their service 2 or less (the location, the service, the desk and the score, never the comment); whoever manages devices, when a device stops answering.', 'waitcast' ),
 	)
 );
