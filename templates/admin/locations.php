@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\LocationHours;
 use WaitCast\Admin\LocationTransfer;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Model\Holidays;
@@ -142,7 +143,7 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 						<?php foreach ( $holidays['list'] as $waitcast_holiday ) : ?>
 							<li>
 								<span class="wc-closures-day"><?php echo esc_html( ReportsPage::day( $waitcast_holiday['day'] ) ); ?></span>
-								<span class="wc-holiday-kind is-<?php echo esc_attr( $waitcast_holiday['kind'] ); ?>"><?php echo esc_html( LocationsPage::holidayKind( $waitcast_holiday['kind'] ) ); ?></span>
+								<span class="wc-holiday-kind is-<?php echo esc_attr( $waitcast_holiday['kind'] ); ?>"><?php echo esc_html( LocationHours::holidayKind( $waitcast_holiday['kind'] ) ); ?></span>
 								<span class="wc-closures-label"><?php echo esc_html( $waitcast_holiday['label'] ); ?></span>
 								<?php if ( ! $holidays['ffc'] ) : ?>
 									<form method="post" action="<?php echo esc_url( LocationsPage::url() ); ?>">
@@ -171,7 +172,7 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 							<span><?php esc_html_e( 'Kind', 'waitcast' ); ?></span>
 							<select name="kind" <?php echo $waitcast_hinv( 'kind', 'waitcast-holiday-kind-error' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- attributes escaped where built. ?>>
 								<?php foreach ( Holidays::KINDS as $waitcast_kind ) : ?>
-									<option value="<?php echo esc_attr( $waitcast_kind ); ?>" <?php selected( $waitcast_hkey, $waitcast_kind ); ?>><?php echo esc_html( LocationsPage::holidayKind( $waitcast_kind ) ); ?></option>
+									<option value="<?php echo esc_attr( $waitcast_kind ); ?>" <?php selected( $waitcast_hkey, $waitcast_kind ); ?>><?php echo esc_html( LocationHours::holidayKind( $waitcast_kind ) ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</label>

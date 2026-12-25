@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\LocationDayEnd;
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
 use WaitCast\Console\OperatorLocations;
@@ -29,6 +30,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Admin\LocationsPage
  * @covers \WaitCast\Model\Queues
  * @covers \WaitCast\Model\Services
+ * @covers \WaitCast\Admin\LocationDayEnd
+ * @covers \WaitCast\Admin\LocationHours
  */
 final class LocationStructureTest extends WP_UnitTestCase {
 
@@ -824,10 +827,10 @@ final class LocationStructureTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_now_card_lists_each_queue_when_there_are_several(): void {
-		self::assertSame( array(), LocationsPage::now( $this->location, time() )['queues'], 'One queue: the location says it all.' );
+		self::assertSame( array(), LocationDayEnd::now( $this->location, time() )['queues'], 'One queue: the location says it all.' );
 		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
 		self::assertTrue( Queues::update( $finance, array( 'own_hours' => true ) ) );
-		$now = LocationsPage::now( $this->location, time() );
+		$now = LocationDayEnd::now( $this->location, time() );
 		self::assertSame( array( 'Main queue', 'Finance' ), array_column( $now['queues'], 'name' ) );
 		self::assertTrue( $now['queues'][0]['issuing'], 'A location with no hours is always open.' );
 		self::assertFalse( $now['queues'][1]['issuing'], 'Own hours with no day are never open.' );
