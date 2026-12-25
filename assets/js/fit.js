@@ -13,8 +13,8 @@
  *
  * - `one( el )`: fit one code now; returns the scale, 1 when it fits;
  * - `watch( root, selector, win )`: fit every match now, and again on the
- *   next frame after the content, a class, the window's size or a web font
- *   changes; returns a function that stops watching.
+ *   next frame after a code's text, a class, the structure, the window's
+ *   size or a web font changes; returns a function that stops watching.
  */
 ( function ( root ) {
 	'use strict';
@@ -67,12 +67,37 @@
 				return win.setTimeout( fn, 16 );
 			} ).call( win, all );
 		};
+		/**
+		 * Whether a change can move a code: a class or `hidden` anywhere, an
+		 * element added or removed, or text inside a code. Text written
+		 * elsewhere, a clock's every tick, changes no code's box.
+		 *
+		 * @param {MutationRecord} record The change.
+		 * @return {boolean} Whether to fit again.
+		 */
+		var moves = function ( record ) {
+			if ( 'attributes' === record.type ) {
+				return true;
+			}
+			var element = function ( node ) {
+				return 1 === node.nodeType;
+			};
+			if ( Array.prototype.some.call( record.addedNodes || [], element ) || Array.prototype.some.call( record.removedNodes || [], element ) ) {
+				return true;
+			}
+			var at = 1 === record.target.nodeType ? record.target : record.target.parentNode;
+			return !! ( at && at.closest && at.closest( selector ) );
+		};
 		all();
 		var observer = null;
 		if ( win.MutationObserver ) {
 			// A `style` write of our own is not watched, so fitting never
 			// starts itself again.
-			observer = new win.MutationObserver( soon );
+			observer = new win.MutationObserver( function ( records ) {
+				if ( records.some( moves ) ) {
+					soon();
+				}
+			} );
 			observer.observe( scope, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ 'class', 'hidden' ] } );
 		}
 		var sized = 'function' === typeof win.addEventListener;

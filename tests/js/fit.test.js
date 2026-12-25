@@ -119,6 +119,47 @@ describe( 'watching a screen\'s codes (#759)', () => {
 		expect( queued.length ).toBe( 0 );
 	} );
 
+	it( 'leaves text written outside a code, such as a clock, unheard (#759)', async () => {
+		const scope = document.createElement( 'div' );
+		const clock = document.createElement( 'time' );
+		clock.textContent = '10:00';
+		let need = 300;
+		const el = code( 300, () => need );
+		scope.append( clock, el );
+		const { win, run, queued } = frames();
+		const stop = watch( scope, '.code', win );
+
+		clock.textContent = '10:01';
+		clock.firstChild.data = '10:02';
+		await Promise.resolve();
+		expect( queued.length ).toBe( 0 );
+
+		// Text inside a code is heard, written either way.
+		need = 600;
+		el.firstChild.data = 'RH P1006';
+		await Promise.resolve();
+		expect( queued.length ).toBe( 1 );
+		run();
+		expect( el.style.getPropertyValue( VAR ) ).toBe( '0.5' );
+		need = 900;
+		el.textContent = 'ADMN P1006';
+		await Promise.resolve();
+		run();
+		expect( el.style.getPropertyValue( VAR ) ).toBe( '0.333' );
+
+		// An element added elsewhere may move a box, so it is heard.
+		const row = document.createElement( 'div' );
+		scope.append( row );
+		await Promise.resolve();
+		expect( queued.length ).toBe( 1 );
+		run();
+		// And so is one removed.
+		row.remove();
+		await Promise.resolve();
+		expect( queued.length ).toBe( 1 );
+		stop();
+	} );
+
 	it( 'stops hearing the screen once stopped', async () => {
 		const scope = document.createElement( 'div' );
 		scope.append( code( 300, 300 ) );
