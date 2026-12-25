@@ -119,6 +119,17 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertStringContainsString( Icons::brand(), $html, 'The page title carries the mark.' );
 	}
 
+	public function test_every_section_scopes_the_wrap_to_itself(): void {
+		$this->user( 'administrator' );
+		foreach ( array_keys( Menu::sections() ) as $section ) {
+			// The key becomes a class name as it is (#771).
+			self::assertMatchesRegularExpression( '/^[a-z][a-z0-9-]*$/', $section );
+			$_GET['section'] = $section;
+			self::assertSame( 1, preg_match_all( '/<div class="wrap waitcast-admin wc-admin-page wc-page-([a-z0-9-]+)">/', $this->page(), $m ), $section );
+			self::assertSame( array( $section ), $m[1], 'The open section, a tab included, names the wrap.' );
+		}
+	}
+
 	public function test_panel_defaults_and_device_rules_are_tabs_of_devices(): void {
 		$this->user( 'administrator' );
 		self::assertSame( Menu::DEVICES, Menu::lit( Menu::PANELS ) );
