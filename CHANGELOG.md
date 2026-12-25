@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Overview marks a queue near or past its wait target** (#745). Under **Now at**, a queue's longest wait turns amber once a ticket waited 80% of its service's target (or the general one) and red past it, saying how many in words; **Needs a look** lists the queues past it.
 - **Notifications from the follow page** (#746). Where Site PWA's push is open to everyone, a waiting ticket's page offers **Notify me**: one notification when a few tickets are ahead (3 by default, set on the location's Call order tab) and one when it is called, each once, with the code and the desk, never a name. The subscription is deleted with the ticket. Needs Site PWA's `site_pwa_push_subscriber` (site-pwa#375).
 
+### Fixed
+
+- **A ticket code past three digits fits its box** (#759). A day's number goes on past 999, so a code with its sector (`RH 1000`) or a service prefix (`PC1006`) overflowed the call on a portrait panel in layout B, the next tickets of layout A, and wrapped on the follow page. A code now shrinks to its box only when it would not fit, and keeps its size everywhere else.
+
 ## [1.11.0] (2026-12-24) — `d8c1df9`
 
 ### Added
