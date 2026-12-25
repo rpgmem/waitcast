@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The median and the p90 wait in the reports** (#740). Each day now keeps its waits in fixed bands, which add up across days and services, so a period of any length shows the wait half and nine in ten people stayed within. Days counted before the bands show the mean alone.
 - **A reason when forwarding a ticket** (#741). A closed list under **Console settings** → **Forward reasons**, empty by default; the operator may pick one on Forward, the next desk sees it with the ticket, and Reports → **Forwards by reason** counts them. No free text, so no personal data.
-- **Copy a location through a file** (#742). **Export** on the locations list writes a location's settings, hours, closed days ahead, queues, services and desks to a JSON file; **Import a location** previews it and creates a new location from it. No tickets, devices or personal data travel; booking calendars are linked again by hand.
+- **Copy a location through a file** (#742). **Export** on the locations list writes a location's settings, hours, closed days ahead, queues, services and desks to a JSON file; **Import a location** previews it and creates a new location from it. No tickets, devices or personal data travel; booking calendars are linked again by hand. The panels' content travels too, as far as it works on another site: items made of a Media Library file, a chosen post or an agenda are named in the preview and left out.
 
 ## [1.11.0] (2026-12-24) — `d8c1df9`
 

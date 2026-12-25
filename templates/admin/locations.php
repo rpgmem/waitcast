@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
- * @var array{token: string, name: string, counts: array{queues: int, services: int, desks: int, hours: int, closures: int}, calendars: array<string, string>}|null $preview
+ * @var array{token: string, name: string, counts: array{queues: int, services: int, desks: int, hours: int, closures: int, content: int}, calendars: array<string, string>, notes: list<string>}|null $preview
  */
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_name = 'add_location' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['name'] ?? null ) ? $old['name'] : '';
@@ -236,6 +236,7 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 							__( 'Desks', 'waitcast' )    => $preview['counts']['desks'],
 							__( 'Opening-hour lines', 'waitcast' ) => $preview['counts']['hours'],
 							__( 'Closed days ahead', 'waitcast' ) => $preview['counts']['closures'],
+							__( 'Panel content items', 'waitcast' ) => $preview['counts']['content'],
 						);
 						foreach ( $waitcast_counts as $waitcast_label => $waitcast_count ) :
 							?>
@@ -248,6 +249,14 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 						<ul class="wc-import-calendars">
 							<?php foreach ( $preview['calendars'] as $waitcast_service => $waitcast_calendar ) : ?>
 								<li><?php echo esc_html( $waitcast_service . ' — ' . $waitcast_calendar ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+					<?php if ( array() !== $preview['notes'] ) : ?>
+						<p><?php esc_html_e( 'Panel content that will not come as it was:', 'waitcast' ); ?></p>
+						<ul class="wc-import-notes">
+							<?php foreach ( $preview['notes'] as $waitcast_note ) : ?>
+								<li><?php echo esc_html( $waitcast_note ); ?></li>
 							<?php endforeach; ?>
 						</ul>
 					<?php endif; ?>

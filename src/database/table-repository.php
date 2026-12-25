@@ -51,6 +51,15 @@ abstract class TableRepository {
 	protected const COLUMNS = array();
 
 	/**
+	 * The writable columns' names, `id` aside.
+	 *
+	 * @return list<string>
+	 */
+	public static function columnNames(): array {
+		return array_keys( static::COLUMNS );
+	}
+
+	/**
 	 * One row by id.
 	 *
 	 * @param int $id Row id.

@@ -12,8 +12,10 @@ namespace WaitCast\Tests\Functional;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\LocationTransfer;
+use WaitCast\Content\ContentFile;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Closures;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationFile;
 use WaitCast\Model\Locations;
@@ -136,7 +138,7 @@ final class LocationFileTest extends WP_UnitTestCase {
 		$read = LocationFile::read( (string) wp_json_encode( $file ) );
 		self::assertIsArray( $read );
 		self::assertSame( array( 'Documents' => 'ffc:12' ), LocationFile::calendars( $read ) );
-		self::assertSame( array( 'queues' => 2, 'services' => 3, 'desks' => 2, 'hours' => 3, 'closures' => 1 ), LocationFile::counts( $read ) );
+		self::assertSame( array( 'queues' => 2, 'services' => 3, 'desks' => 2, 'hours' => 3, 'closures' => 1, 'content' => 0 ), LocationFile::counts( $read ) );
 
 		$copy = LocationFile::import( $read, 'North' );
 		self::assertIsInt( $copy );
@@ -231,6 +233,159 @@ final class LocationFileTest extends WP_UnitTestCase {
 		self::assertIsArray( $read );
 		self::assertInstanceOf( WP_Error::class, LocationFile::import( $read, 'Late' ) );
 		self::assertSame( $before, $this->rows(), 'A refusal after the desks would have been written undoes them too.' );
+	}
+
+	/**
+	 * Answer every outgoing request with an empty page.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function page(): array {
+		return array(
+			'headers'  => array( 'content-type' => 'text/html' ),
+			'body'     => '<html><head><title>News</title></head></html>',
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	/**
+	 * Add an item to the fixture location.
+	 *
+	 * @param array<string, mixed> $data Columns.
+	 */
+	private function item( array $data ): int {
+		$id = ContentItems::insert( array_merge( array( 'location_id' => $this->location ), $data ) );
+		self::assertIsInt( $id, $id instanceof WP_Error ? $id->get_error_message() : '' );
+		return $id;
+	}
+
+	/**
+	 * The fixture's content: an image (a file), a chosen post, a text kept
+	 * under a ticker, a page with a card image and a ticker of two categories, one of which the
+	 * importing site will not have.
+	 *
+	 * @return array{image: int, text: int, page: int, ticker: int}
+	 */
+	private function content(): array {
+		$image  = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$post   = self::factory()->post->create( array( 'post_title' => 'News' ) );
+		$kept   = self::factory()->category->create( array( 'slug' => 'kept' ) );
+		$gone   = self::factory()->category->create( array( 'slug' => 'gone' ) );
+		$items  = array(
+			'image' => $this->item( array( 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $image, 'position' => 0, 'caption_title' => 'Welcome' ) ),
+		);
+		$this->item( array( 'kind' => ContentItems::KIND_POST, 'post_id' => $post, 'position' => 1 ) );
+		$items['text']   = $this->item( array( 'kind' => ContentItems::KIND_TEXT, 'caption_title' => 'Opening soon', 'position' => 2, 'weekdays' => 62 ) );
+		$items['page']   = $this->item( array( 'kind' => ContentItems::KIND_PAGE, 'url' => 'https://news.example/', 'card_image' => $image, 'position' => 3 ) );
+		$items['ticker'] = $this->item(
+			array(
+				'kind'            => ContentItems::KIND_TICKER,
+				'post_count'      => 3,
+				'post_categories' => $kept . ',' . $gone,
+				'ticker_under'    => ContentItems::UNDER_ITEMS,
+				'ticker_items'    => $items['image'] . ',' . $items['text'],
+				'position'        => 4,
+			)
+		);
+		return $items;
+	}
+
+	public function test_the_content_that_works_anywhere_travels_and_the_rest_is_named(): void {
+		add_filter( 'pre_http_request', array( self::class, 'page' ) );
+		$this->content();
+		$file = $this->file();
+
+		self::assertSame( array( 'content:1', 'content:2', 'content:3' ), array_column( $file['content'], 'key' ) );
+		self::assertSame( array( ContentItems::KIND_TEXT, ContentItems::KIND_PAGE, ContentItems::KIND_TICKER ), array_column( $file['content'], 'kind' ) );
+		self::assertSame( array( ContentFile::LEFT_FILE, ContentFile::LEFT_POST ), array_column( $file['content_left_out'], 'reason' ) );
+		self::assertSame( 'Welcome', $file['content_left_out'][0]['title'] );
+		self::assertSame( array(), $file['content'][0]['dropped'] );
+		self::assertSame( array( ContentFile::DROPPED_CARD ), $file['content'][1]['dropped'], 'A card image is a file of this site.' );
+		self::assertSame( array( 'content:1' ), $file['content'][2]['ticker_items'], 'The ticker keeps the item that travels and drops the image.' );
+		self::assertSame( array( 'kept', 'gone' ), $file['content'][2]['post_categories'], 'A category travels by its slug.' );
+		$keys = self::keys( $file['content'] );
+		foreach ( array( 'id', 'location_id', 'attachment_id', 'post_id', 'card_image', 'subtitle_id', 'panels' ) as $forbidden ) {
+			self::assertNotContains( $forbidden, $keys, $forbidden );
+		}
+
+		wp_delete_term( (int) get_term_by( 'slug', 'gone', 'category' )->term_id, 'category' );
+		$read = LocationFile::read( (string) wp_json_encode( $file ) );
+		self::assertIsArray( $read );
+		self::assertSame( 3, LocationFile::counts( $read )['content'] );
+		$notes = implode( "\n", LocationFile::notes( $read ) );
+		self::assertStringContainsString( 'Welcome: not imported', $notes );
+		self::assertStringContainsString( 'https://news.example/: imported without its card image.', $notes );
+		self::assertStringContainsString( 'no category gone', $notes );
+
+		$copy = LocationFile::import( $read, 'North' );
+		self::assertIsInt( $copy );
+		$items = ContentItems::forLocation( $copy );
+		self::assertSame( array( 'Opening soon', '', '' ), array_column( $items, 'caption_title' ) );
+		self::assertSame( 62, $items[0]['weekdays'], 'The schedule travels.' );
+		self::assertNull( $items[1]['card_image'] );
+		self::assertSame( 'https://news.example/', $items[1]['url'] );
+		self::assertSame( array( $items[0]['id'] ), ContentItems::tickerItems( $items[2] ), 'The ticker points at the new item.' );
+		self::assertSame( array( (int) get_term_by( 'slug', 'kept', 'category' )->term_id ), ContentItems::categoryIds( $items[2] ) );
+	}
+
+	public function test_an_item_this_site_refuses_undoes_the_whole_import(): void {
+		add_filter( 'pre_http_request', array( self::class, 'page' ) );
+		$this->content();
+		$file                          = $this->file();
+		$file['content'][1]['url']     = 'not an address';
+		$read                          = LocationFile::read( (string) wp_json_encode( $file ) );
+		self::assertIsArray( $read );
+		$before = $this->rows();
+		$items  = count( ContentItems::where( array() ) );
+
+		$copy = LocationFile::import( $read, 'Broken' );
+		self::assertInstanceOf( WP_Error::class, $copy );
+		self::assertStringContainsString( 'not an address', $copy->get_error_message(), 'The refusal names the item.' );
+		self::assertSame( $before, $this->rows() );
+		self::assertSame( $items, count( ContentItems::where( array() ) ), 'The items written before the refusal are gone with the location.' );
+	}
+
+	/**
+	 * Content parts a reader must refuse.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public static function refused_content(): array {
+		return array(
+			'not a list'        => array( array( 'a' => array() ) ),
+			'a key out of form' => array( array( array( 'key' => 'item:1', 'kind' => 'text' ) ) ),
+			'a key twice'       => array( array( array( 'key' => 'content:1', 'kind' => 'text' ), array( 'key' => 'content:1', 'kind' => 'text' ) ) ),
+			'an unknown kind'   => array( array( array( 'key' => 'content:1', 'kind' => 'hologram' ) ) ),
+			'a nested value'    => array( array( array( 'key' => 'content:1', 'kind' => 'text', 'caption_title' => array( 'x' ) ) ) ),
+			'a dangling ticker' => array( array( array( 'key' => 'content:1', 'kind' => 'ticker', 'ticker_items' => array( 'content:9' ) ) ) ),
+			'a category id'     => array( array( array( 'key' => 'content:1', 'kind' => 'ticker', 'post_categories' => array( 4 ) ) ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider refused_content
+	 *
+	 * @param mixed $content The file's `content`.
+	 */
+	public function test_a_damaged_content_part_is_refused( mixed $content ): void {
+		$file            = $this->file();
+		$file['content'] = $content;
+		$read            = LocationFile::read( (string) wp_json_encode( $file ) );
+		self::assertInstanceOf( WP_Error::class, $read );
+		self::assertStringContainsString( '"content"', $read->get_error_message() );
+	}
+
+	public function test_a_file_without_content_still_reads(): void {
+		$file = $this->file();
+		unset( $file['content'], $file['content_left_out'] );
+		$read = LocationFile::read( (string) wp_json_encode( $file ) );
+		self::assertIsArray( $read );
+		self::assertSame( array(), $read['content'] );
 	}
 
 	public function test_the_screen_exports_previews_and_creates_in_two_steps(): void {
