@@ -13,7 +13,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Session;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;

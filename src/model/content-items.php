@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Model;
 
-use WaitCast\Content\Capture;
+use WaitCast\Content\PageCapture;
 use WaitCast\Content\Kinds;
 use WaitCast\Content\Media;
 use WaitCast\Content\Streams;
@@ -136,7 +136,7 @@ use WP_Error;
  * `subtitle_when` it plays `always` or only when its sound is off (`muted`).
  * Every other kind keeps NULL and the three defaults.
  * A capture it stops showing, replaced or with its item removed, is let go
- * ({@see Capture::release()}).
+ * ({@see PageCapture::release()}).
  *
  * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
  */
@@ -671,7 +671,7 @@ final class ContentItems extends TableRepository {
 		$done   = parent::update( $id, $data );
 		$after  = (int) ( self::find( $id )['card_image'] ?? 0 );
 		if ( true === $done && $before > 0 && $after !== $before ) {
-			Capture::release( $before );
+			PageCapture::release( $before );
 		}
 		if ( true === $done ) {
 			self::readFeeds( $id );
@@ -745,7 +745,7 @@ final class ContentItems extends TableRepository {
 	 */
 	public static function release( array $items ): void {
 		foreach ( $items as $item ) {
-			Capture::release( (int) ( $item['card_image'] ?? 0 ) );
+			PageCapture::release( (int) ( $item['card_image'] ?? 0 ) );
 		}
 	}
 

@@ -14,14 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 ?>
 <div class="wc-panel-layout wc-panel-c">
-	<div class="wc-panel-stage"><?php require __DIR__ . '/part-stage.php'; ?></div>
-	<header class="wc-panel-head"><?php require __DIR__ . '/part-head.php'; ?></header>
+	<div class="wc-panel-stage"><?php require __DIR__ . '/partials/stage.php'; ?></div>
+	<header class="wc-panel-head"><?php require __DIR__ . '/partials/head.php'; ?></header>
 	<div class="wc-panel-band wc-panel-queue">
 		<?php
-		require __DIR__ . '/part-call.php';
-		require __DIR__ . '/part-previous.php';
-		require __DIR__ . '/part-next.php';
-		require __DIR__ . '/part-offline.php';
+		require __DIR__ . '/partials/call.php';
+		require __DIR__ . '/partials/previous.php';
+		require __DIR__ . '/partials/next.php';
+		require __DIR__ . '/partials/offline.php';
 		?>
 	</div>
 </div>

@@ -18,7 +18,7 @@ declare(strict_types=1);
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Admin\Theme;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 use WaitCast\Panel\Voice;

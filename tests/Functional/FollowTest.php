@@ -9,8 +9,8 @@ use WaitCast\Fit;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
-use WaitCast\Devices\Page as DevicePage;
-use WaitCast\Follow\Page;
+use WaitCast\Devices\DevicePage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Follow\View;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -33,7 +33,7 @@ use WaitCast\Tests\Support\AssetQueues;
  * never tells, and the page that asks it.
  *
  * @covers \WaitCast\Follow\View
- * @covers \WaitCast\Follow\Page
+ * @covers \WaitCast\Follow\FollowPage
  * @covers \WaitCast\Rest\FollowController
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Settings
@@ -204,7 +204,7 @@ final class FollowTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_issuer_and_the_console_answers_carry_the_follow_address(): void {
-		$url = Page::url( 'abc_DEF-123' );
+		$url = FollowPage::url( 'abc_DEF-123' );
 		self::assertSame( home_url( '/waitcast/follow/' ) . '#abc_DEF-123', $url );
 
 		wp_set_current_user( $this->operator );
@@ -229,26 +229,26 @@ final class FollowTest extends WP_UnitTestCase {
 	public function test_the_address_reaches_the_page_after_the_shared_flush(): void {
 		$this->set_permalink_structure( '/%postname%/' );
 		delete_option( DevicePage::REWRITE_OPTION );
-		Page::rule();
+		FollowPage::rule();
 		DevicePage::rules();
 		self::assertSame( DevicePage::REWRITE_REVISION, (int) get_option( DevicePage::REWRITE_OPTION ) );
 
 		$this->go_to( home_url( '/waitcast/follow/' ) );
-		self::assertTrue( Page::requested() );
+		self::assertTrue( FollowPage::requested() );
 		$this->go_to( home_url( '/waitcast/device/' ) );
-		self::assertFalse( Page::requested() );
+		self::assertFalse( FollowPage::requested() );
 
 		$this->go_to( home_url( '/' ) );
 		ob_start();
-		Page::render();
+		FollowPage::render();
 		self::assertSame( '', ob_get_clean(), 'Render does nothing on another request.' );
 	}
 
 	public function test_the_hooks_are_registered_ahead_of_the_flush(): void {
-		Page::register();
-		self::assertSame( 9, has_action( 'init', array( Page::class, 'rule' ) ) );
-		self::assertSame( 1, has_action( 'template_redirect', array( Page::class, 'render' ) ) );
-		self::assertContains( Page::QUERY_VAR, Page::queryVars( array() ) );
+		FollowPage::register();
+		self::assertSame( 9, has_action( 'init', array( FollowPage::class, 'rule' ) ) );
+		self::assertSame( 1, has_action( 'template_redirect', array( FollowPage::class, 'render' ) ) );
+		self::assertContains( FollowPage::QUERY_VAR, FollowPage::queryVars( array() ) );
 		FollowController::register();
 		self::assertSame( 10, has_action( 'rest_api_init', array( FollowController::class, 'routes' ) ) );
 	}
@@ -265,7 +265,7 @@ final class FollowTest extends WP_UnitTestCase {
 		add_filter( 'site_pwa_device_api', static fn (): int => 1 );
 		$this->issue();
 
-		$html = Page::document();
+		$html = FollowPage::document();
 		self::assertSame( 1, $asked );
 		self::assertStringContainsString( 'follow.min.js', $html );
 		self::assertStringContainsString( 'follow.min.css', $html );
@@ -339,14 +339,14 @@ final class FollowTest extends WP_UnitTestCase {
 
 		update_option( Settings::OPTION, array( 'follow_accent' => '#ffeeaa' ) );
 		AssetQueues::reset();
-		$html = Page::document();
+		$html = FollowPage::document();
 		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
 		self::assertStringContainsString( '"accent_ink":"' . Color::ink( '#ffeeaa' ) . '"', $html );
 	}
 
 	public function test_the_page_fits_the_code_to_its_card(): void {
 		AssetQueues::reset();
-		$html = Page::document();
+		$html = FollowPage::document();
 		// A code past three digits shrinks to the card rather than wrap (#759).
 		self::assertContains( Fit::SCRIPT, wp_scripts()->registered['waitcast-follow']->deps );
 		self::assertLessThan( strpos( $html, 'assets/js/follow' ), strpos( $html, 'assets/js/fit' ) );

@@ -8,7 +8,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
-use WaitCast\Privacy\PersonalData;
+use WaitCast\Privacy\TicketPersonalData;
 use WaitCast\Privacy\Policy;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\TicketSearch;
@@ -21,7 +21,7 @@ use WP_UnitTestCase;
  * The privacy policy text and the personal data exporter and eraser (#104).
  *
  * @covers \WaitCast\Privacy\Policy
- * @covers \WaitCast\Privacy\PersonalData
+ * @covers \WaitCast\Privacy\TicketPersonalData
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Queue\TicketSearch
  */
@@ -110,20 +110,20 @@ final class PrivacyTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_exporter_and_the_eraser_join_wordpress_lists(): void {
-		PersonalData::register();
+		TicketPersonalData::register();
 
 		$exporters = apply_filters( 'wp_privacy_personal_data_exporters', array() );
 		$erasers   = apply_filters( 'wp_privacy_personal_data_erasers', array() );
 
-		self::assertSame( array( PersonalData::class, 'export' ), $exporters[ PersonalData::KEY ]['callback'] );
-		self::assertSame( array( PersonalData::class, 'erase' ), $erasers[ PersonalData::KEY ]['callback'] );
+		self::assertSame( array( TicketPersonalData::class, 'export' ), $exporters[ TicketPersonalData::KEY ]['callback'] );
+		self::assertSame( array( TicketPersonalData::class, 'erase' ), $erasers[ TicketPersonalData::KEY ]['callback'] );
 	}
 
 	public function test_the_export_lists_the_tickets_of_the_account_only(): void {
 		$mine = $this->issued( 'Maria Silva', $this->user, TicketService::TYPE_PRIORITY );
 		$this->issued( 'Other Person', 0 );
 
-		$export = PersonalData::export( $this->email, 1 );
+		$export = TicketPersonalData::export( $this->email, 1 );
 
 		self::assertTrue( $export['done'] );
 		self::assertCount( 1, $export['data'] );
@@ -138,15 +138,15 @@ final class PrivacyTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_export_pages_through_the_tickets(): void {
-		for ( $i = 0; $i < PersonalData::PAGE + 1; $i++ ) {
+		for ( $i = 0; $i < TicketPersonalData::PAGE + 1; $i++ ) {
 			$this->issued( 'Maria Silva ' . chr( 65 + ( $i % 26 ) ) . 'x' . str_repeat( 'a', intdiv( $i, 26 ) + 1 ), $this->user );
 		}
 
-		$first  = PersonalData::export( $this->email, 1 );
-		$second = PersonalData::export( $this->email, 2 );
+		$first  = TicketPersonalData::export( $this->email, 1 );
+		$second = TicketPersonalData::export( $this->email, 2 );
 
 		self::assertFalse( $first['done'] );
-		self::assertCount( PersonalData::PAGE, $first['data'] );
+		self::assertCount( TicketPersonalData::PAGE, $first['data'] );
 		self::assertTrue( $second['done'] );
 		self::assertCount( 1, $second['data'] );
 	}
@@ -154,8 +154,8 @@ final class PrivacyTest extends WP_UnitTestCase {
 	public function test_an_unknown_address_or_an_account_without_tickets_exports_nothing(): void {
 		self::factory()->user->create( array( 'user_email' => 'fake-nobody@example.org' ) );
 
-		self::assertSame( array( 'data' => array(), 'done' => true ), PersonalData::export( 'fake-unknown@example.org', 1 ) );
-		self::assertSame( array( 'data' => array(), 'done' => true ), PersonalData::export( 'fake-nobody@example.org', 1 ) );
+		self::assertSame( array( 'data' => array(), 'done' => true ), TicketPersonalData::export( 'fake-unknown@example.org', 1 ) );
+		self::assertSame( array( 'data' => array(), 'done' => true ), TicketPersonalData::export( 'fake-nobody@example.org', 1 ) );
 	}
 
 	public function test_the_eraser_removes_the_name_and_the_link_and_keeps_the_ticket(): void {
@@ -164,7 +164,7 @@ final class PrivacyTest extends WP_UnitTestCase {
 		$was   = (int) Tickets::find( (int) $mine['id'] )['changed_at'];
 		usleep( 2000 );
 
-		$result = PersonalData::erase( $this->email, 1 );
+		$result = TicketPersonalData::erase( $this->email, 1 );
 
 		self::assertTrue( $result['items_removed'] );
 		self::assertTrue( $result['items_retained'] );
@@ -177,16 +177,16 @@ final class PrivacyTest extends WP_UnitTestCase {
 		self::assertSame( '', Encryption::decrypt( $row['name_encrypted'] ) );
 		self::assertGreaterThan( $was, $row['changed_at'], 'Panels drop a shown name at their next poll.' );
 		self::assertSame( 'Other Person', Encryption::decrypt( Tickets::find( (int) $other['id'] )['name_encrypted'] ) );
-		self::assertSame( array(), PersonalData::export( $this->email, 1 )['data'] );
+		self::assertSame( array(), TicketPersonalData::export( $this->email, 1 )['data'] );
 	}
 
 	public function test_the_eraser_goes_on_while_a_full_page_was_forgotten(): void {
-		for ( $i = 0; $i < PersonalData::PAGE + 1; $i++ ) {
+		for ( $i = 0; $i < TicketPersonalData::PAGE + 1; $i++ ) {
 			$this->issued( 'Maria Silva ' . chr( 65 + ( $i % 26 ) ) . 'x' . str_repeat( 'a', intdiv( $i, 26 ) + 1 ), $this->user );
 		}
 
-		$first  = PersonalData::erase( $this->email, 1 );
-		$second = PersonalData::erase( $this->email, 2 );
+		$first  = TicketPersonalData::erase( $this->email, 1 );
+		$second = TicketPersonalData::erase( $this->email, 2 );
 
 		self::assertFalse( $first['done'] );
 		self::assertTrue( $second['done'] );
@@ -203,7 +203,7 @@ final class PrivacyTest extends WP_UnitTestCase {
 			'done'           => true,
 		);
 
-		self::assertSame( $expected, PersonalData::erase( 'fake-unknown@example.org', 1 ) );
-		self::assertSame( $expected, PersonalData::erase( 'fake-nobody@example.org', 1 ) );
+		self::assertSame( $expected, TicketPersonalData::erase( 'fake-unknown@example.org', 1 ) );
+		self::assertSame( $expected, TicketPersonalData::erase( 'fake-nobody@example.org', 1 ) );
 	}
 }

@@ -30,7 +30,7 @@ use WP_Error;
  * fill with pictures of the same page. An image the manager chose from the
  * library carries no mark and is never deleted.
  */
-final class Capture {
+final class PageCapture {
 
 	/**
 	 * The types a capture may arrive as, with the extension it keeps.
