@@ -1918,7 +1918,7 @@ p.wc-structure-none {
 	gap: 8px;
 }
 
-.wc-printer-actions {
+.wc-admin-printer-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
@@ -2019,7 +2019,7 @@ p.wc-structure-none {
 	overflow-wrap: anywhere;
 }
 
-.wc-console-actions {
+.wc-admin-console-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;

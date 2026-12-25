@@ -56,7 +56,7 @@ $waitcast_address = static function ( string $title, string $url, string $note, 
 				<?php endif; ?>
 			</p>
 			<p><code class="wc-console-url"><?php echo esc_html( $url ); ?></code></p>
-			<p class="wc-console-actions">
+			<p class="wc-admin-console-actions">
 				<?php $waitcast_copy( $url ); ?>
 				<a class="wc-btn wc-btn-neutral wc-btn-inline" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">
 					<?php echo $waitcast_icon( 'external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -105,7 +105,7 @@ $waitcast_address = static function ( string $title, string $url, string $note, 
 			<?php echo $waitcast_icon( 'code' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Place it on a page', 'waitcast' ); ?></span>
 		</h2>
-		<p class="wc-console-actions">
+		<p class="wc-admin-console-actions">
 			<code class="wc-console-url"><?php echo esc_html( $shortcode ); ?></code>
 			<?php $waitcast_copy( $shortcode ); ?>
 		</p>
