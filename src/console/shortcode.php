@@ -38,6 +38,11 @@ final class Shortcode {
 	public const ACCESS_HANDLE = 'waitcast-console-access';
 
 	/**
+	 * The day close's script handle (#761), which the console's depends on.
+	 */
+	public const CLOSE_HANDLE = 'waitcast-console-close';
+
+	/**
 	 * How long Close the day's last button is held before the day closes
 	 * (#349), in milliseconds. The fill of its bar in `console.css` lasts as
 	 * long.
@@ -104,7 +109,9 @@ final class Shortcode {
 		Qr::register();
 		Signal::registerScript();
 		Format::registerScript();
-		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/console.js' ), true );
+		// The day close (#349, #761) loads ahead of the console that drives it.
+		wp_register_script( self::CLOSE_HANDLE, Plugin::asset( 'js/console-close.js' ), array( Format::SCRIPT ), Plugin::assetVersion( 'js/console-close.js' ), true );
+		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT, Format::SCRIPT, self::CLOSE_HANDLE ), Plugin::assetVersion( 'js/console.js' ), true );
 		// The entry form (#377), for an operator who may register access while Free Form Certificate offers it.
 		$access = current_user_can( Roles::REGISTER_ACCESS ) && Identity::available();
 		if ( $access ) {

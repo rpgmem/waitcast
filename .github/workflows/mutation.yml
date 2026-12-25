@@ -192,7 +192,7 @@ jobs:
           - shard: issuer
             mutate: assets/js/issuer.js,assets/js/issuer-printer.js
           - shard: console
-            mutate: assets/js/console.js,assets/js/console-access.js,assets/js/follow.js
+            mutate: assets/js/console.js,assets/js/console-close.js,assets/js/console-access.js,assets/js/follow.js
           - shard: panel
             mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/panel-ticker.js,assets/js/panel-cards.js,assets/js/panel-music.js,assets/js/loudness.js,assets/js/alert-tones.js
           - shard: admin
