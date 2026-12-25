@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The median and the p90 wait in the reports** (#740). Each day now keeps its waits in fixed bands, which add up across days and services, so a period of any length shows the wait half and nine in ten people stayed within. Days counted before the bands show the mean alone.
+
 ## [1.11.0] (2026-12-24) — `d8c1df9`
 
 ### Added

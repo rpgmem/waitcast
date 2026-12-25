@@ -204,6 +204,7 @@ $waitcast_cell   = static function ( array $cell ): void {
 				</p>
 			<?php else : ?>
 				<p class="description"><?php esc_html_e( 'The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Half the tickets called waited up to the median, and nine in ten up to the p90. Both are read off bands of waits each day keeps, placed in proportion within a band; a wait of two hours or more counts as two hours. A period that includes days counted before the bands were kept shows the mean alone.', 'waitcast' ); ?></p>
 				<p class="description"><?php esc_html_e( 'Within target counts the tickets called within their service\'s wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>
 			<?php endif; ?>
 		<?php endif; ?>

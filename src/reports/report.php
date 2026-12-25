@@ -30,11 +30,13 @@ use WaitCast\Privacy\Encryption;
  * summed seconds over the summed count, never a mean of the days' means. A
  * location or a service deleted since keeps its rows, named by its id. The
  * share within target is over the tickets issued, so one never called counts
- * against it; the absent rate is over the tickets called.
+ * against it; the absent rate is over the tickets called. The median and the
+ * p90 wait are read off the summed bands of {@see WaitHistogram} (#740), and
+ * only where every day that called a ticket kept them.
  *
  * @phpstan-type Filter array{from: string, to: string, location: int, service: int, group: string}
- * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
- * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, wait_median: int|null, wait_p90: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, wait_median: int|null, wait_p90: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
  * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, returned: int, carried: int, wait_seconds: int, wait_count: int, within_target: int}
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
@@ -543,10 +545,13 @@ final class Report {
 			$where .= ' AND s.service_id = %d';
 			$args[] = $filter['service'];
 		}
-		foreach ( $sums as $sum ) {
+		foreach ( array_merge( $sums, WaitHistogram::columns() ) as $sum ) {
 			$select[] = 'COALESCE(SUM(s.' . $sum . '), 0) AS ' . $sum;
 		}
-		$sql = 'SELECT ' . implode( ', ', $select ) . ' FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i v ON v.id = s.service_id WHERE ' . $where;
+		// The rows that called a ticket without the current bands: one is
+		// enough to leave the group without a percentile.
+		$select[] = 'COALESCE(SUM(s.wait_count > 0 AND s.' . WaitHistogram::VERSION_COLUMN . ' <> ' . WaitHistogram::VERSION . '), 0) AS without_bands';
+		$sql      = 'SELECT ' . implode( ', ', $select ) . ' FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i v ON v.id = s.service_id WHERE ' . $where;
 		if ( array() !== $columns ) {
 			$sql .= ' GROUP BY ' . implode( ', ', $columns ) . ' ORDER BY ' . implode( ', ', $columns );
 		}
@@ -557,13 +562,14 @@ final class Report {
 	}
 
 	/**
-	 * The counts and the weighted means of one summed row.
+	 * The counts, the weighted means and the percentiles of one summed row.
 	 *
 	 * @param array<string, mixed> $row A row of {@see query()}.
 	 * @return Totals
 	 */
 	private static function figures( array $row ): array {
-		$int = static fn( string $key ): int => (int) ( $row[ $key ] ?? 0 );
+		$int   = static fn( string $key ): int => (int) ( $row[ $key ] ?? 0 );
+		$bands = 0 === $int( 'without_bands' ) ? array_map( $int, WaitHistogram::columns() ) : array();
 		return array(
 			'issued'        => $int( 'issued' ),
 			'served'        => $int( 'served' ),
@@ -573,6 +579,8 @@ final class Report {
 			'reclassified'  => $int( 'reclassified' ),
 			'unattended'    => $int( 'unattended' ),
 			'wait'          => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
+			'wait_median'   => WaitHistogram::percentile( $bands, WaitHistogram::MEDIAN ),
+			'wait_p90'      => WaitHistogram::percentile( $bands, WaitHistogram::P90 ),
 			'service_time'  => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),
 			'called'        => $int( 'wait_count' ),
 			'within_target' => $int( 'within_target' ),

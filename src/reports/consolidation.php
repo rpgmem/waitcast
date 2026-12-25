@@ -72,7 +72,8 @@ final class Consolidation {
 	 * counts on the day it is served, in `carried` too, and its wait runs
 	 * from that day's opening (`carried_at`), not from its issue. A ticket
 	 * reclassified at a desk (#514) counts in `reclassified` and by its
-	 * real outcome.
+	 * real outcome. Each wait is also counted in its band
+	 * ({@see WaitHistogram}, #740), for the median and the p90.
 	 *
 	 * @param string             $today `Y-m-d`.
 	 * @param array<int, string> $held  Location id => its working day still open.
@@ -83,7 +84,10 @@ final class Consolidation {
 		list( $closed, $args ) = LocationDay::closedSql( $today, $held, 't.' );
 		// GREATEST keeps an unsigned subtraction from going below zero, which
 		// MySQL refuses rather than wraps.
-		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, reclassified, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
+		$wait  = 'GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at)';
+		$bands = WaitHistogram::counts( 't.called_at IS NOT NULL', $wait );
+		$sql   = 'REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, reclassified, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target, '
+			. WaitHistogram::VERSION_COLUMN . ', ' . implode( ', ', WaitHistogram::columns() ) . ")
 			SELECT t.day, t.location_id, t.service_id,
 				COUNT(*),
 				SUM(t.status = 'finished'),
@@ -92,14 +96,15 @@ final class Consolidation {
 				SUM(t.carried_from IS NOT NULL),
 				SUM(t.reclassified),
 				SUM(t.status = 'unattended'),
-				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at))), 0),
+				COALESCE(SUM(IF(t.called_at IS NULL, 0, " . $wait . ')), 0),
 				SUM(t.called_at IS NOT NULL),
-				COALESCE(SUM(IF(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL, GREATEST(t.finished_at, t.called_at) - t.called_at, 0)), 0),
-				SUM(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL),
-				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at) <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
+				COALESCE(SUM(IF(t.status = \'finished\' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL, GREATEST(t.finished_at, t.called_at) - t.called_at, 0)), 0),
+				SUM(t.status = \'finished\' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL),
+				SUM(t.called_at IS NOT NULL AND ' . $wait . ' <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d)),
+				' . WaitHistogram::VERSION . ', ' . implode( ', ', $bands ) . '
 			FROM %i t LEFT JOIN %i s ON s.id = t.service_id
-			WHERE " . $closed . ' GROUP BY t.day, t.location_id, t.service_id';
-		$args = array_merge( array( Schema::table( Schema::DAILY_STATS ), Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ) ), $args );
+			WHERE ' . $closed . ' GROUP BY t.day, t.location_id, t.service_id';
+		$args  = array_merge( array( Schema::table( Schema::DAILY_STATS ), Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ) ), $args );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		return (int) $wpdb->query( $wpdb->prepare( $sql, $args ) );
 	}

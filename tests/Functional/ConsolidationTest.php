@@ -11,6 +11,7 @@ use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Reports\Consolidation;
+use WaitCast\Reports\WaitHistogram;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 
@@ -21,6 +22,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Reports\Consolidation
  * @covers \WaitCast\Queue\DailyJob
+ * @covers \WaitCast\Reports\WaitHistogram
  */
 final class ConsolidationTest extends WP_UnitTestCase {
 
@@ -150,6 +152,37 @@ final class ConsolidationTest extends WP_UnitTestCase {
 		DailyJob::run( self::NOW );
 
 		self::assertSame( '0', $this->rows( Schema::DAILY_STATS, array( 'within_target' ), 'service_id' )[0]['within_target'], 'A day still in the table is counted with the target in force.' );
+	}
+
+	public function test_each_wait_is_counted_in_its_band_with_the_version_that_counted_it(): void {
+		$issued = $this->moment( '09:00:00' );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued, 'finished_at' => $issued + 60 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 299, 'finished_at' => $issued + 400 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 300, 'finished_at' => $issued + 400 ) );
+		$this->ticket( TicketService::STATUS_ABSENT, array( 'called_at' => $issued + 7200 ) );
+		$this->ticket( TicketService::STATUS_UNATTENDED );
+		$opening = $this->moment( '08:00:00' );
+		$this->ticket(
+			TicketService::STATUS_FINISHED,
+			array(
+				'issued_at'    => $opening - DAY_IN_SECONDS,
+				'carried_from' => 1,
+				'carried_at'   => $opening,
+				'called_at'    => $opening + 600,
+				'finished_at'  => $opening + 700,
+			)
+		);
+
+		DailyJob::run( self::NOW );
+
+		$row = $this->rows( Schema::DAILY_STATS, array_merge( array( 'wait_count', WaitHistogram::VERSION_COLUMN ), WaitHistogram::columns() ), 'service_id' )[0];
+		self::assertSame( '5', $row['wait_count'] );
+		self::assertSame( (string) WaitHistogram::VERSION, $row[ WaitHistogram::VERSION_COLUMN ] );
+		self::assertSame(
+			array( '2', '1', '1', '0', '0', '0', '0', '0', '0', '1' ),
+			array_values( array_intersect_key( $row, array_flip( WaitHistogram::columns() ) ) ),
+			'0 and 299 s fall under 5 minutes, 300 s opens the next band, a carried ticket waits 600 s from its opening and opens the third, two hours opens the last band, and a ticket never called is in no band.'
+		);
 	}
 
 	public function test_each_hour_of_issue_gets_its_own_row(): void {
