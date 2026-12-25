@@ -48,6 +48,7 @@ $waitcast_groups = array(
 	Report::GROUP_OPERATOR => __( 'Operator', 'waitcast' ),
 	Report::GROUP_DESK     => __( 'Desk', 'waitcast' ),
 	Report::GROUP_PAUSES   => __( 'Pauses by reason', 'waitcast' ),
+	Report::GROUP_FORWARDS => __( 'Forwards by reason', 'waitcast' ),
 	Report::GROUP_SCORES   => __( 'Satisfaction scores', 'waitcast' ),
 	Report::GROUP_COMMENTS => __( 'Satisfaction comments', 'waitcast' ),
 	Report::GROUP_PLAYS    => __( 'Plays by content', 'waitcast' ),
@@ -195,6 +196,8 @@ $waitcast_cell   = static function ( array $cell ): void {
 					?>
 				</p>
 				<p class="description"><?php esc_html_e( 'A message and an emergency notice show their first and last time on a screen; a panel missing from a notice\'s rows never showed it.', 'waitcast' ); ?></p>
+			<?php elseif ( Report::GROUP_FORWARDS === $filter['group'] ) : ?>
+				<p class="description"><?php esc_html_e( 'Each forwarded ticket counts once, by its last forward: the service it left, the one it reached and the reason the operator chose from the list in Console settings. A service narrows to the forwards that left it or reached it.', 'waitcast' ); ?></p>
 			<?php elseif ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
 				<p class="description">
 					<?php

@@ -70,7 +70,7 @@ DocMarkup::options(
 		__( 'Finish', 'waitcast' )      => __( 'Closes it as served.', 'waitcast' ),
 		__( 'Absent', 'waitcast' )      => __( 'Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location\'s call order has a **Returned** block (below). When the ticket has no return left, the console asks before marking it.', 'waitcast' ),
 		__( 'Reclassify…', 'waitcast' ) => __( 'Puts it back in the queue as general service or another priority level, held until its bar fills.', 'waitcast' ),
-		__( 'Forward…', 'waitcast' )    => __( 'Makes it the next ticket of another service. Where several queues serve, the services are grouped by sector, each with where it is, and the desk then says where the ticket went and where that is, so the operator can tell the person.', 'waitcast' ),
+		__( 'Forward…', 'waitcast' )    => __( 'Makes it the next ticket of another service. Where several queues serve, the services are grouped by sector, each with where it is, and the desk then says where the ticket went and where that is, so the operator can tell the person. Where **Forward reasons** are listed, the operator may also pick one, and the next desk sees it with the ticket.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Reclassify** and **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );
@@ -124,6 +124,16 @@ DocMarkup::items(
 		__( 'One per line, in the order the console shows them: at most 12, of up to 40 characters each. Only an administrator changes the list; a Manager reads it.', 'waitcast' ),
 		__( 'A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name.', 'waitcast' ),
 		__( 'An empty list is refused and the previous one kept.', 'waitcast' ),
+	)
+);
+
+DocMarkup::subheading( __( 'Forward reasons', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'One per line, such as Missing document or Signature: at most 12, of up to 40 characters each. Empty, the default, Forward asks for none.', 'waitcast' ),
+		__( 'A reason is optional on each forward. The next desk reads "Forwarded: Missing document" with the ticket; a ticket forwarded again keeps only its last reason.', 'waitcast' ),
+		__( 'A forward keeps the reason as it was named when given, so renaming a line leaves the earlier forwards under the old name. There is no free text, so no personal detail is written with a forward.', 'waitcast' ),
+		__( 'Reports → **Forwards by reason** counts them by the service left, the service reached and the reason.', 'waitcast' ),
 	)
 );
 

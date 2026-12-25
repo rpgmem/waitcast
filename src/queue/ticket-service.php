@@ -19,6 +19,7 @@ use WaitCast\Model\Sequences;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Push\Reinforcement;
+use WaitCast\Settings;
 use WP_Error;
 
 /**
@@ -413,14 +414,24 @@ final class TicketService {
 	 * where it is the next one called. It keeps its code, so the person keeps
 	 * the number they hold; `forwarded_from` names the service it left.
 	 *
+	 * A reason, where given, is one of {@see Settings::forwardReasons()}
+	 * (#741), and the ticket keeps its id and its text as they are now, so a
+	 * reason renamed later leaves this forward as it was. A ticket forwarded
+	 * again keeps only its last reason; none given clears it.
+	 *
 	 * @param int      $ticket  Ticket id.
 	 * @param int      $desk    Desk id.
 	 * @param int      $service The service it goes to.
 	 * @param int|null $now     The moment.
+	 * @param string   $reason  A forward reason's id, or '' for none.
 	 * @return Ticket|WP_Error
 	 */
-	public static function forward( int $ticket, int $desk, int $service, ?int $now = null ): array|WP_Error {
-		$now = $now ?? time();
+	public static function forward( int $ticket, int $desk, int $service, ?int $now = null, string $reason = '' ): array|WP_Error {
+		$now   = $now ?? time();
+		$label = self::forwardReason( $reason );
+		if ( null === $label ) {
+			return new WP_Error( 'waitcast_forward_reason', __( 'That forward reason is no longer offered. Choose another.', 'waitcast' ), array( 'status' => 400 ) );
+		}
 		$row = self::servedBy( $ticket, $desk );
 		if ( $row instanceof WP_Error ) {
 			return $row;
@@ -442,14 +453,16 @@ final class TicketService {
 			$ticket,
 			self::STATUS_CALLED,
 			array(
-				'status'         => self::STATUS_ISSUED,
-				'service_id'     => $service,
-				'queue_id'       => (int) $target['queue_id'],
-				'forwarded'      => 1,
-				'forwarded_from' => $row['service_id'],
-				'desk_id'        => null,
-				'called_by'      => null,
-				'called_at'      => null,
+				'status'               => self::STATUS_ISSUED,
+				'service_id'           => $service,
+				'queue_id'             => (int) $target['queue_id'],
+				'forwarded'            => 1,
+				'forwarded_from'       => $row['service_id'],
+				'forward_reason'       => '' === $label ? '' : $reason,
+				'forward_reason_label' => $label,
+				'desk_id'              => null,
+				'called_by'            => null,
+				'called_at'            => null,
 			)
 		);
 		if ( ! $moved ) {
@@ -461,6 +474,24 @@ final class TicketService {
 			$answer = self::reread( $ticket );
 		}
 		return $answer;
+	}
+
+	/**
+	 * A forward reason's text as it is named now, '' for none given, or null
+	 * for an id the list does not hold.
+	 *
+	 * @param string $reason The id given.
+	 */
+	private static function forwardReason( string $reason ): ?string {
+		if ( '' === $reason ) {
+			return '';
+		}
+		foreach ( Settings::forwardReasons() as $listed ) {
+			if ( $listed['id'] === $reason ) {
+				return $listed['label'];
+			}
+		}
+		return null;
 	}
 
 	/**

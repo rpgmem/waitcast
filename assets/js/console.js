@@ -707,12 +707,47 @@
 			forwardReady();
 		}
 
+		/**
+		 * The forward reasons (#741), with "No reason" first; hidden while
+		 * the list is empty. A redraw keeps the reason chosen.
+		 *
+		 * @param {Array} reasons The list, each with an id and a label.
+		 */
+		function forwardReasons( reasons ) {
+			var box = part( 'forward-reason-box' );
+			var select = part( 'forward-reason' );
+			var chosen = select.value;
+			box.hidden = ! reasons.length;
+			select.textContent = '';
+			[ { id: '', label: strings.noReason } ].concat( reasons ).forEach( function ( reason ) {
+				var option = doc.createElement( 'option' );
+				option.value = reason.id;
+				option.textContent = reason.label;
+				option.selected = reason.id === chosen;
+				select.appendChild( option );
+			} );
+		}
+
 		function forwardChoice() {
 			return part( 'forward-to' ).querySelector( 'input:checked' );
 		}
 
 		function forwardReady() {
 			part( 'forward-go' ).disabled = ! forwardChoice();
+		}
+
+		/**
+		 * How a forwarded ticket reads on the card: with the reason the last
+		 * desk gave (#741), or the plain word without one.
+		 *
+		 * @param {Object} ticket The ticket.
+		 * @return {string} The text, empty for a ticket never forwarded.
+		 */
+		function forwardedText( ticket ) {
+			if ( ! ticket.forwarded ) {
+				return '';
+			}
+			return ticket.forward_reason ? format( strings.forwardedFor, [ ticket.forward_reason ] ) : strings.forwarded;
 		}
 
 		function serviceId( name ) {
@@ -767,8 +802,9 @@
 			if ( serving ) {
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );
-				setText( card, 'detail', [ serving.forwarded ? strings.forwarded : '', serving.service ].filter( Boolean ).join( ' · ' ) );
+				setText( card, 'detail', [ forwardedText( serving ), serving.service ].filter( Boolean ).join( ' · ' ) );
 				forwardOptions( part( 'forward-to' ), state.services, state.sectors || [], serviceId( serving.service ) );
+				forwardReasons( state.forward_reasons || [] );
 			} else {
 				part( 'forward' ).hidden = true;
 				var last = state.last;
@@ -1676,8 +1712,14 @@
 				} )[ 0 ];
 				var target = sector ? sector.name : chosen.parentNode.textContent;
 				var said = format( strings.forwardedTo, [ serving.code, target ] );
-				return act( 'POST', '/forward', { ticket: serving.id, service: Number( chosen.value ) } ).then( function ( data ) {
+				var body = { ticket: serving.id, service: Number( chosen.value ) };
+				var reason = part( 'forward-reason' ).value;
+				if ( reason ) {
+					body.reason = reason;
+				}
+				return act( 'POST', '/forward', body ).then( function ( data ) {
 					if ( data ) {
+						part( 'forward-reason' ).value = '';
 						toggle( 'forward', 'forward-open', false );
 						moved( said, sector ? sector.place : '' );
 					}

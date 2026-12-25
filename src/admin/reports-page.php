@@ -169,6 +169,7 @@ final class ReportsPage {
 			Report::GROUP_OPERATOR => self::operatorTable( $filter ),
 			Report::GROUP_DESK     => self::deskTable( $filter ),
 			Report::GROUP_PAUSES   => self::pauseTable( $filter ),
+			Report::GROUP_FORWARDS => self::forwardTable( $filter ),
 			Report::GROUP_SCORES   => self::scoreTable( $filter ),
 			Report::GROUP_COMMENTS => self::commentTable( $filter ),
 			Report::GROUP_PLAYS    => self::playTable( $filter, false ),
@@ -442,6 +443,39 @@ final class ReportsPage {
 			),
 			'rows'  => $rows,
 			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * Forwards by location, service left, service reached and reason (#741).
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function forwardTable( array $filter ): array {
+		$total = 0;
+		$rows  = array();
+		foreach ( Report::forwards( $filter ) as $row ) {
+			$rows[] = array(
+				array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+				array( self::TEXT, self::name( $row['from_service'], $row['from_service_id'] ) ),
+				array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ),
+				array( self::TEXT, '' === $row['reason'] ? __( 'No reason given', 'waitcast' ) : ( '' !== $row['reason_label'] ? $row['reason_label'] : $row['reason'] ) ),
+				array( self::COUNT, $row['forwards'] ),
+			);
+			$total += $row['forwards'];
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Location', 'waitcast' ) ),
+				self::column( _x( 'From', 'service a ticket was forwarded from', 'waitcast' ) ),
+				self::column( _x( 'To', 'service a ticket was forwarded to', 'waitcast' ) ),
+				self::column( __( 'Reason', 'waitcast' ) ),
+				self::column( __( 'Forwards', 'waitcast' ), self::COUNT ),
+			),
+			'rows'  => $rows,
+			'total' => array( array( self::COUNT, $total ) ),
 		);
 	}
 

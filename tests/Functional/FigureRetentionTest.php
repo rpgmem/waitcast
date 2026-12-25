@@ -50,6 +50,7 @@ final class FigureRetentionTest extends WP_UnitTestCase {
 		$wpdb->insert( Schema::table( Schema::HOURLY_STATS ), $keys + array( 'service_id' => 1, 'hour' => 9 ) );
 		$wpdb->insert( Schema::table( Schema::OPERATOR_STATS ), $keys + array( 'user_id' => 1, 'desk_id' => 1, 'service_id' => 1 ) );
 		$wpdb->insert( Schema::table( Schema::PAUSE_STATS ), $keys + array( 'user_id' => 1, 'desk_id' => 1, 'reason' => 'break' ) );
+		$wpdb->insert( Schema::table( Schema::FORWARD_STATS ), $keys + array( 'from_service_id' => 1, 'service_id' => 2, 'reason' => 'doc' ) );
 		$wpdb->insert(
 			Schema::table( Schema::RATINGS ),
 			$keys + array(

@@ -185,6 +185,30 @@ final class ConsolidationTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_forwards_count_by_the_service_left_the_one_reached_and_the_last_reason(): void {
+		$issued = $this->moment( '09:00:00' );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1, 'forward_reason' => 'doc', 'forward_reason_label' => 'Missing document', 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+		$this->ticket( TicketService::STATUS_ABSENT, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1, 'forward_reason' => 'doc', 'forward_reason_label' => 'Missing document', 'called_at' => $issued + 60 ) );
+		$this->ticket( TicketService::STATUS_ISSUED, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'service_id' => 3, 'forwarded' => 1, 'forwarded_from' => 2, 'forward_reason' => 'sign', 'forward_reason_label' => 'Signature', 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+
+		DailyJob::run( self::NOW );
+
+		self::assertSame(
+			array(
+				array( 'from_service_id' => '1', 'service_id' => '2', 'reason' => '', 'reason_label' => '', 'forwards' => '1' ),
+				array( 'from_service_id' => '1', 'service_id' => '2', 'reason' => 'doc', 'reason_label' => 'Missing document', 'forwards' => '2' ),
+				array( 'from_service_id' => '2', 'service_id' => '3', 'reason' => 'sign', 'reason_label' => 'Signature', 'forwards' => '1' ),
+			),
+			$this->rows( Schema::FORWARD_STATS, array( 'from_service_id', 'service_id', 'reason', 'reason_label', 'forwards' ), 'from_service_id, service_id, reason' ),
+			'Whatever became of it, a forwarded ticket counts once; one never forwarded, not at all.'
+		);
+
+		DailyJob::run( self::NOW );
+		self::assertCount( 3, $this->rows( Schema::FORWARD_STATS, array( 'reason' ), 'reason' ), 'A run again counts the day whole, never twice.' );
+	}
+
 	public function test_each_hour_of_issue_gets_its_own_row(): void {
 		$this->ticket( TicketService::STATUS_FINISHED, array( 'issued_at' => $this->moment( '09:05:00' ), 'called_at' => $this->moment( '09:15:00' ), 'finished_at' => $this->moment( '09:20:00' ) ) );
 		$this->ticket( TicketService::STATUS_ABSENT, array( 'issued_at' => $this->moment( '09:59:59' ), 'called_at' => $this->moment( '10:30:00' ) ) );

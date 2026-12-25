@@ -107,7 +107,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
+	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -120,6 +120,11 @@ final class SettingsPage {
 				add_settings_error( Settings::OPTION, 'waitcast_pause_reasons', __( 'Keep at least one pause reason. The previous list was kept.', 'waitcast' ) );
 			}
 			$values['pause_reasons'] = $reasons ?? $stored['pause_reasons'];
+		}
+		// Forward reasons may be none at all (#741): an empty list turns the
+		// choice off in the console.
+		if ( is_string( $values['forward_reasons'] ?? null ) ) {
+			$values['forward_reasons'] = Settings::reasonsFromText( $values['forward_reasons'], $stored['forward_reasons'], Settings::FORWARD_REASONS_MAX ) ?? array();
 		}
 		$clean   = Settings::sanitize( array_merge( $stored, $values ) );
 		$refused = array();

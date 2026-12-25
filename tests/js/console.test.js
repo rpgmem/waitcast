@@ -24,6 +24,8 @@ const STRINGS = {
 	none: '—',
 	priority: 'Priority',
 	forwarded: 'Forwarded',
+	forwardedFor: 'Forwarded: %s',
+	noReason: 'No reason',
 	forwardedTo: '%1$s forwarded to %2$s.',
 	taken: 'In use',
 	closed: 'Closed now',
@@ -113,7 +115,7 @@ const MARKUP = `
 			<button type="button" data-wc-action="reclassify-open" aria-expanded="false" hidden>Reclassify…</button>
 			<button type="button" data-wc-action="forward-open" aria-expanded="false">Forward…</button>
 			<button type="button" data-wc-action="absent">Absent</button></div>
-			<div data-wc-console="forward" hidden><div data-wc-console="forward-to"></div><template data-wc-console="forward-place"><span class="wc-console-place"><svg></svg><span data-wc-place></span></span></template><button type="button" data-wc-action="forward" data-wc-console="forward-go" disabled>Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
+			<div data-wc-console="forward" hidden><div data-wc-console="forward-to"></div><div data-wc-console="forward-reason-box" hidden><select data-wc-console="forward-reason"></select></div><template data-wc-console="forward-place"><span class="wc-console-place"><svg></svg><span data-wc-place></span></span></template><button type="button" data-wc-action="forward" data-wc-console="forward-go" disabled>Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
 			<div data-wc-console="reclassify" hidden><p data-wc-field="reclassify-hint"></p><div data-wc-console="reclassify-options"></div><button type="button" data-wc-reclassify disabled><span>Hold to reclassify</span></button><button type="button" data-wc-action="reclassify-close">Cancel</button></div>
 			<div data-wc-console="absent-confirm" hidden><button type="button" data-wc-action="absent-confirm">Mark absent</button><button type="button" data-wc-action="absent-cancel">Cancel</button></div>
 		</div>
@@ -557,6 +559,35 @@ describe( 'the console', () => {
 		el( '[data-wc-action="forward-open"]' ).click();
 		el( '[data-wc-action="forward-close"]' ).click();
 		expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'offers the forward reasons, sends the one chosen and shows the reason a ticket came with (#741)', async () => {
+		const reasons = [ { id: 'doc', label: 'Missing document' }, { id: 'sign', label: 'Signature' } ];
+		const serving = ticket( { called_at: NOW - 30, forwarded: true, forward_reason: 'Signature' } );
+		start( [ reply( 200, state( { serving, forward_reasons: reasons } ) ), reply( 200, state( { serving, forward_reasons: reasons } ) ), reply( 200, state() ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-field="detail"]' ).textContent ).toBe( 'Forwarded: Signature · Enrolment', 'The next desk reads why it came.' );
+		const select = el( '[data-wc-console="forward-reason"]' );
+		expect( el( '[data-wc-console="forward-reason-box"]' ).hidden ).toBe( false );
+		expect( [ ...select.options ].map( ( o ) => [ o.value, o.textContent ] ) ).toEqual( [ [ '', 'No reason' ], [ 'doc', 'Missing document' ], [ 'sign', 'Signature' ] ] );
+
+		select.value = 'doc';
+		await app.refresh();
+		expect( select.value ).toBe( 'doc', 'A redraw keeps the reason chosen.' );
+
+		const choice = el( '[data-wc-console="forward-to"] input[value="2"]' );
+		choice.checked = true;
+		await app.actions.forward();
+		expect( lastCall().body ).toEqual( { ticket: 7, service: 2, reason: 'doc' } );
+		expect( select.value ).toBe( '', 'The next forward starts without a reason.' );
+	} );
+
+	it( 'hides the reason without a list and reads a forwarded ticket without one plainly (#741)', async () => {
+		const serving = ticket( { called_at: NOW - 30, forwarded: true, forward_reason: '' } );
+		start( [ reply( 200, state( { serving, forward_reasons: [] } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="forward-reason-box"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-field="detail"]' ).textContent ).toBe( 'Forwarded · Enrolment' );
 	} );
 
 	it( 'groups the forward by sector, each with where it is, and says where the ticket went (#591)', async () => {
