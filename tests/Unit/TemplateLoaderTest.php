@@ -61,7 +61,7 @@ final class TemplateLoaderTest extends TestCase {
 	 */
 	private const CANARIES = array(
 		'admin/menu.php'       => 'path',
-		'panel/part-post.php'  => 'path',
+		'panel/partials/post.php' => 'path',
 		'panel/a.php'          => 'family',
 		'docs/overview.php'    => 'family',
 	);

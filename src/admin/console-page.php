@@ -12,7 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Console\AppScreen;
 use WaitCast\Console\Shortcode;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
 use WaitCast\Settings;
@@ -76,7 +76,7 @@ final class ConsolePage {
 	 * the device page reads.
 	 */
 	public static function app(): string {
-		return Page::sitePwa() ? AppScreen::url() : '';
+		return DevicePage::sitePwa() ? AppScreen::url() : '';
 	}
 
 	/**

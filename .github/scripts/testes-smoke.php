@@ -95,7 +95,7 @@ if ( ! $waitcast_active ) {
 	$waitcast_rules = get_option( 'rewrite_rules' );
 	// Matched on the rule's target, not its pattern, whose escaping is an
 	// implementation detail.
-	$waitcast_has = is_array( $waitcast_rules ) && in_array( 'index.php?' . \WaitCast\Devices\Page::QUERY_VAR . '=1', $waitcast_rules, true );
+	$waitcast_has = is_array( $waitcast_rules ) && in_array( 'index.php?' . \WaitCast\Devices\DevicePage::QUERY_VAR . '=1', $waitcast_rules, true );
 	$waitcast_check( $waitcast_has, 'device rewrite rule', $waitcast_has ? 'present' : 'missing from rewrite_rules' );
 
 	$waitcast_revision = (int) get_option( \WaitCast\Database\Migrator::REVISION_OPTION, 0 );

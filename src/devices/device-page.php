@@ -36,7 +36,7 @@ use WaitCast\Settings;
  * it, and the script keeps the screen on and enters fullscreen on the first
  * tap; without it, the page works in a browser window.
  */
-final class Page {
+final class DevicePage {
 
 	/**
 	 * The query variable the rewrite rule sets.
@@ -50,7 +50,7 @@ final class Page {
 
 	/**
 	 * The revision of every rewrite rule the plugin adds: this page's and the
-	 * follow page's ({@see \WaitCast\Follow\Page}, added just before the flush
+	 * follow page's ({@see \WaitCast\Follow\FollowPage}, added just before the flush
 	 * below). Bump it when one changes: an update from GitHub runs no
 	 * activation hook, and the stored revision falling behind is what flushes
 	 * them.

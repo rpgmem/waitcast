@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Database\Schema;
-use WaitCast\Follow\Page;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Follow\View;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -33,7 +33,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Push\Reinforcement
  * @covers \WaitCast\Rest\FollowController
  * @covers \WaitCast\Follow\View
- * @covers \WaitCast\Follow\Page
+ * @covers \WaitCast\Follow\FollowPage
  * @covers \WaitCast\Queue\DailyJob
  */
 final class TicketAlertsTest extends WP_UnitTestCase {
@@ -307,7 +307,7 @@ final class TicketAlertsTest extends WP_UnitTestCase {
 
 	public function test_the_page_offers_the_alert_only_while_site_pwa_enqueues_its_subscriber(): void {
 		AssetQueues::reset();
-		$html = Page::document();
+		$html = FollowPage::document();
 		self::assertStringContainsString( '"push":""', $html, 'no Site PWA, no offer' );
 		self::assertStringContainsString( 'data-wc-follow="alert"', $html );
 		// Older WordPress escapes the slashes in the localized JSON.
@@ -320,6 +320,6 @@ final class TicketAlertsTest extends WP_UnitTestCase {
 				wp_enqueue_script( TicketAlerts::SCRIPT, 'https://example.org/push-to.js', array(), '1', true );
 			}
 		);
-		self::assertStringContainsString( '"push":"1"', Page::document() );
+		self::assertStringContainsString( '"push":"1"', FollowPage::document() );
 	}
 }

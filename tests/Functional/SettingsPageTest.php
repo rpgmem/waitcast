@@ -12,7 +12,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
 use WaitCast\Content\Posts;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 use WaitCast\Tests\Support\AssetQueues;

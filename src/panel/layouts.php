@@ -73,19 +73,19 @@ final class Layouts {
 		// A post's card (#100), today's figures (#186), a countdown (#196), a
 		// text (#475) and an agenda (#477), the same on every layout.
 		ob_start();
-		include Plugin::dir() . 'templates/panel/part-post.php';
+		include Plugin::dir() . 'templates/panel/partials/post.php';
 		$out .= '<template data-waitcast-post>' . (string) ob_get_clean() . '</template>';
 		ob_start();
-		include Plugin::dir() . 'templates/panel/part-figures.php';
+		include Plugin::dir() . 'templates/panel/partials/figures.php';
 		$out .= '<template data-waitcast-figures>' . (string) ob_get_clean() . '</template>';
 		ob_start();
-		include Plugin::dir() . 'templates/panel/part-countdown.php';
+		include Plugin::dir() . 'templates/panel/partials/countdown.php';
 		$out .= '<template data-waitcast-countdown>' . (string) ob_get_clean() . '</template>';
 		ob_start();
-		include Plugin::dir() . 'templates/panel/part-text.php';
+		include Plugin::dir() . 'templates/panel/partials/text.php';
 		$out .= '<template data-waitcast-text>' . (string) ob_get_clean() . '</template>';
 		ob_start();
-		include Plugin::dir() . 'templates/panel/part-agenda.php';
+		include Plugin::dir() . 'templates/panel/partials/agenda.php';
 		return $out . '<template data-waitcast-agenda>' . (string) ob_get_clean() . '</template>';
 	}
 }

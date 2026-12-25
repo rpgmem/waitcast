@@ -12,7 +12,7 @@ namespace WaitCast\Issuer;
 use WaitCast\Access\Capture;
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Bookings\Sources;
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;

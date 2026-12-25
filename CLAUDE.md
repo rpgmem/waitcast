@@ -223,7 +223,7 @@ npm run build   # after editing assets/css or assets/js
 
 ## Code
 
-- Namespace `WaitCast`; no global functions. A class maps to a kebab-case file under `src/`, and `AutoloaderTest` fails when one does not.
+- Namespace `WaitCast`; no global functions. A class maps to a kebab-case file under `src/`, in the folder of its namespace, and `AutoloaderTest` fails when one does not. **One declaration per file, no short class name twice, no hand-written `require` of a `src/` file** (`FileNamingTest`, #754): a name says what it is (`DevicePage`, `FollowPage`), never only its kind of thing. `Access\Capture` keeps its name because Free Form Certificate's integration check reads it. A template partial lives in a `partials/` folder beside the templates that include it (`templates/panel/partials/`, `templates/admin/partials/`).
 - **CSS lives in `assets/css` and JS in `assets/js`, never inline**, each minified by `npm run build` and enqueued as the `.min` build unless `SCRIPT_DEBUG` is on.
 - Escape on output; `$wpdb->prepare()` for every query; check a nonce and a capability on every request entry point; sanitize every setting on save.
 - **Every option, table, meta key and scheduled event the plugin writes is deleted in `uninstall.php`**, in the same change that adds it; `UninstallTest` fails on an option it was not told about.
