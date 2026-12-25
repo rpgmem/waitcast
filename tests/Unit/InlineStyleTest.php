@@ -59,15 +59,20 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel-content.js'    => array(
-			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, an agenda\'s audience dot takes the colour Free Form Certificate gives the audience, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
+			'reason' => 'a post card clears the header and the band, whose heights are measured at run time, an agenda\'s audience dot takes the colour Free Form Certificate gives the audience, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
 			'found'  => array(
-				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
-				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-agenda-dot', dot" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-x', ( area ? area.x : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-y', ( area ? area.y : 0" => 1,
+			),
+		),
+		'assets/js/panel-ticker.js'     => array(
+			'reason' => 'the headlines ticker clears the band, whose height is measured at run time, and its speed follows the length of its headlines (#476, #748)',
+			'found'  => array(
+				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
+				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
 			),
 		),
 		'assets/js/panel.js'            => array(
