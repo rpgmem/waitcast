@@ -38,6 +38,7 @@ final class TransientCounterTest extends TestCase {
 	private const ALLOWED = array(
 		'src/content/agenda.php'        => 'A cached answer: an agenda source\'s events for a day, and the version a panel last saw.',
 		'src/update/github-updater.php' => 'A cached answer: the latest release and its ETag.',
+		'src/admin/location-transfer.php' => 'A cached answer: a checked location file waiting for its confirmation, read again on that post and claimed by delete_transient(), never a counter.',
 	);
 
 	/**
