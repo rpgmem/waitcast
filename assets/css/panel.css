@@ -1477,11 +1477,17 @@
 	text-align: center;
 }
 
-/* A code with its sector (`FD 001`) stays on one line (#589). */
+/*
+ * A code with its sector (`FD 001`) stays on one line (#589), and shrinks
+ * to its box rather than overflow it (#759): `WaitCast.fit` writes
+ * `--wc-fit` only when the code needs more than its box, so every size
+ * below is multiplied by it.
+ */
 
 .wc-panel-ticket {
+	max-width: 100%;
 	font-family: var(--wc-font-display);
-	font-size: calc(var(--wc-p-unit) * 11);
+	font-size: calc(var(--wc-p-unit) * 11 * var(--wc-fit, 1));
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 	font-weight: 800;
@@ -1696,7 +1702,7 @@
 
 .wc-panel-next-ticket {
 	font-family: var(--wc-font-display);
-	font-size: calc(var(--wc-p-unit) * 2.6);
+	font-size: calc(var(--wc-p-unit) * 2.6 * var(--wc-fit, 1));
 	font-weight: 700;
 }
 
@@ -2013,7 +2019,7 @@
 }
 
 .is-landscape .wc-panel-a .wc-panel-ticket {
-	font-size: min(calc(var(--wc-p-unit) * 11), 34cqh, 24cqw);
+	font-size: calc(min(calc(var(--wc-p-unit) * 11), 34cqh, 24cqw) * var(--wc-fit, 1));
 }
 
 .is-landscape .wc-panel-a .wc-panel-name {
@@ -2078,7 +2084,7 @@
 }
 
 .wc-panel-b .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 5);
+	font-size: calc(var(--wc-p-unit) * 5 * var(--wc-fit, 1));
 }
 
 .wc-panel-b .wc-panel-call .wc-panel-counter {
@@ -2116,11 +2122,11 @@
 }
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 24);
+	font-size: calc(var(--wc-p-unit) * 24 * var(--wc-fit, 1));
 }
 
 .wc-panel.is-portrait.is-calling .wc-panel-b .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 16);
+	font-size: calc(var(--wc-p-unit) * 16 * var(--wc-fit, 1));
 }
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-call .wc-panel-counter {
@@ -2207,7 +2213,7 @@
 }
 
 .wc-panel-c .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 7);
+	font-size: calc(var(--wc-p-unit) * 7 * var(--wc-fit, 1));
 }
 
 /* Layout D: content only, with a footer bar. */

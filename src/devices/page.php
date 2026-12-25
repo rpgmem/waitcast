@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Devices;
 
 use WaitCast\Color;
+use WaitCast\Fit;
 use WaitCast\Format;
 use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
@@ -261,6 +262,7 @@ final class Page {
 		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
 		Format::registerScript();
 		Color::registerScript();
+		Fit::registerScript();
 		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
 		wp_localize_script(
 			'waitcast-device',
@@ -296,7 +298,7 @@ final class Page {
 		wp_register_script( 'waitcast-panel-plays', Plugin::asset( 'js/panel-plays.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel-plays.js' ), true );
 		// The change signal both the board and the content player read (#687).
 		Signal::registerScript();
-		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays', Signal::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel.js' ), true );
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device', 'waitcast-panel-plays', Signal::SCRIPT, Color::SCRIPT, Fit::SCRIPT ), Plugin::assetVersion( 'js/panel.js' ), true );
 		wp_localize_script(
 			'waitcast-panel',
 			'waitcastPanel',
