@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\LocationDayEnd;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Model\Desks;
@@ -38,6 +39,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Console\Shift
  * @covers \WaitCast\Console\State
  * @covers \WaitCast\Admin\LocationsPage
+ * @covers \WaitCast\Admin\LocationDayEnd
  */
 final class QueueCloseTest extends WP_UnitTestCase {
 
@@ -343,7 +345,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
 		$now                  = time();
 
-		$rows = LocationsPage::closing( $this->location, $this->manager, $now );
+		$rows = LocationDayEnd::closing( $this->location, $this->manager, $now );
 		self::assertSame( array( 0, $this->front, $this->finance ), array_column( $rows, 'queue' ) );
 		self::assertSame( array( true, true, true ), array_column( $rows, 'allowed' ) );
 		self::assertSame( array( false, false, false ), array_column( $rows, 'closed' ) );
@@ -362,7 +364,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 		$pending = DayClose::pending( $this->location, $this->front );
 		self::assertSame( Locations::LEFTOVER_CARRY, $pending['mode'] ?? null );
 
-		$rows = LocationsPage::closing( $this->location, $this->manager, $now );
+		$rows = LocationDayEnd::closing( $this->location, $this->manager, $now );
 		self::assertNotNull( $rows[1]['pending'] );
 		self::assertFalse( $rows[1]['closed'], 'A close still in its window is not yet closed.' );
 		self::assertGreaterThan( 0, $rows[1]['pending']['seconds_left'] );
@@ -407,7 +409,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 		// The close stamps its own clock, which may have turned a second past $now.
 		$due = time() + DayClose::UNDO_SECONDS;
 		DayClose::settleDue( $due );
-		$rows = LocationsPage::closing( $this->location, $this->manager, $due );
+		$rows = LocationDayEnd::closing( $this->location, $this->manager, $due );
 		self::assertSame( array( 0 ), array_column( $rows, 'queue' ) );
 		self::assertTrue( $rows[0]['closed'] );
 	}
@@ -415,7 +417,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 	public function test_the_now_card_says_why_a_queue_cannot_close_and_offers_one_row_for_one_queue(): void {
 		$this->issue( $this->front_service );
 		self::assertIsArray( TicketService::callNext( $this->front_desk, $this->front_operator, $this->tick() ) );
-		$rows = LocationsPage::closing( $this->location, $this->manager, $this->tick() );
+		$rows = LocationDayEnd::closing( $this->location, $this->manager, $this->tick() );
 		self::assertSame( array( false, false, true ), array_column( $rows, 'allowed' ), 'A ticket served in Front stops its close and the location\'s.' );
 		self::assertNotSame( '', $rows[1]['why'] );
 		self::assertSame( '', $rows[2]['why'] );
@@ -423,15 +425,15 @@ final class QueueCloseTest extends WP_UnitTestCase {
 		$single = (int) Locations::insert( array( 'name' => 'Library' ) );
 		Queues::insert( array( 'location_id' => $single, 'name' => 'Loans' ) );
 		OpeningHours::insert( array( 'location_id' => $single, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:30' ) );
-		self::assertSame( array( 0 ), array_column( LocationsPage::closing( $single, $this->manager, self::NOW ), 'queue' ), 'One queue closes with its location.' );
+		self::assertSame( array( 0 ), array_column( LocationDayEnd::closing( $single, $this->manager, self::NOW ), 'queue' ), 'One queue closes with its location.' );
 	}
 
 	public function test_the_now_card_offers_nothing_for_an_inactive_location_or_endless_hours(): void {
 		$open = (int) Locations::insert( array( 'name' => 'Annex' ) );
 		Queues::insert( array( 'location_id' => $open, 'name' => 'Main' ) );
-		self::assertSame( array(), LocationsPage::closing( $open, $this->manager, self::NOW ) );
-		self::assertSame( array(), LocationsPage::closing( 999999, $this->manager, self::NOW ) );
+		self::assertSame( array(), LocationDayEnd::closing( $open, $this->manager, self::NOW ) );
+		self::assertSame( array(), LocationDayEnd::closing( 999999, $this->manager, self::NOW ) );
 		self::assertTrue( Locations::update( $this->location, array( 'active' => false ) ) );
-		self::assertSame( array(), LocationsPage::closing( $this->location, $this->manager, self::NOW ) );
+		self::assertSame( array(), LocationDayEnd::closing( $this->location, $this->manager, self::NOW ) );
 	}
 }

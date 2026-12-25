@@ -69,20 +69,6 @@ final class LocationsPage {
 	public const LIST_ACTIONS = array( 'add_location', 'add_holiday', 'delete_holiday', LocationTransfer::PREVIEW, LocationTransfer::CREATE );
 
 	/**
-	 * Free Form Certificate's screen that keeps its global holidays.
-	 */
-	public const FFC_HOLIDAYS_PAGE = 'admin.php?page=ffc-scheduling-settings&tab=general';
-
-	/**
-	 * The time a weekday offers when it opens for the first time.
-	 */
-	public const DEFAULT_HOURS = array(
-		'opens'      => '08:00',
-		'last_issue' => '16:30',
-		'closes'     => '17:00',
-	);
-
-	/**
 	 * What a refused form said, field => reason, for this request only.
 	 *
 	 * @var array<string, string>
@@ -181,18 +167,17 @@ final class LocationsPage {
 		if ( in_array( $action, LocationStructure::ACTIONS, true ) ) {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
+		if ( in_array( $action, LocationHours::ACTIONS, true ) ) {
+			return LocationHours::process( $action, $location, $post, self::$errors );
+		}
+		if ( in_array( $action, LocationDayEnd::ACTIONS, true ) ) {
+			return LocationDayEnd::process( $action, $location, $post, self::$errors );
+		}
 		return match ( $action ) {
 			CallOrderPage::LOCATION_ACTION => self::saveCallOrder( $location, $post ),
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
 			'delete_location' => self::deleteLocation( $location ),
-			'save_hours'      => self::saveHours( $location, $post ),
-			'add_closure'     => self::addClosure( $location, $post ),
-			'delete_closure'  => self::deleteClosure( $location, $post ),
-			'add_holiday'     => self::addHoliday( $post ),
-			'delete_holiday'  => self::deleteHoliday( $post ),
-			'close_day'       => self::closeDay( $location, $post ),
-			'undo_close'      => self::undoClose( $location, $post ),
 			default           => null,
 		};
 	}
@@ -219,7 +204,7 @@ final class LocationsPage {
 
 		if ( 0 === $id ) {
 			$locations = self::summaries();
-			$holidays  = self::holidays();
+			$holidays  = LocationHours::holidays();
 			$preview   = LocationTransfer::shown();
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
@@ -229,19 +214,19 @@ final class LocationsPage {
 			$notice    = '';
 			$errors    = array( 'form' => __( 'This location no longer exists.', 'waitcast' ) );
 			$locations = self::summaries();
-			$holidays  = self::holidays();
+			$holidays  = LocationHours::holidays();
 			$preview   = null;
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
 		$tab      = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
-		$weekdays = self::weekdays();
-		$hours    = self::hours( $id, $old );
-		$closures = self::upcomingClosures( $id );
+		$weekdays = LocationHours::weekdays();
+		$hours    = LocationHours::hours( $id, $old );
+		$closures = LocationHours::upcomingClosures( $id );
 		// A close whose Undo window passed settles before the card reads it.
 		DayClose::settleDue( time(), $id );
-		$now       = self::now( $id, time() );
-		$closing   = self::closing( $id, get_current_user_id(), time() );
+		$now       = LocationDayEnd::now( $id, time() );
+		$closing   = LocationDayEnd::closing( $id, get_current_user_id(), time() );
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
@@ -333,244 +318,11 @@ final class LocationsPage {
 	}
 
 	/**
-	 * The weekdays in the site's week order, `date( 'w' )` => name.
-	 *
-	 * @return array<int, string>
-	 */
-	public static function weekdays(): array {
-		global $wp_locale;
-		$start = (int) get_option( 'start_of_week', 0 );
-		$days  = array();
-		for ( $i = 0; $i < 7; $i++ ) {
-			$day          = ( $start + $i ) % 7;
-			$days[ $day ] = (string) $wp_locale->get_weekday( $day );
-		}
-		return $days;
-	}
-
-	/**
-	 * Each weekday's hours as the form shows them: what was posted when a
-	 * save was refused, else what is stored, else closed with the default
-	 * times ready.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $old      What a refused form posted.
-	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
-	 */
-	public static function hours( int $location, array $old = array() ): array {
-		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
-		return self::week( $location, 0, $posted );
-	}
-
-	/**
-	 * One week of hours as a grid shows them, the location's or a queue's
-	 * own (#577): what was posted, else what is stored, else closed with the
-	 * default times ready.
-	 *
-	 * @param int                      $location The location.
-	 * @param int                      $queue    A queue of it, 0 for the location's own.
-	 * @param array<mixed, mixed>|null $posted   What a refused form posted for this week.
-	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
-	 */
-	public static function week( int $location, int $queue, ?array $posted ): array {
-		$stored = array();
-		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
-			$stored[ (int) $row['weekday'] ] = $row;
-		}
-		$hours = array();
-		for ( $day = 0; $day < 7; $day++ ) {
-			if ( null !== $posted ) {
-				$input         = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
-				$hours[ $day ] = array(
-					'open'       => ! empty( $input['open'] ),
-					'opens'      => self::text( $input['opens'] ?? '' ),
-					'last_issue' => self::text( $input['last_issue'] ?? '' ),
-					'closes'     => self::text( $input['closes'] ?? '' ),
-				);
-				continue;
-			}
-			$row           = $stored[ $day ] ?? null;
-			$hours[ $day ] = array(
-				'open'       => null !== $row,
-				'opens'      => null !== $row ? substr( (string) $row['opens'], 0, 5 ) : self::DEFAULT_HOURS['opens'],
-				'last_issue' => null !== $row ? substr( (string) $row['last_issue'], 0, 5 ) : self::DEFAULT_HOURS['last_issue'],
-				'closes'     => null !== $row ? substr( (string) $row['closes'], 0, 5 ) : self::DEFAULT_HOURS['closes'],
-			);
-		}
-		return $hours;
-	}
-
-	/**
-	 * A location's closed days from today on, in date order.
-	 *
-	 * @param int $location The location.
-	 * @return list<array{id: int, day: string, label: string}>
-	 */
-	public static function upcomingClosures( int $location ): array {
-		$today = (string) wp_date( 'Y-m-d' );
-		$rows  = array();
-		foreach ( Closures::where( array( 'location_id' => $location ), 'day' ) as $row ) {
-			if ( (string) $row['day'] >= $today ) {
-				$rows[] = array(
-					'id'    => (int) $row['id'],
-					'day'   => (string) $row['day'],
-					'label' => (string) $row['label'],
-				);
-			}
-		}
-		return $rows;
-	}
-
-	/**
-	 * The holidays as the list shows them: those from today on, where they
-	 * come from, and the address of FFC's screen when the list is FFC's.
-	 *
-	 * @return array{list: list<array{day: string, kind: string, label: string}>, ffc: bool, ffc_url: string}
-	 */
-	public static function holidays(): array {
-		$ffc = Holidays::fromFfc();
-		return array(
-			'list'    => Holidays::from( (string) wp_date( 'Y-m-d' ) ),
-			'ffc'     => $ffc,
-			'ffc_url' => $ffc ? admin_url( self::FFC_HOLIDAYS_PAGE ) : '',
-		);
-	}
-
-	/**
-	 * A holiday's kind as the screens name it.
-	 *
-	 * @param string $kind One of {@see Holidays::KINDS}.
-	 */
-	public static function holidayKind( string $kind ): string {
-		return Holidays::KIND_OPTIONAL === $kind
-			? __( 'Optional holiday', 'waitcast' )
-			: __( 'Holiday', 'waitcast' );
-	}
-
-	/**
-	 * Whether a location issues now, and when it next opens if not; with
-	 * more than one queue, the same for each of them (#577), because a queue
-	 * may keep hours of its own.
-	 *
-	 * @param int $location The location.
-	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return array{issuing: bool, next: int|null, until: int|null, queues: list<array{name: string, issuing: bool, next: int|null, until: int|null}>}
-	 */
-	public static function now( int $location, int $now ): array {
-		$state  = self::state( $location, $now, null );
-		$queues = array();
-		$rows   = Queues::where( array( 'location_id' => $location ), 'position' );
-		if ( count( $rows ) > 1 ) {
-			foreach ( $rows as $row ) {
-				$queues[] = array( 'name' => (string) $row['name'] ) + self::state( $location, $now, (int) $row['id'] );
-			}
-		}
-		return $state + array( 'queues' => $queues );
-	}
-
-	/**
-	 * Whether a location, or one queue of it, issues now: until when, or
-	 * when it next opens.
-	 *
-	 * @param int      $location The location.
-	 * @param int      $now      The moment.
-	 * @param int|null $queue    A queue, or null for the location.
-	 * @return array{issuing: bool, next: int|null, until: int|null}
-	 */
-	private static function state( int $location, int $now, ?int $queue ): array {
-		$issuing = OpeningHours::issuing( $location, $now, $queue );
-		return array(
-			'issuing' => $issuing,
-			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now, $queue ),
-			'until'   => $issuing ? OpeningHours::issuingUntil( $location, $now, $queue ) : null,
-		);
-	}
-
-	/**
-	 * What the Now card offers to close (#579): the location's day, and each
-	 * queue's when it has more than one. A day with no closing time ends at
-	 * the turnover and offers nothing; a closed location lists no queue.
-	 *
-	 * @param int $location The location.
-	 * @param int $user     The manager.
-	 * @param int $now      The moment.
-	 * @return list<array{queue: int, name: string, allowed: bool, why: string, closed: bool, pending: array{mode: string, seconds_left: int}|null, mode: string}>
-	 */
-	public static function closing( int $location, int $user, int $now ): array {
-		$row = Locations::find( $location );
-		if ( null === $row || ! (bool) $row['active'] ) {
-			return array();
-		}
-		$rows   = array();
-		$shut   = LocationDay::closed( $location, $now );
-		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
-		$scopes = array( 0 => (string) $row['name'] );
-		if ( ! $shut && count( $queues ) > 1 ) {
-			foreach ( $queues as $queue ) {
-				$scopes[ (int) $queue['id'] ] = (string) $queue['name'];
-			}
-		}
-		$day = LocationDay::day( $location, $now );
-		foreach ( $scopes as $queue => $name ) {
-			if ( OpeningHours::endless( $location, $queue ) ) {
-				continue;
-			}
-			$pending = DayClose::pending( $location, $queue );
-			$closed  = 0 === $queue ? $shut : LocationDay::queueClosedDay( $queue ) === $day;
-			$refused = DayClose::refusalAt( $user, $location, $queue, $now );
-			$rows[]  = array(
-				'queue'   => $queue,
-				'name'    => $name,
-				'allowed' => null === $refused,
-				'why'     => null === $refused ? '' : $refused->get_error_message(),
-				'closed'  => $closed && null === $pending,
-				'pending' => null === $pending ? null : array(
-					'mode'         => $pending['mode'],
-					'seconds_left' => max( 0, $pending['at'] + DayClose::UNDO_SECONDS - $now ),
-				),
-				'mode'    => DayClose::defaultMode( $location, $queue ),
-			);
-		}
-		return $rows;
-	}
-
-	/**
-	 * Close the location's day, or one queue's, from the Now card (#579).
-	 * Only a manager reaches this page, so the close needs no desk.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function closeDay( int $location, array $post ): ?string {
-		$closed = DayClose::closeAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), self::text( $post['mode'] ?? '' ), time() );
-		if ( $closed instanceof WP_Error ) {
-			self::$errors['close'] = $closed->get_error_message();
-			return null;
-		}
-		return self::url( $location, self::tab( $post ), array( 'done' => 'day-closing' ) );
-	}
-
-	/**
-	 * Undo a close from the Now card while its window lasts.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function undoClose( int $location, array $post ): ?string {
-		$undone = DayClose::undoAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), time() );
-		if ( $undone instanceof WP_Error ) {
-			self::$errors['close'] = $undone->get_error_message();
-			return null;
-		}
-		return self::url( $location, self::tab( $post ), array( 'done' => 'day-undone' ) );
-	}
-
-	/**
 	 * The tab a form of the side column was posted from, to return to it.
 	 *
 	 * @param array<string, mixed> $post The post.
 	 */
-	private static function tab( array $post ): string {
+	public static function tab( array $post ): string {
 		$tab = self::text( $post['tab'] ?? '' );
 		return in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
 	}
@@ -665,31 +417,6 @@ final class LocationsPage {
 	}
 
 	/**
-	 * The end of a location's day as its Hours and day tab posted it (#564):
-	 * when the day turns over (#348) and who may close it (#349). Saved only
-	 * when posted; a refusal sets its field's error.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function saveDayEnd( int $location, array $post ): void {
-		$fields = self::turnoverField( $post ) + self::closeFields( $post );
-		if ( array() === $fields ) {
-			return;
-		}
-		$saved = Locations::update( $location, $fields );
-		if ( $saved instanceof WP_Error ) {
-			$data   = $saved->get_error_data();
-			$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
-			if ( 'close_desk_rule' === $column ) {
-				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
-			} else {
-				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
-			}
-		}
-	}
-
-	/**
 	 * Whether operators may mark absent (#346, #365) and whether the Absent
 	 * tab shows whole names (#510), as a Call order save posted them, each only
 	 * when it was posted; each checkbox posts a hidden 0 before itself, so
@@ -725,36 +452,6 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Closing the day's settings an Hours and day save posted (#349), each only when
-	 * it was posted; the checkbox posts a hidden 0 before itself, so
-	 * unticking it is a real off.
-	 *
-	 * @param array<string, mixed> $post The post.
-	 * @return array<string, bool|string>
-	 */
-	private static function closeFields( array $post ): array {
-		$fields = array();
-		if ( array_key_exists( 'close_by_operators', $post ) ) {
-			$fields['close_by_operators'] = '1' === self::text( $post['close_by_operators'] );
-		}
-		if ( array_key_exists( 'close_desk_rule', $post ) ) {
-			$fields['close_desk_rule'] = self::text( $post['close_desk_rule'] );
-		}
-		return $fields;
-	}
-
-	/**
-	 * The day turnover an Hours and day save posted (#348), only when it was posted,
-	 * so a form without it keeps the stored value.
-	 *
-	 * @param array<string, mixed> $post The post.
-	 * @return array<string, string>
-	 */
-	private static function turnoverField( array $post ): array {
-		return array_key_exists( 'day_turnover', $post ) ? array( 'day_turnover' => self::text( $post['day_turnover'] ) ) : array();
-	}
-
-	/**
 	 * Delete a location with its configuration; its figures stay.
 	 *
 	 * @param int $location The location.
@@ -762,170 +459,6 @@ final class LocationsPage {
 	private static function deleteLocation( int $location ): string {
 		Locations::delete( $location );
 		return self::url( 0, '', array( 'done' => 'deleted' ) );
-	}
-
-	/**
-	 * Save each weekday: insert or update an open day, delete a closed one,
-	 * then the end of the day ({@see self::saveDayEnd()}). A refused day keeps
-	 * its error and what was typed; the others are saved.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function saveHours( int $location, array $post ): ?string {
-		foreach ( self::saveWeek( $location, 0, is_array( $post['hours'] ?? null ) ? $post['hours'] : array() ) as $day => $error ) {
-			self::$errors[ 'hours.' . $day ] = $error;
-		}
-		self::saveDayEnd( $location, $post );
-		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
-	}
-
-	/**
-	 * Save one week of hours, the location's or a queue's own (#577): insert
-	 * or update an open day, delete a closed one. A refused day is left as
-	 * it was and named in the answer; the others are saved.
-	 *
-	 * @param int                 $location The location.
-	 * @param int                 $queue    A queue of it, 0 for the location's own.
-	 * @param array<mixed, mixed> $posted   The week, by weekday.
-	 * @return array<int, string> The error of each refused weekday.
-	 */
-	public static function saveWeek( int $location, int $queue, array $posted ): array {
-		$errors = array();
-		$stored = array();
-		foreach ( OpeningHours::rows( $location, $queue ) as $row ) {
-			$stored[ (int) $row['weekday'] ] = (int) $row['id'];
-		}
-		for ( $day = 0; $day < 7; $day++ ) {
-			$input = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
-			if ( empty( $input['open'] ) ) {
-				if ( isset( $stored[ $day ] ) ) {
-					OpeningHours::delete( $stored[ $day ] );
-				}
-				continue;
-			}
-			$times = array(
-				'opens'      => self::text( $input['opens'] ?? '' ),
-				'last_issue' => self::text( $input['last_issue'] ?? '' ),
-				'closes'     => self::text( $input['closes'] ?? '' ),
-			);
-			$saved = isset( $stored[ $day ] )
-				? OpeningHours::update( $stored[ $day ], $times )
-				: OpeningHours::insert(
-					$times + array(
-						'location_id' => $location,
-						'queue_id'    => $queue,
-						'weekday'     => $day,
-					)
-				);
-			if ( $saved instanceof WP_Error ) {
-				$errors[ $day ] = self::hoursError( $saved );
-			}
-		}
-		return $errors;
-	}
-
-	/**
-	 * Add a closed day, refusing a day already closed.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function addClosure( int $location, array $post ): ?string {
-		$day = self::text( $post['day'] ?? '' );
-		if ( '' !== $day && array() !== Closures::where(
-			array(
-				'location_id' => $location,
-				'day'         => $day,
-			)
-		) ) {
-			self::$errors['day'] = __( 'This day is already closed.', 'waitcast' );
-			return null;
-		}
-		$saved = Closures::insert(
-			array(
-				'location_id' => $location,
-				'day'         => $day,
-				'label'       => self::text( $post['label'] ?? '' ),
-			)
-		);
-		if ( $saved instanceof WP_Error ) {
-			$data = $saved->get_error_data();
-			if ( is_array( $data ) && 'label' === ( $data['column'] ?? '' ) ) {
-				self::$errors['label'] = __( 'Use up to 100 characters.', 'waitcast' );
-			} else {
-				self::$errors['day'] = __( 'Choose a date.', 'waitcast' );
-			}
-			return null;
-		}
-		return self::url( $location, self::TAB_HOURS, array( 'done' => 'closure-added' ) );
-	}
-
-	/**
-	 * Remove a closed day of this location; one of another is left alone.
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function deleteClosure( int $location, array $post ): string {
-		$closure = Closures::find( self::int( $post['closure'] ?? 0 ) );
-		if ( null !== $closure && $location === (int) $closure['location_id'] ) {
-			Closures::delete( (int) $closure['id'] );
-		}
-		return self::url( $location, self::TAB_HOURS, array( 'done' => 'closure-deleted' ) );
-	}
-
-	/**
-	 * Add a holiday to the plugin's own list.
-	 *
-	 * @param array<string, mixed> $post The post.
-	 */
-	private static function addHoliday( array $post ): ?string {
-		$saved = Holidays::add(
-			self::text( $post['day'] ?? '' ),
-			self::text( $post['kind'] ?? '' ),
-			self::text( $post['label'] ?? '' )
-		);
-		if ( $saved instanceof WP_Error ) {
-			$data  = $saved->get_error_data();
-			$field = is_array( $data ) ? (string) ( $data['field'] ?? 'form' ) : 'form';
-			self::$errors[ 'form' === $field ? 'form' : 'holiday.' . $field ] = match ( $saved->get_error_code() ) {
-				'waitcast_holidays_ffc'   => __( 'The holidays are kept in Free Form Certificate while it is active.', 'waitcast' ),
-				'waitcast_holiday_taken'  => __( 'This day is already a holiday.', 'waitcast' ),
-				'waitcast_holiday_kind'   => __( 'Choose a holiday or an optional holiday.', 'waitcast' ),
-				'waitcast_holiday_label'  => __( 'Use up to 100 characters.', 'waitcast' ),
-				default                   => __( 'Choose a date.', 'waitcast' ),
-			};
-			return null;
-		}
-		return self::url( 0, '', array( 'done' => 'holiday-added' ) );
-	}
-
-	/**
-	 * Remove a holiday from the plugin's own list.
-	 *
-	 * @param array<string, mixed> $post The post.
-	 */
-	private static function deleteHoliday( array $post ): ?string {
-		if ( Holidays::fromFfc() ) {
-			self::$errors['form'] = __( 'The holidays are kept in Free Form Certificate while it is active.', 'waitcast' );
-			return null;
-		}
-		Holidays::remove( self::text( $post['day'] ?? '' ) );
-		return self::url( 0, '', array( 'done' => 'holiday-deleted' ) );
-	}
-
-	/**
-	 * The reason a day's hours were refused, by the field the model named.
-	 *
-	 * @param WP_Error $error The model's error.
-	 */
-	private static function hoursError( WP_Error $error ): string {
-		$data   = $error->get_error_data();
-		$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
-		return 'last_issue' === $column
-			? __( 'The last issue must come after opening and no later than closing.', 'waitcast' )
-			: __( 'Use times such as 08:00.', 'waitcast' );
 	}
 
 	/**

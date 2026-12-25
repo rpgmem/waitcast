@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\Menu;
+use WaitCast\Admin\LocationHours;
 use WaitCast\Admin\CallOrderPage;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Database\Schema;
@@ -22,6 +23,8 @@ use WP_UnitTestCase;
  * and closed days, and who reaches any of it.
  *
  * @covers \WaitCast\Admin\LocationsPage
+ * @covers \WaitCast\Admin\LocationHours
+ * @covers \WaitCast\Admin\LocationDayEnd
  */
 final class LocationsPageTest extends WP_UnitTestCase {
 
@@ -239,11 +242,11 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		$rows = OpeningHours::where( array( 'location_id' => $this->location ) );
 		self::assertCount( 1, $rows, 'Tuesday was unticked, so its row is gone.' );
 		self::assertSame( '07:30:00', $rows[0]['opens'] );
-		$hours = LocationsPage::hours( $this->location );
+		$hours = LocationHours::hours( $this->location );
 		self::assertTrue( $hours[1]['open'] );
 		self::assertSame( '07:30', $hours[1]['opens'] );
 		self::assertFalse( $hours[2]['open'] );
-		self::assertSame( LocationsPage::DEFAULT_HOURS['opens'], $hours[2]['opens'] );
+		self::assertSame( LocationHours::DEFAULT_HOURS['opens'], $hours[2]['opens'] );
 	}
 
 	public function test_a_refused_day_keeps_what_was_typed_while_the_others_save(): void {
@@ -301,7 +304,7 @@ final class LocationsPageTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_HOURS, array( 'done' => 'closure-added' ) ), $redirect );
-		$closures = LocationsPage::upcomingClosures( $this->location );
+		$closures = LocationHours::upcomingClosures( $this->location );
 		self::assertCount( 1, $closures );
 		self::assertSame( 'Holiday', $closures[0]['label'] );
 
@@ -371,7 +374,7 @@ final class LocationsPageTest extends WP_UnitTestCase {
 				'label'       => 'Gone',
 			)
 		);
-		self::assertSame( array(), LocationsPage::upcomingClosures( $this->location ) );
+		self::assertSame( array(), LocationHours::upcomingClosures( $this->location ) );
 	}
 
 	public function test_holidays_are_added_and_removed_from_the_list_with_their_kind_shown(): void {
