@@ -44,6 +44,11 @@ final class ContentPage {
 	public const CAPABILITY = Roles::MANAGE_CONTENT;
 
 	/**
+	 * The kinds' own editors (#762), which the screen's script depends on.
+	 */
+	public const KINDS_SCRIPT = 'waitcast-admin-content-kinds';
+
+	/**
 	 * The section's script with the Media Library's picker;
 	 * {@see Menu::enqueue()} calls it on this section only.
 	 */
@@ -52,7 +57,9 @@ final class ContentPage {
 		SettingsPage::enqueueImageField();
 		Format::registerScript();
 		AdminRest::registerScript();
-		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor', Format::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-content.js' ), true );
+		// The kinds' own editors (#762) load ahead of the screen that uses them.
+		wp_register_script( self::KINDS_SCRIPT, Plugin::asset( 'js/admin-content-kinds.js' ), array( Format::SCRIPT ), Plugin::assetVersion( 'js/admin-content-kinds.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor', AdminRest::SCRIPT, self::KINDS_SCRIPT ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
 		// An online video's address is checked as it is pasted (#728).
 		wp_enqueue_script( 'waitcast-admin-stream-check', Plugin::asset( 'js/admin-stream-check.js' ), array( Format::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-stream-check.js' ), true );
