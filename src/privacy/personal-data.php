@@ -12,6 +12,7 @@ namespace WaitCast\Privacy;
 use WaitCast\Model\Services;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketSearch;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 
@@ -91,7 +92,7 @@ final class PersonalData {
 				'done' => true,
 			);
 		}
-		$tickets = Tickets::forUser( $user->ID, self::PAGE, self::PAGE * ( max( 1, $page ) - 1 ) );
+		$tickets = TicketSearch::forUser( $user->ID, self::PAGE, self::PAGE * ( max( 1, $page ) - 1 ) );
 		$data    = array();
 		foreach ( $tickets as $ticket ) {
 			$service = Services::find( $ticket['service_id'] );
@@ -140,11 +141,11 @@ final class PersonalData {
 		if ( ! $user instanceof \WP_User ) {
 			return $done;
 		}
-		$tickets = Tickets::forUser( $user->ID, self::PAGE, 0 );
+		$tickets = TicketSearch::forUser( $user->ID, self::PAGE, 0 );
 		$blank   = Encryption::encrypt( '' );
 		$removed = 0;
 		foreach ( $tickets as $ticket ) {
-			$removed += Tickets::forget( $ticket['id'], $blank ) ? 1 : 0;
+			$removed += TicketSearch::forget( $ticket['id'], $blank ) ? 1 : 0;
 		}
 		if ( $removed > 0 ) {
 			$done['items_removed']  = true;

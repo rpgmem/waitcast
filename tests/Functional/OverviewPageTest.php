@@ -28,6 +28,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Admin\OverviewPage
  * @covers \WaitCast\Rest\OverviewController
  * @covers \WaitCast\Admin\Documentation
+ * @covers \WaitCast\Queue\TicketFigures
  */
 final class OverviewPageTest extends WP_UnitTestCase {
 

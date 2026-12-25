@@ -19,12 +19,14 @@ use WaitCast\Panel\Signal;
 use WaitCast\Panel\Wake;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\AbsentTickets;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
+use WaitCast\Queue\TicketFigures;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -209,7 +211,7 @@ final class State {
 		$filter   = array( 'modes' => Desks::modes( (int) $mine['id'] ) );
 		$next     = TicketService::next( $mine, $day );
 		$last     = Tickets::lastClosedAt( (int) $mine['id'], $day );
-		$figures  = Tickets::dayFigures( (int) $mine['location_id'], $day );
+		$figures  = TicketFigures::dayFigures( (int) $mine['location_id'], $day );
 		$waiting  = Tickets::waitingFor( $queues, $day, $filter );
 		$open     = Desks::where(
 			array(
@@ -321,9 +323,9 @@ final class State {
 		$full    = (bool) $location['absent_full_names'];
 		$places  = array();
 		$list    = array();
-		$counts  = Tickets::absentCounts( $queues, $day, $filter );
+		$counts  = AbsentTickets::absentCounts( $queues, $day, $filter );
 		$shown   = self::page( $page, $counts['total'] );
-		foreach ( Tickets::absentList( $queues, $day, $filter, self::PAGE_SIZE, ( $shown['page'] - 1 ) * self::PAGE_SIZE ) as $ticket ) {
+		foreach ( AbsentTickets::absentList( $queues, $day, $filter, self::PAGE_SIZE, ( $shown['page'] - 1 ) * self::PAGE_SIZE ) as $ticket ) {
 			$waiting = TicketService::STATUS_ISSUED === $ticket['status'];
 			$refusal = $waiting || self::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
 			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
