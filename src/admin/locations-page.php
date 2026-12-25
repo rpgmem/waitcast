@@ -20,6 +20,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Push\TicketAlerts;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
@@ -656,7 +657,7 @@ final class LocationsPage {
 	 * @param array<string, mixed> $post     The post.
 	 */
 	private static function saveCallOrder( int $location, array $post ): ?string {
-		$fields = self::absentFields( $post );
+		$fields = self::absentFields( $post ) + self::alertField( $post );
 		if ( array() !== $fields ) {
 			Locations::update( $location, $fields );
 		}
@@ -705,6 +706,22 @@ final class LocationsPage {
 			}
 		}
 		return $fields;
+	}
+
+	/**
+	 * How many tickets ahead the follow page's push alert fires (#746), as a
+	 * Call order save posted it, only when posted and within the range;
+	 * anything else keeps the stored value.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, int>
+	 */
+	private static function alertField( array $post ): array {
+		$value = self::text( $post['follow_alert_ahead'] ?? '' );
+		if ( 1 !== preg_match( '/^\d{1,2}$/', $value ) || (int) $value < 1 || (int) $value > TicketAlerts::AHEAD_MAX ) {
+			return array();
+		}
+		return array( 'follow_alert_ahead' => (int) $value );
 	}
 
 	/**

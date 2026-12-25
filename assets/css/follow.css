@@ -468,3 +468,33 @@ body.waitcast-follow {
 	margin-top: 16px;
 	font-weight: 600;
 }
+
+/* The push alert (#746): offered under the wait, only where it works. */
+.wc-follow-alert {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--wc-f-line);
+}
+
+.wc-follow-alert-note {
+	margin-top: 0;
+	color: var(--wc-f-muted);
+}
+
+.wc-follow-alert-set {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	font-weight: 600;
+}
+
+.wc-follow-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--wc-f-accent);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}

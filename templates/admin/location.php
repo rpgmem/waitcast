@@ -73,6 +73,8 @@ foreach ( array( 'place', 'latitude', 'longitude', 'paper_header', 'paper_follow
 $waitcast_marking = WaitCast\Admin\CallOrderPage::LOCATION_ACTION === $waitcast_action && is_string( $old['absent_marking'] ?? null ) ? '1' === $old['absent_marking'] : ! empty( $location['absent_marking'] );
 // Whole names in the console's Absent tab (#510), what was posted when a save was refused.
 $waitcast_full_names = WaitCast\Admin\CallOrderPage::LOCATION_ACTION === $waitcast_action && is_string( $old['absent_full_names'] ?? null ) ? '1' === $old['absent_full_names'] : ! empty( $location['absent_full_names'] );
+// How many ahead the follow page's push alert fires (#746), what was posted when a save was refused.
+$waitcast_alert_ahead = WaitCast\Admin\CallOrderPage::LOCATION_ACTION === $waitcast_action && is_string( $old['follow_alert_ahead'] ?? null ) ? (int) $old['follow_alert_ahead'] : (int) ( $location['follow_alert_ahead'] ?? WaitCast\Push\TicketAlerts::AHEAD_DEFAULT );
 // Closing the day from the console (#349), what was posted when a save was refused.
 $waitcast_close = array();
 foreach ( array( 'close_by_operators', 'close_desk_rule' ) as $waitcast_key ) {

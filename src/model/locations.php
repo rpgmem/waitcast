@@ -14,6 +14,7 @@ use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WaitCast\Issuer\PaperHeader;
 use WaitCast\Issuer\PaperNotes;
+use WaitCast\Push\TicketAlerts;
 use WP_Error;
 
 /**
@@ -185,6 +186,12 @@ final class Locations extends TableRepository {
 			'type'    => 'enum',
 			'values'  => QueueTerm::VALUES,
 			'default' => QueueTerm::QUEUE,
+		),
+		// How many tickets ahead a follow page's push alert fires (#746).
+		'follow_alert_ahead' => array(
+			'type'    => 'int',
+			'range'   => array( 1, TicketAlerts::AHEAD_MAX ),
+			'default' => TicketAlerts::AHEAD_DEFAULT,
 		),
 	);
 
