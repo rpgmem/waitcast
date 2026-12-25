@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-24 19:11+0000\n"
+"POT-Creation-Date: 2026-12-25 14:13+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -168,7 +168,7 @@ msgid "The entry could not be recorded. Try again."
 msgstr ""
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:234
-#: src/admin/reports-page.php:527 src/admin/tickets-page.php:165
+#: src/admin/reports-page.php:531 src/admin/tickets-page.php:165
 #: src/privacy/personal-data.php:105 templates/admin/access.php:213
 #: templates/admin/location.php:281 templates/admin/location/queues.php:426
 #: templates/admin/reports.php:44 templates/admin/tickets.php:58
@@ -181,9 +181,9 @@ msgid "Entries"
 msgstr ""
 
 #: src/access/entry-report.php:127 src/access/personal-data.php:204
-#: src/admin/reports-page.php:235 src/admin/reports-page.php:390
-#: src/admin/reports-page.php:487 src/admin/reports-page.php:528
-#: src/admin/reports-page.php:596 templates/admin/access.php:66
+#: src/admin/reports-page.php:235 src/admin/reports-page.php:394
+#: src/admin/reports-page.php:491 src/admin/reports-page.php:532
+#: src/admin/reports-page.php:600 templates/admin/access.php:66
 #: templates/admin/access.php:112 templates/admin/access.php:179
 #: templates/admin/access.php:214 templates/admin/content.php:336
 #: templates/admin/devices.php:120 templates/admin/devices.php:148
@@ -877,7 +877,7 @@ msgstr ""
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:477 src/admin/reports-page.php:595
+#: src/admin/devices-page.php:477 src/admin/reports-page.php:599
 #: src/devices/page.php:280 templates/device.php:121
 #: templates/docs/how-it-works.php:22
 msgid "Panel"
@@ -942,7 +942,7 @@ msgid "Devices and panels"
 msgstr ""
 
 #: src/admin/documentation.php:88 src/admin/menu.php:209
-#: src/admin/reports-page.php:591 templates/admin/content.php:315
+#: src/admin/reports-page.php:595 templates/admin/content.php:315
 msgid "Content"
 msgstr ""
 
@@ -1413,7 +1413,7 @@ msgid "Operation"
 msgstr ""
 
 #: src/admin/menu.php:118 src/admin/reports-page.php:236
-#: src/admin/reports-page.php:488 src/admin/reports-page.php:529
+#: src/admin/reports-page.php:492 src/admin/reports-page.php:533
 #: src/admin/tickets-page.php:168 src/privacy/personal-data.php:106
 #: templates/admin/location/desks.php:133
 #: templates/admin/location/new-service.php:41
@@ -1581,37 +1581,37 @@ msgstr ""
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
-#: src/admin/reports-page.php:238 src/admin/reports-page.php:307
+#: src/admin/reports-page.php:238 src/admin/reports-page.php:311
 #: src/admin/tickets-page.php:171 src/privacy/personal-data.php:109
 #: templates/admin/tickets.php:149
 msgid "Issued"
 msgstr ""
 
-#: src/admin/reports-page.php:239 src/admin/reports-page.php:308
-#: src/admin/reports-page.php:348 src/admin/reports-page.php:393
+#: src/admin/reports-page.php:239 src/admin/reports-page.php:312
+#: src/admin/reports-page.php:352 src/admin/reports-page.php:397
 #: templates/admin/overview/today.php:42
 msgid "Served"
 msgstr ""
 
-#: src/admin/reports-page.php:240 src/admin/reports-page.php:309
-#: src/admin/reports-page.php:349 src/admin/reports-page.php:394
+#: src/admin/reports-page.php:240 src/admin/reports-page.php:313
+#: src/admin/reports-page.php:353 src/admin/reports-page.php:398
 msgctxt "tickets counted"
 msgid "Absent"
 msgstr ""
 
-#: src/admin/reports-page.php:241 src/admin/reports-page.php:310
-#: templates/docs/reports.php:60
+#: src/admin/reports-page.php:241 src/admin/reports-page.php:314
+#: templates/docs/reports.php:62
 msgctxt "tickets counted"
 msgid "Returned"
 msgstr ""
 
-#: src/admin/reports-page.php:242 src/admin/reports-page.php:311
-#: templates/docs/reports.php:61
+#: src/admin/reports-page.php:242 src/admin/reports-page.php:315
+#: templates/docs/reports.php:63
 msgctxt "tickets counted"
 msgid "Carried"
 msgstr ""
 
-#: src/admin/reports-page.php:243 templates/docs/reports.php:62
+#: src/admin/reports-page.php:243 templates/docs/reports.php:64
 msgctxt "tickets counted"
 msgid "Reclassified"
 msgstr ""
@@ -1620,82 +1620,98 @@ msgstr ""
 msgid "Unattended"
 msgstr ""
 
-#: src/admin/reports-page.php:245 src/admin/reports-page.php:312
+#: src/admin/reports-page.php:245 src/admin/reports-page.php:316
 #: templates/admin/overview/today.php:44 templates/console.php:271
 #: templates/docs/reports.php:56
 msgid "Mean wait"
 msgstr ""
 
-#: src/admin/reports-page.php:245 src/admin/reports-page.php:312
+#: src/admin/reports-page.php:245 src/admin/reports-page.php:316
 msgid "Mean wait (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:246 src/admin/reports-page.php:350
-#: src/admin/reports-page.php:395 templates/console.php:272
-#: templates/docs/reports.php:57
+#: src/admin/reports-page.php:246 templates/docs/reports.php:57
+msgid "Median wait"
+msgstr ""
+
+#: src/admin/reports-page.php:246
+msgid "Median wait (seconds)"
+msgstr ""
+
+#: src/admin/reports-page.php:247 templates/docs/reports.php:58
+msgid "Wait p90"
+msgstr ""
+
+#: src/admin/reports-page.php:247
+msgid "Wait p90 (seconds)"
+msgstr ""
+
+#: src/admin/reports-page.php:248 src/admin/reports-page.php:354
+#: src/admin/reports-page.php:399 templates/console.php:272
+#: templates/docs/reports.php:59
 msgid "Mean service"
 msgstr ""
 
-#: src/admin/reports-page.php:246 src/admin/reports-page.php:350
-#: src/admin/reports-page.php:395
+#: src/admin/reports-page.php:248 src/admin/reports-page.php:354
+#: src/admin/reports-page.php:399
 msgid "Mean service (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:247 src/admin/reports-page.php:313
-#: templates/docs/reports.php:58
+#: src/admin/reports-page.php:249 src/admin/reports-page.php:317
+#: templates/docs/reports.php:60
 msgid "Within target"
 msgstr ""
 
-#: src/admin/reports-page.php:247 src/admin/reports-page.php:313
+#: src/admin/reports-page.php:249 src/admin/reports-page.php:317
 msgid "Within target (%)"
 msgstr ""
 
-#: src/admin/reports-page.php:248 src/admin/reports-page.php:314
-#: src/admin/reports-page.php:351 src/admin/reports-page.php:396
-#: templates/docs/reports.php:59
+#: src/admin/reports-page.php:250 src/admin/reports-page.php:318
+#: src/admin/reports-page.php:355 src/admin/reports-page.php:400
+#: templates/docs/reports.php:61
 msgid "Absent rate"
 msgstr ""
 
-#: src/admin/reports-page.php:248 src/admin/reports-page.php:314
-#: src/admin/reports-page.php:351 src/admin/reports-page.php:396
+#: src/admin/reports-page.php:250 src/admin/reports-page.php:318
+#: src/admin/reports-page.php:355 src/admin/reports-page.php:400
 msgid "Absent rate (%)"
 msgstr ""
 
-#: src/admin/reports-page.php:306 templates/admin/reports.php:47
+#: src/admin/reports-page.php:310 templates/admin/reports.php:47
 msgid "Hour of issue"
 msgstr ""
 
-#: src/admin/reports-page.php:346 src/admin/reports-page.php:433
-#: src/admin/reports-page.php:490 src/admin/tickets-page.php:177
+#: src/admin/reports-page.php:350 src/admin/reports-page.php:437
+#: src/admin/reports-page.php:494 src/admin/tickets-page.php:177
 #: templates/admin/devices.php:275 templates/admin/reports.php:48
 #: templates/admin/tickets.php:155
 msgid "Operator"
 msgstr ""
 
-#: src/admin/reports-page.php:347 src/admin/reports-page.php:392
+#: src/admin/reports-page.php:351 src/admin/reports-page.php:396
 msgctxt "a report column: the tickets called"
 msgid "Called"
 msgstr ""
 
-#: src/admin/reports-page.php:352 src/admin/reports-page.php:435
+#: src/admin/reports-page.php:356 src/admin/reports-page.php:439
 msgid "Pauses"
 msgstr ""
 
-#: src/admin/reports-page.php:353 src/admin/reports-page.php:436
+#: src/admin/reports-page.php:357 src/admin/reports-page.php:440
 msgid "Time paused"
 msgstr ""
 
-#: src/admin/reports-page.php:353 src/admin/reports-page.php:436
+#: src/admin/reports-page.php:357 src/admin/reports-page.php:440
 msgid "Time paused (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:378 src/admin/reports-page.php:475
-#: src/admin/reports-page.php:520
+#: src/admin/reports-page.php:382 src/admin/reports-page.php:479
+#: src/admin/reports-page.php:524
 msgid "No desk"
 msgstr ""
 
-#: src/admin/reports-page.php:391 src/admin/reports-page.php:489
-#: src/admin/reports-page.php:530 src/admin/tickets-page.php:176
+#: src/admin/reports-page.php:395 src/admin/reports-page.php:493
+#: src/admin/reports-page.php:534 src/admin/tickets-page.php:176
 #: templates/admin/devices.php:273 templates/admin/location/desks.php:88
 #: templates/admin/location/new-desk.php:34
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:49
@@ -1703,108 +1719,108 @@ msgstr ""
 msgid "Desk"
 msgstr ""
 
-#: src/admin/reports-page.php:434
+#: src/admin/reports-page.php:438
 msgid "Reason"
 msgstr ""
 
-#: src/admin/reports-page.php:437
+#: src/admin/reports-page.php:441
 msgid "Mean pause"
 msgstr ""
 
-#: src/admin/reports-page.php:437
+#: src/admin/reports-page.php:441
 msgid "Mean pause (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:476
+#: src/admin/reports-page.php:480
 msgid "No operator"
 msgstr ""
 
-#: src/admin/reports-page.php:491
+#: src/admin/reports-page.php:495
 msgid "Answers"
 msgstr ""
 
-#: src/admin/reports-page.php:492 templates/admin/overview/today.php:46
+#: src/admin/reports-page.php:496 templates/admin/overview/today.php:46
 msgid "Mean score"
 msgstr ""
 
 #. translators: 1: a score, 2: what it means, such as "Very bad".
-#: src/admin/reports-page.php:496
+#: src/admin/reports-page.php:500
 #, php-format
 msgid "%1$d · %2$s"
 msgstr ""
 
-#: src/admin/reports-page.php:531
+#: src/admin/reports-page.php:535
 msgid "Comment"
 msgstr ""
 
-#: src/admin/reports-page.php:532
+#: src/admin/reports-page.php:536
 msgid "Score"
 msgstr ""
 
-#: src/admin/reports-page.php:592
+#: src/admin/reports-page.php:596
 msgid "Type"
 msgstr ""
 
-#: src/admin/reports-page.php:598 templates/admin/content.php:1388
+#: src/admin/reports-page.php:602 templates/admin/content.php:1388
 #: templates/admin/sync-groups.php:73
 msgid "Panels"
 msgstr ""
 
-#: src/admin/reports-page.php:614 templates/docs/privacy.php:48
+#: src/admin/reports-page.php:618 templates/docs/privacy.php:48
 msgctxt "what the panels showed"
 msgid "Plays"
 msgstr ""
 
-#: src/admin/reports-page.php:615
+#: src/admin/reports-page.php:619
 msgid "Time on screen"
 msgstr ""
 
-#: src/admin/reports-page.php:615
+#: src/admin/reports-page.php:619
 msgid "Time on screen (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:616
+#: src/admin/reports-page.php:620
 msgid "First shown"
 msgstr ""
 
-#: src/admin/reports-page.php:617
+#: src/admin/reports-page.php:621
 msgid "Last shown"
 msgstr ""
 
-#: src/admin/reports-page.php:632
+#: src/admin/reports-page.php:636
 msgid "Panel message"
 msgstr ""
 
-#: src/admin/reports-page.php:633
+#: src/admin/reports-page.php:637
 msgid "Emergency notice"
 msgstr ""
 
 #. translators: 1: what kind of content it is, 2: its id.
-#: src/admin/reports-page.php:649
+#: src/admin/reports-page.php:653
 #, php-format
 msgid "%1$s #%2$s"
 msgstr ""
 
 #. translators: %d: the id of a panel that no longer exists.
-#: src/admin/reports-page.php:662
+#: src/admin/reports-page.php:666
 #, php-format
 msgid "Removed panel (#%d)"
 msgstr ""
 
 #. translators: %d: a panel's id.
-#: src/admin/reports-page.php:665
+#: src/admin/reports-page.php:669
 #, php-format
 msgid "Panel #%d"
 msgstr ""
 
 #. translators: %d: the id of an operator's account that no longer exists.
-#: src/admin/reports-page.php:702
+#: src/admin/reports-page.php:706
 #, php-format
 msgid "Removed operator (#%d)"
 msgstr ""
 
 #. translators: %d: the id of a location or a service that no longer exists.
-#: src/admin/reports-page.php:725
+#: src/admin/reports-page.php:729
 #, php-format
 msgid "Deleted (#%d)"
 msgstr ""
@@ -8272,19 +8288,19 @@ msgstr ""
 msgid "Pauses by reason"
 msgstr ""
 
-#: templates/admin/reports.php:51 templates/docs/reports.php:75
+#: templates/admin/reports.php:51 templates/docs/reports.php:77
 msgid "Satisfaction scores"
 msgstr ""
 
-#: templates/admin/reports.php:52 templates/docs/reports.php:76
+#: templates/admin/reports.php:52 templates/docs/reports.php:78
 msgid "Satisfaction comments"
 msgstr ""
 
-#: templates/admin/reports.php:53 templates/docs/reports.php:88
+#: templates/admin/reports.php:53 templates/docs/reports.php:90
 msgid "Plays by content"
 msgstr ""
 
-#: templates/admin/reports.php:54 templates/docs/reports.php:89
+#: templates/admin/reports.php:54 templates/docs/reports.php:91
 msgid "Plays by content and panel"
 msgstr ""
 
@@ -8333,6 +8349,10 @@ msgid "The wait runs from the issue to the call; the service from the call to th
 msgstr ""
 
 #: templates/admin/reports.php:207
+msgid "Half the tickets called waited up to the median, and nine in ten up to the p90. Both are read off bands of waits each day keeps, placed in proportion within a band; a wait of two hours or more counts as two hours. A period that includes days counted before the bands were kept shows the mean alone."
+msgstr ""
+
+#: templates/admin/reports.php:208
 msgid "Within target counts the tickets called within their service's wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
@@ -13225,97 +13245,105 @@ msgid "From the issue to the call, over the tickets called. A carried ticket wai
 msgstr ""
 
 #: templates/docs/reports.php:57
-msgid "From the call to **Finish**, over the tickets served."
+msgid "Half the tickets called waited up to it, and half longer."
 msgstr ""
 
 #: templates/docs/reports.php:58
-msgid "The share of the tickets issued that were called within their service's wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it."
+msgid "Nine in ten tickets called waited up to it: the long waits a mean hides. Each day keeps how many waits fell in each band (up to 5, 10, 15, 20, 30, 45, 60, 90 and 120 minutes, and more), the median and the p90 are placed in proportion within their band, and a wait of two hours or more counts as two hours. A day counted before the bands were kept has none, so a period that includes one shows the mean alone."
 msgstr ""
 
 #: templates/docs/reports.php:59
-msgid "The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later."
+msgid "From the call to **Finish**, over the tickets served."
 msgstr ""
 
 #: templates/docs/reports.php:60
-msgid "The tickets returned to the queue at least once."
+msgid "The share of the tickets issued that were called within their service's wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it."
 msgstr ""
 
 #: templates/docs/reports.php:61
-msgid "The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens."
+msgid "The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later."
 msgstr ""
 
 #: templates/docs/reports.php:62
+msgid "The tickets returned to the queue at least once."
+msgstr ""
+
+#: templates/docs/reports.php:63
+msgid "The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens."
+msgstr ""
+
+#: templates/docs/reports.php:64
 msgid "The tickets an operator reclassified at the desk, to general or to a priority level, or between two levels. They also count by what became of them: served, absent or unattended."
 msgstr ""
 
-#: templates/docs/reports.php:67
+#: templates/docs/reports.php:69
 msgid "An operator whose account was deleted keeps their figures under their account number."
 msgstr ""
 
-#: templates/docs/reports.php:68
+#: templates/docs/reports.php:70
 msgid "Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/docs/reports.php:75
+#: templates/docs/reports.php:77
 msgid "The answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (**Very bad**) to 5 (**Very good**)."
 msgstr ""
 
 #. translators: %d: how many days a survey comment is kept.
-#: templates/docs/reports.php:78
+#: templates/docs/reports.php:80
 #, php-format
 msgid "The comments still kept, newest first, with their day, service, desk and score. A comment is deleted after %d days and its score stays."
 msgstr ""
 
-#: templates/docs/reports.php:83
+#: templates/docs/reports.php:85
 msgid "Both read the answers as they are given, so today appears once the period holds it; neither carries a name."
 msgstr ""
 
-#: templates/docs/reports.php:88
+#: templates/docs/reports.php:90
 msgid "Each content item, post, message and emergency notice the panels showed, with how many panels showed it, its plays, its time on screen and the first and last time it was shown."
 msgstr ""
 
-#: templates/docs/reports.php:89
+#: templates/docs/reports.php:91
 msgid "The same, one row per panel, with the panel's location. A panel missing from an emergency notice's rows never showed it."
 msgstr ""
 
-#: templates/docs/reports.php:94
+#: templates/docs/reports.php:96
 msgid "An image, a video, a page, a card or a post counts a play each time it is placed on the screen; music counts the time it plays; a ticker and an agenda count time alone."
 msgstr ""
 
-#: templates/docs/reports.php:95
+#: templates/docs/reports.php:97
 msgid "Each panel counts on its own and sends its figures with its health report. Today never shows; the figures of a day appear once the day is over."
 msgstr ""
 
 #. translators: %d: how many days a panel may still send a day's plays.
-#: templates/docs/reports.php:98
+#: templates/docs/reports.php:100
 #, php-format
 msgid "A panel left offline sends a day's plays for up to %d days, so a recent day may still grow."
 msgstr ""
 
-#: templates/docs/reports.php:101
+#: templates/docs/reports.php:103
 msgid "The service filter does not narrow plays. No person, address or device detail is kept, only the panel."
 msgstr ""
 
 #. translators: %d: how many rows a page of the screen shows.
-#: templates/docs/reports.php:110
+#: templates/docs/reports.php:112
 #, php-format
 msgid "The screen shows %d rows a page, with Previous and Next under the table; the Total row and the CSV cover the whole period."
 msgstr ""
 
-#: templates/docs/reports.php:113
+#: templates/docs/reports.php:115
 msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right."
 msgstr ""
 
-#: templates/docs/reports.php:114
+#: templates/docs/reports.php:116
 msgid "A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it."
 msgstr ""
 
-#: templates/docs/reports.php:115
+#: templates/docs/reports.php:117
 msgid "The means are in seconds and the shares in percent."
 msgstr ""
 
 #. translators: %d: how many days the report figures are kept.
-#: templates/docs/reports.php:118
+#: templates/docs/reports.php:120
 #, php-format
 msgid "The figures keep no name, so they stay after the tickets are deleted, for %d days: each night the days older than that, which no report can reach, are deleted with their scores."
 msgstr ""

@@ -108,6 +108,17 @@ final class DailyJobTest extends WP_UnitTestCase {
 				'returned'        => '0',
 				'carried'         => '0',
 				'reclassified'    => '0',
+				'wait_hist'       => '1',
+				'wait_h0'         => '3',
+				'wait_h1'         => '0',
+				'wait_h2'         => '0',
+				'wait_h3'         => '0',
+				'wait_h4'         => '0',
+				'wait_h5'         => '0',
+				'wait_h6'         => '0',
+				'wait_h7'         => '0',
+				'wait_h8'         => '0',
+				'wait_h9'         => '0',
 			),
 			$this->stats( $day )
 		);
@@ -167,7 +178,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 	public function test_the_figures_hold_no_personal_data(): void {
 		global $wpdb;
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::DAILY_STATS ) ) );
-		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target', 'returned', 'carried', 'reclassified' ), $columns );
+		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target', 'returned', 'carried', 'reclassified', 'wait_hist', 'wait_h0', 'wait_h1', 'wait_h2', 'wait_h3', 'wait_h4', 'wait_h5', 'wait_h6', 'wait_h7', 'wait_h8', 'wait_h9' ), $columns, 'Counts and seconds only: the wait bands are counts too.' );
 
 		// The operator's account id is staff's, never a ticket's (#206).
 		$expected = array(
