@@ -329,6 +329,41 @@ final class Tickets {
 	}
 
 	/**
+	 * Per queue, how many waiting tickets passed their wait target and how
+	 * many are near it (from 80%), the Overview's mark (#745). Each ticket
+	 * is held to its own service's target, or to the general one where the
+	 * service names none, as the reports read it; a carried ticket waits
+	 * from the opening of its day (#349). A queue with neither is absent.
+	 *
+	 * @param int[]  $queues  Queue ids.
+	 * @param string $day     The day, `Y-m-d`.
+	 * @param int    $now     Unix UTC timestamp.
+	 * @param int    $general The general wait target, in minutes.
+	 * @phpstan-param list<int> $queues
+	 * @return array<int, array{over: int, near: int}> By queue id.
+	 */
+	public static function targetWaits( array $queues, string $day, int $now, int $general ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array();
+		}
+		$target = 'IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d)';
+		$waited = '(%d - COALESCE(t.carried_at, t.issued_at))';
+		$sql    = 'SELECT t.queue_id, COALESCE(SUM(' . $waited . ' > 60 * ' . $target . '), 0) AS over_target, COALESCE(SUM(' . $waited . ' >= 48 * ' . $target . ' AND ' . $waited . ' <= 60 * ' . $target . "), 0) AS near_target FROM %i t LEFT JOIN %i s ON s.id = t.service_id WHERE t.day = %s AND t.status = 'issued' AND t.queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') GROUP BY t.queue_id';
+		$args   = array( $now, $general, $now, $general, $now, $general, self::table(), Schema::table( Schema::SERVICES ), $day );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $args, $queues ) ), ARRAY_A );
+		$marks = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$marks[ (int) $row['queue_id'] ] = array(
+				'over' => (int) $row['over_target'],
+				'near' => (int) $row['near_target'],
+			);
+		}
+		return $marks;
+	}
+
+	/**
 	 * Per queue, the tickets waiting, the priority ones among them and when
 	 * the oldest was issued (a carried one from the opening of its day, #349): the Overview's "now" detail (#213). A queue with
 	 * nobody waiting is absent.

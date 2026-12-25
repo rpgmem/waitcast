@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-25 21:15+0000\n"
+"POT-Creation-Date: 2026-12-25 21:21+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1484,39 +1484,47 @@ msgstr "Documentação"
 msgid "WaitCast"
 msgstr "WaitCast"
 
-#: src/admin/overview-page.php:76 src/admin/reports-page.php:88
+#: src/admin/overview-page.php:77 src/admin/reports-page.php:88
 #: src/admin/reports-page.php:126
 msgid "You do not have permission to view reports."
 msgstr "Você não tem permissão para ver relatórios."
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:274
+#: src/admin/overview-page.php:280
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
 msgstr[0] "%1$s: %2$d senha aguarda e nenhum guichê está aberto."
 msgstr[1] "%1$s: %2$d senhas aguardam e nenhum guichê está aberto."
 
+#. translators: 1: a location's name, 2: a queue's name, 3: how many tickets.
+#: src/admin/overview-page.php:292
+#, php-format
+msgid "%1$s, %2$s: %3$d ticket waits past its target."
+msgid_plural "%1$s, %2$s: %3$d tickets wait past their target."
+msgstr[0] "%1$s, %2$s: %3$d senha espera além da meta."
+msgstr[1] "%1$s, %2$s: %3$d senhas esperam além da meta."
+
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:285
+#: src/admin/overview-page.php:305
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] "%1$s: %2$d dispositivo precisa de atenção."
 msgstr[1] "%1$s: %2$d dispositivos precisam de atenção."
 
-#: src/admin/overview-page.php:300
+#: src/admin/overview-page.php:320
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr "Arquivos só para painéis podem ser abertos pela internet: este servidor web ignora a regra de bloqueio da pasta deles. Veja na documentação a regra a acrescentar."
 
 #. translators: 1: a feed's address, 2: a time.
-#: src/admin/overview-page.php:311
+#: src/admin/overview-page.php:331
 #, php-format
 msgid "The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels."
 msgstr "O feed de manchetes %1$s não pode ser lido desde %2$s; as últimas manchetes dele continuam nos painéis."
 
 #. translators: %s: a location's name.
-#: src/admin/overview-page.php:324
+#: src/admin/overview-page.php:344
 #, php-format
 msgid "%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item."
 msgstr "%s: uma faixa de manchetes aparece sob itens escolhidos e nenhum deles existe mais, então ela nunca é exibida. Escolha outros itens ou deixe-a aparecer sob todos os itens."
@@ -1725,7 +1733,7 @@ msgstr "Sem guichê"
 #: src/admin/reports-page.php:568 src/admin/tickets-page.php:176
 #: templates/admin/devices.php:273 templates/admin/location/desks.php:88
 #: templates/admin/location/new-desk.php:34
-#: templates/admin/overview/today.php:172 templates/admin/reports.php:49
+#: templates/admin/overview/today.php:200 templates/admin/reports.php:49
 #: templates/admin/tickets.php:154 templates/docs/locations.php:177
 msgid "Desk"
 msgstr "Guichê"
@@ -6468,7 +6476,7 @@ msgid "Device"
 msgstr "Aparelho"
 
 #: templates/admin/devices.php:149 templates/admin/devices.php:277
-#: templates/admin/locations.php:73 templates/admin/overview/today.php:173
+#: templates/admin/locations.php:73 templates/admin/overview/today.php:201
 msgid "State"
 msgstr "Situação"
 
@@ -6482,7 +6490,7 @@ msgid "Storage"
 msgstr "Armazenamento"
 
 #: templates/admin/devices.php:152 templates/admin/overview.php:59
-#: templates/docs/overview.php:44
+#: templates/docs/overview.php:45
 msgid "Needs a look"
 msgstr "Precisa de atenção"
 
@@ -6562,7 +6570,7 @@ msgstr "Desde %s"
 msgid "Serving %s"
 msgstr "Atendendo %s"
 
-#: templates/admin/devices.php:304 templates/admin/overview/today.php:186
+#: templates/admin/devices.php:304 templates/admin/overview/today.php:214
 #: templates/console.php:70
 msgid "On a pause"
 msgstr "Em pausa"
@@ -6648,7 +6656,7 @@ msgid "Free software under the AGPLv3 or later, made in Brazil: free of charge f
 msgstr "Software livre sob a licença AGPLv3 ou posterior, feito no Brasil: gratuito para sempre, sem versão paga, recurso bloqueado ou assinatura."
 
 #: templates/admin/documentation.php:71 templates/admin/documentation.php:118
-#: templates/admin/overview/setup.php:34 templates/docs/overview.php:43
+#: templates/admin/overview/setup.php:34 templates/docs/overview.php:44
 msgid "Getting started"
 msgstr "Primeiros passos"
 
@@ -7679,7 +7687,7 @@ msgid "Add a service"
 msgstr "Adicionar um serviço"
 
 #: templates/admin/location/queues.php:390
-#: templates/admin/overview/today.php:174 templates/console.php:194
+#: templates/admin/overview/today.php:202 templates/console.php:194
 msgid "Serving"
 msgstr "Atendendo"
 
@@ -7941,7 +7949,7 @@ msgid_plural "%d on the air"
 msgstr[0] "%d no ar"
 msgstr[1] "%d no ar"
 
-#: templates/admin/overview.php:70 templates/docs/overview.php:45
+#: templates/admin/overview.php:70 templates/docs/overview.php:46
 msgid "Go to"
 msgstr "Ir para"
 
@@ -7969,11 +7977,11 @@ msgstr "Emitindo"
 msgid "Open desks"
 msgstr "Guichês abertos"
 
-#: templates/admin/overview/today.php:56 templates/admin/overview/today.php:183
+#: templates/admin/overview/today.php:56 templates/admin/overview/today.php:211
 msgid "Open"
 msgstr "Aberto"
 
-#: templates/admin/overview/today.php:58 templates/admin/overview/today.php:195
+#: templates/admin/overview/today.php:58 templates/admin/overview/today.php:223
 msgid "Closed"
 msgstr "Fechado"
 
@@ -8023,24 +8031,36 @@ msgstr "Agora em %s"
 msgid "Longest wait"
 msgstr "Maior espera"
 
-#: templates/admin/overview/today.php:166
+#. translators: %s: how many tickets waited past their target.
+#: templates/admin/overview/today.php:174
+#, php-format
+msgid "%s past the target"
+msgstr "%s além da meta"
+
+#. translators: %s: how many tickets are near their wait target.
+#: templates/admin/overview/today.php:183
+#, php-format
+msgid "%s near the target"
+msgstr "%s perto da meta"
+
+#: templates/admin/overview/today.php:194
 msgid "No desk yet."
 msgstr "Nenhum guichê ainda."
 
 #. translators: 1: an operator's name, 2: the reason of the pause, 3: how long it has lasted.
-#: templates/admin/overview/today.php:191
+#: templates/admin/overview/today.php:219
 #, php-format
 msgid "%1$s: %2$s, for %3$s"
 msgstr "%1$s: %2$s, há %3$s"
 
 #. translators: %s: how long the ticket has been at the desk.
-#: templates/admin/overview/today.php:207
+#: templates/admin/overview/today.php:235
 #, php-format
 msgid "for %s"
 msgstr "há %s"
 
 #. translators: 1: how often the card refreshes, in seconds, 2: a time.
-#: templates/admin/overview/today.php:224
+#: templates/admin/overview/today.php:252
 #, php-format
 msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
 msgstr "O dia até agora, atualizado a cada %1$d segundos enquanto esta tela está aberta; última leitura às %2$s. Os relatórios guardam os dias encerrados."
@@ -13349,49 +13369,54 @@ msgstr "os guichês abertos, com quantos operadores estão em pausa;"
 msgid "the tickets served and absent so far, with the mean wait."
 msgstr "as senhas atendidas e ausentes até agora, com a espera média."
 
+#: templates/docs/overview.php:31
+#, php-format
+msgid "Below, **Now at** each location lists its queues with the longest wait. Each waiting ticket is held to its service's **Wait target**, or to the general one in Settings where the service has none: a queue's longest wait turns amber, with how many are near the target, once a ticket has waited 80% of its target, and red, with how many are past it, once one has waited longer than its target. The same targets count as within target in Reports."
+msgstr "Abaixo, **Agora em** cada local lista suas filas com a maior espera. Cada senha aguardando é comparada com a **Meta de espera** do seu serviço, ou com a geral das Configurações quando o serviço não tem uma: a maior espera da fila fica âmbar, com quantas estão perto da meta, quando uma senha já esperou 80% da meta, e vermelha, com quantas passaram dela, quando uma esperou mais que a meta. As mesmas metas contam como dentro da meta nos Relatórios."
+
 #. translators: %d: the highest score counted as low.
-#: templates/docs/overview.php:34
+#: templates/docs/overview.php:35
 #, php-format
 msgid "While the satisfaction survey is on, **Mean score** shows today's mean at each location, how many answered and how many gave %d or less."
 msgstr "Enquanto a pesquisa de satisfação está ligada, **Nota média** mostra a média de hoje em cada local, quantos responderam e quantos deram %d ou menos."
 
-#: templates/docs/overview.php:38
+#: templates/docs/overview.php:39
 msgid "With Site PWA, whoever views the reports also receives a notice on the phone for each low score, naming the location, the service, the desk and the score, never the comment; it opens the day's comments. Each reader can turn it off in the app's Preferences, under **A low satisfaction score**."
 msgstr "Com o Site PWA, quem vê os relatórios também recebe um aviso no celular a cada nota baixa, com o local, o serviço, o guichê e a nota, nunca o comentário; ele abre os comentários do dia. Cada leitor pode desligá-lo nas Preferências do aplicativo, em **Uma nota baixa de satisfação**."
 
-#: templates/docs/overview.php:40
+#: templates/docs/overview.php:41
 msgid "The other cards"
 msgstr "Os outros cartões"
 
-#: templates/docs/overview.php:43
+#: templates/docs/overview.php:44
 msgid "Shows while a setup step is left: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. It refreshes with the others and leaves on its own once every step is done."
 msgstr "Aparece enquanto falta algum passo da configuração: os mesmos passos do topo desta documentação, cada um lido do site como ele está agora, com um link para a tela dele para quem pode abri-la. Ele se atualiza com os outros e sai sozinho quando todos os passos estiverem feitos."
 
-#: templates/docs/overview.php:44
-msgid "A location where tickets wait and no desk is open, the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
-msgstr "Um local onde há senhas aguardando e nenhum guichê aberto, os aparelhos que relatam um alerta e, para quem gerencia o conteúdo, arquivos só para painéis que a internet consegue abrir (veja Conteúdo). Uma linha de aparelho abre Aparelhos filtrado por aquele local e pelos aparelhos que precisam de atenção."
-
 #: templates/docs/overview.php:45
+msgid "A location where tickets wait and no desk is open, a queue with tickets past their wait target (it leads to the queue under **Now at**), the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
+msgstr "Um local onde há senhas aguardando e nenhum guichê aberto, uma fila com senhas além da meta de espera (leva à fila em **Agora em**), os aparelhos que relatam um alerta e, para quem gerencia o conteúdo, arquivos só para painéis que a internet consegue abrir (veja Conteúdo). Uma linha de aparelho abre Aparelhos filtrado por aquele local e pelos aparelhos que precisam de atenção."
+
+#: templates/docs/overview.php:46
 msgid "Shortcuts to Content, Locations, Devices and Reports, each shown only to whoever may open it."
 msgstr "Atalhos para Conteúdo, Locais, Aparelhos e Relatórios, cada um mostrado só a quem pode abri-lo."
 
-#: templates/docs/overview.php:46
+#: templates/docs/overview.php:47
 msgid "Now at each location"
 msgstr "Agora em cada local"
 
-#: templates/docs/overview.php:46
+#: templates/docs/overview.php:47
 msgid "Under the table: every queue with the tickets waiting and how long the oldest has waited, and every desk, open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
 msgstr "Abaixo da tabela: cada fila com as senhas esperando e há quanto tempo espera a mais antiga, e cada guichê, aberto com o operador e a senha em atendimento e há quanto tempo, em pausa com quem, por quê e há quanto tempo, ou fechado. Uma senha aparece pelo código, nunca pelo nome."
 
-#: templates/docs/overview.php:50
+#: templates/docs/overview.php:51
 msgid "Refresh and access"
 msgstr "Atualização e acesso"
 
-#: templates/docs/overview.php:53
+#: templates/docs/overview.php:54
 msgid "**Today**, **Getting started** and **Needs a look** refresh themselves every 30 seconds while the screen is open and in view; when you come back to it, at once if 30 seconds have passed."
 msgstr "**Hoje**, **Primeiros passos** e **Precisa de atenção** se atualizam sozinhos a cada 30 segundos enquanto a tela está aberta e visível; quando você volta a ela, na hora se 30 segundos tiverem passado."
 
-#: templates/docs/overview.php:54
+#: templates/docs/overview.php:55
 msgid "Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr "Quem vê os relatórios vê esta tela; um atalho ou link só aparece para uma tela que o usuário pode abrir."
 
@@ -14495,6 +14520,9 @@ msgstr "Sinalização digital para qualquer sala, corredor ou elevador, nas tela
 
 #~ msgid "Each person can turn each kind off in the app's Preferences; a walk-in ticket gets none."
 #~ msgstr "Cada pessoa pode desligar cada tipo nas Preferências do aplicativo; uma senha sem agendamento não recebe nenhum."
+
+#~ msgid "A location where tickets wait and no desk is open, the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
+#~ msgstr "Um local onde há senhas aguardando e nenhum guichê aberto, os aparelhos que relatam um alerta e, para quem gerencia o conteúdo, arquivos só para painéis que a internet consegue abrir (veja Conteúdo). Uma linha de aparelho abre Aparelhos filtrado por aquele local e pelos aparelhos que precisam de atenção."
 
 #~ msgid "Makes it the next ticket of another service. Where several queues serve, the services are grouped by sector, each with where it is, and the desk then says where the ticket went and where that is, so the operator can tell the person."
 #~ msgstr "Torna-a a próxima senha de outro serviço. Onde várias filas atendem, os serviços ficam agrupados por setor, cada um com onde fica, e o guichê então diz para onde a senha foi e onde fica, para o operador avisar a pessoa."

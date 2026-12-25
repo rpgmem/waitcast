@@ -25,6 +25,7 @@ use WaitCast\Plugin;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\Tickets;
 use WaitCast\Rest\OverviewController;
+use WaitCast\Settings;
 
 /**
  * Today at a glance, per location, and what needs a look (#84): the first
@@ -40,7 +41,7 @@ use WaitCast\Rest\OverviewController;
  * {@see REFRESH_SECONDS} through `Rest\OverviewController`, which prints the
  * same partials (#213).
  *
- * @phpstan-type QueueNow array{name: string, waiting: int, priority: int, longest: int|null}
+ * @phpstan-type QueueNow array{name: string, waiting: int, priority: int, longest: int|null, over: int, near: int}
  * @phpstan-type DeskNow array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}
  * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, survey: array{count: int, mean: float|null, low: int}, queues: list<QueueNow>, desk_list: list<DeskNow>}
  * @phpstan-type Attention array{text: string, url: string}
@@ -198,8 +199,9 @@ final class OverviewPage {
 	}
 
 	/**
-	 * Each queue of a location, with who waits and for how long the oldest
-	 * ticket has.
+	 * Each queue of a location, with who waits, for how long the oldest
+	 * ticket has, and how many tickets passed or near their wait target
+	 * (#745).
 	 *
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d`.
@@ -208,7 +210,9 @@ final class OverviewPage {
 	 */
 	public static function queuesNow( int $location, string $day, int $now ): array {
 		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
-		$waits  = Tickets::queueWaits( array_values( array_map( static fn( array $queue ): int => (int) $queue['id'], $queues ) ), $day );
+		$ids    = array_values( array_map( static fn( array $queue ): int => (int) $queue['id'], $queues ) );
+		$waits  = Tickets::queueWaits( $ids, $day );
+		$marks  = Tickets::targetWaits( $ids, $day, $now, Settings::waitTarget() );
 		$rows   = array();
 		foreach ( $queues as $queue ) {
 			$wait   = $waits[ (int) $queue['id'] ] ?? null;
@@ -217,6 +221,8 @@ final class OverviewPage {
 				'waiting'  => null === $wait ? 0 : $wait['waiting'],
 				'priority' => null === $wait ? 0 : $wait['priority'],
 				'longest'  => null === $wait ? null : max( 0, $now - $wait['oldest'] ),
+				'over'     => $marks[ (int) $queue['id'] ]['over'] ?? 0,
+				'near'     => $marks[ (int) $queue['id'] ]['near'] ?? 0,
 			);
 		}
 		return $rows;
@@ -255,7 +261,7 @@ final class OverviewPage {
 
 	/**
 	 * What needs a look now: a location where people wait and no desk is
-	 * open, the devices that report a warning, and panels-only files the
+	 * open, a queue whose tickets passed their wait target (#745), the devices that report a warning, and panels-only files the
 	 * internet can reach (#255). A line links to its screen only when the
 	 * user can open it.
 	 *
@@ -277,6 +283,20 @@ final class OverviewPage {
 					),
 					'url'  => '',
 				);
+			}
+			foreach ( $location['queues'] as $queue ) {
+				if ( $queue['over'] > 0 ) {
+					$lines[] = array(
+						'text' => sprintf(
+							/* translators: 1: a location's name, 2: a queue's name, 3: how many tickets. */
+							_n( '%1$s, %2$s: %3$d ticket waits past its target.', '%1$s, %2$s: %3$d tickets wait past their target.', $queue['over'], 'waitcast' ),
+							$location['name'],
+							$queue['name'],
+							$queue['over']
+						),
+						'url'  => '#waitcast-now-' . $location['id'],
+					);
+				}
 			}
 			if ( $location['devices'] > 0 ) {
 				$lines[] = array(

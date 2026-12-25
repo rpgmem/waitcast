@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-25 21:15+0000\n"
+"POT-Creation-Date: 2026-12-25 21:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1486,39 +1486,47 @@ msgstr ""
 msgid "WaitCast"
 msgstr ""
 
-#: src/admin/overview-page.php:76 src/admin/reports-page.php:88
+#: src/admin/overview-page.php:77 src/admin/reports-page.php:88
 #: src/admin/reports-page.php:126
 msgid "You do not have permission to view reports."
 msgstr ""
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:274
+#: src/admin/overview-page.php:280
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: 1: a location's name, 2: a queue's name, 3: how many tickets.
+#: src/admin/overview-page.php:292
+#, php-format
+msgid "%1$s, %2$s: %3$d ticket waits past its target."
+msgid_plural "%1$s, %2$s: %3$d tickets wait past their target."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:285
+#: src/admin/overview-page.php:305
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/overview-page.php:300
+#: src/admin/overview-page.php:320
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr ""
 
 #. translators: 1: a feed's address, 2: a time.
-#: src/admin/overview-page.php:311
+#: src/admin/overview-page.php:331
 #, php-format
 msgid "The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels."
 msgstr ""
 
 #. translators: %s: a location's name.
-#: src/admin/overview-page.php:324
+#: src/admin/overview-page.php:344
 #, php-format
 msgid "%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item."
 msgstr ""
@@ -1727,7 +1735,7 @@ msgstr ""
 #: src/admin/reports-page.php:568 src/admin/tickets-page.php:176
 #: templates/admin/devices.php:273 templates/admin/location/desks.php:88
 #: templates/admin/location/new-desk.php:34
-#: templates/admin/overview/today.php:172 templates/admin/reports.php:49
+#: templates/admin/overview/today.php:200 templates/admin/reports.php:49
 #: templates/admin/tickets.php:154 templates/docs/locations.php:177
 msgid "Desk"
 msgstr ""
@@ -6470,7 +6478,7 @@ msgid "Device"
 msgstr ""
 
 #: templates/admin/devices.php:149 templates/admin/devices.php:277
-#: templates/admin/locations.php:73 templates/admin/overview/today.php:173
+#: templates/admin/locations.php:73 templates/admin/overview/today.php:201
 msgid "State"
 msgstr ""
 
@@ -6484,7 +6492,7 @@ msgid "Storage"
 msgstr ""
 
 #: templates/admin/devices.php:152 templates/admin/overview.php:59
-#: templates/docs/overview.php:44
+#: templates/docs/overview.php:45
 msgid "Needs a look"
 msgstr ""
 
@@ -6564,7 +6572,7 @@ msgstr ""
 msgid "Serving %s"
 msgstr ""
 
-#: templates/admin/devices.php:304 templates/admin/overview/today.php:186
+#: templates/admin/devices.php:304 templates/admin/overview/today.php:214
 #: templates/console.php:70
 msgid "On a pause"
 msgstr ""
@@ -6650,7 +6658,7 @@ msgid "Free software under the AGPLv3 or later, made in Brazil: free of charge f
 msgstr ""
 
 #: templates/admin/documentation.php:71 templates/admin/documentation.php:118
-#: templates/admin/overview/setup.php:34 templates/docs/overview.php:43
+#: templates/admin/overview/setup.php:34 templates/docs/overview.php:44
 msgid "Getting started"
 msgstr ""
 
@@ -7681,7 +7689,7 @@ msgid "Add a service"
 msgstr ""
 
 #: templates/admin/location/queues.php:390
-#: templates/admin/overview/today.php:174 templates/console.php:194
+#: templates/admin/overview/today.php:202 templates/console.php:194
 msgid "Serving"
 msgstr ""
 
@@ -7943,7 +7951,7 @@ msgid_plural "%d on the air"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/overview.php:70 templates/docs/overview.php:45
+#: templates/admin/overview.php:70 templates/docs/overview.php:46
 msgid "Go to"
 msgstr ""
 
@@ -7971,11 +7979,11 @@ msgstr ""
 msgid "Open desks"
 msgstr ""
 
-#: templates/admin/overview/today.php:56 templates/admin/overview/today.php:183
+#: templates/admin/overview/today.php:56 templates/admin/overview/today.php:211
 msgid "Open"
 msgstr ""
 
-#: templates/admin/overview/today.php:58 templates/admin/overview/today.php:195
+#: templates/admin/overview/today.php:58 templates/admin/overview/today.php:223
 msgid "Closed"
 msgstr ""
 
@@ -8025,24 +8033,36 @@ msgstr ""
 msgid "Longest wait"
 msgstr ""
 
-#: templates/admin/overview/today.php:166
+#. translators: %s: how many tickets waited past their target.
+#: templates/admin/overview/today.php:174
+#, php-format
+msgid "%s past the target"
+msgstr ""
+
+#. translators: %s: how many tickets are near their wait target.
+#: templates/admin/overview/today.php:183
+#, php-format
+msgid "%s near the target"
+msgstr ""
+
+#: templates/admin/overview/today.php:194
 msgid "No desk yet."
 msgstr ""
 
 #. translators: 1: an operator's name, 2: the reason of the pause, 3: how long it has lasted.
-#: templates/admin/overview/today.php:191
+#: templates/admin/overview/today.php:219
 #, php-format
 msgid "%1$s: %2$s, for %3$s"
 msgstr ""
 
 #. translators: %s: how long the ticket has been at the desk.
-#: templates/admin/overview/today.php:207
+#: templates/admin/overview/today.php:235
 #, php-format
 msgid "for %s"
 msgstr ""
 
 #. translators: 1: how often the card refreshes, in seconds, 2: a time.
-#: templates/admin/overview/today.php:224
+#: templates/admin/overview/today.php:252
 #, php-format
 msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
 msgstr ""
@@ -13351,49 +13371,54 @@ msgstr ""
 msgid "the tickets served and absent so far, with the mean wait."
 msgstr ""
 
+#: templates/docs/overview.php:31
+#, php-format
+msgid "Below, **Now at** each location lists its queues with the longest wait. Each waiting ticket is held to its service's **Wait target**, or to the general one in Settings where the service has none: a queue's longest wait turns amber, with how many are near the target, once a ticket has waited 80% of its target, and red, with how many are past it, once one has waited longer than its target. The same targets count as within target in Reports."
+msgstr ""
+
 #. translators: %d: the highest score counted as low.
-#: templates/docs/overview.php:34
+#: templates/docs/overview.php:35
 #, php-format
 msgid "While the satisfaction survey is on, **Mean score** shows today's mean at each location, how many answered and how many gave %d or less."
 msgstr ""
 
-#: templates/docs/overview.php:38
+#: templates/docs/overview.php:39
 msgid "With Site PWA, whoever views the reports also receives a notice on the phone for each low score, naming the location, the service, the desk and the score, never the comment; it opens the day's comments. Each reader can turn it off in the app's Preferences, under **A low satisfaction score**."
 msgstr ""
 
-#: templates/docs/overview.php:40
+#: templates/docs/overview.php:41
 msgid "The other cards"
 msgstr ""
 
-#: templates/docs/overview.php:43
+#: templates/docs/overview.php:44
 msgid "Shows while a setup step is left: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. It refreshes with the others and leaves on its own once every step is done."
 msgstr ""
 
-#: templates/docs/overview.php:44
-msgid "A location where tickets wait and no desk is open, the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
+#: templates/docs/overview.php:45
+msgid "A location where tickets wait and no desk is open, a queue with tickets past their wait target (it leads to the queue under **Now at**), the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
 msgstr ""
 
-#: templates/docs/overview.php:45
+#: templates/docs/overview.php:46
 msgid "Shortcuts to Content, Locations, Devices and Reports, each shown only to whoever may open it."
 msgstr ""
 
-#: templates/docs/overview.php:46
+#: templates/docs/overview.php:47
 msgid "Now at each location"
 msgstr ""
 
-#: templates/docs/overview.php:46
+#: templates/docs/overview.php:47
 msgid "Under the table: every queue with the tickets waiting and how long the oldest has waited, and every desk, open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
 msgstr ""
 
-#: templates/docs/overview.php:50
+#: templates/docs/overview.php:51
 msgid "Refresh and access"
 msgstr ""
 
-#: templates/docs/overview.php:53
+#: templates/docs/overview.php:54
 msgid "**Today**, **Getting started** and **Needs a look** refresh themselves every 30 seconds while the screen is open and in view; when you come back to it, at once if 30 seconds have passed."
 msgstr ""
 
-#: templates/docs/overview.php:54
+#: templates/docs/overview.php:55
 msgid "Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
