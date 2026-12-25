@@ -23,11 +23,6 @@ use WaitCast\Model\OpeningHours;
 final class LocationHours {
 
 	/**
-	 * Free Form Certificate's screen that keeps its global holidays.
-	 */
-	public const FFC_HOLIDAYS_PAGE = 'admin.php?page=ffc-scheduling-settings&tab=general';
-
-	/**
 	 * The time a weekday offers when it opens for the first time.
 	 */
 	public const DEFAULT_HOURS = array(
@@ -162,7 +157,7 @@ final class LocationHours {
 		return array(
 			'list'    => Holidays::from( (string) wp_date( 'Y-m-d' ) ),
 			'ffc'     => $ffc,
-			'ffc_url' => $ffc ? admin_url( self::FFC_HOLIDAYS_PAGE ) : '',
+			'ffc_url' => $ffc ? admin_url( LocationsPage::FFC_HOLIDAYS_PAGE ) : '',
 		);
 	}
 

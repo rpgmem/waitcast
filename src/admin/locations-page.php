@@ -69,6 +69,13 @@ final class LocationsPage {
 	public const LIST_ACTIONS = array( 'add_location', 'add_holiday', 'delete_holiday', LocationTransfer::PREVIEW, LocationTransfer::CREATE );
 
 	/**
+	 * Free Form Certificate's screen that keeps its global holidays. Free
+	 * Form Certificate's integration check reads it here, so it stays on
+	 * this class ({@see LocationHours::holidays()} uses it).
+	 */
+	public const FFC_HOLIDAYS_PAGE = 'admin.php?page=ffc-scheduling-settings&tab=general';
+
+	/**
 	 * What a refused form said, field => reason, for this request only.
 	 *
 	 * @var array<string, string>
