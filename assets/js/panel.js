@@ -90,6 +90,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
+	var Fit = 'undefined' !== typeof module && module.exports ? require( './fit.js' ) : root.WaitCast.fit;
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	// The call queue (#543): each call stays on screen AFTER_SOUND past the
@@ -348,6 +349,11 @@
 		var doc = win.document;
 		var config = env.config || {};
 		var rootEl = doc.querySelector( '[data-wc-panel="root"]' );
+		// A code shrinks to its box rather than overflow it, whatever its
+		// length (#759): the call's and the next tickets'.
+		if ( rootEl ) {
+			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket', win );
+		}
 		var layout = null;
 		var regions = {};
 		var etag = '';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Color;
+use WaitCast\Fit;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -341,5 +342,13 @@ final class FollowTest extends WP_UnitTestCase {
 		$html = Page::document();
 		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
 		self::assertStringContainsString( '"accent_ink":"' . Color::ink( '#ffeeaa' ) . '"', $html );
+	}
+
+	public function test_the_page_fits_the_code_to_its_card(): void {
+		AssetQueues::reset();
+		$html = Page::document();
+		// A code past three digits shrinks to the card rather than wrap (#759).
+		self::assertContains( Fit::SCRIPT, wp_scripts()->registered['waitcast-follow']->deps );
+		self::assertLessThan( strpos( $html, 'assets/js/follow' ), strpos( $html, 'assets/js/fit' ) );
 	}
 }

@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 const require = createRequire( import.meta.url );
 const { createFollow, tokenOf, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
 const Signals = require( '../../assets/js/signal.js' );
+const Fit = require( '../../assets/js/fit.js' );
 const { HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER, TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
 // The shape of templates/follow.php: the parts and strings the script reads.
@@ -854,8 +855,8 @@ describe( 'the follow page\'s browser boot', () => {
 	beforeEach( () => {
 		document.body.innerHTML = MARKUP;
 		window.location.hash = '#' + TOKEN;
-		// signal.js loads before this script on the page.
-		window.WaitCast = Object.assign( {}, window.WaitCast, { signal: Signals } );
+		// signal.js and fit.js load before this script on the page.
+		window.WaitCast = Object.assign( {}, window.WaitCast, { signal: Signals, fit: Fit } );
 	} );
 
 	afterEach( () => {

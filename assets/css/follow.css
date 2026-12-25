@@ -167,9 +167,15 @@ body.waitcast-follow {
 	font-size: 0.85rem;
 }
 
+/*
+ * The code stays on one line and shrinks to the card rather than wrap
+ * (#759): `WaitCast.fit` writes `--wc-fit` only when it would not fit.
+ */
 .wc-follow-code {
+	max-width: 100%;
 	font-family: var(--wc-f-font-display);
-	font-size: 4rem;
+	font-size: calc(4rem * var(--wc-fit, 1));
+	white-space: nowrap;
 	font-weight: 700;
 	line-height: 1;
 	letter-spacing: -0.02em;

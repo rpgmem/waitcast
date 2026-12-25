@@ -45,6 +45,12 @@ final class InlineStyleTest extends TestCase {
 				'.style.x =: .style.width = Math.min( 100, limit ? ( data.bytes / limit ) * 10' => 1,
 			),
 		),
+		'assets/js/fit.js'              => array(
+			'reason' => 'a ticket code\'s scale to fit its box, the box\'s width over the code\'s, known only once both are laid out (#759)',
+			'found'  => array(
+				'.style.setProperty: .style.setProperty( VAR, String( scale' => 1,
+			),
+		),
 		'assets/js/follow.js'           => array(
 			'reason' => 'the follow page\'s head takes the service\'s colour and its ink from the ticket\'s answer, or the follow accent from the settings, each checked as #rrggbb before it is set (#518)',
 			'found'  => array(
