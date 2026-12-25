@@ -310,7 +310,8 @@ final class TicketAlertsTest extends WP_UnitTestCase {
 		$html = Page::document();
 		self::assertStringContainsString( '"push":""', $html, 'no Site PWA, no offer' );
 		self::assertStringContainsString( 'data-wc-follow="alert"', $html );
-		self::assertStringContainsString( 'waitcast/v1/follow/alert', $html );
+		// Older WordPress escapes the slashes in the localized JSON.
+		self::assertMatchesRegularExpression( '#waitcast\\\\?/v1\\\\?/follow\\\\?/alert#', $html );
 
 		AssetQueues::reset();
 		add_action(
