@@ -17,6 +17,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
+use WaitCast\Settings;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -230,6 +231,8 @@ final class OverviewPageTest extends WP_UnitTestCase {
 					'waiting'  => 2,
 					'priority' => 0,
 					'longest'  => 600,
+					'over'     => 0,
+					'near'     => 0,
 				),
 			),
 			$row['queues'],
@@ -242,7 +245,7 @@ final class OverviewPageTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 		self::assertStringContainsString( 'Now at Reception', $html );
-		self::assertMatchesRegularExpression( '~<td class="wc-reports-number">10:0[01]</td>~', $html, 'render() reads the clock again, so a second may pass since $now.' );
+		self::assertMatchesRegularExpression( '~<td class="wc-reports-number">\s*10:0[01]\s*</td>~', $html, 'render() reads the clock again, so a second may pass since $now.' );
 		self::assertStringContainsString( '<strong>' . $called['code'] . '</strong>', $html );
 		self::assertStringContainsString( 'On a pause', $html );
 		self::assertStringNotContainsString( 'Caio Dias', $html, 'A ticket shows by its code, never a name.' );
@@ -250,7 +253,94 @@ final class OverviewPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_queue_with_nobody_waiting_has_no_longest_wait(): void {
-		self::assertSame( array( 0, 0, null ), array_values( array_diff_key( OverviewPage::locations( time() )[0]['queues'][0], array( 'name' => 0 ) ) ) );
+		self::assertSame( array( 0, 0, null, 0, 0 ), array_values( array_diff_key( OverviewPage::locations( time() )[0]['queues'][0], array( 'name' => 0 ) ) ) );
+	}
+
+	/**
+	 * A queue serving two services: one with a 10-minute target, one with
+	 * none, held to the general 30 minutes. Each ticket is issued the given
+	 * seconds before `$now`.
+	 *
+	 * @param int                   $now   Unix UTC timestamp.
+	 * @param array<int, list<int>> $waits Service => seconds waited, per ticket.
+	 * @return array{0: int, 1: int} The two services.
+	 */
+	private function targets( int $now, array $waits ): array {
+		Settings::update( array( 'wait_target' => 30 ) );
+		$queue = (int) Services::find( $this->service )['queue_id'];
+		Services::update( $this->service, array( 'wait_target' => 10 ) );
+		$other    = (int) Services::insert(
+			array(
+				'location_id'    => $this->location,
+				'queue_id'       => $queue,
+				'name'           => 'Documents',
+				'prefix_general' => 'D',
+			)
+		);
+		$services = array( $this->service, $other );
+		foreach ( $waits as $index => $seconds ) {
+			foreach ( $seconds as $waited ) {
+				self::assertIsArray( TicketService::issue( $services[ $index ], TicketService::TYPE_GENERAL, '', TicketService::SOURCE_CONSOLE, array(), $now - $waited ) );
+			}
+		}
+		return array( $this->service, $other );
+	}
+
+	public function test_each_ticket_is_held_to_its_own_service_s_target_or_the_general_one(): void {
+		$this->siteClockAtNoon();
+		$now = time();
+		// 10 min = 600 s, near from 480 s; 30 min = 1800 s, near from 1440 s.
+		$this->targets(
+			$now,
+			array(
+				0 => array( 700, 500, 100 ),
+				1 => array( 1500, 700 ),
+			)
+		);
+		$queue = OverviewPage::locations( $now )[0]['queues'][0];
+		self::assertSame( array( 5, 1, 2 ), array( $queue['waiting'], $queue['over'], $queue['near'] ), '700 s passes 10 min; 500 s nears it; 1500 s nears the general 30 min; 700 s is far from it.' );
+	}
+
+	public function test_the_boundaries_of_near_and_past(): void {
+		$this->siteClockAtNoon();
+		$now = time();
+		$this->targets( $now, array( 0 => array( 600, 480, 479, 601 ) ) );
+		$queue = OverviewPage::locations( $now )[0]['queues'][0];
+		self::assertSame( array( 1, 2 ), array( $queue['over'], $queue['near'] ), 'The target itself is near, a second more is past; 80% is near, a second less is not.' );
+	}
+
+	public function test_a_quiet_queue_carries_no_mark(): void {
+		$this->siteClockAtNoon();
+		$now = time();
+		$this->targets( $now, array( 0 => array( 60 ) ) );
+		$queue = OverviewPage::locations( $now )[0]['queues'][0];
+		self::assertSame( array( 0, 0 ), array( $queue['over'], $queue['near'] ) );
+		self::assertStringNotContainsString( 'wc-overview-target', $this->render() );
+		self::assertStringNotContainsString( 'past its target', $this->render() );
+	}
+
+	public function test_the_screen_and_the_refresh_say_it_in_words_and_needs_a_look_links_to_the_queue(): void {
+		$this->siteClockAtNoon();
+		// render() reads the clock again, so the waits keep a margin from the edges.
+		$now = time();
+		$this->targets( $now, array( 0 => array( 900, 540 ) ) );
+		foreach ( array( $this->render(), rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/waitcast/v1/overview' ) )->get_data()['today'] ?? '' ) as $html ) {
+			self::assertStringContainsString( 'wc-overview-target is-over', $html );
+			self::assertStringContainsString( '1 past the target', $html );
+			self::assertStringContainsString( '1 near the target', $html, 'Colour is never the only signal.' );
+		}
+		$attention = OverviewPage::attention( OverviewPage::locations( $now ) );
+		self::assertContains(
+			array(
+				'text' => 'Reception, Main: 1 ticket waits past its target.',
+				'url'  => '#waitcast-now-' . $this->location,
+			),
+			$attention
+		);
+		self::assertStringContainsString( 'href="#waitcast-now-' . $this->location . '"', OverviewPage::attentionHtml( $attention ) );
+
+		Services::update( $this->service, array( 'wait_target' => 0 ) );
+		self::assertSame( 0, OverviewPage::locations( $now )[0]['queues'][0]['over'], 'Back to the general 30 minutes, 900 s is not past it.' );
 	}
 
 	public function test_the_refresh_route_prints_both_cards_for_a_reader_of_reports_only(): void {
