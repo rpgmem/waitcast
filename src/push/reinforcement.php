@@ -125,6 +125,9 @@ final class Reinforcement {
 	public static function afterCall( array $ticket ): void {
 		self::called( $ticket );
 		self::near( $ticket['queue_id'], $ticket['day'] );
+		// The follow page's alerts, for a ticket with no account (#746).
+		TicketAlerts::called( $ticket );
+		TicketAlerts::near( $ticket['queue_id'], $ticket['day'] );
 	}
 
 	/**
@@ -137,18 +140,48 @@ final class Reinforcement {
 		if ( null === $ticket['user_id'] ) {
 			return;
 		}
+		$text = self::calledText( $ticket );
+		self::send( $ticket, self::KIND_CALLED, $text['title'], $text['body'], true );
+	}
+
+	/**
+	 * What the call notice says: the ticket's code and the desk, never a
+	 * name, because a notice shows on a locked screen. The follow page's
+	 * alert says the same (#746).
+	 *
+	 * @param array<string, mixed> $ticket The ticket just called.
+	 * @phpstan-param Ticket $ticket
+	 * @return array{title: string, body: string}
+	 */
+	public static function calledText( array $ticket ): array {
 		$desk  = null === $ticket['desk_id'] ? null : Desks::find( $ticket['desk_id'] );
 		$label = null === $desk ? '' : (string) $desk['label'];
-		self::send(
-			$ticket,
-			self::KIND_CALLED,
+		return array(
 			/* translators: %s: the ticket's code. */
-			sprintf( __( 'Ticket %s was called', 'waitcast' ), Codes::shown( $ticket, false ) ),
-			'' === $label
+			'title' => sprintf( __( 'Ticket %s was called', 'waitcast' ), Codes::shown( $ticket, false ) ),
+			'body'  => '' === $label
 				? __( 'Go to the service desk.', 'waitcast' )
 				/* translators: %s: the desk's name. */
 				: sprintf( __( 'Go to %s.', 'waitcast' ), $label ),
-			true
+		);
+	}
+
+	/**
+	 * What the "near" notice says, by how many tickets are ahead.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param int                  $ahead  Tickets ahead of it.
+	 * @phpstan-param Ticket $ticket
+	 * @return array{title: string, body: string}
+	 */
+	public static function nearText( array $ticket, int $ahead ): array {
+		return array(
+			/* translators: %s: the ticket's code. */
+			'title' => sprintf( __( 'Ticket %s: your turn is near', 'waitcast' ), Codes::shown( $ticket, false ) ),
+			'body'  => 0 === $ahead
+				? __( 'Yours is the next ticket. Stay close to the panel.', 'waitcast' )
+				/* translators: %d: how many tickets are ahead. */
+				: sprintf( _n( '%d ticket is ahead of yours. Stay close to the panel.', '%d tickets are ahead of yours. Stay close to the panel.', $ahead, 'waitcast' ), $ahead ),
 		);
 	}
 
@@ -185,16 +218,8 @@ final class Reinforcement {
 			if ( $ahead > self::NEAR || ! TicketNotices::markNear( $ticket['id'] ) ) {
 				continue;
 			}
-			self::send(
-				$ticket,
-				self::KIND_NEAR,
-				/* translators: %s: the ticket's code. */
-				sprintf( __( 'Ticket %s: your turn is near', 'waitcast' ), Codes::shown( $ticket, false ) ),
-				0 === $ahead
-					? __( 'Yours is the next ticket. Stay close to the panel.', 'waitcast' )
-					/* translators: %d: how many tickets are ahead. */
-					: sprintf( _n( '%d ticket is ahead of yours. Stay close to the panel.', '%d tickets are ahead of yours. Stay close to the panel.', $ahead, 'waitcast' ), $ahead )
-			);
+			$text = self::nearText( $ticket, $ahead );
+			self::send( $ticket, self::KIND_NEAR, $text['title'], $text['body'] );
 		}
 	}
 

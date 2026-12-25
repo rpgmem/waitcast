@@ -119,6 +119,20 @@ wp_styles()->do_items();
 					data-about="<?php esc_attr_e( 'Estimated wait: about %d min', 'waitcast' ); ?>"
 					data-none="<?php esc_attr_e( 'There is no estimate yet.', 'waitcast' ); ?>"></p>
 				<p class="wc-follow-muted" data-wc-follow="keep"><span data-wc-follow="estimate-note"><?php esc_html_e( 'Service may go faster or slower than this.', 'waitcast' ); ?></span> <?php esc_html_e( 'Keep this page open: it updates by itself when your ticket moves and tells you when you are called.', 'waitcast' ); ?></p>
+
+				<div class="wc-follow-alert" data-wc-follow="alert" hidden>
+					<p class="wc-follow-alert-note" data-wc-follow="alert-note"
+						<?php /* translators: %d: how many tickets ahead, set for the location. */ ?>
+						data-ahead="<?php esc_attr_e( 'Get a notification on this device when %d tickets or fewer are ahead of yours and when you are called, even with this page closed.', 'waitcast' ); ?>"></p>
+					<button type="button" class="wc-follow-send" data-wc-follow="alert-on"><?php esc_html_e( 'Notify me', 'waitcast' ); ?></button>
+					<p class="wc-follow-alert-set" data-wc-follow="alert-set" hidden>
+						<span><?php esc_html_e( 'Notifications are on for this ticket.', 'waitcast' ); ?></span>
+						<button type="button" class="wc-follow-link" data-wc-follow="alert-off"><?php esc_html_e( 'Turn off', 'waitcast' ); ?></button>
+					</p>
+					<p class="wc-follow-error" data-wc-follow="alert-error" role="alert" hidden
+						data-denied="<?php esc_attr_e( 'Notifications are blocked for this site. Allow them in the browser\'s settings, or keep this page open.', 'waitcast' ); ?>"
+						data-failed="<?php esc_attr_e( 'The notification could not be turned on. Try again.', 'waitcast' ); ?>"></p>
+				</div>
 			</div>
 
 			<div class="wc-follow-state wc-follow-called" data-wc-state="called" hidden>

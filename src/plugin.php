@@ -114,6 +114,8 @@ final class Plugin {
 		Console\AppScreen::register();
 		// The app's notices for a ticket tied to an account (#68).
 		Push\Reinforcement::register();
+		// The follow page's alerts, through Site PWA's anonymous channel (#746).
+		Push\TicketAlerts::register();
 		Push\DeviceAlert::register();
 		Push\LowScore::register();
 		Panel\Weather::register();

@@ -19,6 +19,7 @@ use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
+use WaitCast\Push\TicketAlerts;
 use WaitCast\Reports\Consolidation;
 use WaitCast\Reports\FigureRetention;
 use WaitCast\Security\RateWindow;
@@ -132,7 +133,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{carried: int, unattended: int, noshows: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, figures_deleted: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int, rate_windows_deleted: int} What changed.
+	 * @return array{carried: int, unattended: int, noshows: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, figures_deleted: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int, rate_windows_deleted: int, alerts_deleted: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -220,6 +221,10 @@ final class DailyJob {
 		// The attempt limits' ended windows (#703).
 		$windows = RateWindow::purge( $now );
 
+		// The follow page's push subscriptions whose ticket ended (#746),
+		// after the day's leftovers were closed above.
+		$alerts = TicketAlerts::sweep();
+
 		return array(
 			'carried'                 => $carried,
 			'unattended'              => $unattended,
@@ -237,6 +242,7 @@ final class DailyJob {
 			'access_visitors_deleted' => $access['visitors'],
 			'access_photos_deleted'   => $access['photos'],
 			'rate_windows_deleted'    => $windows,
+			'alerts_deleted'          => $alerts,
 		);
 	}
 

@@ -171,4 +171,20 @@ $waitcast_block_ico = CallOrderPage::icons();
 			</p>
 		</div>
 	</section>
+
+	<section class="wc-admin-card">
+		<h2>
+			<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Follow page notifications', 'waitcast' ); ?></span>
+		</h2>
+		<div class="wc-admin-field">
+			<label for="waitcast-location-follow-alert-ahead"><?php esc_html_e( 'Notify when this many tickets are ahead', 'waitcast' ); ?></label>
+			<select id="waitcast-location-follow-alert-ahead" name="follow_alert_ahead" aria-describedby="waitcast-location-follow-alert-ahead-help">
+				<?php for ( $waitcast_n = 1; $waitcast_n <= WaitCast\Push\TicketAlerts::AHEAD_MAX; $waitcast_n++ ) : ?>
+					<option value="<?php echo esc_attr( (string) $waitcast_n ); ?>" <?php selected( $waitcast_alert_ahead, $waitcast_n ); ?>><?php echo esc_html( (string) $waitcast_n ); ?></option>
+				<?php endfor; ?>
+			</select>
+			<p id="waitcast-location-follow-alert-ahead-help" class="description"><?php esc_html_e( 'A person following a ticket may turn on notifications on its page, where the site has Site PWA\'s push open to everyone. They get one when this many tickets or fewer are ahead of theirs, and one when they are called. A notification carries the ticket\'s code and the desk, never a name.', 'waitcast' ); ?></p>
+		</div>
+	</section>
 </form>

@@ -19,6 +19,7 @@ use WaitCast\Model\Sequences;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Push\Reinforcement;
+use WaitCast\Push\TicketAlerts;
 use WaitCast\Settings;
 use WP_Error;
 
@@ -703,6 +704,10 @@ final class TicketService {
 		$row = self::reread( $ticket );
 		if ( ! $row instanceof WP_Error ) {
 			TicketEvents::fire( $row, $action, $from );
+		}
+		// A finished ticket's follow-page alert has nothing left to say (#746).
+		if ( TicketEvents::FINISH === $action ) {
+			TicketAlerts::forget( $ticket );
 		}
 		return $row;
 	}

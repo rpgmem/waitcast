@@ -69,7 +69,7 @@ final class LocationFile {
 	 * order are not among them: the first is state, the second travels on
 	 * its own.
 	 */
-	private const LOCATION_COLUMNS = array( 'name', 'active', 'play_order', 'music_order', 'latitude', 'longitude', 'place', 'paper_header', 'paper_follow_note', 'paper_panel_note', 'absent_marking', 'absent_full_names', 'day_turnover', 'close_by_operators', 'close_desk_rule', 'numbering', 'code_mode', 'queue_term' );
+	private const LOCATION_COLUMNS = array( 'name', 'active', 'play_order', 'music_order', 'latitude', 'longitude', 'place', 'paper_header', 'paper_follow_note', 'paper_panel_note', 'absent_marking', 'absent_full_names', 'day_turnover', 'close_by_operators', 'close_desk_rule', 'numbering', 'code_mode', 'queue_term', 'follow_alert_ahead' );
 
 	/**
 	 * A location's setup, or null when it does not exist.
