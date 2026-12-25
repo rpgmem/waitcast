@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 60;
+	public const REVISION = 61;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -49,13 +49,14 @@ final class Schema {
 	public const HOURLY_STATS   = 'waitcast_hourly_stats';
 	public const OPERATOR_STATS = 'waitcast_operator_stats';
 	public const PAUSE_STATS    = 'waitcast_pause_stats';
+	public const FORWARD_STATS  = 'waitcast_forward_stats';
 	public const RATINGS        = 'waitcast_ratings';
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
 	public const PLAYS          = 'waitcast_plays';
 	public const SYNC_GROUPS    = 'waitcast_sync_groups';
 	public const RATE_WINDOWS   = 'waitcast_rate_windows';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::FORWARD_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -225,6 +226,8 @@ finished_at bigint(20) unsigned DEFAULT NULL,
 recalled_at bigint(20) unsigned DEFAULT NULL,
 forwarded_from bigint(20) unsigned DEFAULT NULL,
 forwarded tinyint(1) NOT NULL DEFAULT 0,
+forward_reason varchar(20) NOT NULL DEFAULT '',
+forward_reason_label varchar(40) NOT NULL DEFAULT '',
 near_sent tinyint(1) NOT NULL DEFAULT 0,
 changed_at bigint(20) unsigned NOT NULL DEFAULT 0,
 absences tinyint(3) unsigned NOT NULL DEFAULT 0,
@@ -314,6 +317,16 @@ pauses int(10) unsigned NOT NULL DEFAULT 0,
 seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,user_id,desk_id,reason),
 KEY user_id (user_id)
+) $collate;",
+			"CREATE TABLE {$t[self::FORWARD_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+from_service_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+reason varchar(20) NOT NULL DEFAULT '',
+reason_label varchar(40) NOT NULL DEFAULT '',
+forwards int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,from_service_id,service_id,reason)
 ) $collate;",
 			"CREATE TABLE {$t[self::DEVICES]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

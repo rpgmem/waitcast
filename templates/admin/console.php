@@ -33,6 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $docs
  * @var bool   $wake Whether consoles show the new-ticket alert (#547).
  * @var list<array{id: string, label: string}> $reasons The pause reasons (#202), here since #566.
+ * @var list<array{id: string, label: string}> $forward The forward reasons (#741), none by default.
  * @var bool   $can_save Whether this account may change it (`options.php` asks `manage_options`).
  */
 $waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
@@ -166,6 +167,29 @@ $waitcast_address = static function ( string $title, string $url, string $note, 
 							/* translators: 1: how many reasons at most, 2: how many characters at most. */
 							__( 'One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name.', 'waitcast' ),
 							Settings::PAUSE_REASONS_MAX,
+							Settings::PAUSE_REASON_MAX
+						)
+					);
+					?>
+				</p>
+			</div>
+		</section>
+
+		<section class="wc-admin-card" aria-labelledby="waitcast-console-forward">
+			<h2 id="waitcast-console-forward">
+				<?php echo $waitcast_icon( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Forward reasons', 'waitcast' ); ?></span>
+			</h2>
+			<div class="wc-admin-field">
+				<label for="waitcast-forward-reasons"><?php esc_html_e( 'Reasons an operator may give on Forward', 'waitcast' ); ?></label>
+				<textarea id="waitcast-forward-reasons" class="large-text" rows="5" name="<?php echo esc_attr( Settings::OPTION ); ?>[forward_reasons]" <?php disabled( ! $can_save ); ?>><?php echo esc_textarea( implode( "\n", array_column( $forward, 'label' ) ) ); ?></textarea>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: how many reasons at most, 2: how many characters at most. */
+							__( 'One per line, such as Missing document; at most %1$d, of up to %2$d characters each. The next desk sees the reason with the ticket, and the reports count forwards by reason. Empty, Forward asks for none. There is no free text, so no personal detail is written here.', 'waitcast' ),
+							Settings::FORWARD_REASONS_MAX,
 							Settings::PAUSE_REASON_MAX
 						)
 					);

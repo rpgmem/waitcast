@@ -41,6 +41,7 @@ use WaitCast\Privacy\Encryption;
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
  * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
+ * @phpstan-type ForwardRow array{location_id: int, location: string, from_service_id: int, from_service: string, service_id: int, service: string, reason: string, reason_label: string, forwards: int}
  * @phpstan-type ScoreRow array{location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, user_id: int, answers: int, total: int, scores: array<int, int>}
  * @phpstan-type PlayRow array{kind: string, ref: string, title: string, device_id: int, device: string, paired: bool, location_id: int, location: string, panels: int, plays: int, seconds: int, first_at: int, last_at: int}
  * @phpstan-type CommentRow array{day: string, created_at: int, location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, score: int, comment: string}
@@ -64,11 +65,12 @@ final class Report {
 	public const GROUP_OPERATOR = 'operator';
 	public const GROUP_DESK     = 'desk';
 	public const GROUP_PAUSES   = 'pauses';
+	public const GROUP_FORWARDS = 'forwards';
 	public const GROUP_SCORES   = 'scores';
 	public const GROUP_COMMENTS = 'comments';
 	public const GROUP_PLAYS    = 'plays';
 	public const GROUP_PANELS   = 'plays_panel';
-	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_SCORES, self::GROUP_COMMENTS, self::GROUP_PLAYS, self::GROUP_PANELS );
+	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_FORWARDS, self::GROUP_SCORES, self::GROUP_COMMENTS, self::GROUP_PLAYS, self::GROUP_PANELS );
 
 	/**
 	 * The groupings read from `waitcast_plays` (#649), which no service narrows.
@@ -277,6 +279,54 @@ final class Report {
 				'reason_label' => (string) $row['reason_label'],
 				'pauses'       => (int) $row['pauses'],
 				'seconds'      => (int) $row['seconds'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's forwards per location, service left, service reached and
+	 * reason (#741), each reason under the name it had on the last day of
+	 * the period it was given; reason '' holds the forwards given none. A
+	 * service narrows to the forwards that left it or reached it. A ticket
+	 * counts once, by its last forward ({@see Consolidation::forwards()}).
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<ForwardRow>
+	 */
+	public static function forwards( array $filter ): array {
+		global $wpdb;
+		$where = 's.day BETWEEN %s AND %s';
+		$args  = array( Schema::table( Schema::FORWARD_STATS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), Schema::table( Schema::SERVICES ), $filter['from'], $filter['to'] );
+		if ( $filter['location'] > 0 ) {
+			$where .= ' AND s.location_id = %d';
+			$args[] = $filter['location'];
+		}
+		if ( $filter['service'] > 0 ) {
+			$where .= ' AND ( s.from_service_id = %d OR s.service_id = %d )';
+			$args[] = $filter['service'];
+			$args[] = $filter['service'];
+		}
+		$group = 's.location_id, s.from_service_id, s.service_id, s.reason';
+		$sql   = "SELECT s.location_id, COALESCE(l.name, '') AS location, s.from_service_id, COALESCE(f.name, '') AS from_service, s.service_id, COALESCE(v.name, '') AS service, s.reason,
+				SUBSTRING(MAX(CONCAT(s.day, s.reason_label)), 11) AS reason_label, COALESCE(SUM(s.forwards), 0) AS forwards
+			FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i f ON f.id = s.from_service_id LEFT JOIN %i v ON v.id = s.service_id
+			WHERE " . $where . ' GROUP BY ' . $group . ' ORDER BY ' . $group;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$rows  = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$rows[] = array(
+				'location_id'     => (int) $row['location_id'],
+				'location'        => (string) $row['location'],
+				'from_service_id' => (int) $row['from_service_id'],
+				'from_service'    => (string) $row['from_service'],
+				'service_id'      => (int) $row['service_id'],
+				'service'         => (string) $row['service'],
+				'reason'          => (string) $row['reason'],
+				'reason_label'    => (string) $row['reason_label'],
+				'forwards'        => (int) $row['forwards'],
 			);
 		}
 		return $rows;

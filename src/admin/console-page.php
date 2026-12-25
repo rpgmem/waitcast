@@ -57,6 +57,7 @@ final class ConsolePage {
 		$docs      = Documentation::link( Menu::DOCS );
 		$wake      = Settings::consoleWake();
 		$reasons   = Settings::pauseReasons();
+		$forward   = Settings::forwardReasons();
 		$can_save  = current_user_can( 'manage_options' );
 		require Plugin::dir() . 'templates/admin/console.php';
 	}

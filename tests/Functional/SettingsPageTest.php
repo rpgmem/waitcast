@@ -99,6 +99,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'logo'          => 0,
 				'logo_source'   => Settings::LOGO_SITE,
 				'pause_reasons' => Settings::defaultPauseReasons(),
+				'forward_reasons' => array(),
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
 				'survey'          => true,
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
@@ -520,6 +521,32 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		ob_start();
 		ConsolePage::render();
 		self::assertStringContainsString( '>Mass</textarea>', (string) ob_get_clean() );
+	}
+
+	public function test_forward_reasons_save_one_per_line_and_may_be_none(): void {
+		self::assertSame( array(), Settings::forwardReasons(), 'None until a manager lists some (#741).' );
+		$saved = SettingsPage::sanitize( array( 'forward_reasons' => "Missing document\n<i>Signature</i>\n\nMissing document" ) );
+		self::assertSame( array( 'Missing document', 'Signature' ), array_column( $saved['forward_reasons'], 'label' ), 'Plain and without a repeat.' );
+		update_option( Settings::OPTION, $saved );
+		$kept = SettingsPage::sanitize( array( 'forward_reasons' => "Signature\nOther sector" ) );
+		self::assertSame( $saved['forward_reasons'][1]['id'], $kept['forward_reasons'][0]['id'], 'An unchanged label keeps its id, so the reports keep counting it.' );
+
+		self::assertSame( array(), SettingsPage::sanitize( array( 'forward_reasons' => " \n " ) )['forward_reasons'], 'An empty list turns the choice off, unlike the pause reasons.' );
+		self::assertSame( array(), get_settings_errors( Settings::OPTION ) );
+
+		$many = SettingsPage::sanitize( array( 'forward_reasons' => implode( "\n", array_map( static fn( int $n ): string => 'Reason ' . $n, range( 1, 20 ) ) ) ) );
+		self::assertCount( Settings::FORWARD_REASONS_MAX, $many['forward_reasons'] );
+		self::assertSame( Settings::defaultPauseReasons(), $many['pause_reasons'], 'The pause reasons are left alone.' );
+	}
+
+	public function test_the_console_screen_prints_the_forward_reasons(): void {
+		Settings::update( array( 'forward_reasons' => array( array( 'id' => 'doc', 'label' => 'Records & files' ) ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		ConsolePage::render();
+		$screen = (string) ob_get_clean();
+		self::assertStringContainsString( '[forward_reasons]', $screen );
+		self::assertStringContainsString( '>Records &amp; files</textarea>', $screen );
 	}
 
 	public function test_a_stored_list_out_of_shape_reads_as_the_defaults(): void {

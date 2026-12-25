@@ -400,6 +400,30 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertSame( '14:00–14:59;1;0;0;0;0;;0;', $lines[2] );
 	}
 
+	public function test_forwards_by_reason_sum_the_days_under_the_latest_name_and_a_service_narrows_either_way(): void {
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-02', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Missing document', 'forwards' => 3 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-05', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Missing ID', 'forwards' => 2 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-05', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => '', 'forwards' => 1 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-06', 'from_service_id' => $this->records, 'service_id' => 999999, 'reason' => 'sign', 'reason_label' => 'Signature', 'forwards' => 4 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-12-01', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Later', 'forwards' => 9 ) );
+
+		$rows = Report::forwards( $this->filter() );
+		self::assertSame(
+			array( array( '', 1 ), array( 'Missing ID', 5 ), array( 'Signature', 4 ) ),
+			array_map( static fn( array $row ): array => array( $row['reason_label'], $row['forwards'] ), $rows ),
+			'Summed over the period, under the name of its last day there; a day outside the period does not count.'
+		);
+		self::assertSame( array( 'Enrolment', 'Records' ), array( $rows[1]['from_service'], $rows[1]['service'] ) );
+		self::assertCount( 3, Report::forwards( $this->filter( array( 'service' => $this->records ) ) ), 'Records left or reached in every row.' );
+		self::assertCount( 2, Report::forwards( $this->filter( array( 'service' => $this->enrolment ) ) ) );
+
+		$table = ReportsPage::table( $this->filter( array( 'group' => Report::GROUP_FORWARDS ) ) );
+		self::assertSame( array( 'Location', 'From', 'To', 'Reason', 'Forwards' ), array_column( $table['head'], 0 ) );
+		self::assertSame( 'No reason given', ReportsPage::screenCell( $table['rows'][0][3] ) );
+		self::assertSame( 'Deleted (#999999)', ReportsPage::screenCell( $table['rows'][2][2] ) );
+		self::assertSame( array( array( ReportsPage::COUNT, 10 ) ), $table['total'] );
+	}
+
 	public function test_by_operator_lists_the_calls_and_the_pauses_and_names_a_removed_account(): void {
 		$ana = self::factory()->user->create( array( 'display_name' => 'Ana Lima' ) );
 		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => $ana, 'desk_id' => 3, 'service_id' => $this->enrolment, 'called' => 4, 'served' => 3, 'absent' => 1, 'service_seconds' => 900, 'service_count' => 3 ) );

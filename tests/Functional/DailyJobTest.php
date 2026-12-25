@@ -185,6 +185,8 @@ final class DailyJobTest extends WP_UnitTestCase {
 			Schema::HOURLY_STATS   => array( 'day', 'location_id', 'service_id', 'hour', 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target', 'returned', 'carried' ),
 			Schema::OPERATOR_STATS => array( 'day', 'location_id', 'user_id', 'desk_id', 'service_id', 'called', 'served', 'absent', 'service_seconds', 'service_count' ),
 			Schema::PAUSE_STATS    => array( 'day', 'location_id', 'user_id', 'desk_id', 'reason', 'reason_label', 'pauses', 'seconds' ),
+			// The reason is a staff choice from a closed list, never free text (#741).
+			Schema::FORWARD_STATS  => array( 'day', 'location_id', 'from_service_id', 'service_id', 'reason', 'reason_label', 'forwards' ),
 		);
 		foreach ( $expected as $table => $list ) {
 			self::assertSame( $list, $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( $table ) ) ), $table );

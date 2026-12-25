@@ -172,6 +172,9 @@ final class Shortcode {
 			'none'               => __( '—', 'waitcast' ),
 			'priority'           => __( 'Priority', 'waitcast' ),
 			'forwarded'          => __( 'Forwarded', 'waitcast' ),
+			/* translators: %s: the reason the ticket was forwarded, such as Missing document. */
+			'forwardedFor'       => __( 'Forwarded: %s', 'waitcast' ),
+			'noReason'           => __( 'No reason', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: the sector or service it was forwarded to. */
 			'forwardedTo'        => __( '%1$s forwarded to %2$s.', 'waitcast' ),
 			'kindGeneral'        => __( 'General service', 'waitcast' ),

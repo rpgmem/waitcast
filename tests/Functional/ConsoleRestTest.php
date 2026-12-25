@@ -20,6 +20,7 @@ use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\ConsoleController;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
@@ -146,6 +147,55 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		$forwarded = $this->call( 'POST', '/forward', array( 'ticket' => $second, 'service' => $other ) );
 		self::assertSame( 200, $forwarded->get_status() );
 		self::assertSame( $other, Tickets::find( $second )['service_id'] ?? null );
+	}
+
+	public function test_a_forward_keeps_the_reason_chosen_as_it_was_named_and_refuses_one_not_listed(): void {
+		Settings::update(
+			array(
+				'forward_reasons' => array(
+					array(
+						'id'    => 'doc',
+						'label' => 'Missing document',
+					),
+				),
+			)
+		);
+		wp_set_current_user( $this->operator );
+		$this->waiting( 'Ana Souza' );
+		$this->waiting( 'Bia Lima' );
+		$other = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => (int) Services::find( $this->service )['queue_id'], 'name' => 'Records', 'prefix_general' => 'R' ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		self::assertSame( array( array( 'id' => 'doc', 'label' => 'Missing document' ) ), $this->call( 'GET', '' )->get_data()['forward_reasons'], 'The console offers the list.' );
+
+		$first = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		self::assertSame( 'waitcast_forward_reason', $this->errorCode( $this->call( 'POST', '/forward', array( 'ticket' => $first, 'service' => $other, 'reason' => 'gone' ) ) ), 'A reason the list does not hold is refused.' );
+		self::assertSame( 400, $this->call( 'POST', '/forward', array( 'ticket' => $first, 'service' => $other, 'reason' => 'Has Spaces' ) )->get_status(), 'An id of another shape never reaches the service.' );
+		self::assertSame( $this->service, Tickets::find( $first )['service_id'] ?? null, 'Nothing moved.' );
+		self::assertSame( 200, $this->call( 'POST', '/forward', array( 'ticket' => $first, 'service' => $other, 'reason' => 'doc' ) )->get_status() );
+		$row = Tickets::find( $first );
+		self::assertSame( array( 'doc', 'Missing document' ), array( $row['forward_reason'] ?? null, $row['forward_reason_label'] ?? null ) );
+
+		Settings::update(
+			array(
+				'forward_reasons' => array(
+					array(
+						'id'    => 'doc',
+						'label' => 'Missing ID',
+					),
+				),
+			)
+		);
+		self::assertSame( 'Missing document', Tickets::find( $first )['forward_reason_label'] ?? null, 'Renaming the reason leaves the forward as it was named.' );
+		self::assertSame( 'Missing document', State::ticket( Tickets::find( $first ) ?? array() )['forward_reason'], 'The next desk reads the reason as it was given.' );
+
+		// The forwarded ticket is the next one called: forwarded again,
+		// without a reason, it drops the one it had.
+		$again = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		self::assertSame( $first, $again );
+		self::assertSame( 200, $this->call( 'POST', '/forward', array( 'ticket' => $again, 'service' => $this->service ) )->get_status(), 'A reason stays optional.' );
+		$second = $again;
+		$row = Tickets::find( $second );
+		self::assertSame( array( '', '' ), array( $row['forward_reason'] ?? null, $row['forward_reason_label'] ?? null ) );
 	}
 
 	public function test_an_operator_cannot_act_on_another_desks_ticket(): void {

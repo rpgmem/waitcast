@@ -44,7 +44,7 @@ DocMarkup::items(
 			__( 'Without dates, the report covers the last %d days, ending yesterday.', 'waitcast' ),
 			Report::DEFAULT_DAYS
 		),
-		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, the satisfaction scores and comments, or what the panels showed.', 'waitcast' ),
+		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, the forwards by reason, the satisfaction scores and comments, or what the panels showed.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ), 'tip' );
@@ -68,6 +68,7 @@ DocMarkup::items(
 	array(
 		__( 'An operator whose account was deleted keeps their figures under their account number.', 'waitcast' ),
 		__( 'Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ),
+		__( 'A forwarded ticket counts once, by its last forward: the service it left, the one it reached and the reason given. The service filter keeps the forwards that left it or reached it.', 'waitcast' ),
 	)
 );
 

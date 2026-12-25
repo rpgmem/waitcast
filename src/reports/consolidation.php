@@ -23,7 +23,9 @@ use WaitCast\Settings;
  *   for the peak hours;
  * - `waitcast_operator_stats`: per day, location, operator, desk and
  *   service, for every ticket an operator called;
- * - `waitcast_pause_stats`: per day, location, operator, desk and reason.
+ * - `waitcast_pause_stats`: per day, location, operator, desk and reason;
+ * - `waitcast_forward_stats`: per day, location, service left, service
+ *   reached and forward reason (#741).
  *
  * Every day still in the source tables is counted again whole, so a run that
  * repeats or a day that was missed changes nothing but what it should; a day
@@ -57,6 +59,7 @@ final class Consolidation {
 			$skip = self::open( $held, $day );
 			self::hourly( $day, $skip );
 			self::operators( $day, $skip );
+			self::forwards( $day, $skip );
 		}
 		foreach ( self::pauseDays( $today, $midnight ) as $day ) {
 			self::pauses( $day, self::open( $held, $day ) );
@@ -170,6 +173,31 @@ final class Consolidation {
 			FROM %i
 			WHERE day = %s AND called_by IS NOT NULL AND called_at IS NOT NULL" . $other . '
 			GROUP BY day, location_id, called_by, desk, service_id';
+		$args = array_merge( array( $table, Schema::table( Schema::TICKETS ), $day ), $others );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
+		$wpdb->query( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * One day's forwards per service left, service reached and reason,
+	 * counted again whole (#741). A ticket counts once, by its last forward:
+	 * the ticket keeps the service it last left and the reason it was last
+	 * given, and nothing of the forwards before.
+	 *
+	 * @param string $day  `Y-m-d`.
+	 * @param int[]  $skip Locations whose day is still open, left as they are.
+	 * @phpstan-param list<int> $skip
+	 */
+	public static function forwards( string $day, array $skip = array() ): void {
+		global $wpdb;
+		$table                  = Schema::table( Schema::FORWARD_STATS );
+		list( $other, $others ) = self::except( $skip, '' );
+		self::deleteDay( $table, $day, $skip );
+		$sql  = 'INSERT INTO %i (day, location_id, from_service_id, service_id, reason, reason_label, forwards)
+			SELECT day, location_id, forwarded_from, service_id, forward_reason, MAX(forward_reason_label), COUNT(*)
+			FROM %i
+			WHERE day = %s AND forwarded_from IS NOT NULL' . $other . '
+			GROUP BY day, location_id, forwarded_from, service_id, forward_reason';
 		$args = array_merge( array( $table, Schema::table( Schema::TICKETS ), $day ), $others );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		$wpdb->query( $wpdb->prepare( $sql, $args ) );

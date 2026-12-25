@@ -231,6 +231,11 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 							<legend><?php esc_html_e( 'Forward to', 'waitcast' ); ?></legend>
 							<div class="wc-console-forward-options" data-wc-console="forward-to"></div>
 						</fieldset>
+						<?php // A reason from the list under Console (#741), drawn only when the list has some. ?>
+						<div class="wc-console-forward-reason" data-wc-console="forward-reason-box" hidden>
+							<label for="wc-console-forward-reason"><?php esc_html_e( 'Reason', 'waitcast' ); ?></label>
+							<select id="wc-console-forward-reason" data-wc-console="forward-reason"></select>
+						</div>
 						<template data-wc-console="forward-place">
 							<span class="wc-console-place"><?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span data-wc-place></span></span>
 						</template>
