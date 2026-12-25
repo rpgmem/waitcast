@@ -77,7 +77,8 @@ final class DevicesPage {
 	 */
 	public static function enqueue(): void {
 		Qr::register();
-		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
+		Toggle::registerScript();
+		wp_enqueue_script( Toggle::SCRIPT );
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
 		AdminRest::registerScript();
