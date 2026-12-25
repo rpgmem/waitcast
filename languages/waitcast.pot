@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-25 14:54+0000\n"
+"POT-Creation-Date: 2026-12-25 15:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1222,11 +1222,11 @@ msgstr ""
 msgid "%s serves no queue. Move them under Serving on the queues they serve, or back to Available under Operators of this location on the Desks tab so they stop working here."
 msgstr ""
 
-#: src/admin/location-transfer.php:185
+#: src/admin/location-transfer.php:189
 msgid "Choose a location file to import."
 msgstr ""
 
-#: src/admin/location-transfer.php:227
+#: src/admin/location-transfer.php:232 src/admin/location-transfer.php:238
 msgid "The preview is no longer kept. Choose the file again."
 msgstr ""
 
@@ -2596,6 +2596,54 @@ msgstr ""
 msgid "Capture of %s"
 msgstr ""
 
+#. translators: 1: an item's title, 2: why it was left out.
+#: src/content/content-file.php:223
+#, php-format
+msgid "%1$s: not imported, %2$s"
+msgstr ""
+
+#: src/content/content-file.php:226
+msgid "it shows one post of the site it came from."
+msgstr ""
+
+#: src/content/content-file.php:227
+msgid "it shows that site's calendars."
+msgstr ""
+
+#: src/content/content-file.php:228
+msgid "its file is in that site's Media Library; add it again."
+msgstr ""
+
+#. translators: %s: an item's title.
+#: src/content/content-file.php:238
+#, php-format
+msgid "%s: imported without its card image."
+msgstr ""
+
+#. translators: %s: an item's title.
+#: src/content/content-file.php:240
+#, php-format
+msgid "%s: imported without its subtitles."
+msgstr ""
+
+#. translators: %s: an item's title.
+#: src/content/content-file.php:242
+#, php-format
+msgid "%s: imported for every panel; keep it to some panels again once they are paired."
+msgstr ""
+
+#. translators: 1: an item's title, 2: category slugs.
+#: src/content/content-file.php:247
+#, php-format
+msgid "%1$s: this site has no category %2$s, so it is left out of the item."
+msgstr ""
+
+#. translators: %s: a part of the file, such as "queues".
+#: src/content/content-file.php:373 src/model/location-file.php:616
+#, php-format
+msgid "The file is damaged: its \"%s\" part is not in the shape a location export has."
+msgstr ""
+
 #: src/content/kinds.php:506
 msgid "Image"
 msgstr ""
@@ -2857,7 +2905,7 @@ msgid_plural "Read at %1$s: %2$d headlines from %3$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/database/table-repository.php:157 src/devices/pairing.php:226
+#: src/database/table-repository.php:166 src/devices/pairing.php:226
 #: src/model/desks.php:236 src/model/desks.php:470
 #: src/rest/alerts-controller.php:302 src/rest/content-controller.php:515
 #: src/rest/content-controller.php:826
@@ -2866,12 +2914,12 @@ msgid "The record no longer exists."
 msgstr ""
 
 #. translators: %s: the column's name, such as "prefix_general".
-#: src/database/table-repository.php:383
+#: src/database/table-repository.php:392
 #, php-format
 msgid "The value of %s is not valid."
 msgstr ""
 
-#: src/database/table-repository.php:395 src/queue/ticket-service.php:159
+#: src/database/table-repository.php:404 src/queue/ticket-service.php:159
 msgid "The record could not be saved."
 msgstr ""
 
@@ -3558,56 +3606,54 @@ msgstr ""
 msgid "The desk must serve at least one service."
 msgstr ""
 
-#: src/model/location-file.php:192
+#: src/model/location-file.php:201
 msgid "The file is empty."
 msgstr ""
 
-#: src/model/location-file.php:195
+#: src/model/location-file.php:204
 msgid "The file is too large to be a location export."
 msgstr ""
 
-#: src/model/location-file.php:199
+#: src/model/location-file.php:208
 msgid "The file is not a WaitCast location export: it is not valid JSON."
 msgstr ""
 
-#: src/model/location-file.php:202
+#: src/model/location-file.php:211
 msgid "The file is not a WaitCast location export of a format this version reads."
 msgstr ""
 
-#: src/model/location-file.php:205
+#: src/model/location-file.php:214
 msgid "The file holds no location."
 msgstr ""
 
-#: src/model/location-file.php:254
+#: src/model/location-file.php:263
 msgid "The file holds no queue; a location needs at least one."
 msgstr ""
 
-#: src/model/location-file.php:395
+#: src/model/location-file.php:427
 msgid "the location"
 msgstr ""
 
-#: src/model/location-file.php:418
+#: src/model/location-file.php:450
 msgid "the call order"
 msgstr ""
 
-#: src/model/location-file.php:457
+#: src/model/location-file.php:489
 msgid "the opening hours"
 msgstr ""
 
-#. translators: %s: a part of the file, such as "queues".
-#: src/model/location-file.php:583
-#, php-format
-msgid "The file is damaged: its \"%s\" part is not in the shape a location export has."
+#: src/model/location-file.php:522
+msgid "an item of the panels' content"
 msgstr ""
 
 #. translators: %s: what was refused, such as a queue's name.
-#: src/model/location-file.php:598
+#: src/model/location-file.php:631
 #, php-format
 msgid "Nothing was created: %s holds a value this site refuses."
 msgstr ""
 
 #. translators: 1: what was refused, such as a queue's name, 2: why.
-#: src/model/location-file.php:600
+#: src/model/location-file.php:633
 #, php-format
 msgid "Nothing was created: %1$s was refused. %2$s"
 msgstr ""
@@ -5674,7 +5720,7 @@ msgstr ""
 #: templates/admin/content.php:724 templates/admin/content.php:768
 #: templates/admin/content.php:792 templates/admin/content.php:818
 #: templates/admin/content.php:854 templates/admin/content.php:917
-#: templates/admin/content.php:1007 templates/admin/locations.php:265
+#: templates/admin/content.php:1007 templates/admin/locations.php:274
 #: templates/admin/sync-groups.php:193 templates/console.php:138
 #: templates/console.php:243 templates/console.php:258
 #: templates/console.php:268 templates/console.php:302
@@ -7815,35 +7861,43 @@ msgstr ""
 msgid "Opening-hour lines"
 msgstr ""
 
-#: templates/admin/locations.php:245
+#: templates/admin/locations.php:239
+msgid "Panel content items"
+msgstr ""
+
+#: templates/admin/locations.php:246
 msgid "It starts with no devices. Nothing is written until you create it."
 msgstr ""
 
-#: templates/admin/locations.php:247
+#: templates/admin/locations.php:248
 msgid "These services were linked to a booking calendar. The link is left unset; choose the calendar again under Queues:"
 msgstr ""
 
-#: templates/admin/locations.php:255
+#: templates/admin/locations.php:256
+msgid "Panel content that will not come as it was:"
+msgstr ""
+
+#: templates/admin/locations.php:264
 msgid "Name of the new location"
 msgstr ""
 
-#: templates/admin/locations.php:261
+#: templates/admin/locations.php:270
 msgid "Create location"
 msgstr ""
 
-#: templates/admin/locations.php:275
+#: templates/admin/locations.php:284
 msgid "Import a location"
 msgstr ""
 
-#: templates/admin/locations.php:278
+#: templates/admin/locations.php:287
 msgid "Location file"
 msgstr ""
 
-#: templates/admin/locations.php:284
+#: templates/admin/locations.php:293
 msgid "A file exported from this list, here or on another site. It always creates a new location, shown to you before anything is written."
 msgstr ""
 
-#: templates/admin/locations.php:288
+#: templates/admin/locations.php:297
 msgid "Read the file"
 msgstr ""
 
@@ -12649,7 +12703,7 @@ msgstr ""
 msgid "Copying a location to a file"
 msgstr ""
 
-#: templates/docs/locations.php:34 templates/docs/locations.php:310
+#: templates/docs/locations.php:34 templates/docs/locations.php:320
 msgid "Deleting a location"
 msgstr ""
 
@@ -13213,11 +13267,35 @@ msgstr ""
 msgid "A file this version cannot read, or a value this site refuses, is refused with the reason, and nothing is created."
 msgstr ""
 
-#: templates/docs/locations.php:311
+#: templates/docs/locations.php:309
+msgid "**The panels' content**"
+msgstr ""
+
+#: templates/docs/locations.php:310
+msgid "The file carries the content that works on any site: web pages, link cards, online videos, texts, countdowns, today's figures, tickers and posts by category, with their schedules and rules. A ticker kept to some items points at their copies."
+msgstr ""
+
+#: templates/docs/locations.php:313
+msgid "Images, videos, PDFs and music are files of this site's Media Library, so they are left out; so are a Posts item showing one chosen post and an agenda, which shows this site's calendars. The preview names each one."
+msgstr ""
+
+#: templates/docs/locations.php:314
+msgid "A card image and subtitles are files too: the item comes without them. An item kept to some panels comes for every panel, since the panels are paired again."
+msgstr ""
+
+#: templates/docs/locations.php:315
+msgid "A category is found again by its slug; one this site does not have is dropped from the item, and the preview says so."
+msgstr ""
+
+#: templates/docs/locations.php:318
+msgid "To repeat a location's content on this same site, files included, use the **Copy to other locations** card on the Content screen instead."
+msgstr ""
+
+#: templates/docs/locations.php:321
 msgid "The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports."
 msgstr ""
 
-#: templates/docs/locations.php:312
+#: templates/docs/locations.php:322
 msgid "It cannot be undone: tick **I understand that this cannot be undone.**, then press **Delete location**."
 msgstr ""
 

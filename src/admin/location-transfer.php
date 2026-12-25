@@ -31,7 +31,7 @@ use WP_Error;
  *
  * @phpstan-import-type File from LocationFile
  * @phpstan-import-type Counts from LocationFile
- * @phpstan-type Preview array{token: string, name: string, counts: Counts, calendars: array<string, string>}
+ * @phpstan-type Preview array{token: string, name: string, counts: Counts, calendars: array<string, string>, notes: list<string>}
  * @phpstan-type Download array{filename: string, body: string}
  */
 final class LocationTransfer {
@@ -215,6 +215,7 @@ final class LocationTransfer {
 			'name'      => $name,
 			'counts'    => LocationFile::counts( $file ),
 			'calendars' => LocationFile::calendars( $file ),
+			'notes'     => LocationFile::notes( $file ),
 		);
 	}
 

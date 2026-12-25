@@ -306,6 +306,16 @@ DocMarkup::items(
 		__( 'A file this version cannot read, or a value this site refuses, is refused with the reason, and nothing is created.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( '**The panels\' content**', 'waitcast' ) );
+DocMarkup::para( __( 'The file carries the content that works on any site: web pages, link cards, online videos, texts, countdowns, today\'s figures, tickers and posts by category, with their schedules and rules. A ticker kept to some items points at their copies.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'Images, videos, PDFs and music are files of this site\'s Media Library, so they are left out; so are a Posts item showing one chosen post and an agenda, which shows this site\'s calendars. The preview names each one.', 'waitcast' ),
+		__( 'A card image and subtitles are files too: the item comes without them. An item kept to some panels comes for every panel, since the panels are paired again.', 'waitcast' ),
+		__( 'A category is found again by its slug; one this site does not have is dropped from the item, and the preview says so.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'To repeat a location\'s content on this same site, files included, use the **Copy to other locations** card on the Content screen instead.', 'waitcast' ), 'tip' );
 
 DocMarkup::heading( 'locations', 'delete', 'trash', __( 'Deleting a location', 'waitcast' ) );
 DocMarkup::para( __( 'The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports.', 'waitcast' ) );

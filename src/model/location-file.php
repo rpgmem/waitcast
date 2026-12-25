@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Model;
 
+use WaitCast\Content\ContentFile;
 use WaitCast\Queue\CallOrder;
 use WP_Error;
 
@@ -27,6 +28,9 @@ use WP_Error;
  * it belongs to the location it came from, so an import leaves it unset and
  * says which to link again.
  *
+ * The panels' content travels as far as it works on another site; see
+ * {@see ContentFile} for what is left out and why.
+ *
  * An import always creates a new location. The file is checked whole first
  * (its shape, its keys, its references); the rows then go through the same
  * insert() the admin forms use, inside a location created switched off. If
@@ -38,8 +42,10 @@ use WP_Error;
  * @phpstan-type FileDesk array{key: string, label: string, service: string|null, position: int, queues: list<string>, modes: array<string, string>}
  * @phpstan-type FileHours array{queue: string|null, weekday: int, opens: string, closes: string, last_issue: string}
  * @phpstan-type FileClosure array{day: string, label: string}
- * @phpstan-type File array{format: int, location: array<string, mixed>, call_order: array<mixed>|null, hours: list<FileHours>, closures: list<FileClosure>, queues: list<FileQueue>, services: list<FileService>, desks: list<FileDesk>}
- * @phpstan-type Counts array{queues: int, services: int, desks: int, hours: int, closures: int}
+ * @phpstan-import-type FileItem from ContentFile
+ * @phpstan-import-type LeftOut from ContentFile
+ * @phpstan-type File array{format: int, location: array<string, mixed>, call_order: array<mixed>|null, hours: list<FileHours>, closures: list<FileClosure>, queues: list<FileQueue>, services: list<FileService>, desks: list<FileDesk>, content: list<FileItem>, content_left_out: list<LeftOut>}
+ * @phpstan-type Counts array{queues: int, services: int, desks: int, hours: int, closures: int, content: int}
  */
 final class LocationFile {
 
@@ -169,15 +175,18 @@ final class LocationFile {
 			}
 		}
 
+		$content = ContentFile::export( $location );
 		return array(
-			'format'     => self::FORMAT,
-			'location'   => $fields,
-			'call_order' => CallOrder::own( $location ),
-			'hours'      => $hours,
-			'closures'   => $closures,
-			'queues'     => $queues,
-			'services'   => $services,
-			'desks'      => $desks,
+			'format'           => self::FORMAT,
+			'location'         => $fields,
+			'call_order'       => CallOrder::own( $location ),
+			'hours'            => $hours,
+			'closures'         => $closures,
+			'queues'           => $queues,
+			'services'         => $services,
+			'desks'            => $desks,
+			'content'          => $content['items'],
+			'content_left_out' => $content['left_out'],
 		);
 	}
 
@@ -330,15 +339,21 @@ final class LocationFile {
 			);
 		}
 
+		$content = ContentFile::read( $data['content'] ?? null, $data['content_left_out'] ?? null, self::MAX_ROWS );
+		if ( $content instanceof WP_Error ) {
+			return $content;
+		}
 		return array(
-			'format'     => self::FORMAT,
-			'location'   => $location,
-			'call_order' => $call_order,
-			'hours'      => $hours,
-			'closures'   => $closures,
-			'queues'     => $queues,
-			'services'   => $services,
-			'desks'      => $desks,
+			'format'           => self::FORMAT,
+			'location'         => $location,
+			'call_order'       => $call_order,
+			'hours'            => $hours,
+			'closures'         => $closures,
+			'queues'           => $queues,
+			'services'         => $services,
+			'desks'            => $desks,
+			'content'          => $content['items'],
+			'content_left_out' => $content['left_out'],
 		);
 	}
 
@@ -356,6 +371,23 @@ final class LocationFile {
 			'desks'    => count( $file['desks'] ),
 			'hours'    => count( $file['hours'] ),
 			'closures' => count( $file['closures'] ),
+			'content'  => count( $file['content'] ),
+		);
+	}
+
+	/**
+	 * What an import of a checked file will not bring, one line each.
+	 *
+	 * @param array $file The file, as read() returned it.
+	 * @phpstan-param File $file
+	 * @return list<string>
+	 */
+	public static function notes( array $file ): array {
+		return ContentFile::notes(
+			array(
+				'items'    => $file['content'],
+				'left_out' => $file['content_left_out'],
+			)
 		);
 	}
 
@@ -486,7 +518,8 @@ final class LocationFile {
 				}
 			}
 		}
-		return true;
+		$content = ContentFile::import( $location, $file['content'] );
+		return $content instanceof WP_Error ? self::rowRefused( __( 'an item of the panels\' content', 'waitcast' ), $content ) : true;
 	}
 
 	/**
