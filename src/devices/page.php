@@ -325,7 +325,8 @@ final class Page {
 		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
 		// An online video's player (#652), driven by the content player.
 		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		wp_register_script( 'waitcast-panel-ticker', Plugin::asset( 'js/panel-ticker.js' ), array(), Plugin::assetVersion( 'js/panel-ticker.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,

@@ -194,7 +194,7 @@ jobs:
           - shard: console
             mutate: assets/js/console.js,assets/js/console-access.js,assets/js/follow.js
           - shard: panel
-            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/loudness.js,assets/js/alert-tones.js
+            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/panel-ticker.js,assets/js/loudness.js,assets/js/alert-tones.js
           - shard: admin
             mutate: assets/js/admin-*.js,!assets/js/admin-content.js
           - shard: other
