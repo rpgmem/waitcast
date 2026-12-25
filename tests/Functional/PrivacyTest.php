@@ -11,6 +11,7 @@ use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\PersonalData;
 use WaitCast\Privacy\Policy;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketSearch;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WP_Error;
@@ -22,6 +23,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Privacy\Policy
  * @covers \WaitCast\Privacy\PersonalData
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\TicketSearch
  */
 final class PrivacyTest extends WP_UnitTestCase {
 
@@ -189,7 +191,7 @@ final class PrivacyTest extends WP_UnitTestCase {
 		self::assertFalse( $first['done'] );
 		self::assertTrue( $second['done'] );
 		self::assertTrue( $second['items_removed'] );
-		self::assertSame( array(), Tickets::forUser( $this->user, 100, 0 ) );
+		self::assertSame( array(), TicketSearch::forUser( $this->user, 100, 0 ) );
 	}
 
 	public function test_an_unknown_address_or_an_account_without_tickets_erases_nothing(): void {
