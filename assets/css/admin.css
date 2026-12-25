@@ -2468,6 +2468,19 @@ p.wc-structure-none {
 	font-weight: 600;
 }
 
+/* A queue's longest wait against its target (#745): the text says it too. */
+.wc-overview-target {
+	font-weight: 600;
+}
+
+.wc-overview-target.is-near {
+	color: var(--wc-admin-warning);
+}
+
+.wc-overview-target.is-over {
+	color: var(--wc-admin-danger);
+}
+
 .wc-device-state.is-closed {
 	color: var(--wc-admin-muted);
 }
