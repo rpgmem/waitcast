@@ -119,14 +119,14 @@ final class Plugin {
 		Push\DeviceAlert::register();
 		Push\LowScore::register();
 		Panel\Weather::register();
-		Privacy\PersonalData::register();
-		Access\PersonalData::register();
+		Privacy\TicketPersonalData::register();
+		Access\AccessPersonalData::register();
 		Privacy\Policy::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
 		// ticket on.
-		Devices\Page::register();
-		Follow\Page::register();
+		Devices\DevicePage::register();
+		Follow\FollowPage::register();
 
 		// The WaitCast page and its sections; their hooks fire only in
 		// wp-admin, and options.php is an admin request, so the settings

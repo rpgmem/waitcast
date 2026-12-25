@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Access\Roles;
-use WaitCast\Content\Capture;
+use WaitCast\Content\PageCapture;
 use WaitCast\Content\Frame;
 use WaitCast\Content\Kinds;
 use WaitCast\Content\LocationCopy;
@@ -417,20 +417,20 @@ final class ContentController {
 	 *
 	 * `replaces` names the capture the form showed before this one, not yet
 	 * saved: once the new one is kept, the old one is let go if this manager
-	 * made it and nothing shows it ({@see Capture::release()}), so capturing
+	 * made it and nothing shows it ({@see PageCapture::release()}), so capturing
 	 * again does not leave the earlier tries in the Media Library.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function capture( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = Capture::save( (string) $request->get_body(), (string) $request->get_header( 'content_type' ), (string) $request['page'] );
+		$id = PageCapture::save( (string) $request->get_body(), (string) $request->get_header( 'content_type' ), (string) $request['page'] );
 		if ( $id instanceof WP_Error ) {
 			return $id;
 		}
 		$replaces = (int) $request['replaces'];
 		if ( $replaces > 0 && get_current_user_id() === (int) get_post_field( 'post_author', $replaces ) ) {
-			Capture::release( $replaces );
+			PageCapture::release( $replaces );
 		}
 		return DevicesController::private(
 			array(

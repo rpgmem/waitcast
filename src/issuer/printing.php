@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;

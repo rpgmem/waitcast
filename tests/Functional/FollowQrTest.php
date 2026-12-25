@@ -6,7 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shortcode;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
 use WP_UnitTestCase;

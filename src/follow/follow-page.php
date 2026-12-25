@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Follow;
 
 use WaitCast\Format;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Push\TicketAlerts;
 use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
@@ -31,7 +31,7 @@ use WaitCast\Fit;
  * document of its own without the theme, never cached, and it asks for Site
  * PWA's device library when there is one, for the vibration.
  */
-final class Page {
+final class FollowPage {
 
 	/**
 	 * The query variable the rewrite rule sets.

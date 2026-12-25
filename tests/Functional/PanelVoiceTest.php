@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Follow\Qr;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
@@ -17,7 +17,7 @@ use WaitCast\Tests\Support\AssetQueues;
  * their filters, and the device page that loads it with the sound button.
  *
  * @covers \WaitCast\Panel\Voice
- * @covers \WaitCast\Devices\Page
+ * @covers \WaitCast\Devices\DevicePage
  */
 final class PanelVoiceTest extends WP_UnitTestCase {
 
@@ -80,18 +80,18 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 
 	public function test_the_device_page_loads_the_voice_after_the_panel(): void {
 		add_filter( 'waitcast_panel_chime', static fn(): string => home_url( '/chime.mp3' ) );
-		$html = Page::document();
+		$html = DevicePage::document();
 
 		self::assertStringContainsString( 'data-wc-panel="sound"', $html );
 		self::assertStringContainsString( 'Tap to turn on the sound', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
-		self::assertSame( array( 'waitcast-panel', 'waitcast-alert-tones', Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+		self::assertSame( array( 'waitcast-panel', 'waitcast-alert-tones', DevicePage::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/loudness', $html, 'A chime file is normalised like the content (#318).' );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/alert-tones', $html, 'An emergency plays its level\'s tone (#253).' );
 		// The content player (#34) follows the panel too, beside the media
 		// layer, and draws a post's code (#100) through the QR script.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
-		self::assertSame( array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', Qr::HANDLE, Page::LOUDNESS_HANDLE, \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Format::SCRIPT, \WaitCast\Color::SCRIPT ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertSame( array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', Qr::HANDLE, DevicePage::LOUDNESS_HANDLE, \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Format::SCRIPT, \WaitCast\Color::SCRIPT ), wp_scripts()->registered['waitcast-panel-content']->deps );
 		// An online video's player (#652) loads before the content player that drives it.
 		self::assertLessThan( strpos( $html, 'assets/js/panel-content' ), strpos( $html, 'assets/js/panel-stream' ) );
 		// The headlines ticker (#476, #748) loads before the player that drives it.
