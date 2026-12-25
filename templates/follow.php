@@ -2,7 +2,7 @@
 /**
  * The follow page: one ticket's state, for whoever holds its token (#38).
  *
- * Printed by Follow\Page::document(). It holds no ticket: `assets/js/follow.js`
+ * Printed by Follow\FollowPage::document(). It holds no ticket: `assets/js/follow.js`
  * reads the token from the address's fragment, asks the site and shows the
  * part that fits. The strings live here, so the script holds none.
  *

@@ -36,7 +36,7 @@ use WaitCast\Settings;
  * it, and the script keeps the screen on and enters fullscreen on the first
  * tap; without it, the page works in a browser window.
  */
-final class Page {
+final class DevicePage {
 
 	/**
 	 * The query variable the rewrite rule sets.
@@ -50,7 +50,7 @@ final class Page {
 
 	/**
 	 * The revision of every rewrite rule the plugin adds: this page's and the
-	 * follow page's ({@see \WaitCast\Follow\Page}, added just before the flush
+	 * follow page's ({@see \WaitCast\Follow\FollowPage}, added just before the flush
 	 * below). Bump it when one changes: an update from GitHub runs no
 	 * activation hook, and the stored revision falling behind is what flushes
 	 * them.
@@ -328,8 +328,9 @@ final class Page {
 		// An online video's player (#652), driven by the content player.
 		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
 		wp_register_script( 'waitcast-panel-ticker', Plugin::asset( 'js/panel-ticker.js' ), array(), Plugin::assetVersion( 'js/panel-ticker.js' ), true );
+		wp_register_script( 'waitcast-panel-music', Plugin::asset( 'js/panel-music.js' ), array(), Plugin::assetVersion( 'js/panel-music.js' ), true );
 		wp_register_script( 'waitcast-panel-cards', Plugin::asset( 'js/panel-cards.js' ), array( Color::SCRIPT ), Plugin::assetVersion( 'js/panel-cards.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', 'waitcast-panel-music', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,

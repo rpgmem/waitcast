@@ -11,7 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceHealth;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\Mode;
@@ -507,7 +507,7 @@ final class DevicesPage {
 		self::$code = array(
 			'code'       => $pairing['code'],
 			'expires_at' => $pairing['expires_at'],
-			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
+			'url'        => add_query_arg( 'code', $pairing['code'], DevicePage::url() ),
 			'kind'       => $kind,
 			'label'      => $label,
 			'again'      => false,
@@ -534,7 +534,7 @@ final class DevicesPage {
 		self::$code = array(
 			'code'       => $pairing['code'],
 			'expires_at' => $pairing['expires_at'],
-			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
+			'url'        => add_query_arg( 'code', $pairing['code'], DevicePage::url() ),
 			'kind'       => (string) $device['kind'],
 			'label'      => (string) $device['label'],
 			'again'      => true,

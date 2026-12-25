@@ -37,6 +37,11 @@ use WP_Error;
  * operator says it does not match the person (`mismatch`), which keeps the
  * old one beside the new one for the auditor.
  *
+ * The name is a contract (#754): Free Form Certificate's integration check
+ * (`.github/scripts/waitcast-integration-check.php`) reads `LOG_ENTRY`,
+ * `LOG_SOURCE` and `labels()` from `WaitCast\Access\Capture`, so it keeps
+ * its name; the content screen's page capture is `Content\PageCapture`.
+ *
  * @phpstan-import-type Visitor from Records
  * @phpstan-type Input array{name: string, email: string, document: string, photo: string, mismatch: bool}
  * @phpstan-type Prepared array{name: string, email: string, document: string, kind: string, photo: string, mismatch: bool, notice: string}
@@ -89,7 +94,7 @@ final class Capture {
 		$labels[ $prefix . EntryReport::LOG_EXPORTED ]                         = __( 'Access Report Downloaded (WaitCast)', 'waitcast' );
 		$labels[ $prefix . Lookup::LOG_REFUSED ]                               = __( 'Visitor Lookup Refused by the Hourly Limit (WaitCast)', 'waitcast' );
 		$labels[ $prefix . TicketsPage::LOG_EXPORTED ]                         = __( 'Tickets Downloaded (WaitCast)', 'waitcast' );
-		$labels[ $prefix . PersonalData::LOG_ERASED ]                          = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
+		$labels[ $prefix . AccessPersonalData::LOG_ERASED ]                    = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
 		return $labels;
 	}
 

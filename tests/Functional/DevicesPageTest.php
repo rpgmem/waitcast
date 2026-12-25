@@ -9,7 +9,7 @@ use WaitCast\Admin\Menu;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceHealth;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\DevicePairings;
 use WaitCast\Model\Devices;
@@ -145,7 +145,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertSame( 1, preg_match( '/<code>([' . Pairing::ALPHABET . ']{' . Pairing::CODE_LENGTH . '})<\/code>/', $html, $match ) );
 		$code = $match[1];
 		self::assertStringNotContainsString( $code, (string) $pairings[0]['code_hash'] );
-		$address = add_query_arg( 'code', $code, Page::url() );
+		$address = add_query_arg( 'code', $code, DevicePage::url() );
 		self::assertStringContainsString( 'data-wc-pair-url="' . esc_attr( $address ) . '"', $html );
 		self::assertStringContainsString( 'Pairing code for Totem', $html );
 

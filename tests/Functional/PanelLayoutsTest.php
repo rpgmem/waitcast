@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Content\Streams;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Icons;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
@@ -25,7 +25,7 @@ use WaitCast\Tests\Support\AssetQueues;
  *
  * @covers \WaitCast\Panel\Layouts
  * @covers \WaitCast\Panel\Config
- * @covers \WaitCast\Devices\Page
+ * @covers \WaitCast\Devices\DevicePage
  */
 final class PanelLayoutsTest extends WP_UnitTestCase {
 
@@ -176,7 +176,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 	public function test_the_device_page_carries_the_panel_app(): void {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'blogname', 'Escola Municipal' );
-		$html = Page::document();
+		$html = DevicePage::document();
 
 		self::assertStringContainsString( 'data-wc-panel="root"', $html );
 		self::assertStringContainsString( '<template data-waitcast-layout="a">', $html );
@@ -207,7 +207,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 		$loading = static function (): bool {
 			$GLOBALS['wp_scripts'] = null;
-			Page::document();
+			DevicePage::document();
 			preg_match( '/var waitcastPanel = (\{.*\});/s', (string) wp_scripts()->get_data( 'waitcast-panel', 'data' ), $json );
 			// wp_localize_script() hands a scalar over as a string: '1' or ''.
 			return '' !== json_decode( $json[1], true )['loading'];
@@ -227,16 +227,16 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_logo_is_the_custom_logo_then_the_site_icon(): void {
-		self::assertSame( '', Page::logo() );
+		self::assertSame( '', DevicePage::logo() );
 
 		$icon = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 		update_option( 'site_icon', $icon );
-		self::assertSame( get_site_icon_url( 256 ), Page::logo() );
-		self::assertNotSame( '', Page::logo() );
+		self::assertSame( get_site_icon_url( 256 ), DevicePage::logo() );
+		self::assertNotSame( '', DevicePage::logo() );
 
 		$logo = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg' );
 		set_theme_mod( 'custom_logo', $logo );
-		self::assertSame( wp_get_attachment_image_url( $logo, 'medium' ), Page::logo() );
+		self::assertSame( wp_get_attachment_image_url( $logo, 'medium' ), DevicePage::logo() );
 	}
 
 	public function test_the_logo_chosen_in_waitcast_comes_before_the_site_s_own(): void {
@@ -245,13 +245,13 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		$chosen = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 
 		Settings::update( array( 'logo' => $chosen ) );
-		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::logo(), 'A custom image waits for the custom source.' );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), DevicePage::logo(), 'A custom image waits for the custom source.' );
 		Settings::update( array( 'logo_source' => Settings::LOGO_CUSTOM ) );
 		self::assertSame( $chosen, Settings::logo() );
-		self::assertSame( wp_get_attachment_image_url( $chosen, 'medium' ), Page::logo() );
-		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::siteLogo(), 'The site\'s own logo stays what it was.' );
+		self::assertSame( wp_get_attachment_image_url( $chosen, 'medium' ), DevicePage::logo() );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), DevicePage::siteLogo(), 'The site\'s own logo stays what it was.' );
 
 		wp_delete_attachment( $chosen, true );
-		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::logo(), 'A deleted logo falls back to the site\'s.' );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), DevicePage::logo(), 'A deleted logo falls back to the site\'s.' );
 	}
 }

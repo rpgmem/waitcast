@@ -55,6 +55,7 @@ const {
 const Signals = require( '../../assets/js/signal.js' );
 const Ticker = require( '../../assets/js/panel-ticker.js' );
 const Cards = require( '../../assets/js/panel-cards.js' );
+const Music = require( '../../assets/js/panel-music.js' );
 const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
@@ -2196,6 +2197,7 @@ describe( 'wiring', () => {
 			signal: Signals,
 			ticker: Ticker,
 			cards: Cards,
+			music: Music,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items, music } ), 200, '"w"' ) ),
@@ -2419,6 +2421,7 @@ describe( 'the play rule (#189)', () => {
 			signal: Signals,
 			ticker: Ticker,
 			cards: Cards,
+			music: Music,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),

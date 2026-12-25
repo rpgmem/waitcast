@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Content\Capture;
+use WaitCast\Content\PageCapture;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
 use WaitCast\Content\Schedule;
@@ -22,7 +22,7 @@ use WP_UnitTestCase;
  * or a frame the manager's browser captured and the site kept, in place of
  * the picture the page offers.
  *
- * @covers \WaitCast\Content\Capture
+ * @covers \WaitCast\Content\PageCapture
  * @covers \WaitCast\Model\ContentItems
  * @covers \WaitCast\Content\Schedule
  * @covers \WaitCast\Rest\ContentController
@@ -182,7 +182,7 @@ final class CardPictureTest extends WP_UnitTestCase {
 		self::assertSame( 'Capture of news.test', get_the_title( $data['id'] ) );
 		self::assertSame( wp_get_attachment_image_url( $data['id'], 'medium' ), $data['url'] );
 
-		$png = Capture::save( self::png(), 'image/png; charset=binary', '' );
+		$png = PageCapture::save( self::png(), 'image/png; charset=binary', '' );
 		self::assertIsInt( $png );
 		self::assertSame( 'Page capture', get_the_title( $png ) );
 	}
@@ -194,7 +194,7 @@ final class CardPictureTest extends WP_UnitTestCase {
 		self::assertSame( 400, $this->capture( 'not an image', 'image/jpeg' )->get_status() );
 		self::assertSame( 400, $this->capture( '', 'image/jpeg' )->get_status() );
 
-		$large = Capture::save( str_repeat( 'x', PagePreview::IMAGE_BYTES + 1 ), 'image/jpeg', self::PAGE );
+		$large = PageCapture::save( str_repeat( 'x', PagePreview::IMAGE_BYTES + 1 ), 'image/jpeg', self::PAGE );
 		self::assertInstanceOf( WP_Error::class, $large );
 		self::assertSame( 400, $large->get_error_data()['status'] );
 		self::assertSame( 0, count( get_posts( array( 'post_type' => 'attachment', 'post_mime_type' => 'image/png', 'fields' => 'ids' ) ) ), 'Nothing refused was kept.' );
@@ -222,11 +222,11 @@ final class CardPictureTest extends WP_UnitTestCase {
 	public function test_a_capture_carries_its_mark_and_a_chosen_image_does_not(): void {
 		$this->manager();
 		$id = $this->captured();
-		self::assertSame( '1', get_post_meta( $id, Capture::META, true ) );
-		self::assertSame( '', get_post_meta( $this->image, Capture::META, true ) );
-		self::assertFalse( Capture::release( $this->image ), 'A chosen image is never deleted.' );
+		self::assertSame( '1', get_post_meta( $id, PageCapture::META, true ) );
+		self::assertSame( '', get_post_meta( $this->image, PageCapture::META, true ) );
+		self::assertFalse( PageCapture::release( $this->image ), 'A chosen image is never deleted.' );
 		self::assertTrue( self::exists( $this->image ) );
-		self::assertFalse( Capture::release( 0 ) );
+		self::assertFalse( PageCapture::release( 0 ) );
 	}
 
 	public function test_capturing_again_lets_go_of_the_unsaved_capture_this_manager_made(): void {
@@ -277,7 +277,7 @@ final class CardPictureTest extends WP_UnitTestCase {
 		self::assertTrue( self::exists( $capture ), 'The logo still shows it.' );
 
 		Settings::update( array( 'logo' => 0 ) );
-		self::assertTrue( Capture::release( $capture ) );
+		self::assertTrue( PageCapture::release( $capture ) );
 		self::assertFalse( self::exists( $capture ) );
 	}
 

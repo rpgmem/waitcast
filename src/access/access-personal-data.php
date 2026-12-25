@@ -29,7 +29,7 @@ use WaitCast\Rest\AccessAuditController;
  *
  * @phpstan-import-type Visitor from Records
  */
-final class PersonalData {
+final class AccessPersonalData {
 
 	/**
 	 * The exporter's and eraser's key.

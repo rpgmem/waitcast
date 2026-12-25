@@ -27,7 +27,7 @@ use WaitCast\Queue\TicketService;
  * counts it in the day's totals, which hold no name; it is deleted with the
  * rest after 30 days.
  */
-final class PersonalData {
+final class TicketPersonalData {
 
 	/**
 	 * The exporter's and eraser's key.
