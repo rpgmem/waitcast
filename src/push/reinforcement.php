@@ -12,6 +12,7 @@ namespace WaitCast\Push;
 use WaitCast\Model\Desks;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\TicketNotices;
 use WaitCast\Queue\Tickets;
 
 /**
@@ -178,10 +179,10 @@ final class Reinforcement {
 	 */
 	public static function near( int $queue, string $day ): void {
 		$places = null;
-		foreach ( Tickets::awaitingNear( $queue, $day ) as $ticket ) {
+		foreach ( TicketNotices::awaitingNear( $queue, $day ) as $ticket ) {
 			$places ??= Estimate::places( $ticket['location_id'], $queue, $day );
 			$ahead    = $places[ $ticket['id'] ] ?? count( $places );
-			if ( $ahead > self::NEAR || ! Tickets::markNear( $ticket['id'] ) ) {
+			if ( $ahead > self::NEAR || ! TicketNotices::markNear( $ticket['id'] ) ) {
 				continue;
 			}
 			self::send(

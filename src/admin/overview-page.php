@@ -23,6 +23,7 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Plugin;
 use WaitCast\Queue\Codes;
+use WaitCast\Queue\TicketFigures;
 use WaitCast\Queue\Tickets;
 use WaitCast\Rest\OverviewController;
 use WaitCast\Settings;
@@ -165,7 +166,7 @@ final class OverviewPage {
 			$issuing = OpeningHours::issuing( $id, $now );
 			$queues  = array_map( static fn( array $queue ): int => (int) $queue['id'], Queues::where( array( 'location_id' => $id ) ) );
 			$waiting = Tickets::waitingFor( array_values( $queues ), $day, array() );
-			$figures = Tickets::dayFigures( $id, $day );
+			$figures = TicketFigures::dayFigures( $id, $day );
 			// A desk left open on an earlier day is free to take, so it does not count.
 			$desks   = array_filter(
 				Desks::where(
@@ -211,8 +212,8 @@ final class OverviewPage {
 	public static function queuesNow( int $location, string $day, int $now ): array {
 		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
 		$ids    = array_values( array_map( static fn( array $queue ): int => (int) $queue['id'], $queues ) );
-		$waits  = Tickets::queueWaits( $ids, $day );
-		$marks  = Tickets::targetWaits( $ids, $day, $now, Settings::waitTarget() );
+		$waits  = TicketFigures::queueWaits( $ids, $day );
+		$marks  = TicketFigures::targetWaits( $ids, $day, $now, Settings::waitTarget() );
 		$rows   = array();
 		foreach ( $queues as $queue ) {
 			$wait   = $waits[ (int) $queue['id'] ] ?? null;

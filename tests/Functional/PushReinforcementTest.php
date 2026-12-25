@@ -10,6 +10,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Push\Reinforcement;
+use WaitCast\Queue\TicketNotices;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WP_Error;
@@ -22,6 +23,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Push\Reinforcement
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Queue\TicketService
+ * @covers \WaitCast\Queue\TicketNotices
  */
 final class PushReinforcementTest extends WP_UnitTestCase {
 
@@ -199,9 +201,9 @@ final class PushReinforcementTest extends WP_UnitTestCase {
 
 	public function test_mark_near_flips_once(): void {
 		$ticket = $this->issued( 'Maria Silva', self::factory()->user->create() );
-		self::assertTrue( Tickets::markNear( (int) $ticket['id'] ) );
-		self::assertFalse( Tickets::markNear( (int) $ticket['id'] ), 'a second desk gets false' );
-		self::assertSame( array(), Tickets::awaitingNear( (int) $ticket['queue_id'], (string) $ticket['day'] ) );
+		self::assertTrue( TicketNotices::markNear( (int) $ticket['id'] ) );
+		self::assertFalse( TicketNotices::markNear( (int) $ticket['id'] ), 'a second desk gets false' );
+		self::assertSame( array(), TicketNotices::awaitingNear( (int) $ticket['queue_id'], (string) $ticket['day'] ) );
 	}
 
 	public function test_the_column_exists_and_the_revision_moved(): void {
