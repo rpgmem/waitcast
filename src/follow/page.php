@@ -18,6 +18,7 @@ use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FollowController;
 use WaitCast\Settings;
 use WaitCast\Color;
+use WaitCast\Fit;
 
 /**
  * `/waitcast/follow/#<token>`: where a person follows their ticket in any
@@ -117,7 +118,8 @@ final class Page {
 		Signal::registerScript();
 		Format::registerScript();
 		Color::registerScript();
-		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
+		Fit::registerScript();
+		wp_enqueue_script( 'waitcast-follow', Plugin::asset( 'js/follow.js' ), array( Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT, Fit::SCRIPT ), Plugin::assetVersion( 'js/follow.js' ), true );
 		wp_localize_script(
 			'waitcast-follow',
 			'waitcastFollow',

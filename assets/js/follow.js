@@ -55,6 +55,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
+	var Fit = 'undefined' !== typeof module && module.exports ? require( './fit.js' ) : root.WaitCast.fit;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
@@ -115,6 +116,11 @@
 		var stopped = false;
 		var sent = false;
 		var sending = false;
+		// The ticket's code shrinks to the card rather than wrap (#759).
+		var page = doc.querySelector( '[data-wc-follow="root"]' );
+		if ( page && win ) {
+			Fit.watch( page, '.wc-follow-code', win );
+		}
 		var signal = Signals.create( {
 			fetch: function ( url, options ) {
 				return win.fetch( url, options );
