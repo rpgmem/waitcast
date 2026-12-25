@@ -30,6 +30,7 @@ DocMarkup::toc(
 		'operators'      => __( 'Operators of a location', 'waitcast' ),
 		'bookings'       => __( 'Bookings', 'waitcast' ),
 		'manual-tickets' => __( 'Manual tickets', 'waitcast' ),
+		'copy'           => __( 'Copying a location to a file', 'waitcast' ),
 		'delete'         => __( 'Deleting a location', 'waitcast' ),
 	)
 );
@@ -293,6 +294,18 @@ DocMarkup::steps(
 	)
 );
 DocMarkup::note( __( 'A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'copy', 'copy', __( 'Copying a location to a file', 'waitcast' ) );
+DocMarkup::para( __( 'To set up many locations the same way, set one up, press **Export** on its line of the list and import the file on this site or another one.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The file carries the location\'s settings and call order, its opening hours, its closed days ahead, its queues and services, and its desks with what each serves.', 'waitcast' ),
+		__( 'It never carries tickets, figures, devices, operators or anyone\'s access, so it holds no personal data.', 'waitcast' ),
+		__( '**Import a location** reads the file and shows what it would create; nothing is written until you press **Create location**, under a name you choose. It always creates a new location; it never changes one that exists.', 'waitcast' ),
+		__( 'The new location has no screens: pair its panels and issuers. A booking calendar belongs to the location it came from, so the import leaves it unset and lists the services to link again.', 'waitcast' ),
+		__( 'A file this version cannot read, or a value this site refuses, is refused with the reason, and nothing is created.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'locations', 'delete', 'trash', __( 'Deleting a location', 'waitcast' ) );
 DocMarkup::para( __( 'The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports.', 'waitcast' ) );

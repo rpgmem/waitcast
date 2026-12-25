@@ -65,7 +65,7 @@ final class LocationsPage {
 	/**
 	 * The forms of the list that belong to no location.
 	 */
-	public const LIST_ACTIONS = array( 'add_location', 'add_holiday', 'delete_holiday' );
+	public const LIST_ACTIONS = array( 'add_location', 'add_holiday', 'delete_holiday', LocationTransfer::PREVIEW, LocationTransfer::CREATE );
 
 	/**
 	 * Free Form Certificate's screen that keeps its global holidays.
@@ -136,7 +136,16 @@ final class LocationsPage {
 		if ( 'POST' !== sanitize_text_field( wp_unslash( (string) ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) ) {
 			return;
 		}
-		$redirect = self::process( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- process() checks the capability and the nonce before anything else.
+		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- process() checks the capability and the nonce before anything else.
+		// An imported file reaches process() as text; nothing is kept on disk (#742).
+		if ( isset( $_FILES[ LocationTransfer::FIELD ] ) && is_array( $_FILES[ LocationTransfer::FIELD ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read only into the post process() checks.
+			$post[ LocationTransfer::FIELD ] = LocationTransfer::uploaded( $_FILES[ LocationTransfer::FIELD ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the upload's temporary path, checked by is_uploaded_file(); the text is checked whole by LocationFile::read().
+		}
+		$redirect = self::process( $post );
+		$download = LocationTransfer::download();
+		if ( null !== $download ) {
+			LocationTransfer::send( $download );
+		}
 		if ( null !== $redirect ) {
 			wp_safe_redirect( $redirect );
 			exit;
@@ -165,6 +174,9 @@ final class LocationsPage {
 			return null;
 		}
 
+		if ( in_array( $action, LocationTransfer::ACTIONS, true ) ) {
+			return LocationTransfer::process( $action, $location, $post, self::$errors );
+		}
 		if ( in_array( $action, LocationStructure::ACTIONS, true ) ) {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
@@ -207,6 +219,7 @@ final class LocationsPage {
 		if ( 0 === $id ) {
 			$locations = self::summaries();
 			$holidays  = self::holidays();
+			$preview   = LocationTransfer::shown();
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
@@ -216,6 +229,7 @@ final class LocationsPage {
 			$errors    = array( 'form' => __( 'This location no longer exists.', 'waitcast' ) );
 			$locations = self::summaries();
 			$holidays  = self::holidays();
+			$preview   = null;
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
@@ -906,6 +920,7 @@ final class LocationsPage {
 	private static function notice( string $done, int $location ): string {
 		return match ( $done ) {
 			'added'           => __( 'Location added, with one queue. Set its hours next.', 'waitcast' ),
+			'imported'        => __( 'Location created from the file. It has no screens yet: pair its devices, and link again the booking calendars the preview listed.', 'waitcast' ),
 			'saved'           => __( 'Location saved.', 'waitcast' ),
 			'deleted'         => __( 'Location deleted. Its figures stay in the reports.', 'waitcast' ),
 			'hours'           => __( 'Opening hours saved.', 'waitcast' ),

@@ -5,7 +5,8 @@
  * Printed by Admin\LocationsPage::render(), which hands it `$locations` (the
  * summaries), `$holidays` (the holidays ahead and their source), `$notice`
  * (a redirect's message), `$errors` (field => reason of a refused form) and
- * `$old` (what that form posted).
+ * `$old` (what that form posted) and `$preview` (what an imported file would
+ * create, #742, or null).
  *
  * @package WaitCast
  */
@@ -13,6 +14,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\LocationTransfer;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Model\Holidays;
 use WaitCast\Icons;
@@ -29,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
+ * @var array{token: string, name: string, counts: array{queues: int, services: int, desks: int, hours: int, closures: int}, calendars: array<string, string>}|null $preview
  */
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_name = 'add_location' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['name'] ?? null ) ? $old['name'] : '';
@@ -72,6 +75,7 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 								<th scope="col"><?php esc_html_e( 'Services', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Desks', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Closed days ahead', 'waitcast' ); ?></th>
+								<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Export', 'waitcast' ); ?></span></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -92,6 +96,22 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 									<td><?php echo esc_html( number_format_i18n( $waitcast_row['services'] ) ); ?></td>
 									<td><?php echo esc_html( number_format_i18n( $waitcast_row['desks'] ) ); ?></td>
 									<td><?php echo esc_html( number_format_i18n( $waitcast_row['closures'] ) ); ?></td>
+									<td>
+										<form method="post" action="<?php echo esc_url( LocationsPage::url() ); ?>">
+											<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+											<input type="hidden" name="waitcast_action" value="<?php echo esc_attr( LocationTransfer::EXPORT ); ?>">
+											<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_row['id'] ); ?>">
+											<button type="submit" class="wc-btn wc-btn-neutral wc-btn-inline">
+												<?php echo $waitcast_icon( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+												<span>
+													<?php
+													/* translators: %s: the location's name, read by screen readers only. */
+													echo esc_html__( 'Export', 'waitcast' ) . '<span class="screen-reader-text"> ' . esc_html( sprintf( __( '%s as a file', 'waitcast' ), $waitcast_row['name'] ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both parts escaped here.
+													?>
+												</span>
+											</button>
+										</form>
+									</td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>
@@ -194,6 +214,82 @@ $waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): st
 					</button>
 				</div>
 			</form>
+
+			<?php if ( null !== $preview ) : ?>
+				<form class="wc-admin-card" method="post" action="<?php echo esc_url( LocationsPage::url() ); ?>">
+					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+					<input type="hidden" name="waitcast_action" value="<?php echo esc_attr( LocationTransfer::CREATE ); ?>">
+					<input type="hidden" name="token" value="<?php echo esc_attr( $preview['token'] ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'file-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Create from the file', 'waitcast' ); ?></span>
+					</h2>
+					<?php if ( isset( $errors['import'] ) ) : ?>
+						<p class="wc-field-error" role="alert"><?php echo esc_html( $errors['import'] ); ?></p>
+					<?php endif; ?>
+					<p><?php esc_html_e( 'Creates one location with:', 'waitcast' ); ?></p>
+					<ul class="wc-import-counts">
+						<?php
+						$waitcast_counts = array(
+							__( 'Queues', 'waitcast' )   => $preview['counts']['queues'],
+							__( 'Services', 'waitcast' ) => $preview['counts']['services'],
+							__( 'Desks', 'waitcast' )    => $preview['counts']['desks'],
+							__( 'Opening-hour lines', 'waitcast' ) => $preview['counts']['hours'],
+							__( 'Closed days ahead', 'waitcast' ) => $preview['counts']['closures'],
+						);
+						foreach ( $waitcast_counts as $waitcast_label => $waitcast_count ) :
+							?>
+							<li><?php echo esc_html( $waitcast_label . ': ' . number_format_i18n( $waitcast_count ) ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+					<p class="description"><?php esc_html_e( 'It starts with no devices. Nothing is written until you create it.', 'waitcast' ); ?></p>
+					<?php if ( array() !== $preview['calendars'] ) : ?>
+						<p><?php esc_html_e( 'These services were linked to a booking calendar. The link is left unset; choose the calendar again under Queues:', 'waitcast' ); ?></p>
+						<ul class="wc-import-calendars">
+							<?php foreach ( $preview['calendars'] as $waitcast_service => $waitcast_calendar ) : ?>
+								<li><?php echo esc_html( $waitcast_service . ' — ' . $waitcast_calendar ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+					<div class="wc-admin-field">
+						<label for="waitcast-import-name"><?php esc_html_e( 'Name of the new location', 'waitcast' ); ?></label>
+						<input id="waitcast-import-name" class="regular-text" type="text" name="name" required maxlength="100" value="<?php echo esc_attr( $preview['name'] ); ?>">
+					</div>
+					<div class="wc-admin-actions">
+						<button type="submit" class="wc-btn wc-btn-create">
+							<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Create location', 'waitcast' ); ?></span>
+						</button>
+						<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( LocationsPage::url() ); ?>">
+							<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+						</a>
+					</div>
+				</form>
+			<?php else : ?>
+				<form class="wc-admin-card" method="post" enctype="multipart/form-data" action="<?php echo esc_url( LocationsPage::url() ); ?>">
+					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+					<input type="hidden" name="waitcast_action" value="<?php echo esc_attr( LocationTransfer::PREVIEW ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'upload' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Import a location', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<label for="waitcast-import-file"><?php esc_html_e( 'Location file', 'waitcast' ); ?></label>
+						<input id="waitcast-import-file" type="file" name="<?php echo esc_attr( LocationTransfer::FIELD ); ?>" accept=".json,application/json" required <?php echo isset( $errors['import'] ) ? 'aria-invalid="true" aria-describedby="waitcast-import-error"' : ''; ?>>
+						<?php if ( isset( $errors['import'] ) ) : ?>
+							<p id="waitcast-import-error" class="wc-field-error"><?php echo esc_html( $errors['import'] ); ?></p>
+						<?php endif; ?>
+					</div>
+					<p class="description"><?php esc_html_e( 'A file exported from this list, here or on another site. It always creates a new location, shown to you before anything is written.', 'waitcast' ); ?></p>
+					<div class="wc-admin-actions">
+						<button type="submit" class="wc-btn wc-btn-neutral">
+							<?php echo $waitcast_icon( 'upload' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Read the file', 'waitcast' ); ?></span>
+						</button>
+					</div>
+				</form>
+			<?php endif; ?>
 		</aside>
 	</div>
 </div>
