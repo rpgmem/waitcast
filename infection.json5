@@ -24,6 +24,8 @@
 	// Infection stops the initial run at its first line on STDERR, and a test
 	// that drives a refused query on purpose has wpdb log it there (MySQL
 	// rejects an impossible date). The log goes to a file of the report.
+	// A child process's STDERR (Ghostscript on a damaged PDF) goes to another,
+	// through WAITCAST_CHILD_STDERR, which the workflow sets (#802).
 	initialTestsPhpOptions: '-d error_log=build/mutation/initial-tests-error.log',
 	logs: {
 		text: 'build/mutation/infection.log',

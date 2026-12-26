@@ -155,6 +155,9 @@ jobs:
         env:
           WP_TESTS_SKIP_INSTALL: '1'
           SHARD_PATHS: ${{ matrix.paths }}
+          # What the tests' child processes write on STDERR (Ghostscript on a
+          # damaged PDF), which would stop the initial run (#802).
+          WAITCAST_CHILD_STDERR: build/mutation/child-stderr.log
         run: |
           # shellcheck disable=SC2086 # the paths are split on purpose
           vendor/bin/infection $SHARD_PATHS --threads="$THREADS" --only-covering-test-cases --no-progress --no-interaction --logger-github=false
@@ -173,6 +176,7 @@ jobs:
             build/mutation/infection.log
             build/mutation/infection-summary.log
             build/mutation/initial-tests-error.log
+            build/mutation/child-stderr.log
           if-no-files-found: warn
 
   stryker:
