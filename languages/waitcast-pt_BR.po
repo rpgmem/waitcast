@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-26 00:41+0000\n"
+"POT-Creation-Date: 2026-12-26 01:14+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -74,7 +74,7 @@ msgstr "Entrada"
 #: templates/admin/devices.php:379 templates/admin/locations.php:73
 #: templates/admin/overview/today.php:38 templates/admin/reports.php:87
 #: templates/admin/sync-groups.php:71 templates/admin/sync-groups.php:144
-#: templates/admin/tickets.php:66 templates/device.php:119
+#: templates/admin/tickets.php:66 templates/device.php:123
 #: templates/docs/tickets.php:33
 msgid "Location"
 msgstr "Local"
@@ -689,7 +689,7 @@ msgstr "O guichê foi liberado. O operador escolhe um guichê de novo no Control
 #. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
 #. translators: 1: the space used, 2: the limit.
 #: src/admin/devices-page.php:310 templates/admin/content.php:346
-#: templates/device.php:106
+#: templates/device.php:110
 #, php-format
 msgid "%1$s of %2$s"
 msgstr "%1$s de %2$s"
@@ -879,7 +879,7 @@ msgid "Issuer"
 msgstr "Emissor"
 
 #: src/admin/devices-page.php:479 src/admin/reports-page.php:633
-#: src/devices/device-page.php:277 templates/device.php:121
+#: src/devices/device-page.php:277 templates/device.php:125
 #: templates/docs/how-it-works.php:22
 msgid "Panel"
 msgstr "Painel"
@@ -1952,11 +1952,11 @@ msgstr "O grupo foi salvo. Os painéis seguem o grupo na próxima consulta."
 msgid "The group was deleted. Its panels play alone from their next request."
 msgstr "O grupo foi excluído. Os painéis passam a tocar sozinhos na próxima consulta."
 
-#: src/admin/sync-groups-page.php:149 templates/docs/devices.php:456
+#: src/admin/sync-groups-page.php:149 templates/docs/devices.php:457
 msgid "Same item"
 msgstr "Mesmo item"
 
-#: src/admin/sync-groups-page.php:150 templates/docs/devices.php:457
+#: src/admin/sync-groups-page.php:150 templates/docs/devices.php:458
 msgid "Spread"
 msgstr "Espalhado"
 
@@ -3136,7 +3136,7 @@ msgstr "A ponte não conseguiu usar essa impressora. Procure de novo e escolha-a
 msgid "USB"
 msgstr "USB"
 
-#: src/devices/device-page.php:433 templates/device.php:141
+#: src/devices/device-page.php:433 templates/device.php:145
 msgid "Network"
 msgstr "Rede"
 
@@ -4940,7 +4940,7 @@ msgstr "Conta"
 msgid "Actions"
 msgstr "Ações"
 
-#: templates/admin/access.php:131 templates/device.php:98
+#: templates/admin/access.php:131 templates/device.php:102
 msgid "Yes"
 msgstr "Sim"
 
@@ -5116,7 +5116,7 @@ msgstr "Usar de novo"
 
 #: templates/admin/alerts.php:330 templates/admin/location/desks.php:113
 #: templates/admin/location/queues.php:311 templates/admin/sync-groups.php:113
-#: templates/device.php:59 templates/issuer.php:176 templates/issuer.php:278
+#: templates/device.php:63 templates/issuer.php:176 templates/issuer.php:278
 #: templates/issuer.php:325
 msgid "Delete"
 msgstr "Apagar"
@@ -5339,7 +5339,7 @@ msgstr "Escolha o local cujos painéis você quer alterar. Nada é mostrado nem 
 #: templates/admin/partials/content/figures/rules.php:18
 #: templates/admin/partials/content/image/rules.php:18
 #: templates/admin/partials/content/text/rules.php:22
-#: templates/admin/partials/content/video/rules.php:24 templates/device.php:153
+#: templates/admin/partials/content/video/rules.php:24 templates/device.php:157
 msgid "On screen"
 msgstr "Na tela"
 
@@ -5636,7 +5636,7 @@ msgstr "Remover"
 
 #. translators: %s: a number of seconds.
 #. translators: %s: seconds.
-#: templates/admin/content.php:462 templates/device.php:102
+#: templates/admin/content.php:462 templates/device.php:106
 #, php-format
 msgid "%s s"
 msgstr "%s s"
@@ -5704,7 +5704,7 @@ msgstr "O arquivo sai da internet e só os painéis pareados o baixam. O endere�
 
 #: templates/admin/content.php:520 templates/admin/settings.php:293
 #: templates/docs/content.php:317 templates/docs/devices.php:35
-#: templates/docs/devices.php:401
+#: templates/docs/devices.php:402
 msgid "Sound"
 msgstr "Som"
 
@@ -5991,11 +5991,11 @@ msgstr "Aparelho"
 msgid "State"
 msgstr "Situação"
 
-#: templates/admin/devices.php:150 templates/device.php:123
+#: templates/admin/devices.php:150 templates/device.php:127
 msgid "Version"
 msgstr "Versão"
 
-#: templates/admin/devices.php:151 templates/device.php:143
+#: templates/admin/devices.php:151 templates/device.php:147
 #: templates/docs/devices.php:82 templates/docs/devices.php:328
 msgid "Storage"
 msgstr "Armazenamento"
@@ -7804,7 +7804,7 @@ msgstr "Minutos sem movimento"
 msgid "From 10 to 120, in steps of 5. Issuing, returning, forwarding, calling, finishing and marking absent are movement; while someone waits or is being served the panel is never idle."
 msgstr "De 10 a 120, de 5 em 5. Emitir, devolver, encaminhar, chamar, finalizar e marcar ausente são movimento; enquanto alguém espera ou está sendo atendido, o painel nunca está parado."
 
-#: templates/admin/panel.php:313 templates/device.php:116
+#: templates/admin/panel.php:313 templates/device.php:120
 msgid "Diagnostics"
 msgstr "Diagnóstico"
 
@@ -8816,7 +8816,7 @@ msgstr "Pedir uma nota na página de acompanhamento quando o atendimento termina
 msgid "A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good."
 msgstr "Uma nota de 1 (muito ruim) a 5 (muito bom), com um comentário opcional, dada uma vez por senha, no dia em que foi emitida. Não leva nome; fica ligada ao serviço, ao guichê e ao operador que chamou a senha. Os comentários são guardados por %d dias; as notas, para sempre."
 
-#: templates/admin/settings.php:224 templates/docs/devices.php:445
+#: templates/admin/settings.php:224 templates/docs/devices.php:446
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
@@ -8826,7 +8826,7 @@ msgstr "Intervalo de saúde dos aparelhos (segundos)"
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:234 templates/docs/devices.php:446
+#: templates/admin/settings.php:234 templates/docs/devices.php:447
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
@@ -8836,7 +8836,7 @@ msgstr "Senhas por minuto por emissor"
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:244 templates/docs/devices.php:447
+#: templates/admin/settings.php:244 templates/docs/devices.php:448
 msgid "Bookings per hour per issuer"
 msgstr "Agendamentos por hora por emissor"
 
@@ -8846,7 +8846,7 @@ msgstr "Agendamentos por hora por emissor"
 msgid "The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d."
 msgstr "O máximo de tentativas de agendamento que um emissor que agenda pode fazer em uma hora; uma tentativa recusada também conta. A agenda mantém seu próprio limite por pessoa. De %1$d a %2$d."
 
-#: templates/admin/settings.php:254 templates/docs/devices.php:448
+#: templates/admin/settings.php:254 templates/docs/devices.php:449
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
@@ -8856,7 +8856,7 @@ msgstr "Revogar um aparelho sem contato há (dias)"
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:275 templates/docs/devices.php:393
+#: templates/admin/settings.php:275 templates/docs/devices.php:394
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
@@ -8864,7 +8864,7 @@ msgstr "Mostrar nomes nos painéis"
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:280 templates/docs/devices.php:394
+#: templates/admin/settings.php:280 templates/docs/devices.php:395
 msgid "Keep the weather for (minutes)"
 msgstr "Manter o clima por (minutos)"
 
@@ -8904,7 +8904,7 @@ msgstr "Não foi possível enviar o teste. Recarregue a página e tente de novo.
 msgid "The content can only be tested on a panel."
 msgstr "O conteúdo só pode ser testado num Painel."
 
-#: templates/admin/settings.php:320 templates/docs/devices.php:403
+#: templates/admin/settings.php:320 templates/docs/devices.php:404
 msgid "Emergency tones"
 msgstr "Alertas de emergência"
 
@@ -8917,8 +8917,8 @@ msgstr "Testar"
 msgid "Fixed: an emergency is always the loudest sound of a panel."
 msgstr "Fixo: uma emergência é sempre o som mais alto do painel."
 
-#: templates/admin/settings.php:329 templates/device.php:155
-#: templates/docs/devices.php:404
+#: templates/admin/settings.php:329 templates/device.php:159
+#: templates/docs/devices.php:405
 msgid "Voice"
 msgstr "Voz"
 
@@ -8952,7 +8952,7 @@ msgstr "De %1$d%% até %2$s%% agora: o volume do sinal sonoro menos %3$d."
 msgid "The content was lowered to %1$s%% to stay %2$d points below the chime."
 msgstr "O conteúdo foi reduzido para %1$s%% para ficar %2$d pontos abaixo do sinal sonoro."
 
-#: templates/admin/settings.php:381 templates/docs/devices.php:419
+#: templates/admin/settings.php:381 templates/docs/devices.php:420
 msgid "Phrases and chime"
 msgstr "Frases e sinal sonoro"
 
@@ -9373,93 +9373,97 @@ msgid "Type the pairing code a manager created for this device."
 msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
 
 #: templates/device.php:52
+msgid "Install the app"
+msgstr "Instalar o aplicativo"
+
+#: templates/device.php:56
 msgid "Pairing code"
 msgstr "Código de pareamento"
 
-#: templates/device.php:63 templates/issuer.php:180 templates/issuer.php:282
+#: templates/device.php:67 templates/issuer.php:180 templates/issuer.php:282
 #: templates/issuer.php:320
 msgid "Clear"
 msgstr "Limpar"
 
-#: templates/device.php:66
+#: templates/device.php:70
 msgid "Pair"
 msgstr "Parear"
 
-#: templates/device.php:81
+#: templates/device.php:85
 msgid "Connecting"
 msgstr "Conectando"
 
-#: templates/device.php:81 templates/issuer.php:37
+#: templates/device.php:85 templates/issuer.php:37
 msgid "Loading"
 msgstr "Carregando"
 
-#: templates/device.php:99
+#: templates/device.php:103
 msgid "No"
 msgstr "Não"
 
-#: templates/device.php:100
+#: templates/device.php:104
 msgid "Unknown"
 msgstr "Desconhecido"
 
 #. translators: %s: seconds.
-#: templates/device.php:104
+#: templates/device.php:108
 #, php-format
 msgid "%s s ago"
 msgstr "há %s s"
 
-#: templates/device.php:125
+#: templates/device.php:129
 msgid "Page revision"
 msgstr "Revisão da página"
 
-#: templates/device.php:127
+#: templates/device.php:131
 msgid "Site PWA"
 msgstr "Site PWA"
 
-#: templates/device.php:129
+#: templates/device.php:133
 msgid "Site time"
 msgstr "Hora do site"
 
-#: templates/device.php:131
+#: templates/device.php:135
 msgid "Clock off by"
 msgstr "Relógio fora por"
 
-#: templates/device.php:133
+#: templates/device.php:137
 msgid "Last answer"
 msgstr "Última resposta"
 
-#: templates/device.php:145 templates/docs/devices.php:83
+#: templates/device.php:149 templates/docs/devices.php:83
 msgid "Downloading"
 msgstr "Baixando"
 
-#: templates/device.php:147
+#: templates/device.php:151
 msgid "Not fitting"
 msgstr "Sem espaço"
 
-#: templates/device.php:149
+#: templates/device.php:153
 msgid "Set aside"
 msgstr "Deixados de lado"
 
-#: templates/device.php:151
+#: templates/device.php:155
 msgid "Stuck"
 msgstr "Travados"
 
-#: templates/device.php:157
+#: templates/device.php:161
 msgid "Sound without a tap"
 msgstr "Som sem toque"
 
-#: templates/device.php:159
+#: templates/device.php:163
 msgid "Fullscreen"
 msgstr "Tela cheia"
 
-#: templates/device.php:161
+#: templates/device.php:165
 msgid "Screen kept on"
 msgstr "Tela mantida ligada"
 
-#: templates/device.php:163
+#: templates/device.php:167
 msgid "Resolution"
 msgstr "Resolução"
 
-#: templates/device.php:169
+#: templates/device.php:173
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
@@ -11180,7 +11184,7 @@ msgstr "**Dados e regras**, numa música, corrige o nome, o artista e o álbum. 
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows **Tap to turn on the sound**; one tap starts the music and the voice."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra **Toque para ligar o som**; um toque liga a música e a voz."
 
-#: templates/docs/content.php:386 templates/docs/devices.php:401
+#: templates/docs/content.php:386 templates/docs/devices.php:402
 msgid "Volume"
 msgstr "Volume"
 
@@ -12376,272 +12380,276 @@ msgid "A browser blocks sound on a page nobody has touched, so after a reload, o
 msgstr "O navegador bloqueia o som numa página que ninguém tocou, então depois de uma recarga, ou quando o computador liga, um painel numa aba do navegador mostra o botão de som e fica mudo até alguém tocar nele. No Chrome:"
 
 #: templates/docs/devices.php:382
+msgid "In Chrome or Edge 158 or later on a computer, the pairing screen shows **Install the app**: click it before pairing, and the device page opens as the WaitCast app. Otherwise follow the next step."
+msgstr "No Chrome ou no Edge 158 ou posterior, num computador, a tela de pareamento mostra **Instalar o aplicativo**: clique antes de parear, e a página do aparelho abre como o aplicativo WaitCast. Caso contrário, siga o próximo passo."
+
+#: templates/docs/devices.php:383
 msgid "On the panel, click Install in the address bar. The panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap."
 msgstr "No painel, clique em Instalar na barra de endereço. O painel abre numa janela própria como o aplicativo WaitCast, mantendo o pareamento, já que o aplicativo e o navegador compartilham o armazenamento do site. Um aplicativo instalado pode tocar som sem toque."
 
-#: templates/docs/devices.php:383
+#: templates/docs/devices.php:384
 msgid "Open `chrome://apps`, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts."
 msgstr "Abra `chrome://apps`, clique com o botão direito em WaitCast e escolha iniciar o aplicativo ao entrar, para o painel voltar sozinho quando o computador reiniciar."
 
-#: templates/docs/devices.php:386
+#: templates/docs/devices.php:387
 msgid "The app covers the device page only, nothing else of the site."
 msgstr "O aplicativo cobre só a página do aparelho, nada mais do site."
 
-#: templates/docs/devices.php:387
+#: templates/docs/devices.php:388
 msgid "Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
 msgstr "Onde o Chrome é gerenciado e instalar aplicativos está bloqueado, peça a quem o gerencia a política AutoplayAllowlist com o endereço do site, que libera o som sem instalar nada."
 
-#: templates/docs/devices.php:390
+#: templates/docs/devices.php:391
 msgid "For every panel, under Devices → **Panel defaults**, which only an administrator opens; a panel's **Configure** can say otherwise where it has the same option."
 msgstr "Para todos os painéis, em Aparelhos → **Padrões dos painéis**, que só um administrador abre; o **Configurar** de um painel pode dizer outra coisa onde tem a mesma opção."
 
-#: templates/docs/devices.php:393
+#: templates/docs/devices.php:394
 msgid "Whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
 msgstr "Se os painéis mostram nomes. O nome aparece como o primeiro nome e as iniciais dos sobrenomes, e cada painel pode definir diferente."
 
-#: templates/docs/devices.php:394
+#: templates/docs/devices.php:395
 msgid "From 10 to 180, 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
 msgstr "De 10 a 180, 30 por padrão: por quanto tempo o site guarda a previsão de um local antes de consultar o Open-Meteo de novo, em segundo plano, para o painel nunca esperar por ela. Uma previsão com o dobro dessa idade, e com pelo menos três horas, deixa de ser mostrada."
 
-#: templates/docs/devices.php:399
+#: templates/docs/devices.php:400
 msgid "The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen's order. The content pauses during each call and goes on after it. A panel reads the volumes when it loads, so reload it after a change."
 msgstr "Os volumes de todos os painéis, em Aparelhos → **Padrões dos painéis** → **Som**, na ordem da tela. O conteúdo pausa durante cada chamada e continua depois dela. Um painel lê os volumes quando carrega, então recarregue-o depois de uma mudança."
 
-#: templates/docs/devices.php:403
+#: templates/docs/devices.php:404
 msgid "Always 100%."
 msgstr "Sempre 100%."
 
-#: templates/docs/devices.php:404
+#: templates/docs/devices.php:405
 msgid "Always 100%: it is the device's own and can only be lowered. It is the reference, so set the panel's TV or speaker by ear on it."
 msgstr "Sempre 100%: é a do próprio aparelho e só pode ser abaixada. É a referência, então ajuste de ouvido a TV ou a caixa de som do painel por ela."
 
-#: templates/docs/devices.php:405
+#: templates/docs/devices.php:406
 msgid "**Chime volume**"
 msgstr "**Volume do sinal sonoro**"
 
-#: templates/docs/devices.php:405
+#: templates/docs/devices.php:406
 msgid "From 50% to 100%, 90% by default."
 msgstr "De 50% a 100%, 90% por padrão."
 
-#: templates/docs/devices.php:406
+#: templates/docs/devices.php:407
 msgid "**Content volume (music and videos with sound)**"
 msgstr "**Volume do conteúdo (música e vídeos com som)**"
 
-#: templates/docs/devices.php:406
+#: templates/docs/devices.php:407
 msgid "From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so."
 msgstr "De 30% a 80%, 70% por padrão, e nunca acima do volume do sinal sonoro menos 20 pontos: abaixar o sinal sonoro abaixa o conteúdo junto, e a tela avisa."
 
-#: templates/docs/devices.php:409
+#: templates/docs/devices.php:410
 msgid "Testing the sound"
 msgstr "Testar o som"
 
-#: templates/docs/devices.php:412
+#: templates/docs/devices.php:413
 msgid "Each row has a **Test** button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track."
 msgstr "Cada linha tem um botão **Testar** que toca o som dela uma vez no nível que a linha mostra agora, salvo ou não: o alerta vermelho de emergência, a frase de teste, o sinal sonoro, ou dez segundos do meio de uma música."
 
-#: templates/docs/devices.php:413
+#: templates/docs/devices.php:414
 msgid "**Play the tests on** chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes. Set the TV or speaker by the voice first, then the chime and the content by their sliders."
 msgstr "**Tocar os testes em** escolhe onde: neste computador, ou num painel ativo, que toca o teste na próxima consulta, em até dois minutos. Ajuste primeiro a TV ou a caixa de som pela voz, depois o sinal sonoro e o conteúdo pelos controles deslizantes."
 
-#: templates/docs/devices.php:414
+#: templates/docs/devices.php:415
 msgid "The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone."
 msgstr "O conteúdo só é testado num painel, com uma música que ele já baixou, no ganho medido dela; um painel sem música toca um tom de referência."
 
-#: templates/docs/devices.php:415
+#: templates/docs/devices.php:416
 msgid "A panel that may not play sound without a tap shows its sound button, and one tap plays the test."
 msgstr "Um painel que não pode tocar som sem um toque mostra o botão de som, e um toque toca o teste."
 
-#: templates/docs/devices.php:416
+#: templates/docs/devices.php:417
 msgid "Only whoever manages devices sees the panels; the voice needs Site PWA."
 msgstr "Só quem gerencia aparelhos vê os painéis; a voz precisa do Site PWA."
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token, 4: the sector token.
-#: templates/docs/devices.php:423
+#: templates/docs/devices.php:424
 #, php-format
 msgid "The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk, %3$s the service and %4$s the sector's name; empty uses the built-in phrase. A phrase without %1$s is refused and the stored one kept."
 msgstr "A frase que o painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê, %3$s o serviço e %4$s o nome do setor; vazio usa a frase padrão. Uma frase sem %1$s é recusada e a salva é mantida."
 
-#: templates/docs/devices.php:432
+#: templates/docs/devices.php:433
 msgid "The ticket is spoken one character at a time (S A 0 0 1), so a priority level's letter and the service's are never read as a word."
 msgstr "A senha é falada um caractere por vez (S A 0 0 1), para que a letra do nível de prioridade e a do serviço nunca sejam lidas como uma palavra."
 
-#: templates/docs/devices.php:433
+#: templates/docs/devices.php:434
 msgid "The sector is spoken by its name, never by its code: on a panel of several queues, and for a ticket forwarded from another sector on a panel of one queue. A phrase without the sector's token says the name first (\"Human Resources, ticket 1 2, desk 3\"); a phrase with it says the name where the token is."
 msgstr "O setor é falado pelo nome, nunca pelo código: num painel de várias filas, e numa senha encaminhada de outro setor num painel de uma fila só. Uma frase sem o token do setor fala o nome primeiro (\"Recursos Humanos, senha 1 2, guichê 3\"); uma frase com ele fala o nome onde o token está."
 
-#: templates/docs/devices.php:434
+#: templates/docs/devices.php:435
 msgid "The chime is an MP3 or OGG on this site, such as one uploaded to the Media Library; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change."
 msgstr "O sinal sonoro é um MP3 ou OGG neste site, como um enviado à Biblioteca de Mídia; vazio toca o sinal sonoro padrão. Um painel lê as frases e o sinal sonoro quando carrega, então recarregue-o depois de uma mudança."
 
-#: templates/docs/devices.php:435
+#: templates/docs/devices.php:436
 msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad."
 msgstr "Um arquivo de sinal sonoro é levado à mesma intensidade das músicas e vídeos antes de o volume da chamada ser aplicado, então um arquivo gravado alto ou baixo toca no mesmo nível, também num iPhone ou iPad."
 
-#: templates/docs/devices.php:436
+#: templates/docs/devices.php:437
 msgid "The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
 msgstr "A voz é a do próprio aparelho e não pode ser medida: segue o volume da chamada sobre o volume da voz do aparelho."
 
-#: templates/docs/devices.php:437
+#: templates/docs/devices.php:438
 msgid "**New-ticket alert** is what a panel shows and says when a ticket reaches queues that were idle, on the panels that alert (Devices → Configure); empty uses the built-in text, and it is cut at 160 characters."
 msgstr "**Alerta de nova senha** é o que o painel mostra e diz quando uma senha chega a filas que estavam paradas, nos painéis que alertam (Aparelhos → Configurar); vazio usa o texto padrão, e ele é cortado em 160 caracteres."
 
-#: templates/docs/devices.php:442
+#: templates/docs/devices.php:443
 msgid "Under Devices → **Device rules**, which only an administrator opens."
 msgstr "Em Aparelhos → **Regras dos aparelhos**, que só um administrador abre."
 
-#: templates/docs/devices.php:445
+#: templates/docs/devices.php:446
 msgid "From 60 to 3600, 60 by default: how often a device's visit is recorded; a device is offline after twice that."
 msgstr "De 60 a 3600, 60 por padrão: com que frequência a visita de um aparelho é registrada; um aparelho fica offline depois do dobro disso."
 
-#: templates/docs/devices.php:446
+#: templates/docs/devices.php:447
 msgid "From 1 to 60, 6 by default: how many tickets an issuer may issue a minute, refused attempts included, so a device cannot try names faster than it could issue."
 msgstr "De 1 a 60, 6 por padrão: quantas senhas um emissor pode emitir por minuto, contando as tentativas recusadas, para que um aparelho não possa testar nomes mais rápido do que poderia emitir."
 
-#: templates/docs/devices.php:447
+#: templates/docs/devices.php:448
 msgid "How many bookings an issuer may make an hour, refused attempts included; 10 by default."
 msgstr "Quantos agendamentos um emissor pode fazer por hora, contando as tentativas recusadas; 10 por padrão."
 
-#: templates/docs/devices.php:448
+#: templates/docs/devices.php:449
 msgid "From 1 to 30, 7 by default: after how many days without a visit the daily job revokes a device. A revoked device is paired again with a new code."
 msgstr "De 1 a 30, 7 por padrão: depois de quantos dias sem visita a rotina diária revoga um aparelho. Um aparelho revogado é pareado de novo com um novo código."
 
-#: templates/docs/devices.php:453
+#: templates/docs/devices.php:454
 msgid "Under Devices → **Sync groups**. Panels of one location in a group work out what to show from the site's clock instead of each one's own timer, so they keep together however far apart they were switched on."
 msgstr "Em Aparelhos → **Grupos de sincronia**. Os painéis de um local em um grupo decidem o que mostrar pelo relógio do site, e não pelo tempo de cada um, então ficam juntos por mais distante que tenha sido o momento em que foram ligados."
 
-#: templates/docs/devices.php:456
+#: templates/docs/devices.php:457
 msgid "Every panel of the group shows the same item at the same moment, a video at the same second. Only the first panel plays a video's sound, so two screens never echo; the music and the voice stay each panel's."
 msgstr "Todos os painéis do grupo mostram o mesmo item no mesmo momento, um vídeo no mesmo segundo. Só o primeiro painel toca o som de um vídeo, para duas telas nunca fazerem eco; a música e a voz continuam de cada painel."
 
-#: templates/docs/devices.php:457
+#: templates/docs/devices.php:458
 msgid "The panels show the same list an equal share of the round apart, so a corridor of screens shows different items. Each plays its own sound."
 msgstr "Os painéis mostram a mesma lista separados por partes iguais da volta, então um corredor de telas mostra itens diferentes. Cada um toca o seu próprio som."
 
-#: templates/docs/devices.php:462
+#: templates/docs/devices.php:463
 msgid "Give the group a **Name** and choose its **Location** and **Mode**."
 msgstr "Dê um **Nome** ao grupo e escolha o **Local** e o **Modo**."
 
-#: templates/docs/devices.php:463
+#: templates/docs/devices.php:464
 msgid "Tick the **Panels of this location** that join it, and press **Save group**."
 msgstr "Marque os **Painéis deste local** que entram nele e pressione **Salvar grupo**."
 
-#: templates/docs/devices.php:468
+#: templates/docs/devices.php:469
 msgid "A panel is in one group only: a panel already in another group shows its group's name and cannot be ticked."
 msgstr "Um painel fica em um grupo só: um painel que já está em outro grupo mostra o nome do grupo e não pode ser marcado."
 
-#: templates/docs/devices.php:469
+#: templates/docs/devices.php:470
 msgid "The panels count their place in the order they were paired; the Devices list shows each one's place under its name."
 msgstr "Os painéis contam o seu lugar na ordem em que foram pareados; a lista de Aparelhos mostra o lugar de cada um abaixo do nome."
 
-#: templates/docs/devices.php:470
+#: templates/docs/devices.php:471
 msgid "A group plays only the screen items every member plays. An item kept to some panels (Content → the item's rules) plays on none of the group's panels unless it names all of them, and the Content screen says so under the item."
 msgstr "Um grupo toca só os itens da tela que todos os membros tocam. Um item restrito a alguns painéis (Conteúdo → as regras do item) não toca em nenhum painel do grupo, a menos que inclua todos, e a tela Conteúdo avisa abaixo do item."
 
-#: templates/docs/devices.php:471
+#: templates/docs/devices.php:472
 msgid "A panel whose file has not finished downloading shows the next item it has, and joins the group again at the next item."
 msgstr "Um painel que ainda não terminou de baixar um arquivo mostra o próximo item que tem e volta ao grupo no item seguinte."
 
-#: templates/docs/devices.php:472
+#: templates/docs/devices.php:473
 msgid "With fewer than two panels, a group does not sync: a revoked panel, or one moved to another location, leaves it without anything to do."
 msgstr "Com menos de dois painéis, um grupo não sincroniza: um painel revogado, ou levado para outro local, sai dele sem precisar fazer nada."
 
-#: templates/docs/devices.php:473
+#: templates/docs/devices.php:474
 msgid "Deleting a group lets its panels play alone at their next request."
 msgstr "Excluir um grupo faz os painéis tocarem sozinhos a partir da próxima consulta."
 
-#: templates/docs/devices.php:478
+#: templates/docs/devices.php:479
 msgid "Starting"
 msgstr "Início"
 
-#: templates/docs/devices.php:481
+#: templates/docs/devices.php:482
 msgid "A panel starts on a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. It stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice; a closed location goes straight to black."
 msgstr "Um painel começa numa tela de carregamento com a marca da WaitCast, ou o logo do site onde as Configurações pedem, e nada do layout. Ela fica pelo menos dois segundos e meio para não piscar, mas sai na hora para uma chamada, uma mensagem ou um aviso de emergência; um local fechado vai direto para o preto."
 
-#: templates/docs/devices.php:482
+#: templates/docs/devices.php:483
 msgid "After five seconds it says **Connecting**; after twenty without an answer it shows the last board it kept today and goes on as offline."
 msgstr "Depois de cinco segundos diz **Conectando**; depois de vinte sem resposta mostra o último quadro que guardou hoje e segue como desconectado."
 
-#: templates/docs/devices.php:483
+#: templates/docs/devices.php:484
 msgid "Started without a connection, it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until an answer. The board it keeps leaves out messages, emergency notices and the diagnostic card."
 msgstr "Iniciado sem conexão, mostra na hora o que guardou e pergunta de novo ao site depois de 10, 20, 40, 80 e 160 segundos, e então a cada 160 segundos, até ter resposta. O quadro guardado deixa de fora mensagens, avisos de emergência e o cartão de diagnóstico."
 
-#: templates/docs/devices.php:486
+#: templates/docs/devices.php:487
 msgid "How a panel learns of a change"
 msgstr "Como um painel fica sabendo de uma mudança"
 
-#: templates/docs/devices.php:489
+#: templates/docs/devices.php:490
 msgid "A small file under uploads, in the `waitcast-signal` folder, one per location, named by a code made from the site's encryption key and holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost, and asks for the board when it changes and every 30 seconds whatever it says. A call shows as quickly as before; a message or emergency notice that runs out, and the opening hours, take up to 30 seconds."
 msgstr "Um arquivo pequeno nos uploads, na pasta `waitcast-signal`, um por local, com nome feito de um código da chave de criptografia do site e só o momento da última mudança. O servidor web o entrega sem rodar o WordPress, então o painel o lê a cada 2 segundos quase sem custo, e pede o quadro quando ele muda e a cada 30 segundos de qualquer forma. Uma chamada aparece tão rápido quanto antes; uma mensagem ou aviso de emergência que termina, e o horário de atendimento, levam até 30 segundos."
 
-#: templates/docs/devices.php:490
+#: templates/docs/devices.php:491
 msgid "The content has a file of its own in the same folder, read every minute. The panel asks for the content when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced; and every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits."
 msgstr "O conteúdo tem um arquivo próprio na mesma pasta, lido a cada minuto. O painel pede o conteúdo quando um item é adicionado, alterado, movido ou removido, quando um post é publicado, editado ou retirado, ou quando um arquivo é substituído; e a cada 15 minutos de qualquer forma, e na hora quando o dia vira, para um item que começa ou termina numa data nunca esperar."
 
-#: templates/docs/devices.php:491
+#: templates/docs/devices.php:492
 msgid "Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did."
 msgstr "Onde a pasta não pode ser gravada, ou os uploads vêm de outro endereço, o painel pergunta ao site a cada 2 segundos, como sempre fez."
 
-#: templates/docs/devices.php:492
+#: templates/docs/devices.php:493
 msgid "A device waits up to 25 seconds for each answer. Past that it counts the request as unanswered, so a connection that hangs never holds a panel or an issuer still."
 msgstr "Um aparelho espera até 25 segundos por cada resposta. Passado isso, conta a requisição como sem resposta, para uma conexão travada nunca deixar um painel ou um emissor parado."
 
-#: templates/docs/devices.php:495
+#: templates/docs/devices.php:496
 msgid "Updates"
 msgstr "Atualizações"
 
-#: templates/docs/devices.php:496
+#: templates/docs/devices.php:497
 msgid "Every answer names the version of the device page; once it differs from the one the device runs, the device reloads at a moment nobody would notice, at most once in four hours for the same version:"
 msgstr "Cada resposta traz a versão da página do aparelho; quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém perceberia, no máximo uma vez a cada quatro horas para a mesma versão:"
 
-#: templates/docs/devices.php:499
+#: templates/docs/devices.php:500
 msgid "a panel waits for no message and no emergency notice on screen, no call lit and nobody waiting in its queues, and then either the next change on the stage or the location closed;"
 msgstr "um painel espera não haver mensagem nem aviso de emergência na tela, chamada acesa nem ninguém esperando nas filas, e então a próxima troca no palco ou o local fechado;"
 
-#: templates/docs/devices.php:500
+#: templates/docs/devices.php:501
 msgid "an issuer waits for its first screen, or for the location closed;"
 msgstr "um emissor espera a primeira tela, ou o local fechado;"
 
-#: templates/docs/devices.php:501
+#: templates/docs/devices.php:502
 msgid "a panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning, and a reload by hand updates it."
 msgstr "um painel só recarrega onde o último início tocou som sem toque, como no aplicativo instalado, para uma recarga nunca deixá-lo mudo; nos outros casos mantém o alerta, e uma recarga manual o atualiza."
 
-#: templates/docs/devices.php:504
+#: templates/docs/devices.php:505
 msgid "While a device runs an older version, its warning names both versions and why it has not updated:"
 msgstr "Enquanto um aparelho roda uma versão antiga, o alerta cita as duas versões e por que ele ainda não atualizou:"
 
-#: templates/docs/devices.php:507
+#: templates/docs/devices.php:508
 msgid "what it waits for (people waiting, a call, a message or emergency notice on screen, the next item or the closing, someone taking a ticket), which clears on its own;"
 msgstr "o que ele espera (gente esperando, uma chamada, uma mensagem ou aviso de emergência na tela, o próximo item ou o fechamento, alguém pegando senha), que se resolve sozinho;"
 
-#: templates/docs/devices.php:508
+#: templates/docs/devices.php:509
 msgid "its sound needed a tap at the last start: reload it and tap **Sound**, or let it play sound without a tap as above;"
 msgstr "o som precisou de um toque no último início: recarregue e toque em **Som**, ou deixe-o tocar som sem toque como acima;"
 
-#: templates/docs/devices.php:509
+#: templates/docs/devices.php:510
 msgid "it already reloaded for this version and still runs the old page: a cache is serving it, so clear the site's cache;"
 msgstr "ele já recarregou para esta versão e ainda roda a página antiga: um cache a está servindo, então limpe o cache do site;"
 
-#: templates/docs/devices.php:510
+#: templates/docs/devices.php:511
 msgid "the browser keeps no storage for the site."
 msgstr "o navegador não guarda dados para o site."
 
-#: templates/docs/devices.php:513
+#: templates/docs/devices.php:514
 msgid "A device running a version older than this check only says when it would update."
 msgstr "Um aparelho com uma versão anterior a essa verificação só diz quando atualizaria."
 
-#: templates/docs/devices.php:516
+#: templates/docs/devices.php:517
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel."
 msgstr "Os aparelhos só falam com o site por HTTPS. Um aparelho não tem conta: a chave é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou mudar uma resposta no caminho e pôr um aviso de emergência falso num painel."
 
-#: templates/docs/devices.php:519
+#: templates/docs/devices.php:520
 msgid "On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so."
 msgstr "Num site sem HTTPS, o pareamento e todo aparelho são recusados, e Aparelhos e Visão geral avisam."
 
-#: templates/docs/devices.php:520
+#: templates/docs/devices.php:521
 msgid "Once HTTPS is on, the devices connect again by themselves, without being paired again."
 msgstr "Quando o HTTPS é ligado, os aparelhos se conectam de novo sozinhos, sem novo pareamento."
 
-#: templates/docs/devices.php:521
+#: templates/docs/devices.php:522
 msgid "A site behind a proxy that ends HTTPS counts as secure when its **Site Address (URL)**, in WordPress's Settings → General, starts with https."
 msgstr "Um site atrás de um proxy que termina o HTTPS conta como seguro quando o seu **Endereço do site (URL)**, em Configurações → Geral do WordPress, começa com https."
 

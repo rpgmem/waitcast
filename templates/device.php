@@ -47,6 +47,10 @@ wp_styles()->do_items();
 		<?php echo Icons::svg( 'link', 'wc-pair-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<h1><?php esc_html_e( 'Pair this device', 'waitcast' ); ?></h1>
 		<p class="wc-muted"><?php esc_html_e( 'Type the pairing code a manager created for this device.', 'waitcast' ); ?></p>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-part="install" hidden>
+			<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Install the app', 'waitcast' ); ?></span>
+		</button>
 	</header>
 	<form class="wc-pair-form" data-wc-part="pair-form" novalidate>
 		<label class="screen-reader-text" for="wc-pair-code"><?php esc_html_e( 'Pairing code', 'waitcast' ); ?></label>
