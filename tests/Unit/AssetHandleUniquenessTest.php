@@ -41,6 +41,22 @@ final class AssetHandleUniquenessTest extends TestCase {
 	private const CALL = '/\bwp_(?:enqueue|register)_(script|style)\s*\(/';
 
 	/**
+	 * The calls that build their handle at run time, `path|handle expression`
+	 * => why. Each names a file that is not the plugin's, so neither rule
+	 * can collide with it; an entry no call matches fails.
+	 */
+	private const RUNTIME = array(
+		'src/panel/layouts.php|self::STYLE_PREFIX . $id' => 'a layout\'s own stylesheet (#777): the address is the extension\'s, one handle per layout id, which the layout filter keeps unique',
+	);
+
+	/**
+	 * The RUNTIME entries the scan met.
+	 *
+	 * @var array<string, true>
+	 */
+	private array $met = array();
+
+	/**
 	 * Every `.php` file under `src/`, relative path => contents.
 	 *
 	 * @return array<string, string>
@@ -104,6 +120,10 @@ final class AssetHandleUniquenessTest extends TestCase {
 					$handle = $hm[1];
 				} elseif ( 1 === preg_match( '/^(self|\w+)::([A-Z_][A-Z0-9_]*)$/', $raw, $hm ) ) {
 					$handle = $consts[ 'self' === $hm[1] ? $own : $hm[1] ][ $hm[2] ] ?? null;
+				}
+				if ( null === $handle && isset( self::RUNTIME[ $path . '|' . $raw ] ) ) {
+					$this->met[ $path . '|' . $raw ] = true;
+					$handle                          = 'runtime:' . $raw;
 				}
 				self::assertNotNull( $handle, "{$path}: an asset call whose handle the scan cannot read: {$raw}" );
 
@@ -228,6 +248,11 @@ final class AssetHandleUniquenessTest extends TestCase {
 			$shared,
 			"A handle declared in two classes answers with whichever registers first. Declare it once in the class that owns it (a `registerScript()` beside its handle constant) and enqueue it by handle elsewhere:\n" . implode( "\n", $shared )
 		);
+	}
+
+	public function test_every_runtime_handle_is_still_built(): void {
+		$this->calls();
+		self::assertSame( array_keys( self::RUNTIME ), array_keys( $this->met ), 'A RUNTIME entry no call matches: drop it.' );
 	}
 
 	/**
