@@ -10,13 +10,22 @@
 #
 # Translate the new or changed entries in the .po files, then run it again
 # to recompile. Needs GNU gettext (xgettext, msgmerge, msgfmt).
+#
+# The output is what the repository commits, byte for byte (#785): the file
+# list is sorted in the C locale, so the order does not depend on the
+# machine, and the creation date is kept when nothing else in the .pot
+# changed, so a run with no new string leaves the tree clean. The Lint
+# workflow runs it and fails on any difference.
 
 set -euo pipefail
+export LC_ALL=C
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 pot="languages/waitcast.pot"
+previous=""
+[ -f "$pot" ] && previous=$(cat "$pot")
 version=$(grep -m1 -E 'Version:' waitcast.php | sed -E 's/.*Version:[[:space:]]*//')
 
 xgettext --force-po --language=PHP --from-code=UTF-8 --sort-by-file --no-wrap \
@@ -35,6 +44,11 @@ sed -i 's/charset=CHARSET/charset=UTF-8/' "$pot"
 # screen, but it is not a __() call, so xgettext cannot see it.
 description=$(grep -m1 -E 'Description:' waitcast.php | sed -E 's/.*Description:[[:space:]]*//')
 printf '\n#. Plugin header: Description\nmsgid "%s"\nmsgstr ""\n' "$description" >>"$pot"
+
+# A run that changed no string keeps the date the .pot already carries.
+if [ -n "$previous" ] && [ "$(grep -v '^"POT-Creation-Date:' "$pot")" = "$(printf '%s\n' "$previous" | grep -v '^"POT-Creation-Date:')" ]; then
+	printf '%s\n' "$previous" >"$pot"
+fi
 
 shopt -s nullglob
 for po in languages/*.po; do
