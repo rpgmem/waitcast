@@ -186,7 +186,7 @@ final class QueueTermTest extends WP_UnitTestCase {
 		DevicesPage::render();
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'Areas shown', $html );
-		self::assertStringContainsString( 'With none ticked, the panel shows every area of its location.', $html );
+		self::assertStringContainsString( 'With none on the right, the panel shows every area of its location.', $html );
 		self::assertStringNotContainsString( 'Queues shown', $html );
 	}
 
