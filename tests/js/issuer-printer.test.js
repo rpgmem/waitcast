@@ -11,7 +11,7 @@ const { createLink } = require( '../../assets/js/printer-link.js' );
 import { fakeBridge } from './fake-bridge.js';
 
 // The vendored encoder, as the browser runs it: a script that declares one global.
-const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.js' );
+const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.min.js' );
 const sandbox = {};
 vm.runInNewContext( readFileSync( LIB, 'utf8' ), sandbox, { filename: LIB } );
 

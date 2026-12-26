@@ -24,15 +24,17 @@ final class VendoredBundleInventoryTest extends TestCase {
 	/**
 	 * Every file in `libs/js/`, with its SHA-256. The encoder is Free
 	 * Form Certificate's copy, byte for byte: Nayuki's `qrcodegen.ts` at tag
-	 * v1.8.0 compiled with `tsc --target es2015` and left unchanged, as its
-	 * licence file records, so the two plugins audit one file. hls.js (#652)
+	 * v1.8.0 compiled with `tsc --target es2015` (SHA-256
+	 * 3aa8abbf00917b15de7577e5474bef316c1d5b0e46f5ccf2bb679fd65a738338) and
+	 * minified with `npx terser --compress --mangle` (terser 5.51.4, #804),
+	 * so the two plugins audit one file. hls.js (#652)
 	 * is `dist/hls.light.min.js` of the npm package `hls.js` 1.7.5, byte for
 	 * byte, its licence the package's `LICENSE`.
 	 */
 	private const FILES = array(
 		'hls-light-1.7.5.js'          => 'f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f',
 		'hls-light-1.7.5.LICENSE.txt' => 'ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db',
-		'qrcodegen-1.8.0.js'          => '3aa8abbf00917b15de7577e5474bef316c1d5b0e46f5ccf2bb679fd65a738338',
+		'qrcodegen-1.8.0.min.js'      => '48615cac46c5d97bee0175066a166b8a360eefaeee542c96af643944b0da49ef',
 		'qrcodegen-1.8.0.LICENSE.txt' => '6e8893b0624b7023cd920236465349bb8cf075f9c8eb71130c24dbe764867fff',
 	);
 
@@ -55,12 +57,12 @@ final class VendoredBundleInventoryTest extends TestCase {
 	public function test_every_bundle_carries_its_licence_and_the_path_follows_the_constant(): void {
 		foreach ( array_keys( self::FILES ) as $file ) {
 			if ( str_ends_with( $file, '.js' ) ) {
-				self::assertArrayHasKey( substr( $file, 0, -3 ) . '.LICENSE.txt', self::FILES, "{$file} ships without its licence." );
+				self::assertArrayHasKey( preg_replace( '/(\\.min)?\\.js$/', '', $file ) . '.LICENSE.txt', self::FILES, "{$file} ships without its licence." );
 			}
 		}
-		self::assertFileExists( self::dir() . '/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.js', 'A bumped version needs the renamed file.' );
+		self::assertFileExists( self::dir() . '/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.min.js', 'A bumped version needs the renamed file.' );
 		$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/follow/qr.php' );
-		self::assertStringContainsString( "'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js'", $source, 'The path is built from the constant, never a literal.' );
+		self::assertStringContainsString( "'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.min.js'", $source, 'The path is built from the constant, never a literal.' );
 		self::assertFileExists( self::dir() . '/hls-light-' . Streams::HLS_VERSION . '.js', 'A bumped hls.js needs the renamed file.' );
 		$streams = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/content/streams.php' );
 		self::assertStringContainsString( "'libs/js/hls-light-' . self::HLS_VERSION . '.js'", $streams, 'The path is built from the constant, never a literal.' );
@@ -72,7 +74,7 @@ final class VendoredBundleInventoryTest extends TestCase {
 		$main = (string) file_get_contents( dirname( __DIR__, 2 ) . '/waitcast.php' );
 		$seen = 0;
 		foreach ( array_keys( self::FILES ) as $file ) {
-			if ( 1 !== preg_match( '/^([a-z0-9-]+)-(\d+(?:\.\d+)+)\.js$/', $file, $m ) ) {
+			if ( 1 !== preg_match( '/^([a-z0-9-]+)-(\d+(?:\.\d+)+)(?:\.min)?\.js$/', $file, $m ) ) {
 				continue;
 			}
 			++$seen;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const require = createRequire( import.meta.url );
-const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.js' );
+const LIB = require.resolve( '../../libs/js/qrcodegen-1.8.0.min.js' );
 const QR = require.resolve( '../../assets/js/qr.js' );
 
 // The vendored encoder, as the browser runs it: a script that declares one global.
