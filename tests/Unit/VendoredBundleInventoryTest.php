@@ -26,12 +26,12 @@ final class VendoredBundleInventoryTest extends TestCase {
 	 * Form Certificate's copy, byte for byte: Nayuki's `qrcodegen.ts` at tag
 	 * v1.8.0 compiled with `tsc --target es2015` and left unchanged, as its
 	 * licence file records, so the two plugins audit one file. hls.js (#652)
-	 * is `dist/hls.light.min.js` of the npm package `hls.js` 1.7.4, byte for
+	 * is `dist/hls.light.min.js` of the npm package `hls.js` 1.7.5, byte for
 	 * byte, its licence the package's `LICENSE`.
 	 */
 	private const FILES = array(
-		'hls-light-1.7.4.js'          => '482cccb3a224554f64d8c2cf0d335dba4a3819bdb726afbfddfe15de4c277d82',
-		'hls-light-1.7.4.LICENSE.txt' => 'ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db',
+		'hls-light-1.7.5.js'          => 'f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f',
+		'hls-light-1.7.5.LICENSE.txt' => 'ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db',
 		'qrcodegen-1.8.0.js'          => '3aa8abbf00917b15de7577e5474bef316c1d5b0e46f5ccf2bb679fd65a738338',
 		'qrcodegen-1.8.0.LICENSE.txt' => '6e8893b0624b7023cd920236465349bb8cf075f9c8eb71130c24dbe764867fff',
 	);
@@ -66,5 +66,21 @@ final class VendoredBundleInventoryTest extends TestCase {
 		self::assertStringContainsString( "'libs/js/hls-light-' . self::HLS_VERSION . '.js'", $streams, 'The path is built from the constant, never a literal.' );
 		$distignore = (string) file_get_contents( dirname( __DIR__, 2 ) . '/.distignore' );
 		self::assertDoesNotMatchRegularExpression( '#^/?libs#m', $distignore, 'The bundles ship in the zip.' );
+	}
+
+	public function test_the_main_plugin_file_declares_every_bundle_s_version(): void {
+		$main = (string) file_get_contents( dirname( __DIR__, 2 ) . '/waitcast.php' );
+		$seen = 0;
+		foreach ( array_keys( self::FILES ) as $file ) {
+			if ( 1 !== preg_match( '/^([a-z0-9-]+)-(\d+(?:\.\d+)+)\.js$/', $file, $m ) ) {
+				continue;
+			}
+			++$seen;
+			$constant = 'WAITCAST_' . strtoupper( str_replace( '-', '_', $m[1] ) ) . '_VERSION';
+			self::assertMatchesRegularExpression( "/^define\\( '{$constant}', '" . preg_quote( $m[2], '/' ) . "' \\); \\/\\/ .+ - https:\\/\\/\\S+ \\(.+\\)/m", $main, "{$file} has no version constant, with its upstream and licence, in the main plugin file (#805)." );
+		}
+		self::assertSame( count( preg_grep( '/\.js$/', array_keys( self::FILES ) ) ), $seen, 'Every bundle was read.' );
+		self::assertSame( \WAITCAST_HLS_LIGHT_VERSION, Streams::HLS_VERSION, 'The class reads the main file\'s constant.' );
+		self::assertSame( \WAITCAST_QRCODEGEN_VERSION, Qr::QRCODEGEN_VERSION, 'The class reads the main file\'s constant.' );
 	}
 }

@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **An RF must carry a matching check digit** (#797). The site, the console and the issuer refuse an RF whose seventh digit is not the one its first six imply, Free Form Certificate's rule, as a CPF's check digits already were. A visitor recorded under a mistyped RF is found again only by the corrected one.
+- **The vendored libraries are listed in the main plugin file, and hls.js is 1.7.5** (#805, #806). `waitcast.php` declares each bundle's version, upstream and licence, as Free Form Certificate does; the panel's HLS player moves from hls.js 1.7.4 to 1.7.5.
 
 ### Fixed
 

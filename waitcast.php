@@ -27,6 +27,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'WAITCAST_VERSION', '1.11.0' );
 
 /*
+ * External libraries, vendored at libs/js/ as `<library>-<version>.js` with
+ * their licence beside them (#805). Nothing Dependabot reads lists them, so
+ * this is where what ships is read; each path is built from its constant.
+ */
+define( 'WAITCAST_HLS_LIGHT_VERSION', '1.7.5' ); // hls.js light build - https://github.com/video-dev/hls.js (Apache-2.0, npm dist/hls.light.min.js).
+define( 'WAITCAST_QRCODEGEN_VERSION', '1.8.0' ); // Nayuki QR Code generator - https://github.com/nayuki/QR-Code-generator (MIT, compiled from its TypeScript source).
+
+/*
  * Inline autoloader for the WaitCast\ namespace, so the plugin ships no
  * Composer runtime. A class maps to a kebab-case file under src/:
  *

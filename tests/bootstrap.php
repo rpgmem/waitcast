@@ -25,5 +25,12 @@ if ( ! defined( 'WAITCAST_VERSION' ) ) {
 		throw new RuntimeException( 'The main plugin file defines no WAITCAST_VERSION.' );
 	}
 	define( 'WAITCAST_VERSION', $ie_match[1] );
-	unset( $ie_main, $ie_match );
+	// The vendored libraries' versions, read the same way (#805).
+	preg_match_all( "/^define\\( '(WAITCAST_[A-Z0-9_]+_VERSION)', '([^']+)' \\);/m", $ie_main, $ie_libs, PREG_SET_ORDER );
+	foreach ( $ie_libs as $ie_lib ) {
+		if ( ! defined( $ie_lib[1] ) ) {
+			define( $ie_lib[1], $ie_lib[2] );
+		}
+	}
+	unset( $ie_main, $ie_match, $ie_libs, $ie_lib );
 }

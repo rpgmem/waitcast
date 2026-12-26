@@ -24,9 +24,10 @@ use WaitCast\Plugin;
 final class Qr {
 
 	/**
-	 * The vendored encoder's version, which names its file.
+	 * The vendored encoder's version, which names its file. It is declared
+	 * in the main plugin file, with the other libraries.
 	 */
-	public const QRCODEGEN_VERSION = '1.8.0';
+	public const QRCODEGEN_VERSION = \WAITCAST_QRCODEGEN_VERSION;
 
 	/**
 	 * The handle a script that draws the QR depends on.
