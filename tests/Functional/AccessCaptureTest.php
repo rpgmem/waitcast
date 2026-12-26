@@ -101,7 +101,7 @@ final class AccessCaptureTest extends WP_UnitTestCase {
 		self::assertSame( 'cpf', Capture::kind( '52998224725' ) );
 		self::assertSame( '', Capture::kind( '52998224724' ), 'a wrong check digit' );
 		self::assertSame( '', Capture::kind( '11111111111' ), 'every digit the same' );
-		self::assertSame( 'rf', Capture::kind( '1234567' ) );
+		self::assertSame( 'rf', Capture::kind( '1234561' ) );
 		self::assertSame( '', Capture::kind( '7777777' ) );
 		self::assertSame( '', Capture::kind( '12345678' ) );
 	}
@@ -240,7 +240,7 @@ final class AccessCaptureTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_access_document', $this->ticket( $token )->get_data()['code'] );
 		self::assertSame( 0, (int) $GLOBALS['wpdb']->get_var( 'SELECT COUNT(*) FROM ' . Schema::table( Schema::TICKETS ) ), 'a refused capture issues no ticket' );
 
-		$issued = $this->ticket( $token, array( 'document' => '1234567' ) );
+		$issued = $this->ticket( $token, array( 'document' => '1234561' ) );
 		self::assertSame( 201, $issued->get_status() );
 		$ticket = (int) $GLOBALS['wpdb']->get_var( 'SELECT id FROM ' . Schema::table( Schema::TICKETS ) );
 		$entry  = $this->rows( Schema::ENTRIES )[0];

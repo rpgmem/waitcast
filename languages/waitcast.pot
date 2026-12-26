@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-26 12:25+0000\n"
+"POT-Creation-Date: 2026-12-26 13:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -236,7 +236,7 @@ msgid "Take the new photo."
 msgstr ""
 
 #: src/access/capture.php:239 src/access/capture.php:270
-#: src/access/capture.php:394 src/access/capture.php:430
+#: src/access/capture.php:403 src/access/capture.php:439
 #: src/devices/device-page.php:520
 msgid "The entry could not be recorded. Try again."
 msgstr ""

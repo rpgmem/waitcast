@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-26 12:25+0000\n"
+"POT-Creation-Date: 2026-12-26 13:24+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -234,7 +234,7 @@ msgid "Take the new photo."
 msgstr "Tire a nova foto."
 
 #: src/access/capture.php:239 src/access/capture.php:270
-#: src/access/capture.php:394 src/access/capture.php:430
+#: src/access/capture.php:403 src/access/capture.php:439
 #: src/devices/device-page.php:520
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."

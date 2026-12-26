@@ -5,14 +5,14 @@ const { digits, kind, shape } = require( '../../assets/js/document.js' );
 // The same cases as tests/Unit/DocumentParityTest.php reads from Capture::kind().
 const CASES = require( '../fixtures/document-cases.json' );
 
-describe( 'WaitCast.document (#795)', () => {
+describe( 'WaitCast.document (#795, #797)', () => {
 	it.each( CASES )( 'reads %s as %j, as the site does', ( value, expected ) => {
 		expect( kind( value ) ).toBe( expected );
 	} );
 
 	it( 'reads a CPF or RF written with its punctuation', () => {
 		expect( kind( '123.456.789-09' ) ).toBe( 'cpf' );
-		expect( kind( '518.178-4' ) ).toBe( 'rf' );
+		expect( kind( '518.178-0' ) ).toBe( 'rf' );
 		expect( digits( '123.456.789-09' ) ).toBe( '12345678909' );
 		expect( digits( null ) ).toBe( '' );
 	} );

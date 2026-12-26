@@ -2,7 +2,8 @@
  * A CPF or RF on the screen (#795): the site's rule, and its written shape.
  *
  * `kind()` is `Access\Capture::kind()` in JavaScript: `cpf` for eleven
- * digits whose two check digits match, `rf` for seven digits, '' for
+ * digits whose two check digits match, `rf` for seven digits whose check
+ * digit matches (#797), '' for
  * anything else, a repeated digit (`111.111.111-11`) included. A screen
  * checks with it before sending, so a mistyped digit is caught where it was
  * typed; the site checks again and stays the authority.
@@ -32,7 +33,11 @@
 			return '';
 		}
 		if ( 7 === d.length ) {
-			return 'rf';
+			var weighted = 0;
+			for ( var i = 0; i < 6; i++ ) {
+				weighted += Number( d.charAt( i ) ) * ( 7 - i );
+			}
+			return ( 11 - ( weighted % 11 ) ) % 10 === Number( d.charAt( 6 ) ) ? 'rf' : '';
 		}
 		if ( 11 !== d.length ) {
 			return '';
