@@ -302,7 +302,7 @@ DocMarkup::items(
 		__( 'the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location\'s **Queues and services** tab, shows its calls in that colour instead;', 'waitcast' ),
 		__( 'how many next tickets show, how often a call is repeated, and whether names show: **Names on the call** follows Devices → **Panel defaults** unless it says otherwise, and that option says what the default decides now;', 'waitcast' ),
 		__( 'whether the logo shows: the one chosen in Settings → **General**;', 'waitcast' ),
-		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
+		__( 'which queues it calls, in two columns, **Available** and **This panel**, as an issuer\'s; none on the right means every queue;', 'waitcast' ),
 		__( 'its **Location**, as an issuer\'s: moving it clears the queues it calls and takes it out of its sync group;', 'waitcast' ),
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),

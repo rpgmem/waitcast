@@ -15,6 +15,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\TransferList;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Diagnostics;
@@ -231,18 +232,34 @@ $waitcast_shows   = array(
 				<p id="waitcast-panel-show-place-help" class="description"><?php esc_html_e( 'On a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s "Where it is". It is never spoken, and a panel of one queue never shows it.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'show_service' ); ?>
 				<?php $waitcast_reason( 'show_place' ); ?>
-				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+				<fieldset <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php echo esc_html( $waitcast_term( 'shown' ) ); ?></legend>
 					<p class="description"><?php echo esc_html( $waitcast_term( 'panelAll' ) ); ?></p>
 					<?php if ( array() === $queues ) : ?>
 						<p><?php echo esc_html( $waitcast_term( 'panelNone' ) ); ?></p>
+					<?php else : ?>
+						<?php
+						// The same two columns as an issuer's queues (#801).
+						$waitcast_items = array();
+						foreach ( $queues as $waitcast_queue => $waitcast_name ) {
+							$waitcast_items[] = array(
+								'id'   => $waitcast_queue,
+								'name' => $waitcast_name,
+							);
+						}
+						$waitcast_transfer = TransferList::html(
+							array(
+								'name'      => 'queues[]',
+								'label'     => $waitcast_term( 'shown' ),
+								'available' => __( 'Available', 'waitcast' ),
+								'selected'  => __( 'This panel', 'waitcast' ),
+								'items'     => $waitcast_items,
+								'chosen'    => $values['queues'],
+							)
+						);
+						echo $waitcast_transfer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TransferList::html() escapes every value it prints.
+						?>
 					<?php endif; ?>
-					<?php foreach ( $queues as $waitcast_queue => $waitcast_name ) : ?>
-						<label>
-							<input type="checkbox" name="queues[]" value="<?php echo esc_attr( (string) $waitcast_queue ); ?>" <?php checked( in_array( $waitcast_queue, $values['queues'], true ) ); ?>>
-							<?php echo esc_html( $waitcast_name ); ?>
-						</label>
-					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'queues' ); ?>
 			</section>

@@ -184,6 +184,29 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Reception', $html );
 	}
 
+	public function test_the_queues_are_two_columns_and_none_on_the_right_is_every_queue(): void {
+		$other = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Side',
+			)
+		);
+		self::assertNotNull( DevicesPage::process( $this->post() ) );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'This panel', $html, 'the same two columns as an issuer\'s queues (#801)' );
+		self::assertStringNotContainsString( 'type="checkbox" name="queues[]"', $html );
+		self::assertStringContainsString( '<input type="hidden" name="queues[]" value="' . $this->queue . '">', $html, 'the chosen queue starts on the right' );
+		self::assertStringContainsString( '<input type="hidden" name="queues[]" value="' . $other . '" disabled>', $html, 'the other waits on the left, posting nothing' );
+
+		// Nothing on the right posts no queue: every queue.
+		$post = $this->post();
+		unset( $post['queues'] );
+		self::assertNotNull( DevicesPage::process( $post ) );
+		$row = Devices::find( $this->panel );
+		self::assertIsArray( $row );
+		self::assertSame( array(), Config::of( $row )['queues'] );
+	}
+
 	public function test_every_setting_sits_in_the_main_column_and_the_side_holds_save_alone(): void {
 		$html  = $this->render( array( 'panel' => (string) $this->panel ) );
 		$parts = explode( '<aside class="wc-admin-side">', $html );
