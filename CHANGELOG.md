@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Install the device app from the pairing screen** (#792). In Chrome or Edge 158 or later on a computer, **Install the app** installs the device page as the WaitCast app, which plays sound without a tap, through `navigator.install()`. Elsewhere nothing changes.
 - **The CPF or RF is shaped and checked on the screen** (#795). The console's entry form and the Access records search write it as `000.000.000-00` or `000.000-0` while it is typed; the console and the issuer refuse a CPF whose check digits do not match before sending, by the site's own rule, which still checks it again.
 
+### Changed
+
+- **An RF must carry a matching check digit** (#797). The site, the console and the issuer refuse an RF whose seventh digit is not the one its first six imply, Free Form Certificate's rule, as a CPF's check digits already were. A visitor recorded under a mistyped RF is found again only by the corrected one.
+
 ### Fixed
 
 - **A ticket code past three digits fits its box** (#759). A day's number goes on past 999, so a code with its sector (`RH 1000`) or a service prefix (`PC1006`) overflowed the call on a portrait panel in layout B, the next tickets of layout A, and wrapped on the follow page. A code now shrinks to its box only when it would not fit, and keeps its size everywhere else.

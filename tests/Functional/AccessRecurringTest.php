@@ -99,7 +99,7 @@ final class AccessRecurringTest extends WP_UnitTestCase {
 		self::assertSame( array( 'issuer', 'location', 'visitor' ), array_keys( $this->logged[0][2] ), 'ids only' );
 		self::assertSame( (int) $issuer['id'], $this->logged[0][2]['issuer'] );
 
-		$missing = $this->call( '/issuer/access/lookup', $token, array( 'document' => '1234567' ) );
+		$missing = $this->call( '/issuer/access/lookup', $token, array( 'document' => '1234561' ) );
 		self::assertSame( array( 'found' => false ), $missing->get_data() );
 		self::assertNull( $this->logged[1][2]['visitor'], 'a lookup that finds nobody is logged too' );
 
@@ -145,7 +145,7 @@ final class AccessRecurringTest extends WP_UnitTestCase {
 		self::assertSame( 'maria@example.org', Encryption::decrypt( $visitor['email_encrypted'] ), 'the e-mail stays' );
 		self::assertCount( 2, Records::entries( $visitor['id'] ) );
 
-		$stranger = $this->call( '/issuer/access', $token, array( 'document' => '1234567' ) );
+		$stranger = $this->call( '/issuer/access', $token, array( 'document' => '1234561' ) );
 		self::assertSame( 400, $stranger->get_status(), 'a new visitor types the name' );
 		self::assertSame( 'name', $stranger->get_data()['data']['field'] );
 	}

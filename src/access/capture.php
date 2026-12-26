@@ -309,7 +309,12 @@ final class Capture {
 
 	/**
 	 * The kind of a CPF or RF, by its digits: `cpf` for eleven with matching
-	 * check digits, `rf` for seven, '' for anything else.
+	 * check digits, `rf` for seven whose check digit matches (#797), '' for
+	 * anything else.
+	 *
+	 * The RF's check digit is Free Form Certificate's rule
+	 * (`DocumentFormatter::rf_check_digit()`): the first six digits weighted
+	 * 7 to 2, `dv = (11 - sum mod 11) mod 10`.
 	 *
 	 * @param string $digits The digits.
 	 */
@@ -318,7 +323,11 @@ final class Capture {
 			return '';
 		}
 		if ( 7 === strlen( $digits ) ) {
-			return 'rf';
+			$sum = 0;
+			for ( $c = 0; $c < 6; $c++ ) {
+				$sum += (int) $digits[ $c ] * ( 7 - $c );
+			}
+			return ( 11 - $sum % 11 ) % 10 === (int) $digits[6] ? 'rf' : '';
 		}
 		if ( 11 !== strlen( $digits ) ) {
 			return '';

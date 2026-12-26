@@ -191,9 +191,9 @@ describe( 'console access form', () => {
 		part( 'document' ).dispatchEvent( new Event( 'input' ) );
 		expect( part( 'document' ).value ).toBe( '123.456.789-09' );
 		expect( part( 'document-error' ).textContent ).toBe( '' );
-		part( 'document' ).value = '5181784';
+		part( 'document' ).value = '5181780';
 		part( 'document' ).dispatchEvent( new Event( 'input' ) );
-		expect( part( 'document' ).value ).toBe( '518.178-4' );
+		expect( part( 'document' ).value ).toBe( '518.178-0' );
 	} );
 
 	it.each( [ '123.456.789-00', '111.111.111-11', '12345678' ] )( 'refuses %s on the screen, without sending (#795)', async ( typed ) => {

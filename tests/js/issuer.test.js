@@ -1348,7 +1348,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( isEmail( 'ana@example.org' ) ).toBe( true );
 		expect( isEmail( 'ana@example' ) ).toBe( false );
 		expect( isEmail( 'ana example.org' ) ).toBe( false );
-		expect( isDocument( '5181784' ) ).toBe( true );
+		expect( isDocument( '5181780' ) ).toBe( true );
 		expect( isDocument( '51817842080' ) ).toBe( true );
 		expect( isDocument( '518178420' ) ).toBe( false );
 		expect( mask( '518' ) ).toBe( '•••' );
