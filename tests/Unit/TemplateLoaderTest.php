@@ -47,6 +47,10 @@ final class TemplateLoaderTest extends TestCase {
 			'needle' => 'templates/panel/',
 			'reason' => 'Layouts::all() builds each built-in layout as templates/panel/<id>.php from Config::BUILTIN_LAYOUTS.',
 		),
+		'#^panel/partials/[a-z-]+\.php$#' => array(
+			'needle' => 'templates/panel/partials/',
+			'reason' => 'Layouts::partial() builds templates/panel/partials/<name>.php from the name a layout asks for (#777), and Layouts::CARDS names the cards.',
+		),
 		'#^docs/#'              => array(
 			'needle' => 'templates/docs/',
 			'reason' => 'Documentation::file() reads each topic id of Documentation::topics(); DocumentationTest holds the ids to the files.',
@@ -61,7 +65,7 @@ final class TemplateLoaderTest extends TestCase {
 	 */
 	private const CANARIES = array(
 		'admin/menu.php'       => 'path',
-		'panel/partials/post.php' => 'path',
+		'panel/partials/post.php' => 'family',
 		'panel/a.php'          => 'family',
 		'docs/overview.php'    => 'family',
 	);

@@ -11354,10 +11354,6 @@ msgstr "Filtros"
 msgid "What it does"
 msgstr "O que faz"
 
-#: templates/docs/developers.php:24
-msgid "Adds a panel layout: its id (lower-case letters, digits and hyphens) => a template file. A file that cannot be read is dropped, and layout D always stays as the fallback."
-msgstr "Adiciona um layout de painel: seu id (letras minúsculas, dígitos e hifens) => um arquivo de template. Um arquivo que não pode ser lido é descartado, e o layout D sempre fica como reserva."
-
 #: templates/docs/developers.php:25
 msgid "Changes the phrases a panel speaks."
 msgstr "Muda as frases que um painel fala."
@@ -15607,3 +15603,33 @@ msgstr "Sinalização digital para qualquer sala, corredor ou elevador, nas tela
 
 #~ msgid "The videos saved before this choice existed move to **Blurred background** on the update; set **With bars** again where the bars were wanted."
 #~ msgstr "Os vídeos salvos antes desta opção passam para **Fundo desfocado** na atualização; escolha **Com barras** de novo onde as barras eram desejadas."
+
+#: src/panel/themes.php:71
+msgid "Standard"
+msgstr "Padrão"
+
+#. translators: %s: a theme's id, added by another plugin.
+#: src/panel/themes.php:84
+#, php-format
+msgid "Theme \"%s\""
+msgstr "Tema \"%s\""
+
+#: templates/admin/panel.php:108
+msgid "Theme"
+msgstr "Tema"
+
+#: templates/admin/panel.php:114
+msgid "The panel's look: its fonts, corners and spacing. The accent and the background below always win."
+msgstr "A aparência do painel: fontes, cantos e espaçamento. O destaque e o fundo abaixo sempre prevalecem."
+
+#: templates/docs/developers.php:24
+msgid "Adds a panel layout: its id (lower-case letters, digits and hyphens) => a template file, or an array with `file`, an optional `style` (the address of a stylesheet, loaded after the panel's) and `version`. A file that cannot be read is dropped, and layout D always stays as the fallback. A layout draws its parts with `Layouts::partial( $name, __DIR__ )`, which takes `partials/<name>.php` beside the layout before the plugin's; the cards (`post`, `figures`, `countdown`, `text`, `agenda`) are looked up the same way."
+msgstr "Adiciona um layout de painel: seu id (letras minúsculas, dígitos e hífens) => um arquivo de template, ou um array com `file`, um `style` opcional (o endereço de uma folha de estilos, carregada depois da do painel) e `version`. Um arquivo que não pode ser lido é descartado, e o layout D sempre fica como alternativa. Um layout desenha suas partes com `Layouts::partial( $name, __DIR__ )`, que usa `partials/<name>.php` ao lado do layout antes do do plugin; os cartões (`post`, `figures`, `countdown`, `text`, `agenda`) são procurados do mesmo jeito."
+
+#: templates/docs/developers.php:25
+msgid "Adds a panel theme: its id => `label` and `tokens`, a map of `--wc-p-*` custom properties to plain CSS values. The panel takes the class `wc-panel-theme-<id>` and the tokens. A theme cannot set the accent, the background or what the panel sets while it runs, and a value with `url()`, braces, semicolons or angle brackets is dropped."
+msgstr "Adiciona um tema de painel: seu id => `label` e `tokens`, um mapa de propriedades personalizadas `--wc-p-*` para valores CSS simples. O painel recebe a classe `wc-panel-theme-<id>` e os tokens. Um tema não pode definir o destaque, o fundo nem o que o painel define enquanto roda, e um valor com `url()`, chaves, ponto e vírgula ou sinais de menor e maior é descartado."
+
+#: templates/docs/devices.php:298
+msgid "**Theme**: the panel's look, its fonts, corners and spacing. **Standard** is the plugin's own; another plugin can add more. The accent and the background always win over the theme;"
+msgstr "**Tema**: a aparência do painel, suas fontes, cantos e espaçamento. **Padrão** é o do próprio plugin; outro plugin pode adicionar mais. O destaque e o fundo sempre prevalecem sobre o tema;"

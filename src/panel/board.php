@@ -103,6 +103,9 @@ final class Board {
 					'accent_ink'     => Color::ink( $config['accent'] ),
 					'background_ink' => Color::ink( $config['background'] ),
 					'show_name'      => Config::showsName( $config ),
+					// The theme's tokens (#777), which the script sets on the
+					// panel's root beside the panel's own colours.
+					'theme_tokens'   => (object) Themes::tokens( $config['theme'] ),
 				)
 			),
 			'current'    => null,

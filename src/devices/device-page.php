@@ -16,6 +16,7 @@ use WaitCast\Content\Streams;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
+use WaitCast\Panel\Layouts;
 use WaitCast\Panel\Voice;
 use WaitCast\Panel\Signal;
 use WaitCast\Plugin;
@@ -288,6 +289,9 @@ final class DevicePage {
 	 */
 	private static function enqueuePanel(): void {
 		wp_enqueue_style( 'waitcast-panel', Plugin::asset( 'css/panel.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/panel.css' ) );
+		// A layout's own look (#777), after the panel's, for every layout the
+		// page prints: a panel switches layout without reloading.
+		Layouts::enqueueStyles();
 		// What the panel showed (#649), counted by the board and the content player alike.
 		wp_register_script( 'waitcast-panel-plays', Plugin::asset( 'js/panel-plays.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel-plays.js' ), true );
 		// The change signal both the board and the content player read (#687).

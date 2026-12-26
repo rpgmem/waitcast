@@ -87,7 +87,7 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel.js'            => array(
-			'reason' => 'the panel\'s configured colours, the burn-in shift and the progress of what plays, all known at run time',
+			'reason' => 'the panel\'s configured colours, its theme\'s tokens (#777), the burn-in shift and the progress of what plays, all known at run time',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-p-accent', color" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-accent', options.accent" => 1,
@@ -101,6 +101,7 @@ final class InlineStyleTest extends TestCase {
 				".style.setProperty: .style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-progress', String( Math.round( media.progr" => 1,
+				'.style.setProperty: .style.setProperty( name, String( options.theme_tokens[ name ]' => 1,
 			),
 		),
 	);

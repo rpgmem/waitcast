@@ -13,6 +13,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Queues;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Layouts;
+use WaitCast\Panel\Themes;
 use WP_Error;
 
 /**
@@ -205,6 +206,10 @@ final class PanelSettings {
 		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'names' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
+		// A form from before the themes (#777) posts none: the panel keeps its own.
+		if ( isset( $post['theme'] ) ) {
+			$input['theme'] = LocationsPage::text( $post['theme'] );
+		}
 		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
@@ -222,12 +227,13 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>}
+	 * @return array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
 		$shown  = array(
 			'layout'         => $values['layout'],
+			'theme'          => $values['theme'],
 			'orientation'    => $values['orientation'],
 			'accent'         => $values['accent'],
 			'background'     => $values['background'],
@@ -262,6 +268,7 @@ final class PanelSettings {
 		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'names' ) as $key ) {
 			$shown[ $key ] = (string) $posted[ $key ];
 		}
+		$shown['theme'] = (string) ( $posted['theme'] ?? $shown['theme'] );
 		foreach ( self::SWITCHES as $key ) {
 			$shown[ $key ] = (bool) $posted[ $key ];
 		}
@@ -287,6 +294,15 @@ final class PanelSettings {
 			$layouts[ $id ] = $named[ $id ] ?? sprintf( __( 'Layout "%s"', 'waitcast' ), $id );
 		}
 		return $layouts;
+	}
+
+	/**
+	 * The themes the form offers, id => name (#777).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function themes(): array {
+		return array_map( static fn ( array $theme ): string => $theme['label'], Themes::all() );
 	}
 
 	/**
@@ -324,7 +340,7 @@ final class PanelSettings {
 			/* translators: %d: the most characters. */
 			'idle_title', 'idle_text' => sprintf( __( 'Use at most %d characters.', 'waitcast' ), Config::TEXTS[ $key ] ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
-			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'show_service', 'show_place', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
+			'layout', 'theme', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'show_service', 'show_place', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),
 		};
 	}
