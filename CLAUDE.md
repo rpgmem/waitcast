@@ -220,6 +220,7 @@ npm run build   # after editing assets/css or assets/js
 
 `languages/` holds the `.pot`, and per locale the `.po`, `.mo` and `.l10n.php`. After changing a translatable string, run `bin/i18n.sh` (needs GNU gettext): it re-extracts the `.pot`, merges it into each `.po` and recompiles. Translate the new entries in the `.po`, then run it again.
 
+- **The committed catalogues are what `bin/i18n.sh` writes, byte for byte** (#785). The script sorts in the C locale and keeps the `.pot`'s creation date when no string changed, so a second run leaves the tree clean; the `Catalogues (bin/i18n.sh)` job in the Lint workflow runs it and fails on any difference. So never edit the `.pot` or a `.po` entry's position by hand: write the translation in the `.po` and run the script, or the next run reorders thousands of lines.
 - **Never edit a compiled catalogue by hand**, and never compile one with a tool outside the repository. `msgfmt` writes the `.mo` and `bin/po-to-l10n.php` the `.l10n.php`; a fix that reaches one and not the other depends on which file WordPress loaded.
 - **`bin/po-catalogue.php` is the one `.po` reader.** The compiler and the tests both use it, so they cannot disagree about what an entry is. `PoCatalogueTest` exercises the shapes this catalogue does not carry yet (a context, a plural, a fuzzy entry) on a synthetic file.
 - **The `.l10n.php` is in `wp i18n make-php`'s shape, byte for byte**, so a catalogue compiled here, saved from Loco or made by WP-CLI is the same file. WP-CLI reads the text domain from the `.po`'s `X-Domain` header; keep it.
