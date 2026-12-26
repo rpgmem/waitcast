@@ -76,16 +76,22 @@
 	var WAKE_PEAK = 0.6;
 	var WAKE_LENGTH = 1300;
 
-	// The device's failure counter (#688); the settings screen lends the
-	// voice for its sound test without the device, and reports nothing.
-	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : ( root.WaitCast && root.WaitCast.lastHour ) || function () {
+	// The device's failure counter (#688), read when it is first needed, so
+	// the voice does not depend on loading after the device script (#774);
+	// the settings screen lends the voice for its sound test without the
+	// device, and reports nothing.
+	function LastHour( count, ago ) {
+		var real = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast && root.WaitCast.lastHour;
+		if ( real ) {
+			return real( count, ago );
+		}
 		return {
 			add: function () {},
 			fields: function () {
 				return {};
 			},
 		};
-	};
+	}
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
 	/**
