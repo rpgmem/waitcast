@@ -30,7 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
+ * @var array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>, location: int} $values
+ * @var array<int, string> $locations
  * @var array<string, string> $layouts
  * @var array<string, string> $themes
  * @var array<int, string> $queues
@@ -89,6 +90,10 @@ $waitcast_shows   = array(
 		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 
 		<div class="wc-admin-main">
+			<?php
+			$waitcast_form = 'panel';
+			require __DIR__ . '/partials/device-location.php';
+			?>
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-layout-title">
 				<h2 id="waitcast-panel-layout-title">
 					<?php echo $waitcast_icon( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

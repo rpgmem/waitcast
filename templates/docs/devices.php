@@ -105,7 +105,7 @@ DocMarkup::heading( 'devices', 'notices', 'bell', $waitcast_sections['notices'] 
 DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval, and another when it answers again. Each notice names the device and its location and opens this list.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'A device is watched from 30 minutes before its queues open to 30 minutes after they close, so a panel left off overnight is reported before the doors open. A panel follows the queues it shows; an issuer, every queue of its location.', 'waitcast' ),
+		__( 'A device is watched from 30 minutes before its queues open to 30 minutes after they close, so a panel left off overnight is reported before the doors open. A panel follows the queues it shows; an issuer, every queue of its location, whichever it issues for.', 'waitcast' ),
 		__( 'A closed day, a holiday and a day closed with Close the day send nothing. A location with no opening hours is watched at any time.', 'waitcast' ),
 	)
 );
@@ -125,6 +125,9 @@ DocMarkup::para( __( 'Opening it sends a health report, so this list shows the s
 
 DocMarkup::heading( 'devices', 'issuer', 'ticket', $waitcast_sections['issuer'] );
 DocMarkup::para( __( 'An active issuer\'s **Configure** opens its own screen. The issuer takes a change at its next request.', 'waitcast' ) );
+DocMarkup::para( __( '**Location**, on the **Configure** screen of an issuer or a panel when the site has more than one location, moves the device to another location with no new pairing: it takes effect at the device\'s next request and the device keeps its key. Its queue choice is cleared, because queues belong to a location, and a panel leaves its sync group; every other setting stays. Tickets and access records already issued stay at the location they were issued at.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Queues it issues for', 'waitcast' ) );
+DocMarkup::para( __( 'Two columns, **Available** and **This issuer**, shown when the location has more than one queue and the issuer gives tickets. With none on the right, the issuer offers every queue of its location, as before. With some, its screen offers only their services, a booking\'s code offers only their services too, and the site refuses a ticket for any other queue. The column\'s heading uses the location\'s word for its queues.', 'waitcast' ) );
 DocMarkup::subheading( __( '**Offers**', 'waitcast' ) );
 DocMarkup::options(
 	array(
@@ -300,6 +303,7 @@ DocMarkup::items(
 		__( 'how many next tickets show, how often a call is repeated, and whether names show: **Names on the call** follows Devices → **Panel defaults** unless it says otherwise, and that option says what the default decides now;', 'waitcast' ),
 		__( 'whether the logo shows: the one chosen in Settings → **General**;', 'waitcast' ),
 		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
+		__( 'its **Location**, as an issuer\'s: moving it clears the queues it calls and takes it out of its sync group;', 'waitcast' ),
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
 		__( '**Priority badge**, on by default: one mark on a priority call and beside a priority ticket in the next and previous lists, white on the level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. A screen reader says the level\'s name.', 'waitcast' ),

@@ -109,7 +109,7 @@ final class LocationsPage {
 		Toggle::registerScript();
 		wp_enqueue_script( Toggle::SCRIPT );
 		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
-		wp_enqueue_script( 'waitcast-admin-transfer', Plugin::asset( 'js/admin-transfer.js' ), array(), Plugin::assetVersion( 'js/admin-transfer.js' ), true );
+		TransferList::enqueue();
 		wp_enqueue_script( 'waitcast-admin-desks', Plugin::asset( 'js/admin-desks.js' ), array(), Plugin::assetVersion( 'js/admin-desks.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',

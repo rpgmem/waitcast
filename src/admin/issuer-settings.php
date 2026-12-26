@@ -12,13 +12,16 @@ namespace WaitCast\Admin;
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
 use WaitCast\Devices\DeviceHealth;
+use WaitCast\Devices\Relocation;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Issuer\QueueChoice;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
 use WP_Error;
 
 /**
@@ -165,6 +168,21 @@ final class IssuerSettings {
 		if ( ! in_array( $profile, PrinterProfiles::ids(), true ) ) {
 			$errors[ Printing::PROFILE ] = __( 'Choose the printer\'s brand, or Custom.', 'waitcast' );
 		}
+		// Another location clears the queue choice (#799): the queues the form
+		// listed are the old location's, so a move ignores them.
+		$location = isset( $post['location'] ) ? LocationsPage::int( $post['location'] ) : $device['location_id'];
+		$moving   = $location !== $device['location_id'];
+		if ( $moving && null === Locations::find( $location ) ) {
+			$errors['location'] = Relocation::invalid()->get_error_message();
+		}
+		$queues = null;
+		if ( ! $moving && isset( $post['queues_posted'] ) ) {
+			$queues  = array_values( array_map( array( LocationsPage::class, 'int' ), is_array( $post[ QueueChoice::KEY ] ?? null ) ? $post[ QueueChoice::KEY ] : array() ) );
+			$offered = QueueChoice::offered( $device['location_id'] );
+			if ( array() !== array_diff( $queues, array_keys( $offered ) ) ) {
+				$errors[ QueueChoice::KEY ] = QueueChoice::invalid()->get_error_message();
+			}
+		}
 		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
 		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
@@ -205,6 +223,13 @@ final class IssuerSettings {
 		}
 		$turn  = in_array( $post[ Display::CAMERA_SWITCH ] ?? null, array( 1, '1', 'on' ), true );
 		$saved = Display::save( $id, Display::input( $post ), $camera, $turn, $title );
+		if ( $saved instanceof WP_Error ) {
+			$errors['form'] = $saved->get_error_message();
+			return null;
+		}
+		// The location last, so every save above reads the issuer where it was.
+		$saved = null === $queues ? true : QueueChoice::save( $id, $queues );
+		$saved = true === $saved && $moving ? Relocation::move( $id, $location ) : $saved;
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -301,11 +326,13 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string}
+	 * @return array{location: int, queues: list<int>, purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
+				'location'              => (int) $device['location_id'],
+				'queues'                => QueueChoice::of( $device ),
 				'access_fields'         => CaptureSettings::fields( $device ),
 				'access_notice'         => CaptureSettings::notice( $device ),
 				'access_retention'      => (string) Retention::days( $device ),
@@ -332,6 +359,8 @@ final class IssuerSettings {
 			$fields[ $field ] = is_string( $posted[ $field ] ?? null ) ? $posted[ $field ] : $state;
 		}
 		return array(
+			'location'              => isset( $old['location'] ) ? LocationsPage::int( $old['location'] ) : (int) $device['location_id'],
+			'queues'                => isset( $old['queues_posted'] ) ? array_values( array_map( array( LocationsPage::class, 'int' ), is_array( $old[ QueueChoice::KEY ] ?? null ) ? $old[ QueueChoice::KEY ] : array() ) ) : QueueChoice::of( $device ),
 			'access_fields'         => $fields,
 			'access_notice'         => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
 			'access_retention'      => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
