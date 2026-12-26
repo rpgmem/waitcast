@@ -352,7 +352,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 			<input id="wc-console-access-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off" data-wc-access="name">
 			<p class="wc-console-access-error" data-wc-access="name-error" role="alert"></p>
 			<label for="wc-console-access-document"><?php esc_html_e( 'CPF or RF', 'waitcast' ); ?></label>
-			<input id="wc-console-access-document" type="text" name="document" required inputmode="numeric" maxlength="20" autocomplete="off" data-wc-access="document">
+			<input id="wc-console-access-document" type="text" name="document" required inputmode="numeric" maxlength="14" autocomplete="off" data-wc-access="document">
 			<p class="wc-console-access-error" data-wc-access="document-error" role="alert"></p>
 			<div data-wc-access="email-row" hidden>
 				<label for="wc-console-access-email"><?php esc_html_e( 'E-mail', 'waitcast' ); ?></label>

@@ -82,7 +82,7 @@ const MARKUP = `
 	<div data-wc-screen="document" hidden>
 		<form data-wc-issuer="document-form"><output data-wc-issuer="document"></output><p data-wc-issuer="document-error"></p>
 		<p data-wc-issuer="document-optional" hidden></p><p data-wc-issuer="document-book"></p><p data-wc-issuer="document-access" hidden></p>
-		<div>${ '0123456789'.split( '' ).map( ( d ) => `<button type="button" data-wc-key="${ d }" data-keypad>${ d }</button>` ).join( '' ) }</div></form>
+		<div>${ '0123456789'.split( '' ).map( ( d ) => `<button type="button" data-wc-key="${ d }" data-keypad>${ d }</button>` ).join( '' ) }<button type="button" data-wc-key="backspace" data-keypad>Delete</button></div></form>
 	</div>
 	<div data-wc-screen="known" hidden>
 		<p data-wc-issuer="known-name"></p>
@@ -483,11 +483,16 @@ describe( 'an entry at an access issuer (#377)', () => {
 		expect( issuer.state().photo ).toBe( PHOTO );
 
 		// Eight digits are neither an RF nor a CPF.
-		keypad( '0' );
+		keypad( '2' );
 		submit( 'document-form' );
 		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
-		keypad( '000' );
-		expect( issuer.state().document ).toBe( '51817840000' );
+		// Eleven digits whose check digits do not match are no CPF (#795).
+		keypad( '081' );
+		submit( 'document-form' );
+		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
+		click( '[data-keypad][data-wc-key="backspace"]' );
+		keypad( '0' );
+		expect( issuer.state().document ).toBe( '51817842080' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		submit( 'name-form' );

@@ -42,6 +42,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
+	var Doc = 'undefined' !== typeof module && module.exports ? require( './document.js' ) : root.WaitCast.document;
 	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
@@ -161,13 +162,14 @@
 	}
 
 	/**
-	 * Whether a CPF or RF has its length: 11 digits or 7.
+	 * Whether the digits are a CPF with matching check digits or an RF, by
+	 * the site's own rule (#795), so a mistyped CPF is refused here.
 	 *
 	 * @param {string} digits The digits.
-	 * @return {boolean} Whether it does.
+	 * @return {boolean} Whether they are a CPF or RF.
 	 */
 	function isDocument( digits ) {
-		return /^(?:\d{7}|\d{11})$/.test( String( digits || '' ) );
+		return '' !== Doc.kind( digits );
 	}
 
 	/**
