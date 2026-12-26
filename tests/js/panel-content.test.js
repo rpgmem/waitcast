@@ -4671,7 +4671,7 @@ describe( 'an online video (#652)', () => {
 
 	function run( items, options ) {
 		const streams = fakeStream();
-		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.4.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
+		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.5.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
 		return Object.assign( made, { streams } );
 	}
 
@@ -4684,7 +4684,7 @@ describe( 'an online video (#652)', () => {
 		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
 		expect( media.hidden ).toBe( false );
 		expect( player.env.loop ).toBe( false );
-		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.5.js' );
 		expect( content.state().voiced ).toBe( true, 'Its sound holds the music.' );
 		expect( playlist.hidden ).toBe( true, 'Nor is the paused track named (#677).' );
 		player.env.onStart();

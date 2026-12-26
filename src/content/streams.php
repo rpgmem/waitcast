@@ -44,8 +44,9 @@ final class Streams {
 	 * The version of hls.js in `libs/js/` (its light build), which a panel
 	 * loads only for an HLS stream its browser cannot play itself. The
 	 * file's name carries it, so a bump without the new file fails loudly.
+	 * It is declared in the main plugin file, with the other libraries.
 	 */
-	public const HLS_VERSION = '1.7.4';
+	public const HLS_VERSION = \WAITCAST_HLS_LIGHT_VERSION;
 
 	/**
 	 * How long the save waits for an HLS playlist, in seconds.
