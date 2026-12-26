@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-26 15:48+0000\n"
+"POT-Creation-Date: 2026-12-26 21:39+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2848,36 +2848,36 @@ msgstr ""
 msgid "Invalid post ID."
 msgstr ""
 
-#: src/content/streams.php:182
+#: src/content/streams.php:183
 msgid "This is a YouTube Mix, which YouTube makes for each viewer and which never ends, so a panel cannot play it. Paste a playlist (an address with list=PL…) or a video."
 msgstr ""
 
-#: src/content/streams.php:185
+#: src/content/streams.php:186
 msgid "Paste the address of a YouTube or Vimeo video, or of an HLS stream (an address ending in .m3u8)."
 msgstr ""
 
-#: src/content/streams.php:191
+#: src/content/streams.php:192
 msgid "The panels open the site over HTTPS, so the browser blocks a stream over HTTP: give the stream an HTTPS address."
 msgstr ""
 
 #. translators: %s: why the request failed, as WordPress says it.
-#: src/content/streams.php:435
+#: src/content/streams.php:436
 #, php-format
 msgid "The site could not reach the stream (%s). Check the address and that the stream is on. A stream on the school's network is saved without this check when its address is a local IP address (such as 192.168.0.10)."
 msgstr ""
 
 #. translators: %d: an HTTP status code, such as 404.
-#: src/content/streams.php:440
+#: src/content/streams.php:441
 #, php-format
 msgid "The stream answered with the error %d. Check the address."
 msgstr ""
 
-#: src/content/streams.php:444
+#: src/content/streams.php:445
 msgid "This address does not answer with an HLS playlist. Check the address of the stream (an address ending in .m3u8)."
 msgstr ""
 
 #. translators: %s: this site's address, such as https://example.org.
-#: src/content/streams.php:450
+#: src/content/streams.php:451
 #, php-format
 msgid "The stream does not let other sites play it: its server must send the header Access-Control-Allow-Origin with * or %s."
 msgstr ""

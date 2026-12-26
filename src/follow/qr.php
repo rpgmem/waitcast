@@ -45,7 +45,7 @@ final class Qr {
 	 * {@see HANDLE} as a dependency, which enqueues both.
 	 */
 	public static function register(): void {
-		wp_register_script( self::ENCODER, Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js', array(), self::QRCODEGEN_VERSION, true );
+		wp_register_script( self::ENCODER, Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.min.js', array(), self::QRCODEGEN_VERSION, true );
 		wp_register_script( self::HANDLE, Plugin::asset( 'js/qr.js' ), array( self::ENCODER ), Plugin::assetVersion( 'js/qr.js' ), true );
 	}
 }
