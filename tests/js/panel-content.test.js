@@ -54,8 +54,18 @@ const normal = require( '../../assets/js/loudness.js' );
 const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
 
 // Each file's size by URL, as the manifest gives it, so a fake download
-// answers with the length and type the panel checks (#243).
+// answers with the length and type the panel checks (#243). Every test
+// starts from the responsive sources alone (#781): a size another test
+// recorded never answers for this one.
 const SIZES = new Map();
+
+/**
+ * Empties the sizes but the responsive sources', before each test (#781).
+ */
+function resetSizes() {
+	SIZES.clear();
+	SOURCES.forEach( ( source ) => SIZES.set( source.url, source.bytes ) );
+}
 
 function typeOf( url ) {
 	if ( /\.mp4(\?|$)/.test( url ) ) {
@@ -90,7 +100,8 @@ function entry( id, kind, extra ) {
 		from: null,
 		to: null,
 	}, extra || {} );
-	if ( made.url && ! SIZES.has( made.url ) ) {
+	// The entry built last says the size, as a manifest would (#781).
+	if ( made.url ) {
 		SIZES.set( made.url, made.bytes );
 	}
 	return made;
@@ -238,6 +249,7 @@ async function flush() {
 }
 
 beforeEach( () => {
+	resetSizes();
 	vi.useFakeTimers();
 	vi.setSystemTime( NOW );
 	window.localStorage.clear();
@@ -299,12 +311,38 @@ const SOURCES = [
 	{ url: 'https://site.test/u/p-1536x864.jpg', width: 1536, height: 864, bytes: 200 },
 	{ url: 'https://site.test/u/p-scaled.jpg', width: 2560, height: 1440, bytes: 500 },
 ];
-SOURCES.forEach( ( source ) => SIZES.set( source.url, source.bytes ) );
 
 function sized( el, width, height ) {
 	el.getBoundingClientRect = () => ( { width, height } );
 	return el;
 }
+
+// The fake server's sizes belong to the test that built them (#781): each
+// entry says its own size, and none outlives its test. In this order, which
+// the shuffle keeps, the last test fails when the sizes are not emptied, and
+// the second when an earlier entry's size wins over the one built last.
+describe( 'the sizes the fake server answers with', { shuffle: false }, () => {
+	const url = 'https://site.test/wp-content/uploads/781.jpg';
+	const length = () => served( url ).headers.get( 'Content-Length' );
+
+	it( 'answers with the size of the entry built for the address', () => {
+		entry( 781, 'image', { bytes: 300 } );
+		expect( length() ).toBe( '300' );
+	} );
+
+	it( 'answers with this test\'s size, never an earlier test\'s', () => {
+		entry( 781, 'image', { bytes: 50 } );
+		expect( length() ).toBe( '50' );
+		// An entry built again with new bytes, as a changed manifest does.
+		entry( 781, 'image', { bytes: 70 } );
+		expect( length() ).toBe( '70' );
+	} );
+
+	it( 'starts each test without the sizes another one recorded', () => {
+		expect( length() ).toBe( '100' );
+		expect( served( SOURCES[ 0 ].url ).headers.get( 'Content-Length' ) ).toBe( '60', 'The responsive sources stay.' );
+	} );
+} );
 
 describe( 'the version of an image', () => {
 	const image = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
