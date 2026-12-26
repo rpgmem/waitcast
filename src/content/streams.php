@@ -475,6 +475,6 @@ final class Streams {
 	 * @return string The address.
 	 */
 	public static function hlsUrl(): string {
-		return Plugin::url() . 'libs/js/hls-light-' . self::HLS_VERSION . '.js';
+		return Plugin::url() . 'libs/js/hls-light-' . self::HLS_VERSION . '.min.js';
 	}
 }
