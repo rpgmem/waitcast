@@ -18,6 +18,7 @@ use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\PrintTest;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Issuer\QueueChoice;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Diagnostics;
@@ -79,6 +80,8 @@ final class DevicesPage {
 		Qr::register();
 		Toggle::registerScript();
 		wp_enqueue_script( Toggle::SCRIPT );
+		// An issuer's queues are a transfer list (#799).
+		TransferList::enqueue();
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
 		AdminRest::registerScript();
@@ -197,6 +200,7 @@ final class DevicesPage {
 				$modes    = Mode::offered( Mode::of( $device ) );
 				$booking  = IssuerSettings::bookingNotice( $device );
 				$purposes = Purpose::offered();
+				$queues   = QueueChoice::offered( (int) $device['location_id'] );
 				$labels   = IssuerSettings::labels();
 				$setup    = IssuerSettings::madeCode();
 				// The Print test button and the last test's outcome (#605).

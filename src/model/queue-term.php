@@ -118,6 +118,8 @@ final class QueueTerm {
 					'shown'      => __( 'Sectors shown', 'waitcast' ),
 					'panelNone'  => __( 'This location has no sector yet.', 'waitcast' ),
 					'panelAll'   => __( 'With none ticked, the panel shows every sector of its location.', 'waitcast' ),
+					'issued'     => __( 'Sectors this issuer issues for', 'waitcast' ),
+					'issuerAll'  => __( 'With none on the right, the issuer offers every sector of its location. Its screen offers only the services of the ones on the right, and the site refuses a ticket for any other.', 'waitcast' ),
 					'closeTitle' => __( 'Close the sector\'s day', 'waitcast' ),
 					/* translators: %s: the sector's name. */
 					'closed'     => __( 'Day of the sector %s closed', 'waitcast' ),
@@ -148,6 +150,8 @@ final class QueueTerm {
 					'shown'      => __( 'Departments shown', 'waitcast' ),
 					'panelNone'  => __( 'This location has no department yet.', 'waitcast' ),
 					'panelAll'   => __( 'With none ticked, the panel shows every department of its location.', 'waitcast' ),
+					'issued'     => __( 'Departments this issuer issues for', 'waitcast' ),
+					'issuerAll'  => __( 'With none on the right, the issuer offers every department of its location. Its screen offers only the services of the ones on the right, and the site refuses a ticket for any other.', 'waitcast' ),
 					'closeTitle' => __( 'Close the department\'s day', 'waitcast' ),
 					/* translators: %s: the department's name. */
 					'closed'     => __( 'Day of the department %s closed', 'waitcast' ),
@@ -178,6 +182,8 @@ final class QueueTerm {
 					'shown'      => __( 'Areas shown', 'waitcast' ),
 					'panelNone'  => __( 'This location has no area yet.', 'waitcast' ),
 					'panelAll'   => __( 'With none ticked, the panel shows every area of its location.', 'waitcast' ),
+					'issued'     => __( 'Areas this issuer issues for', 'waitcast' ),
+					'issuerAll'  => __( 'With none on the right, the issuer offers every area of its location. Its screen offers only the services of the ones on the right, and the site refuses a ticket for any other.', 'waitcast' ),
 					'closeTitle' => __( 'Close the area\'s day', 'waitcast' ),
 					/* translators: %s: the area's name. */
 					'closed'     => __( 'Day of the area %s closed', 'waitcast' ),
@@ -208,6 +214,8 @@ final class QueueTerm {
 					'shown'      => __( 'Queues shown', 'waitcast' ),
 					'panelNone'  => __( 'This location has no queue yet.', 'waitcast' ),
 					'panelAll'   => __( 'With none ticked, the panel shows every queue of its location.', 'waitcast' ),
+					'issued'     => __( 'Queues this issuer issues for', 'waitcast' ),
+					'issuerAll'  => __( 'With none on the right, the issuer offers every queue of its location. Its screen offers only the services of the ones on the right, and the site refuses a ticket for any other.', 'waitcast' ),
 					'closeTitle' => __( 'Close the queue\'s day', 'waitcast' ),
 					/* translators: %s: the queue's name. */
 					'closed'     => __( 'Day of the queue %s closed', 'waitcast' ),

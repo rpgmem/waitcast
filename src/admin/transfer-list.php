@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Icons;
+use WaitCast\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,6 +36,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @phpstan-type Item array{id: int, name: string, badges?: list<Badge>, fixed?: bool}
  */
 final class TransferList {
+
+	/**
+	 * The script's handle.
+	 */
+	public const SCRIPT = 'waitcast-admin-transfer';
+
+	/**
+	 * Enqueue the script on a screen that prints a transfer list: the
+	 * location's tabs and an issuer's configuration (#799).
+	 */
+	public static function enqueue(): void {
+		wp_enqueue_script( self::SCRIPT, Plugin::asset( 'js/admin-transfer.js' ), array(), Plugin::assetVersion( 'js/admin-transfer.js' ), true );
+	}
+
 
 	/**
 	 * The markup of a transfer list.
