@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, fitHeight, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT, lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
+const { createDevice, fitHeight, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT, lastHour, LAST_HOUR, installButton } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -756,5 +756,69 @@ describe( 'lastHour (#688)', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	} );
+} );
+
+describe( 'installButton (#792)', () => {
+	function setup( { install, media = [] } = {} ) {
+		document.body.innerHTML = '<button type="button" data-wc-part="install" hidden>Install the app</button>';
+		const button = document.querySelector( 'button' );
+		const win = {
+			navigator: install ? { install } : {},
+			matchMedia: ( query ) => ( { matches: media.includes( query ) } ),
+		};
+		return { button, win };
+	}
+
+	const settle = async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+	};
+
+	it( 'stays hidden where the browser has no navigator.install', () => {
+		const { button, win } = setup();
+		expect( installButton( button, win ) ).toBe( false );
+		expect( button.hidden ).toBe( true );
+	} );
+
+	it.each( [ '(display-mode: standalone)', '(display-mode: fullscreen)' ] )( 'stays hidden when the page already runs installed (%s)', ( query ) => {
+		const install = vi.fn();
+		const { button, win } = setup( { install, media: [ query ] } );
+		expect( installButton( button, win ) ).toBe( false );
+		expect( button.hidden ).toBe( true );
+	} );
+
+	it( 'shows the button, installs the page\'s own app on a click and goes away', async () => {
+		const install = vi.fn( () => Promise.resolve( {} ) );
+		const { button, win } = setup( { install } );
+		expect( installButton( button, win ) ).toBe( true );
+		expect( button.hidden ).toBe( false );
+
+		button.click();
+		expect( install ).toHaveBeenCalledWith();
+		await settle();
+		expect( button.hidden ).toBe( true );
+	} );
+
+	it( 'keeps the button after a cancel', async () => {
+		const install = vi.fn( () => Promise.reject( new DOMException( 'cancelled', 'AbortError' ) ) );
+		const { button, win } = setup( { install } );
+		installButton( button, win );
+		button.click();
+		await settle();
+		expect( button.hidden ).toBe( false );
+	} );
+
+	it( 'goes away on any other refusal', async () => {
+		const install = vi.fn( () => Promise.reject( new DOMException( 'bad manifest', 'DataError' ) ) );
+		const { button, win } = setup( { install } );
+		installButton( button, win );
+		button.click();
+		await settle();
+		expect( button.hidden ).toBe( true );
+	} );
+
+	it( 'does nothing without the button', () => {
+		expect( installButton( null, { navigator: { install: vi.fn() } } ) ).toBe( false );
 	} );
 } );

@@ -379,6 +379,7 @@ DocMarkup::heading( 'devices', 'sound', 'music', $waitcast_sections['sound'] );
 DocMarkup::para( __( 'A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome:', 'waitcast' ) );
 DocMarkup::steps(
 	array(
+		__( 'In Chrome or Edge 158 or later on a computer, the pairing screen shows **Install the app**: click it before pairing, and the device page opens as the WaitCast app. Otherwise follow the next step.', 'waitcast' ),
 		__( 'On the panel, click Install in the address bar. The panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site\'s storage. An installed app may play sound without a tap.', 'waitcast' ),
 		__( 'Open `chrome://apps`, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts.', 'waitcast' ),
 	)
