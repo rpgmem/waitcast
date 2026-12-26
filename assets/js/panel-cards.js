@@ -113,6 +113,20 @@
 		var fillDots = env.fillDots;
 
 		/**
+		 * A card's template: the one the panel's layout brings, when it brings
+		 * one (#777), else the built-in one.
+		 *
+		 * @param {string} kind The card: `post`, `figures`, `countdown`, `text` or `agenda`.
+		 * @return {?HTMLTemplateElement} The template, null when the page has none.
+		 */
+		function cardTemplate( kind ) {
+			var panel = doc.querySelector( '[data-wc-layout]' );
+			var layout = panel ? panel.getAttribute( 'data-wc-layout' ) : '';
+			var own = layout && /^[a-z0-9-]+$/.test( layout ) ? doc.querySelector( 'template[data-waitcast-' + kind + '][data-waitcast-for="' + layout + '"]' ) : null;
+			return own || doc.querySelector( 'template[data-waitcast-' + kind + ']:not([data-waitcast-for])' );
+		}
+
+		/**
 		 * Draw a post's card (#100) from the page's `<template
 		 * data-waitcast-post>`, which holds every string: the text of each
 		 * `data-wc-post` element, the code of the post's short address, a dot
@@ -124,7 +138,7 @@
 		 * @param {number} seconds How long it shows, in milliseconds.
 		 */
 		function post( entry, url, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-post]' );
+			var template = cardTemplate( 'post' );
 			var card = entry.card || {};
 			if ( ! template ) {
 				revoke( url );
@@ -222,7 +236,7 @@
 		 * @param {number} seconds How long it shows, in milliseconds.
 		 */
 		function figuresCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-figures]' );
+			var template = cardTemplate( 'figures' );
 			if ( ! template ) {
 				timers.item = win.setTimeout( advance, 0 );
 				return;
@@ -246,7 +260,7 @@
 		 * @param {number} seconds How long it shows, in milliseconds.
 		 */
 		function textCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-text]' );
+			var template = cardTemplate( 'text' );
 			if ( ! template ) {
 				timers.item = win.setTimeout( advance, 0 );
 				return;
@@ -271,7 +285,7 @@
 		 * @param {number} seconds How long it shows, in milliseconds.
 		 */
 		function agendaCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-agenda]' );
+			var template = cardTemplate( 'agenda' );
 			var clock = now();
 			var events = agendaEvents( entry.agenda, clock.day, clock.time );
 			if ( ! template || ! events.length ) {
@@ -398,7 +412,7 @@
 		 * @param {string} url     Its background's address, empty for none.
 		 */
 		function countdownCard( entry, seconds, url ) {
-			var template = doc.querySelector( 'template[data-waitcast-countdown]' );
+			var template = cardTemplate( 'countdown' );
 			if ( ! template ) {
 				revoke( url );
 				timers.item = win.setTimeout( advance, 0 );

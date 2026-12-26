@@ -31,7 +31,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: int, idle_title: string, idle_text: string, queues: list<int>}
+ * @phpstan-type Values array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: int, idle_title: string, idle_text: string, queues: list<int>}
  */
 final class Config {
 
@@ -110,6 +110,7 @@ final class Config {
 	public static function defaults(): array {
 		return array(
 			'layout'         => 'a',
+			'theme'          => Themes::DEFAULT,
 			'orientation'    => 'landscape',
 			'accent'         => self::ACCENT_DEFAULT,
 			'background'     => self::BACKGROUND_DEFAULT,
@@ -162,6 +163,7 @@ final class Config {
 		$values = self::defaults();
 		foreach ( array(
 			'layout'      => Layouts::ids(),
+			'theme'       => Themes::ids(),
 			'orientation' => self::ORIENTATIONS,
 			'names'       => self::NAMES,
 		) as $key => $allowed ) {
@@ -218,6 +220,7 @@ final class Config {
 
 		foreach ( array(
 			'layout'      => Layouts::ids(),
+			'theme'       => Themes::ids(),
 			'orientation' => self::ORIENTATIONS,
 			'names'       => self::NAMES,
 		) as $key => $allowed ) {
@@ -278,6 +281,7 @@ final class Config {
 
 		$clean = array(
 			'layout'         => (string) $values['layout'],
+			'theme'          => (string) $values['theme'],
 			'orientation'    => (string) $values['orientation'],
 			'accent'         => $accent,
 			'background'     => $background,

@@ -355,6 +355,8 @@
 			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket', win );
 		}
 		var layout = null;
+		// The tokens the current theme set on the root (#777).
+		var themed = [];
 		var regions = {};
 		var etag = '';
 		// The change signal (#450): the file's address, the heartbeat, what
@@ -689,8 +691,20 @@
 			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'is-loading', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
-			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
+			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout, 'wc-panel-theme-' + ( options.theme || 'default' ),
 				'is-' + ( 'portrait' === options.orientation ? 'portrait' : 'landscape' ) ].concat( kept ).join( ' ' );
+			// The layout a card is drawn for (#777), and the theme's tokens:
+			// the previous theme's leave first, so a switch takes nothing along.
+			rootEl.setAttribute( 'data-wc-layout', layout );
+			themed.forEach( function ( name ) {
+				rootEl.style.removeProperty( name );
+			} );
+			themed = Object.keys( options.theme_tokens || {} ).filter( function ( name ) {
+				return /^--wc-p-[a-z0-9-]+$/.test( name );
+			} );
+			themed.forEach( function ( name ) {
+				rootEl.style.setProperty( name, String( options.theme_tokens[ name ] ) );
+			} );
 			rootEl.style.setProperty( '--wc-p-accent', options.accent );
 			rootEl.style.setProperty( '--wc-p-accent-ink', options.accent_ink );
 			rootEl.style.setProperty( '--wc-p-bg', options.background );

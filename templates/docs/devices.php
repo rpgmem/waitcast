@@ -295,6 +295,7 @@ DocMarkup::table(
 );
 DocMarkup::items(
 	array(
+		__( '**Theme**: the panel\'s look, its fonts, corners and spacing. **Standard** is the plugin\'s own; another plugin can add more. The accent and the background always win over the theme;', 'waitcast' ),
 		__( 'the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location\'s **Queues and services** tab, shows its calls in that colour instead;', 'waitcast' ),
 		__( 'how many next tickets show, how often a call is repeated, and whether names show: **Names on the call** follows Devices → **Panel defaults** unless it says otherwise, and that option says what the default decides now;', 'waitcast' ),
 		__( 'whether the logo shows: the one chosen in Settings → **General**;', 'waitcast' ),

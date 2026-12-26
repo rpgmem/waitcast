@@ -160,6 +160,26 @@ describe( 'a post card (#100, #748)', () => {
 	} );
 } );
 
+describe( 'a layout\'s own card (#777)', () => {
+	const OWN = '<template data-waitcast-text data-waitcast-for="tall"><aside class="own"><h2 data-wc-text="title"></h2><p data-wc-text="text"></p></aside></template>';
+
+	it( 'takes the card the panel\'s layout brings, the built-in one for every other layout', () => {
+		const { cards, card } = mount( {}, OWN + TEMPLATES + '<div class="wc-panel" data-wc-layout="tall"></div>' );
+		cards.text( { card: { title: 'Hello', text: 'World' } }, '', 5000 );
+		expect( card().classList.contains( 'own' ) ).toBe( true );
+
+		document.querySelector( '[data-wc-layout]' ).setAttribute( 'data-wc-layout', 'a' );
+		cards.text( { card: { title: 'Hello', text: 'World' } }, '', 5000 );
+		expect( card().tagName ).toBe( 'SECTION' );
+	} );
+
+	it( 'never takes another layout\'s card for the built-in one', () => {
+		const { cards, card } = mount( {}, OWN + TEMPLATES );
+		cards.text( { card: { title: 'Hello', text: 'World' } }, '', 5000 );
+		expect( card().tagName ).toBe( 'SECTION' );
+	} );
+} );
+
 describe( 'a figures card (#186, #748)', () => {
 	it( 'shows the served count and the mean wait, under the entry\'s title', () => {
 		vi.useFakeTimers();

@@ -217,7 +217,7 @@ describe( 'the panel', () => {
 		expect( q( '[data-wc-part="paired"]' ).hidden ).toBe( true );
 		expect( root().hidden ).toBe( false );
 		expect( q( '.layout-a' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a wc-panel-theme-default is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
 		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942' );
 		expect( root().style.getPropertyValue( '--wc-p-bg-ink' ) ).toBe( '#ffffff' );
 
@@ -544,8 +544,26 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', orientation: 'portrait' } ) } ) );
 		expect( q( '.layout-a' ) ).toBeNull();
 		expect( q( '.layout-b' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait is-loading' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b wc-panel-theme-default is-portrait is-loading' );
 		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+	} );
+
+	it( 'takes the theme\'s class and tokens, and drops them on a switch (#777)', async () => {
+		device.answers.push( ok( board( { config: options( { theme: 'calm', theme_tokens: { '--wc-p-radius': '12px', '--wc-p-gap': '3vmin', 'color': 'red' } } ) } ) ) );
+		await panel.start();
+		expect( root().classList.contains( 'wc-panel-theme-calm' ) ).toBe( true );
+		expect( root().getAttribute( 'data-wc-layout' ) ).toBe( 'a' );
+		expect( root().style.getPropertyValue( '--wc-p-radius' ) ).toBe( '12px' );
+		expect( root().style.getPropertyValue( '--wc-p-gap' ) ).toBe( '3vmin' );
+		expect( root().style.getPropertyValue( 'color' ) ).toBe( '' );
+
+		panel.draw( board( { config: options( { theme: 'default', theme_tokens: {} } ) } ) );
+		expect( root().classList.contains( 'wc-panel-theme-calm' ) ).toBe( false );
+		expect( root().classList.contains( 'wc-panel-theme-default' ) ).toBe( true );
+		expect( root().style.getPropertyValue( '--wc-p-radius' ) ).toBe( '' );
+		expect( root().style.getPropertyValue( '--wc-p-gap' ) ).toBe( '' );
+		// The panel's own colours stay.
+		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).not.toBe( '' );
 	} );
 
 	it( 'falls back to the content-only layout for one the page does not have', async () => {

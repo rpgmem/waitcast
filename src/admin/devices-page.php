@@ -179,6 +179,7 @@ final class DevicesPage {
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = PanelSettings::values( $device, $old );
 				$layouts  = PanelSettings::layouts();
+				$themes   = PanelSettings::themes();
 				$queues   = PanelSettings::queues( (int) $device['location_id'] );
 				require Plugin::dir() . 'templates/admin/panel.php';
 				return;

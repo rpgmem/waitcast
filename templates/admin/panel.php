@@ -4,7 +4,7 @@
  *
  * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
  * panel's row), `$location` (its location's name), `$values` (what the form
- * shows), `$layouts` (id => description), `$queues` (the location's queues,
+ * shows), `$layouts` (id => description), `$themes` (id => name), `$queues` (the location's queues,
  * id => name), `$card` (the diagnostic card it shows, #292), `$notice`,
  * `$others` (the other active panels by location, #287), `$errors` and
  * `$old`.
@@ -30,8 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
+ * @var array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
  * @var array<string, string> $layouts
+ * @var array<string, string> $themes
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
  * @var list<array{location: string, same: bool, panels: array<int, string>}> $others
@@ -103,6 +104,16 @@ $waitcast_shows   = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'layout' ); ?>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-theme"><?php esc_html_e( 'Theme', 'waitcast' ); ?></label>
+					<select id="waitcast-panel-theme" name="theme" <?php echo isset( $errors['theme'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-theme-help waitcast-panel-theme-error"' : 'aria-describedby="waitcast-panel-theme-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
+						<?php foreach ( $themes as $waitcast_theme => $waitcast_text ) : ?>
+							<option value="<?php echo esc_attr( $waitcast_theme ); ?>" <?php selected( $values['theme'], $waitcast_theme ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p id="waitcast-panel-theme-help" class="description"><?php esc_html_e( 'The panel\'s look: its fonts, corners and spacing. The accent and the background below always win.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( 'theme' ); ?>
+				</div>
 				<div class="wc-admin-field">
 					<label for="waitcast-panel-orientation"><?php esc_html_e( 'Orientation', 'waitcast' ); ?></label>
 					<select id="waitcast-panel-orientation" name="orientation" <?php echo $waitcast_invalid( 'orientation' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>

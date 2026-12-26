@@ -14,6 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 ?>
 <div class="wc-panel-layout wc-panel-d">
-	<div class="wc-panel-stage"><?php require __DIR__ . '/partials/stage.php'; ?></div>
-	<footer class="wc-panel-bar"><?php require __DIR__ . '/partials/head.php'; ?></footer>
+	<div class="wc-panel-stage"><?php require WaitCast\Panel\Layouts::partial( 'stage', __DIR__ ); ?></div>
+	<footer class="wc-panel-bar"><?php require WaitCast\Panel\Layouts::partial( 'head', __DIR__ ); ?></footer>
 </div>
