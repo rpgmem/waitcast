@@ -13,7 +13,7 @@ The release, deploy and update procedure. Each step here is a rule: it was learn
 ### Releases
 
 1. **On `develop`,** through a dedicated `release: X.Y.Z` PR:
-   - bump the three version sites;
+   - bump every version site (`CLAUDE.md` "Versioning and CHANGELOG"), then run `bin/i18n.sh`, because the `.pot` carries the version and the Lint workflow's catalogue check fails on a stale one;
    - condense `[Unreleased]` by story if it needs it (`CLAUDE.md` "Versioning and CHANGELOG");
    - rename `[Unreleased]` to `## [X.Y.Z] (YYYY-MM-DD)` and add a fresh `[Unreleased]` above it;
    - rewrite the `== Upgrade Notice ==` entry of both readmes for the new version (`ReadmeUpgradeNoticeTest`);
