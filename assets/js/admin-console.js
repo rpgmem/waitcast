@@ -46,7 +46,7 @@
 	 * @param {Element} button The button.
 	 */
 	function selectBeside( win, button ) {
-		var holder = button.closest( '.wc-console-address' ) || button.closest( '.wc-console-actions' );
+		var holder = button.closest( '.wc-console-address' ) || button.closest( '.wc-admin-console-actions' );
 		var code = holder ? holder.querySelector( '.wc-console-url' ) : null;
 		var selection = win.getSelection ? win.getSelection() : null;
 		if ( ! code || ! selection ) {
