@@ -11,7 +11,6 @@ namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
 use WaitCast\Access\Roles;
-use WaitCast\Devices\DevicePage;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
@@ -181,13 +180,13 @@ final class SettingsPage {
 			// played through the panel's own voice; Site PWA's device library,
 			// where it is active, gives the test its spoken phrase.
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
-			// The test call normalises a chime file as a panel does (#318).
-			wp_register_script( DevicePage::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
-			// The emergency row's test on this computer plays the red tone (#321).
-			wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
-			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( DevicePage::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			// The test call normalises a chime file as a panel does (#318), and
+			// the emergency row's test on this computer plays the red tone
+			// (#321), through the panel's own voice.
+			Voice::registerScripts();
+			wp_enqueue_script( Voice::SCRIPT );
 			AdminRest::registerScript();
-			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice', AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( Voice::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 			// A test on a panel goes through the REST route (#321).
 			wp_localize_script(
 				'waitcast-admin-sound',

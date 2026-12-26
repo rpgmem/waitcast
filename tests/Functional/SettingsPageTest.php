@@ -33,8 +33,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		// so a refusal one test provokes would be read by the next one.
 		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
 		// Drop what an earlier test registered, too: WordPress keeps the first
-		// registration of a handle, so the device page's `waitcast-panel-voice`,
-		// which depends on the panel, would answer for this screen's (#643).
+		// registration of a handle, so a screen's enqueue must not be answered
+		// by another test's (#643); since #774 each shared script is declared
+		// once, in its owner.
 		AssetQueues::reset( false );
 	}
 
@@ -71,7 +72,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		SettingsPage::enqueue();
 
 		self::assertTrue( wp_script_is( 'waitcast-panel-voice' ) );
-		self::assertSame( array( DevicePage::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
+		self::assertSame( array( Voice::TONES, Voice::LOUDNESS ), wp_scripts()->registered[ Voice::SCRIPT ]->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
 	}
 
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {

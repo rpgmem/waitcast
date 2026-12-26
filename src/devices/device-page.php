@@ -85,12 +85,6 @@ final class DevicePage {
 	public const SITE_PWA_API = 1;
 
 	/**
-	 * The loudness measurement's script handle (#318), which the panel's
-	 * content and voice, and the Sound card's test call, depend on.
-	 */
-	public const LOUDNESS_HANDLE = 'waitcast-loudness';
-
-	/**
 	 * Hook the rule on `init` (rules are added there, before WordPress parses
 	 * the request), the query variable, and the render on `template_redirect`
 	 * at priority 1, ahead of `redirect_canonical()` at 10, so the page is
@@ -326,24 +320,23 @@ final class DevicePage {
 		// reads the site's timezone from `waitcastPanel`; a post's card (#100)
 		// draws its code through the QR script.
 		Qr::register();
-		// The loudness measurement (#318), shared by the content and the
-		// voice's chime file.
-		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+		// The voice, its tones and the loudness measurement (#318), which the
+		// content shares with the voice's chime file.
+		Voice::registerScripts();
 		// An online video's player (#652), driven by the content player.
 		wp_register_script( 'waitcast-panel-stream', Plugin::asset( 'js/panel-stream.js' ), array(), Plugin::assetVersion( 'js/panel-stream.js' ), true );
 		wp_register_script( 'waitcast-panel-ticker', Plugin::asset( 'js/panel-ticker.js' ), array(), Plugin::assetVersion( 'js/panel-ticker.js' ), true );
 		wp_register_script( 'waitcast-panel-plan', Plugin::asset( 'js/panel-plan.js' ), array(), Plugin::assetVersion( 'js/panel-plan.js' ), true );
 		wp_register_script( 'waitcast-panel-music', Plugin::asset( 'js/panel-music.js' ), array(), Plugin::assetVersion( 'js/panel-music.js' ), true );
 		wp_register_script( 'waitcast-panel-cards', Plugin::asset( 'js/panel-cards.js' ), array( Color::SCRIPT ), Plugin::assetVersion( 'js/panel-cards.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', 'waitcast-panel-music', 'waitcast-panel-plan', Qr::HANDLE, self::LOUDNESS_HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', 'waitcast-panel-music', 'waitcast-panel-plan', Qr::HANDLE, Voice::LOUDNESS, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel', Format::SCRIPT ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
-		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones', self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		wp_enqueue_script( Voice::SCRIPT );
 		wp_localize_script(
-			'waitcast-panel-voice',
+			Voice::SCRIPT,
 			'waitcastVoice',
 			array(
 				'phrases' => Voice::phrases(),

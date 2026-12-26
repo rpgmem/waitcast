@@ -85,13 +85,15 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'data-wc-panel="sound"', $html );
 		self::assertStringContainsString( 'Tap to turn on the sound', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
-		self::assertSame( array( 'waitcast-panel', 'waitcast-alert-tones', DevicePage::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+		// The voice reads the device lazily, so the same registration serves the
+		// panel and the Settings screen's sound test (#774).
+		self::assertSame( array( Voice::TONES, Voice::LOUDNESS ), wp_scripts()->registered[ Voice::SCRIPT ]->deps );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/loudness', $html, 'A chime file is normalised like the content (#318).' );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/alert-tones', $html, 'An emergency plays its level\'s tone (#253).' );
 		// The content player (#34) follows the panel too, beside the media
 		// layer, and draws a post's code (#100) through the QR script.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
-		self::assertSame( array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', 'waitcast-panel-music', 'waitcast-panel-plan', Qr::HANDLE, DevicePage::LOUDNESS_HANDLE, \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Format::SCRIPT ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertSame( array( 'waitcast-panel', 'waitcast-panel-stream', 'waitcast-panel-ticker', 'waitcast-panel-cards', 'waitcast-panel-music', 'waitcast-panel-plan', Qr::HANDLE, Voice::LOUDNESS, \WaitCast\Panel\Signal::SCRIPT, \WaitCast\Format::SCRIPT ), wp_scripts()->registered['waitcast-panel-content']->deps );
 		// The cards (#748) draw an agenda's audience colours.
 		self::assertSame( array( \WaitCast\Color::SCRIPT ), wp_scripts()->registered['waitcast-panel-cards']->deps );
 		self::assertSame( array(), wp_scripts()->registered['waitcast-panel-music']->deps );
