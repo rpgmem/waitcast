@@ -392,7 +392,7 @@ $waitcast_cameras = array(
 								</small>
 							</p>
 						<?php endif; ?>
-						<div class="wc-printer-actions">
+						<div class="wc-admin-printer-actions">
 							<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
 								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 								<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>
