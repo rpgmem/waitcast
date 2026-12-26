@@ -30,7 +30,6 @@ final class AdminToggleTest extends TestCase {
 		'name="post_categories"'        => 'picks the categories of a posts item from a list',
 		'name="weekdays"'               => 'picks days from a list',
 		'name="where[]"'                => 'picks where an alert goes from a tree',
-		'name="queues[]"'               => 'picks the queues a panel shows from a list',
 		'name="targets[]"'              => 'picks the panels a configuration is copied to',
 		'name="panels[]"'               => 'picks the panels of a sync group from a list',
 		'name="agenda_schedules"'      => 'picks the calendars of an agenda from a list',

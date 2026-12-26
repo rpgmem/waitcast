@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.11.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-26 15:08+0000\n"
+"POT-Creation-Date: 2026-12-26 15:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -342,7 +342,7 @@ msgstr ""
 #. translators: 1: the panel's name, 2: its location.
 #: src/admin/alerts-page.php:526 src/content/agenda.php:340
 #: src/content/agenda.php:345 templates/admin/alerts.php:178
-#: templates/admin/issuer.php:74 templates/admin/panel.php:79
+#: templates/admin/issuer.php:74 templates/admin/panel.php:80
 #, php-format
 msgid "%1$s · %2$s"
 msgstr ""
@@ -925,7 +925,7 @@ msgid "Overview"
 msgstr ""
 
 #: src/admin/documentation.php:57 src/admin/menu.php:143 src/issuer/mode.php:56
-#: templates/admin/panel.php:177 templates/admin/tickets.php:47
+#: templates/admin/panel.php:178 templates/admin/tickets.php:47
 #: templates/console.php:313 templates/docs/devices.php:134
 #: templates/docs/privacy.php:33
 msgid "Tickets"
@@ -3764,7 +3764,7 @@ msgid "This location has no sector yet."
 msgstr ""
 
 #: src/model/queue-term.php:120
-msgid "With none ticked, the panel shows every sector of its location."
+msgid "With none on the right, the panel shows every sector of its location."
 msgstr ""
 
 #: src/model/queue-term.php:121
@@ -3872,7 +3872,7 @@ msgid "This location has no department yet."
 msgstr ""
 
 #: src/model/queue-term.php:152
-msgid "With none ticked, the panel shows every department of its location."
+msgid "With none on the right, the panel shows every department of its location."
 msgstr ""
 
 #: src/model/queue-term.php:153
@@ -3980,7 +3980,7 @@ msgid "This location has no area yet."
 msgstr ""
 
 #: src/model/queue-term.php:184
-msgid "With none ticked, the panel shows every area of its location."
+msgid "With none on the right, the panel shows every area of its location."
 msgstr ""
 
 #: src/model/queue-term.php:185
@@ -4084,7 +4084,7 @@ msgid "This location has no queue yet."
 msgstr ""
 
 #: src/model/queue-term.php:216
-msgid "With none ticked, the panel shows every queue of its location."
+msgid "With none on the right, the panel shows every queue of its location."
 msgstr ""
 
 #: src/model/queue-term.php:217
@@ -5097,7 +5097,7 @@ msgstr ""
 msgid "Listen"
 msgstr ""
 
-#: templates/admin/alerts.php:221 templates/admin/panel.php:257
+#: templates/admin/alerts.php:221 templates/admin/panel.php:274
 #: templates/admin/partials/content/agenda/fields.php:47
 #: templates/admin/partials/content/countdown/fields.php:29
 #: templates/admin/partials/content/link/draft.php:37
@@ -5338,8 +5338,8 @@ msgstr ""
 msgid "One per line, such as Missing document; at most %1$d, of up to %2$d characters each. The next desk sees the reason with the ticket, and the reports count forwards by reason. Empty, Forward asks for none. There is no free text, so no personal detail is written here."
 msgstr ""
 
-#: templates/admin/console.php:204 templates/admin/panel.php:289
-#: templates/admin/panel.php:293 templates/admin/settings.php:397
+#: templates/admin/console.php:204 templates/admin/panel.php:306
+#: templates/admin/panel.php:310 templates/admin/settings.php:397
 #: templates/docs/console.php:26 templates/docs/devices.php:32
 msgid "New-ticket alert"
 msgstr ""
@@ -6258,7 +6258,7 @@ msgstr ""
 msgid "The front camera, for an issuer facing the public"
 msgstr ""
 
-#: templates/admin/issuer.php:78 templates/admin/panel.php:83
+#: templates/admin/issuer.php:78 templates/admin/panel.php:84
 msgid "← All devices"
 msgstr ""
 
@@ -6279,7 +6279,7 @@ msgid "What this issuer offers"
 msgstr ""
 
 #: templates/admin/issuer.php:154 templates/admin/location/desks.php:267
-#: templates/admin/location/queues.php:389
+#: templates/admin/location/queues.php:389 templates/admin/panel.php:254
 msgid "Available"
 msgstr ""
 
@@ -7115,7 +7115,7 @@ msgstr ""
 
 #: templates/admin/location/new-queue.php:53
 #: templates/admin/location/queues.php:207 templates/admin/manual-sheet.php:51
-#: templates/admin/panel.php:227
+#: templates/admin/panel.php:228
 msgid "Where it is"
 msgstr ""
 
@@ -7647,273 +7647,277 @@ msgstr ""
 msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
 msgstr ""
 
-#: templates/admin/panel.php:56
+#: templates/admin/panel.php:57
 msgid "Default (now always, abbreviated)"
 msgstr ""
 
-#: templates/admin/panel.php:57
+#: templates/admin/panel.php:58
 msgid "Default (now never)"
 msgstr ""
 
-#: templates/admin/panel.php:58
+#: templates/admin/panel.php:59
 msgid "Always, abbreviated"
 msgstr ""
 
-#: templates/admin/panel.php:59
+#: templates/admin/panel.php:60
 msgid "Never"
 msgstr ""
 
-#: templates/admin/panel.php:62
+#: templates/admin/panel.php:63
 msgid "The logo (Settings → General)"
 msgstr ""
 
-#: templates/admin/panel.php:63
+#: templates/admin/panel.php:64
 msgid "The clock"
 msgstr ""
 
-#: templates/admin/panel.php:64
+#: templates/admin/panel.php:65
 msgid "The weather, where the location has its coordinates"
 msgstr ""
 
-#: templates/admin/panel.php:65
+#: templates/admin/panel.php:66
 msgid "The playing track's name"
 msgstr ""
 
-#: templates/admin/panel.php:66
+#: templates/admin/panel.php:67
 msgid "The playing track's artist"
 msgstr ""
 
-#: templates/admin/panel.php:67
+#: templates/admin/panel.php:68
 msgid "The playing track's album"
 msgstr ""
 
-#: templates/admin/panel.php:68
+#: templates/admin/panel.php:69
 msgid "\"Now playing\" before the track"
 msgstr ""
 
-#: templates/admin/panel.php:69
+#: templates/admin/panel.php:70
 msgid "Position dots on images, videos and web pages"
 msgstr ""
 
-#: templates/admin/panel.php:70
+#: templates/admin/panel.php:71
 msgid "Position dots on posts"
 msgstr ""
 
-#: templates/admin/panel.php:100 templates/admin/panel.php:103
+#: templates/admin/panel.php:101 templates/admin/panel.php:104
 #: templates/docs/devices.php:291
 msgid "Layout"
 msgstr ""
 
-#: templates/admin/panel.php:113
+#: templates/admin/panel.php:114
 msgid "Theme"
 msgstr ""
 
-#: templates/admin/panel.php:119
+#: templates/admin/panel.php:120
 msgid "The panel's look: its fonts, corners and spacing. The accent and the background below always win."
 msgstr ""
 
-#: templates/admin/panel.php:123
+#: templates/admin/panel.php:124
 msgid "Orientation"
 msgstr ""
 
-#: templates/admin/panel.php:125
+#: templates/admin/panel.php:126
 msgid "Landscape"
 msgstr ""
 
-#: templates/admin/panel.php:126
+#: templates/admin/panel.php:127
 msgid "Portrait"
 msgstr ""
 
-#: templates/admin/panel.php:135 templates/admin/panel.php:138
+#: templates/admin/panel.php:136 templates/admin/panel.php:139
 msgid "On the screen"
 msgstr ""
 
-#: templates/admin/panel.php:152
+#: templates/admin/panel.php:153
 msgid "Colours"
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:157
+#: templates/admin/panel.php:158
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr ""
 
-#: templates/admin/panel.php:162
+#: templates/admin/panel.php:163
 msgid "Accent"
 msgstr ""
 
-#: templates/admin/panel.php:166
+#: templates/admin/panel.php:167
 msgid "Background"
 msgstr ""
 
-#: templates/admin/panel.php:181
+#: templates/admin/panel.php:182
 msgid "Next tickets shown"
 msgstr ""
 
-#: templates/admin/panel.php:186
+#: templates/admin/panel.php:187
 msgid "Times a call is repeated"
 msgstr ""
 
-#: templates/admin/panel.php:191
+#: templates/admin/panel.php:192
 msgid "Seconds a call stays highlighted"
 msgstr ""
 
-#: templates/admin/panel.php:193
+#: templates/admin/panel.php:194
 msgid "Then the call block turns dark and the ticket stays in the latest calls, so a still block does not mark the screen."
 msgstr ""
 
-#: templates/admin/panel.php:197
+#: templates/admin/panel.php:198
 msgid "Names on the call"
 msgstr ""
 
-#: templates/admin/panel.php:203
+#: templates/admin/panel.php:204
 msgid "The default is set in Devices → Panel defaults."
 msgstr ""
 
-#: templates/admin/panel.php:208 templates/admin/panel.php:212
+#: templates/admin/panel.php:209 templates/admin/panel.php:213
 msgid "Priority badge"
 msgstr ""
 
-#: templates/admin/panel.php:215
+#: templates/admin/panel.php:216
 msgid "A priority call, and a priority ticket in the next and previous lists, carries one mark in its level's colour: \"80+\" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code."
 msgstr ""
 
-#: templates/admin/panel.php:218
+#: templates/admin/panel.php:219
 msgid "On the call"
 msgstr ""
 
-#: templates/admin/panel.php:222
+#: templates/admin/panel.php:223
 msgid "Service name"
 msgstr ""
 
-#: templates/admin/panel.php:230
+#: templates/admin/panel.php:231
 msgid "The service's name on the call and in the next tickets. The call keeps its service's colour, and the general or priority kind always shows."
 msgstr ""
 
-#: templates/admin/panel.php:231
+#: templates/admin/panel.php:232
 msgid "On a panel that shows several queues, the call says where the ticket's queue is, as written in the queue's \"Where it is\". It is never spoken, and a panel of one queue never shows it."
 msgstr ""
 
-#: templates/admin/panel.php:253 templates/docs/devices.php:31
+#: templates/admin/panel.php:255
+msgid "This panel"
+msgstr ""
+
+#: templates/admin/panel.php:270 templates/docs/devices.php:31
 msgid "Texts when nobody waits"
 msgstr ""
 
-#: templates/admin/panel.php:255
+#: templates/admin/panel.php:272
 msgid "While the location is open and no ticket waits, the call block invites people to take one. Leave a field empty to keep the text shown here in grey."
 msgstr ""
 
-#: templates/admin/panel.php:258 templates/panel/partials/call.php:65
+#: templates/admin/panel.php:275 templates/panel/partials/call.php:65
 msgid "Take a ticket"
 msgstr ""
 
-#: templates/admin/panel.php:262
+#: templates/admin/panel.php:279
 msgid "Where to go"
 msgstr ""
 
-#: templates/admin/panel.php:263 templates/panel/partials/call.php:67
+#: templates/admin/panel.php:280 templates/panel/partials/call.php:67
 msgid "at the issuer nearby to be served"
 msgstr ""
 
-#: templates/admin/panel.php:271 templates/admin/panel.php:275
+#: templates/admin/panel.php:288 templates/admin/panel.php:292
 #: templates/docs/devices.php:30
 msgid "Screen protection"
 msgstr ""
 
-#: templates/admin/panel.php:273
+#: templates/admin/panel.php:290
 msgid "A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels."
 msgstr ""
 
-#: templates/admin/panel.php:279
+#: templates/admin/panel.php:296
 msgid "Turn off outside opening hours"
 msgstr ""
 
-#: templates/admin/panel.php:282
+#: templates/admin/panel.php:299
 msgid "While the location is closed, the screen turns black with a small clock that moves around, and only items marked \"Outside opening hours\" play; it outranks \"Always\". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen."
 msgstr ""
 
-#: templates/admin/panel.php:291
+#: templates/admin/panel.php:308
 msgid "After a while with no movement in this panel's queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Devices → Panel defaults, to draw the desks' attention. A ticket an operator creates in the console counts as movement and lights nothing."
 msgstr ""
 
-#: templates/admin/panel.php:297
+#: templates/admin/panel.php:314
 msgid "Alert when a ticket arrives after the queues were idle"
 msgstr ""
 
-#: templates/admin/panel.php:302
+#: templates/admin/panel.php:319
 msgid "Alert the day's first ticket too"
 msgstr ""
 
-#: templates/admin/panel.php:305
+#: templates/admin/panel.php:322
 msgid "Never on a day that carried tickets from the day before."
 msgstr ""
 
-#: templates/admin/panel.php:309
+#: templates/admin/panel.php:326
 msgid "Minutes without movement"
 msgstr ""
 
-#: templates/admin/panel.php:311
+#: templates/admin/panel.php:328
 msgid "From 10 to 120, in steps of 5. Issuing, returning, forwarding, calling, finishing and marking absent are movement; while someone waits or is being served the panel is never idle."
 msgstr ""
 
-#: templates/admin/panel.php:318 templates/device.php:120
+#: templates/admin/panel.php:335 templates/device.php:120
 msgid "Diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:320
+#: templates/admin/panel.php:337
 msgid "Shows a card in a corner of the panel with what it knows about itself: its clock, its connection, its media and its sound. It never covers a call, a message or an emergency notice."
 msgstr ""
 
 #. translators: %d: minutes left.
-#: templates/admin/panel.php:325
+#: templates/admin/panel.php:342
 #, php-format
 msgid "Showing, for about %d more minute."
 msgid_plural "Showing, for about %d more minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/panel.php:330
+#: templates/admin/panel.php:347
 msgid "Hide diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:334
+#: templates/admin/panel.php:351
 msgid "For how long"
 msgstr ""
 
 #. translators: %d: minutes.
-#: templates/admin/panel.php:340
+#: templates/admin/panel.php:357
 #, php-format
 msgid "%d minute"
 msgid_plural "%d minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/panel.php:348
+#: templates/admin/panel.php:365
 msgid "Show diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:355
+#: templates/admin/panel.php:372
 msgid "Apply to other panels"
 msgstr ""
 
-#: templates/admin/panel.php:357
+#: templates/admin/panel.php:374
 msgid "Copies this panel's saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets, the texts when nobody waits and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel's location; the others keep theirs. Save this panel first if you changed something above."
 msgstr ""
 
-#: templates/admin/panel.php:359
+#: templates/admin/panel.php:376
 msgid "There is no other active panel yet."
 msgstr ""
 
 #. translators: %s: a location's name.
-#: templates/admin/panel.php:368
+#: templates/admin/panel.php:385
 #, php-format
 msgid "%s (this panel's location, queues included)"
 msgstr ""
 
-#: templates/admin/panel.php:384
+#: templates/admin/panel.php:401
 msgid "Apply to the ticked panels"
 msgstr ""
 
-#: templates/admin/panel.php:394
+#: templates/admin/panel.php:411
 msgid "Save panel"
 msgstr ""
 
@@ -12266,7 +12270,7 @@ msgid "whether the logo shows: the one chosen in Settings → **General**;"
 msgstr ""
 
 #: templates/docs/devices.php:305
-msgid "which queues it calls; none ticked means every queue;"
+msgid "which queues it calls, in two columns, **Available** and **This panel**, as an issuer's; none on the right means every queue;"
 msgstr ""
 
 #: templates/docs/devices.php:306

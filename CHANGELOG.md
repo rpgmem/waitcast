@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Panel themes, and a layout's own look and parts** (#777). **Theme**, on a panel's **Configure**, picks a set of fonts, corners and spacing; another plugin adds themes through `waitcast_panel_themes`, and the accent and background still win. A layout may bring its own stylesheet and its own partials and cards beside its file.
 - **Install the device app from the pairing screen** (#792). In Chrome or Edge 158 or later on a computer, **Install the app** installs the device page as the WaitCast app, which plays sound without a tap, through `navigator.install()`. Elsewhere nothing changes.
 - **The CPF or RF is shaped and checked on the screen** (#795). The console's entry form and the Access records search write it as `000.000.000-00` or `000.000-0` while it is typed; the console and the issuer refuse a CPF whose check digits do not match before sending, by the site's own rule, which still checks it again.
-- **Move a device, and choose an issuer's queues** (#799). An issuer's or a panel's **Configure** gains **Location**: the device moves at its next request, keeping its key, with its queue choice cleared and a panel out of its sync group. An issuer chooses its queues in two columns; none means every queue, and the site refuses the others.
+- **Move a device, and choose an issuer's queues** (#799, #801). An issuer's or a panel's **Configure** gains **Location**: the device moves at its next request, keeping its key, with its queue choice cleared and a panel out of its sync group. An issuer chooses its queues in two columns; none means every queue, and the site refuses the others. A panel's queues use the same two columns.
 
 ### Changed
 
