@@ -17,6 +17,7 @@
 	var PHOTO_SIDE = 800;
 	var PHOTO_QUALITY = 0.85;
 	var FIELDS = [ 'name', 'document', 'email', 'photo' ];
+	var Doc = 'undefined' !== typeof module && module.exports ? require( './document.js' ) : root.WaitCast.document;
 
 	/**
 	 * Wire the entry form.
@@ -219,13 +220,21 @@
 			if ( sending || ! chosen ) {
 				return Promise.resolve( false );
 			}
+			clearErrors();
+			// Checked here by the site's rule (#795), so a mistyped digit is
+			// caught before the round trip; the site checks it again.
+			var typed = part( 'document' ).value;
+			if ( '' !== Doc.digits( typed ) && '' === Doc.kind( typed ) ) {
+				say( 'document-error', strings.accessDocument );
+				part( 'document' ).focus();
+				return Promise.resolve( false );
+			}
 			sending = true;
 			part( 'send' ).disabled = true;
-			clearErrors();
 			var body = {
 				issuer: chosen.id,
 				name: part( 'name' ).value,
-				document: part( 'document' ).value,
+				document: Doc.digits( typed ),
 				email: 'off' === state( 'email' ) ? '' : part( 'email' ).value,
 				photo: photo,
 			};
@@ -264,6 +273,12 @@
 		} );
 		part( 'close' ).addEventListener( 'click', close );
 		part( 'station' ).addEventListener( 'change', applyStation );
+		// The CPF or RF takes its written shape as it is typed (#795).
+		part( 'document' ).addEventListener( 'input', function () {
+			var input = part( 'document' );
+			input.value = Doc.shape( input.value );
+			say( 'document-error', '' );
+		} );
 		part( 'photo' ).addEventListener( 'change', function ( event ) {
 			var files = event.target.files;
 			takePhoto( files && files.length ? files[ 0 ] : null );

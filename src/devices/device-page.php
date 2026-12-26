@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Devices;
 
 use WaitCast\Color;
+use WaitCast\Document;
 use WaitCast\Fit;
 use WaitCast\Format;
 use WaitCast\Content\Streams;
@@ -256,6 +257,7 @@ final class DevicePage {
 		}
 		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
 		Format::registerScript();
+		Document::registerScript();
 		Color::registerScript();
 		Fit::registerScript();
 		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
@@ -439,7 +441,7 @@ final class DevicePage {
 				),
 			)
 		);
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE, 'waitcast-issuer-printer', Signal::SCRIPT, Format::SCRIPT, Color::SCRIPT, Document::SCRIPT ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',

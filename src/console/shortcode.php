@@ -11,6 +11,7 @@ namespace WaitCast\Console;
 
 use WaitCast\Access\Identity;
 use WaitCast\Access\Roles;
+use WaitCast\Document;
 use WaitCast\Follow\Qr;
 use WaitCast\Format;
 use WaitCast\Panel\Signal;
@@ -115,7 +116,8 @@ final class Shortcode {
 		// The entry form (#377), for an operator who may register access while Free Form Certificate offers it.
 		$access = current_user_can( Roles::REGISTER_ACCESS ) && Identity::available();
 		if ( $access ) {
-			wp_enqueue_script( self::ACCESS_HANDLE, Plugin::asset( 'js/console-access.js' ), array( self::HANDLE ), Plugin::assetVersion( 'js/console-access.js' ), true );
+			Document::registerScript();
+			wp_enqueue_script( self::ACCESS_HANDLE, Plugin::asset( 'js/console-access.js' ), array( self::HANDLE, Document::SCRIPT ), Plugin::assetVersion( 'js/console-access.js' ), true );
 		}
 		wp_localize_script(
 			self::HANDLE,
@@ -247,6 +249,7 @@ final class Shortcode {
 			// Registering an entry (#377), read by console-access.js.
 			'accessRecorded'     => __( 'Entry recorded.', 'waitcast' ),
 			'accessPhotoFailed'  => __( 'This photo could not be read. Take it again.', 'waitcast' ),
+			'accessDocument'     => __( 'This CPF or RF is not valid. Check the digits.', 'waitcast' ),
 			'waitingNone'        => __( 'No ticket waiting', 'waitcast' ),
 			'waitingOne'         => __( '1 ticket waiting', 'waitcast' ),
 			/* translators: %d: how many tickets are waiting, two or more. */

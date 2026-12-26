@@ -8,6 +8,7 @@ const STRINGS = {
 	failed: 'The site did not answer.',
 	accessRecorded: 'Entry recorded.',
 	accessPhotoFailed: 'This photo could not be read. Take it again.',
+	accessDocument: 'This CPF or RF is not valid. Check the digits.',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', access: true, strings: STRINGS };
@@ -182,6 +183,32 @@ describe( 'console access form', () => {
 		expect( part( 'photo-preview' ).hidden ).toBe( true );
 	} );
 
+	it( 'writes the CPF or RF as it is typed, and clears its error (#795)', async () => {
+		const { app, part } = setup();
+		await app.load();
+		part( 'document-error' ).textContent = 'Old message';
+		part( 'document' ).value = '12345678909';
+		part( 'document' ).dispatchEvent( new Event( 'input' ) );
+		expect( part( 'document' ).value ).toBe( '123.456.789-09' );
+		expect( part( 'document-error' ).textContent ).toBe( '' );
+		part( 'document' ).value = '5181784';
+		part( 'document' ).dispatchEvent( new Event( 'input' ) );
+		expect( part( 'document' ).value ).toBe( '518.178-4' );
+	} );
+
+	it.each( [ '123.456.789-00', '111.111.111-11', '12345678' ] )( 'refuses %s on the screen, without sending (#795)', async ( typed ) => {
+		const { app, part, fetch } = setup();
+		await app.load();
+		part( 'open' ).click();
+		part( 'name' ).value = 'Ana Souza';
+		part( 'document' ).value = typed;
+		expect( await app.send() ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( part( 'document-error' ).textContent ).toBe( STRINGS.accessDocument );
+		expect( document.activeElement ).toBe( part( 'document' ) );
+		expect( part( 'send' ).disabled ).toBe( false );
+	} );
+
 	it( 'records an entry and forgets it', async () => {
 		const { app, part, fetch } = setup();
 		await app.load();
@@ -195,7 +222,7 @@ describe( 'console access form', () => {
 		const [ url, options ] = fetch.mock.calls[ 1 ];
 		expect( url ).toBe( CONFIG.root + '/access' );
 		expect( options.method ).toBe( 'POST' );
-		expect( JSON.parse( options.body ) ).toEqual( { issuer: 4, name: 'Ana Souza', document: '123.456.789-09', email: '', photo: 'data:image/jpeg;base64,AAAA' } );
+		expect( JSON.parse( options.body ) ).toEqual( { issuer: 4, name: 'Ana Souza', document: '12345678909', email: '', photo: 'data:image/jpeg;base64,AAAA' } );
 		expect( part( 'form' ).hidden ).toBe( true );
 		expect( part( 'done' ).hidden ).toBe( false );
 		expect( part( 'done' ).textContent ).toBe( STRINGS.accessRecorded );
