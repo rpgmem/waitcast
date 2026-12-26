@@ -385,6 +385,7 @@ DocMarkup::steps(
 	)
 );
 DocMarkup::para( __( 'The app covers the device page only, nothing else of the site.', 'waitcast' ) );
+DocMarkup::note( __( 'Firefox shows no **Install the app** button and does not install the panel as an app. Use Chrome, Edge or Opera for a panel, or let the site play sound in Firefox: click the permissions icon in the address bar and set Autoplay to Allow Audio and Video.', 'waitcast' ) );
 DocMarkup::note( __( 'Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site\'s address, which allows the sound without installing anything.', 'waitcast' ), 'tip' );
 
 DocMarkup::heading( 'devices', 'defaults', 'layout', $waitcast_sections['defaults'] );
