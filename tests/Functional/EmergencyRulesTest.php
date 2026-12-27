@@ -45,7 +45,7 @@ final class EmergencyRulesTest extends WP_UnitTestCase {
 	 * @param string $code   The expected code.
 	 * @param mixed  $answer What came back.
 	 */
-	private static function refused( string $code, mixed $answer ): void {
+	private static function assertRefused( string $code, mixed $answer ): void {
 		self::assertInstanceOf( WP_Error::class, $answer );
 		self::assertSame( $code, $answer->get_error_code() );
 		self::assertSame( array( 'status' => 400 ), $answer->get_error_data(), $code );
@@ -54,12 +54,12 @@ final class EmergencyRulesTest extends WP_UnitTestCase {
 
 	public function test_each_refusal_is_a_bad_request_that_says_why(): void {
 		$level = Emergency::DEFAULT_LEVEL;
-		self::refused( 'waitcast_emergency_title', Emergency::send( $this->location, $level, ' ', '', 5, time() ) );
-		self::refused( 'waitcast_emergency_minutes', Emergency::send( $this->location, $level, 'Leave', '', Messages::MINUTES_MAX + 1, time() ) );
-		self::refused( 'waitcast_emergency_level', Emergency::send( $this->location, 'fake-level', 'Leave', '', 5, time() ) );
-		self::refused( 'waitcast_emergency_location', Emergency::send( 999999, $level, 'Leave', '', 5, time() ) );
-		self::refused( 'waitcast_emergency_panels', Emergency::sendToPanels( array( 999999 ), $level, 'Leave', '', 5, time() ) );
-		self::refused( 'waitcast_emergency_where', Emergency::sendTo( false, array(), array(), $level, 'Leave', '', 5, time() ) );
+		self::assertRefused( 'waitcast_emergency_title', Emergency::send( $this->location, $level, ' ', '', 5, time() ) );
+		self::assertRefused( 'waitcast_emergency_minutes', Emergency::send( $this->location, $level, 'Leave', '', Messages::MINUTES_MAX + 1, time() ) );
+		self::assertRefused( 'waitcast_emergency_level', Emergency::send( $this->location, 'fake-level', 'Leave', '', 5, time() ) );
+		self::assertRefused( 'waitcast_emergency_location', Emergency::send( 999999, $level, 'Leave', '', 5, time() ) );
+		self::assertRefused( 'waitcast_emergency_panels', Emergency::sendToPanels( array( 999999 ), $level, 'Leave', '', 5, time() ) );
+		self::assertRefused( 'waitcast_emergency_where', Emergency::sendTo( false, array(), array(), $level, 'Leave', '', 5, time() ) );
 	}
 
 	public function test_the_longest_duration_is_allowed_and_nothing_is_autoloaded(): void {
