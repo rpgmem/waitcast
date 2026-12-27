@@ -11,6 +11,10 @@
  * take and its scroll width the space it needs; this writes their ratio
  * into `--wc-fit` only when the code needs more than it has.
  *
+ * A box that may wrap (`data-wc-fit="lines"`, such as the site's name
+ * beside the panel's logo, #816) is bounded by its height too: it takes
+ * its lines first and shrinks only when its text needs more of them.
+ *
  * - `one( el )`: fit one code now; returns the scale, 1 when it fits;
  * - `watch( root, selector, win )`: fit every match now, and again on the
  *   next frame after a code's text, a class, the structure, the window's
@@ -25,6 +29,18 @@
 	var VAR = '--wc-fit';
 
 	/**
+	 * Write a scale, the one place this file sets a style.
+	 *
+	 * @param {Element} el    The box.
+	 * @param {number}  scale The scale.
+	 * @return {number} The scale.
+	 */
+	function put( el, scale ) {
+		el.style.setProperty( VAR, String( scale ) );
+		return scale;
+	}
+
+	/**
 	 * Fit one code to its box.
 	 *
 	 * @param {Element} el The code.
@@ -33,14 +49,54 @@
 	function one( el ) {
 		el.style.removeProperty( VAR );
 		var room = el.clientWidth;
-		var need = el.scrollWidth;
 		// A hidden code measures nothing; it is fitted again once shown.
-		if ( ! room || need <= room + 1 ) {
+		if ( ! room ) {
 			return 1;
 		}
-		var scale = Math.floor( ( room / need ) * 1000 ) / 1000;
-		el.style.setProperty( VAR, String( scale ) );
-		return scale;
+		if ( 'lines' === el.getAttribute( 'data-wc-fit' ) ) {
+			return lines( el );
+		}
+		var need = el.scrollWidth;
+		if ( need <= room + 1 ) {
+			return 1;
+		}
+		return put( el, Math.floor( ( room / need ) * 1000 ) / 1000 );
+	}
+
+	/**
+	 * Whether a box's text runs past it, across or down.
+	 *
+	 * @param {Element} el The box.
+	 * @return {boolean} Whether it overflows.
+	 */
+	function over( el ) {
+		return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+	}
+
+	/**
+	 * Fit a box that wraps: smaller text takes more words a line, so the
+	 * scale is not a ratio of two sizes but the largest that fits, found by
+	 * halving the range a few times.
+	 *
+	 * @param {Element} el The box.
+	 * @return {number} The scale written, 1 when none was needed.
+	 */
+	function lines( el ) {
+		if ( ! over( el ) ) {
+			return 1;
+		}
+		var low = 0.2;
+		var high = 1;
+		for ( var step = 0; step < 8; step++ ) {
+			var mid = ( low + high ) / 2;
+			put( el, mid );
+			if ( over( el ) ) {
+				high = mid;
+			} else {
+				low = mid;
+			}
+		}
+		return put( el, Math.floor( low * 1000 ) / 1000 );
 	}
 
 	/**
