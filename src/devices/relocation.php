@@ -53,7 +53,7 @@ final class Relocation {
 			$id,
 			array(
 				'location_id'   => $location,
-				'settings'      => array() === $stored ? $device['settings'] : (string) wp_json_encode( $stored ),
+				'settings'      => array() === $stored ? $device['settings'] : Devices::encodeSettings( $stored ),
 				'sync_group_id' => null,
 			)
 		);

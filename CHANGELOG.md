@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A ticket code past three digits fits its box** (#759). A day's number goes on past 999, so a code with its sector (`RH 1000`) or a service prefix (`PC1006`) overflowed the call on a portrait panel in layout B, the next tickets of layout A, and wrapped on the follow page. A code now shrinks to its box only when it would not fit, and keeps its size everywhere else.
 - **The weekly Infection run reaches its report again** (#802). Ghostscript's complaint about a deliberately damaged PDF reached STDERR, where Infection stops its initial run; the mutation workflow now sends the tests' child processes' STDERR to a file of the report.
+- **An accented capture notice saves within its length** (#918). Device settings store an accent as itself instead of a `\u00e9` escape, through one `Devices::encodeSettings()`, so a 400-character notice in Portuguese no longer runs past the settings' 2000-character limit and fails as "The value of settings is not valid".
 
 ## [1.11.0] (2026-12-24) — `d8c1df9`
 

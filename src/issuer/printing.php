@@ -285,7 +285,7 @@ final class Printing {
 		} else {
 			$stored[ self::CODEPAGE_NUMBER ] = $number;
 		}
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $stored ) ) );
 	}
 
 	/**
@@ -308,7 +308,7 @@ final class Printing {
 			'until' => $now + self::CODE_TTL,
 			'tries' => 0,
 		);
-		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $stored ) ) ) {
+		if ( ! Devices::swapSettings( $id, $device['settings'], Devices::encodeSettings( $stored ) ) ) {
 			return new WP_Error( 'waitcast_print_busy', __( 'The issuer changed in the meantime. Try again.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		return array(
@@ -372,7 +372,7 @@ final class Printing {
 		} else {
 			$stored[ self::SETUP ]['tries'] = $tries;
 		}
-		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $stored ) ) ) {
+		if ( ! Devices::swapSettings( $id, $device['settings'], Devices::encodeSettings( $stored ) ) ) {
 			return new WP_Error( 'waitcast_print_busy', __( 'The code was used in the meantime. Make a new one on Devices.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( $right ) {

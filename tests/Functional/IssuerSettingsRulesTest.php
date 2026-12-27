@@ -192,6 +192,40 @@ final class IssuerSettingsRulesTest extends WP_UnitTestCase {
 		self::assertSame( array( CaptureSettings::NOTICE_KEY ), array_keys( $this->save( $id, array( CaptureSettings::NOTICE_KEY => str_repeat( 'a', CaptureSettings::NOTICE_MAX + 1 ) ) )[1] ) );
 	}
 
+	public function test_every_text_at_its_length_in_accented_characters_saves_together(): void {
+		add_filter( Identity::FILTER, static fn(): int => Identity::API );
+		$id     = $this->issuer();
+		$queues = array();
+		for ( $i = 0; $i < 20; $i++ ) {
+			$queues[] = (string) Queues::insert(
+				array(
+					'location_id' => $this->location,
+					'name'        => 'Fila ' . $i,
+				)
+			);
+		}
+		$notice = str_repeat( 'é', CaptureSettings::NOTICE_MAX );
+		$title  = str_repeat( 'ã', Display::CLOSED_TITLE_MAX );
+		self::assertSame(
+			array(),
+			$this->save(
+				$id,
+				array(
+					CaptureSettings::NOTICE_KEY => $notice,
+					Display::CLOSED_TITLE       => $title,
+					'queues_posted'             => '1',
+					QueueChoice::KEY            => $queues,
+				)
+			)[1],
+			'A notice and a title within their lengths save, whatever their accents.'
+		);
+		$settings = (string) $this->row( $id )['settings'];
+		self::assertStringContainsString( $notice, $settings, 'An accent is stored as itself, not as an escape.' );
+		self::assertStringContainsString( $title, $settings );
+		// The `settings` column's limit, in characters (Devices::COLUMNS).
+		self::assertLessThanOrEqual( 2000, mb_strlen( $settings ) );
+	}
+
 	public function test_a_retention_is_read_against_the_posted_purpose_and_the_same_days_need_no_confirmation(): void {
 		add_filter( Identity::FILTER, static fn(): int => Identity::API );
 		$id = $this->issuer();
