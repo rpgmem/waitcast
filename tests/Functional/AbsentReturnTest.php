@@ -17,6 +17,7 @@ use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\TicketFigures;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -178,9 +179,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	 * @param int $at     The moment.
 	 */
 	private function refusal( int $ticket, int $desk = 0, int $at = 0 ): string {
-		$result = TicketService::returnToQueue( $ticket, $desk ? $desk : $this->desk, self::OPERATOR, $at ? $at : $this->tick() );
-		self::assertInstanceOf( WP_Error::class, $result );
-		return $result->get_error_code();
+		return RefusalStatus::code( TicketService::returnToQueue( $ticket, $desk ? $desk : $this->desk, self::OPERATOR, $at ? $at : $this->tick() ) );
 	}
 
 	/**

@@ -20,6 +20,7 @@ use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -139,8 +140,7 @@ final class QueueCloseTest extends WP_UnitTestCase {
 	}
 
 	private function code( mixed $result ): string {
-		self::assertInstanceOf( WP_Error::class, $result );
-		return $result->get_error_code();
+		return RefusalStatus::code( $result );
 	}
 
 	/**

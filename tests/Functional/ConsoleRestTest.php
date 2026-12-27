@@ -21,6 +21,7 @@ use WaitCast\Queue\TicketService;
 use WaitCast\Rest\ConsoleController;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Settings;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
@@ -70,7 +71,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	 * The error code of an answer.
 	 */
 	private function errorCode( WP_REST_Response $response ): string {
-		return (string) ( $response->get_data()['code'] ?? '' );
+		return RefusalStatus::responseCode( $response );
 	}
 
 	/**
