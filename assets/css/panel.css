@@ -1415,11 +1415,18 @@
 	white-space: nowrap;
 }
 
-/* The weather and the clock, side by side (#225). */
+/*
+ * The weather, the clock and the device's state on one line that never
+ * wraps (#225, #816): the clock is the time alone, so the line fits every
+ * layout's column.
+ */
 .wc-panel-now {
 	display: flex;
+	flex-wrap: nowrap;
 	align-items: center;
+	min-width: 0;
 	gap: calc(var(--wc-p-unit) * 2);
+	white-space: nowrap;
 }
 
 .wc-panel-weather {
@@ -1446,9 +1453,10 @@
 	font-weight: 700;
 }
 
+/* The high and the low beside the temperature, not stacked under each other (#816). */
 .wc-panel-weather-range {
 	display: flex;
-	flex-direction: column;
+	gap: calc(var(--wc-p-unit) * 0.6);
 	font-size: 0.8em;
 	line-height: 1.1;
 	opacity: 0.8;
@@ -2242,12 +2250,6 @@
 	gap: calc(var(--wc-p-unit) * 0.8);
 	margin-left: auto;
 	opacity: 0.6;
-}
-
-/* Where the row is full (layout A's narrow strip), the glyphs take a line of their own. */
-.wc-panel-now:has(.wc-panel-status > :not([hidden])) {
-	flex-wrap: wrap;
-	row-gap: calc(var(--wc-p-unit) * 0.5);
 }
 
 .wc-panel.is-calling .wc-panel-status,

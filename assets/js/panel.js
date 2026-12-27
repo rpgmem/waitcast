@@ -101,6 +101,8 @@
 	// A new-ticket alert (#546) left waiting longer than this is old news.
 	var WAKE_STALE = 60 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
+	// The clocks show the time alone, on the 24-hour clock in every locale (#816).
+	var CLOCK_PARTS = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 	var ORBIT_EVERY = 30 * 1000;
 	var ORBIT_MIN = 15 * 1000;
 	var ORBIT_KEY = 'waitcast-orbit';
@@ -599,11 +601,7 @@
 			var clock = el.querySelector( '[data-wc-dark="clock"]' );
 			if ( clock ) {
 				var now = new Date( siteNow() );
-				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, {
-					timeZone: config.timezone || undefined,
-					hour: '2-digit',
-					minute: '2-digit',
-				} );
+				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone || undefined }, CLOCK_PARTS ) );
 				clock.textContent = darkFormat.format( now );
 				clock.setAttribute( 'datetime', now.toISOString() );
 				var spot = darkSpot( Math.floor( siteNow() / DARK_MOVE ) );
@@ -646,7 +644,9 @@
 		}
 
 		/**
-		 * The clock, in the site's timezone.
+		 * The clock, in the site's timezone: the time alone, on the 24-hour
+		 * clock whatever the locale, so the line under the logo always fits
+		 * its column (#816).
 		 */
 		function tick() {
 			step();
@@ -658,23 +658,10 @@
 			var now = new Date( siteNow() );
 			if ( ! clockFormat ) {
 				try {
-					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, {
-						timeZone: config.timezone || undefined,
-						weekday: 'short',
-						day: 'numeric',
-						month: 'short',
-						hour: '2-digit',
-						minute: '2-digit',
-					} );
+					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone || undefined }, CLOCK_PARTS ) );
 				} catch {
 					// A timezone the browser does not know: the device's own.
-					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, {
-						weekday: 'short',
-						day: 'numeric',
-						month: 'short',
-						hour: '2-digit',
-						minute: '2-digit',
-					} );
+					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, CLOCK_PARTS );
 				}
 			}
 			el.textContent = clockFormat.format( now );

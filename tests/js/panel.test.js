@@ -1420,11 +1420,23 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T15:05:00.000Z' );
 	} );
 
-	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
-		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { timezone: 'Not/AZone' } ), device } );
+	it( 'shows the time alone, on the 24-hour clock whatever the locale (#816)', async () => {
+		// 16:05 in São Paulo, which a 12-hour locale would write as 04:05 PM.
+		device.now = () => Date.now() + 6 * 60 * 60 * 1000;
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { locale: 'en-US' } ), device } );
 		device.answers.push( ok( board() ) );
 		await panel.start();
-		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).not.toBe( '' );
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toBe( '16:05', 'No weekday, day or month, and no AM/PM.' );
+
+		panel.draw( board( { phase: 'closed' } ) );
+		expect( q( '[data-wc-dark="clock"]' ).textContent ).toBe( '16:05' );
+	} );
+
+	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { locale: 'en-US', timezone: 'Not/AZone' } ), device } );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /^\d{2}:\d{2}$/ );
 		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T13:05:00.000Z' );
 	} );
 } );
