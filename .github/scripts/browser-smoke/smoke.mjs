@@ -68,12 +68,26 @@ function check( label, ok, detail = '' ) {
 }
 
 /**
+ * The console errors each page logged, read when a check on it fails so the
+ * report names a cause (#819).
+ *
+ * @type {Map<import('playwright').Page, string[]>}
+ */
+const consoleErrors = new Map();
+
+/**
  * Record every uncaught error and every failed WaitCast REST answer of a page.
  *
  * @param {import('playwright').Page} page The page.
  * @param {string}                    name What the page is, for the report.
  */
 function watch( page, name ) {
+	consoleErrors.set( page, [] );
+	page.on( 'console', ( message ) => {
+		if ( 'error' === message.type() ) {
+			consoleErrors.get( page ).push( message.text() );
+		}
+	} );
 	page.on( 'pageerror', ( error ) => check( `${ name }: no page error`, false, error.message ) );
 	page.on( 'response', ( response ) => {
 		if ( response.url().includes( '/waitcast/v1/' ) && response.status() >= 400 ) {
@@ -403,8 +417,20 @@ try {
 			const video = document.querySelector( 'video.wc-panel-stream' );
 			return !! video && ! video.paused && video.currentTime > 1;
 		}, null, { timeout: WAIT } ) );
+		// What a stream check reports when it fails (#819): the video's state
+		// and the page's console errors, so a failure that does not come back
+		// still names its cause.
+		const why = async ( page ) => {
+			const video = await page.evaluate( () => {
+				const el = document.querySelector( 'video.wc-panel-stream' );
+				return el ? `currentTime ${ el.currentTime.toFixed( 2 ) }, paused ${ el.paused }, readyState ${ el.readyState }, networkState ${ el.networkState }, error ${ el.error ? el.error.code : 'none' }` : 'no video.wc-panel-stream';
+			} ).catch( ( error ) => `video unreadable: ${ error.message }` );
+			const errors = consoleErrors.get( page ) || [];
+			return `${ video }; console errors: ${ errors.length ? errors.slice( -3 ).join( ' | ' ) : 'none' }`;
+		};
 		const native = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel' );
-		check( 'the panel plays a local HLS stream', await plays( native ) );
+		const nativePlays = await plays( native );
+		check( 'the panel plays a local HLS stream', nativePlays, nativePlays ? '' : await why( native ) );
 		const viaScript = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel without native HLS', ( context ) => context.addInitScript( () => {
 			// A browser without native HLS, as most desktop ones are.
 			const canPlay = HTMLMediaElement.prototype.canPlayType;
@@ -412,7 +438,18 @@ try {
 				return /mpegurl/i.test( type ) ? '' : canPlay.call( this, type );
 			};
 		} ) );
-		check( 'a panel without native HLS plays it through hls.js', await plays( viaScript ) && await viaScript.evaluate( () => !! document.querySelector( 'script[src*="libs/js/hls"]' ) && 'function' === typeof window.Hls ) );
+		// The three conditions apart, so a failure says which one it was.
+		const scriptPlays = await plays( viaScript );
+		const loaded = await viaScript.evaluate( () => ( {
+			script: !! document.querySelector( 'script[src*="libs/js/hls"]' ),
+			hls: 'function' === typeof window.Hls,
+		} ) );
+		const missing = [
+			scriptPlays ? '' : 'the video did not play past one second',
+			loaded.script ? '' : 'no libs/js/hls script in the page',
+			loaded.hls ? '' : 'window.Hls is not a function',
+		].filter( Boolean );
+		check( 'a panel without native HLS plays it through hls.js', 0 === missing.length, missing.length ? `${ missing.join( '; ' ) }; ${ await why( viaScript ) }` : '' );
 	}
 } finally {
 	await browser.close();
