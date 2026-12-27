@@ -46,7 +46,7 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/fit.js'              => array(
-			'reason' => 'a ticket code\'s scale to fit its box, the box\'s width over the code\'s, known only once both are laid out (#759)',
+			'reason' => 'a ticket code\'s or a panel name\'s scale to fit its box, known only once both are laid out (#759, #816)',
 			'found'  => array(
 				'.style.setProperty: .style.setProperty( VAR, String( scale' => 1,
 			),
