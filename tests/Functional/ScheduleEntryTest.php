@@ -20,8 +20,7 @@ use WP_UnitTestCase;
 /**
  * The fields a panel reads off every entry: a version of twelve hex digits
  * that changes with what the entry shows and only with it, no reload but a
- * page's own, and no same-site frame but a page's own (#814 follow-up of
- * #802's mutation run).
+ * page's own, and no same-site frame but a page's own (#817).
  *
  * @covers \WaitCast\Content\Schedule
  */
