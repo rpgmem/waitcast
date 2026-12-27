@@ -28,6 +28,8 @@ final class FollowPageRulesTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		AssetQueues::reset();
+		// A script localized by an earlier test would sit ahead of this one's data.
+		$GLOBALS['wp_scripts'] = null;
 	}
 
 	public function test_the_query_variable_is_declared(): void {
