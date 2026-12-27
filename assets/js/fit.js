@@ -29,6 +29,18 @@
 	var VAR = '--wc-fit';
 
 	/**
+	 * Write a scale, the one place this file sets a style.
+	 *
+	 * @param {Element} el    The box.
+	 * @param {number}  scale The scale.
+	 * @return {number} The scale.
+	 */
+	function put( el, scale ) {
+		el.style.setProperty( VAR, String( scale ) );
+		return scale;
+	}
+
+	/**
 	 * Fit one code to its box.
 	 *
 	 * @param {Element} el The code.
@@ -48,9 +60,7 @@
 		if ( need <= room + 1 ) {
 			return 1;
 		}
-		var scale = Math.floor( ( room / need ) * 1000 ) / 1000;
-		el.style.setProperty( VAR, String( scale ) );
-		return scale;
+		return put( el, Math.floor( ( room / need ) * 1000 ) / 1000 );
 	}
 
 	/**
@@ -79,16 +89,14 @@
 		var high = 1;
 		for ( var step = 0; step < 8; step++ ) {
 			var mid = ( low + high ) / 2;
-			el.style.setProperty( VAR, String( mid ) );
+			put( el, mid );
 			if ( over( el ) ) {
 				high = mid;
 			} else {
 				low = mid;
 			}
 		}
-		var scale = Math.floor( low * 1000 ) / 1000;
-		el.style.setProperty( VAR, String( scale ) );
-		return scale;
+		return put( el, Math.floor( low * 1000 ) / 1000 );
 	}
 
 	/**
