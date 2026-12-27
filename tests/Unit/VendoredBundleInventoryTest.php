@@ -32,7 +32,7 @@ final class VendoredBundleInventoryTest extends TestCase {
 	 * byte, its licence the package's `LICENSE`.
 	 */
 	private const FILES = array(
-		'hls-light-1.7.5.js'          => 'f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f',
+		'hls-light-1.7.5.min.js'      => 'f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f',
 		'hls-light-1.7.5.LICENSE.txt' => 'ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db',
 		'qrcodegen-1.8.0.min.js'      => '48615cac46c5d97bee0175066a166b8a360eefaeee542c96af643944b0da49ef',
 		'qrcodegen-1.8.0.LICENSE.txt' => '6e8893b0624b7023cd920236465349bb8cf075f9c8eb71130c24dbe764867fff',
@@ -63,9 +63,9 @@ final class VendoredBundleInventoryTest extends TestCase {
 		self::assertFileExists( self::dir() . '/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.min.js', 'A bumped version needs the renamed file.' );
 		$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/follow/qr.php' );
 		self::assertStringContainsString( "'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.min.js'", $source, 'The path is built from the constant, never a literal.' );
-		self::assertFileExists( self::dir() . '/hls-light-' . Streams::HLS_VERSION . '.js', 'A bumped hls.js needs the renamed file.' );
+		self::assertFileExists( self::dir() . '/hls-light-' . Streams::HLS_VERSION . '.min.js', 'A bumped hls.js needs the renamed file.' );
 		$streams = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/content/streams.php' );
-		self::assertStringContainsString( "'libs/js/hls-light-' . self::HLS_VERSION . '.js'", $streams, 'The path is built from the constant, never a literal.' );
+		self::assertStringContainsString( "'libs/js/hls-light-' . self::HLS_VERSION . '.min.js'", $streams, 'The path is built from the constant, never a literal.' );
 		$distignore = (string) file_get_contents( dirname( __DIR__, 2 ) . '/.distignore' );
 		self::assertDoesNotMatchRegularExpression( '#^/?libs#m', $distignore, 'The bundles ship in the zip.' );
 	}
