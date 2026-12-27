@@ -427,6 +427,31 @@ final class DayCloseTest extends WP_UnitTestCase {
 		self::assertSame( array( $this->queue => 2, $finance => 1 ), $offers );
 	}
 
+	public function test_an_operator_is_offered_every_queue_of_the_desk_past_those_it_does_not_serve(): void {
+		$this->weekdays();
+		$this->allow( Locations::CLOSE_ANY );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		self::assertTrue( Desks::setQueues( $this->desk, array( $finance ) ) );
+
+		$offers = DayClose::view( $this->operator, (array) Desks::find( $this->desk ), $this->tick() )['queues'];
+		self::assertSame( array( $finance ), array_column( $offers, 'queue' ), 'Main comes first and is skipped, Finance is still offered.' );
+	}
+
+	public function test_a_queue_s_close_settles_its_tickets_past_another_queue_s(): void {
+		$this->weekdays();
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		$payment = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $finance, 'name' => 'Payment' ) );
+		$first   = TicketService::issue( $payment, TicketService::TYPE_GENERAL, 'Carla Dias', TicketService::SOURCE_ISSUER, array(), $this->tick() );
+		self::assertIsArray( $first );
+		$main = $this->issue( array(), 'Ana Silva' )[0];
+
+		$at = $this->tick();
+		self::assertTrue( DayClose::closeAt( $this->manager, $this->location, $this->queue, Locations::LEFTOVER_DISCARD, $at ) );
+		DayClose::settleDue( $at + DayClose::UNDO_SECONDS );
+		self::assertSame( TicketService::STATUS_UNATTENDED, $this->now( $main )['status'], 'Main\'s ticket is settled.' );
+		self::assertSame( TicketService::STATUS_ISSUED, $this->now( $first )['status'], 'Finance\'s, issued first, still waits.' );
+	}
+
 	public function test_a_close_starts_on_the_queue_s_own_rule_or_the_location_s(): void {
 		$this->allow( Locations::CLOSE_ANY, Locations::LEFTOVER_DISCARD );
 		self::assertTrue( Queues::update( $this->queue, array( 'leftover' => Locations::LEFTOVER_CARRY ) ) );
