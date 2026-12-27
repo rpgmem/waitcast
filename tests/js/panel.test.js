@@ -242,6 +242,8 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="content"] .p' ).textContent ).toBe( 'Centro' );
 		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="logo"] span' ).textContent ).toBe( 'Escola' );
+		// Up to two lines before it shrinks (#816).
+		expect( q( '[data-waitcast-panel="logo"] span' ).getAttribute( 'data-wc-fit' ) ).toBe( 'lines' );
 		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /10:05/ );
 		// The first board is not a new call: it was announced before a reload.
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );

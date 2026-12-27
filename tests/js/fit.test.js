@@ -49,6 +49,41 @@ describe( 'fitting one code (#759)', () => {
 	} );
 } );
 
+describe( 'fitting a box that wraps (#816)', () => {
+	/**
+	 * A site's name two lines tall, whose text needs `height * scale`
+	 * pixels down at a scale and always fits across.
+	 */
+	function name( height, attr ) {
+		const el = code( 300, 300 );
+		if ( attr ) {
+			el.setAttribute( 'data-wc-fit', 'lines' );
+		}
+		const scale = () => Number( el.style.getPropertyValue( VAR ) || 1 );
+		Object.defineProperty( el, 'clientHeight', { configurable: true, get: () => 46 } );
+		Object.defineProperty( el, 'scrollHeight', { configurable: true, get: () => height * scale() } );
+		return el;
+	}
+
+	it( 'leaves a name that fits its two lines', () => {
+		const el = name( 46, true );
+		expect( one( el ) ).toBe( 1 );
+		expect( el.style.getPropertyValue( VAR ) ).toBe( '' );
+	} );
+
+	it( 'shrinks a name that needs more lines to the largest scale that fits', () => {
+		const el = name( 90, true );
+		const scale = one( el );
+		expect( 90 * scale ).toBeLessThanOrEqual( 47 );
+		expect( scale ).toBeGreaterThan( 0.5 );
+		expect( el.style.getPropertyValue( VAR ) ).toBe( String( scale ) );
+	} );
+
+	it( 'reads the height only of a box that may wrap', () => {
+		expect( one( name( 90, false ) ) ).toBe( 1 );
+	} );
+} );
+
 describe( 'watching a screen\'s codes (#759)', () => {
 	afterEach( () => {
 		document.body.innerHTML = '';

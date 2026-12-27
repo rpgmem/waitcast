@@ -639,6 +639,8 @@
 				el.appendChild( img );
 			} else {
 				var name = doc.createElement( 'span' );
+				// Up to two lines, then smaller (#816).
+				name.setAttribute( 'data-wc-fit', 'lines' );
 				name.textContent = config.site || '';
 				el.appendChild( name );
 			}
