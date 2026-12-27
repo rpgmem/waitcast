@@ -181,6 +181,9 @@ final class LocationFileTest extends WP_UnitTestCase {
 			)
 		);
 		$service = array( 'key' => 'service:1', 'queue' => 'queue:1', 'name' => 'S', 'prefix_general' => 'A', 'position' => 0, 'active' => true, 'booking_calendar' => '', 'wait_target' => 0, 'card_color' => '' );
+		$queue   = array( 'key' => 'queue:1', 'name' => 'Q', 'code' => '', 'place' => '', 'position' => 0, 'own_hours' => false, 'leftover' => '', 'accept_forwarded_late' => false );
+		$desk    = array( 'key' => 'desk:1', 'label' => 'D', 'service' => null, 'position' => 0, 'queues' => array( 'queue:1' ), 'modes' => array() );
+		$hours   = array( 'queue' => null, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' );
 		return array(
 			'empty'             => array( ' ', 'empty' ),
 			'not JSON'          => array( '{"format": 1,', 'JSON' ),
@@ -196,6 +199,30 @@ final class LocationFileTest extends WP_UnitTestCase {
 			'a database id'     => array( $valid( array( 'hours' => array( array( 'queue' => 12, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) ) ) ), '"hours"' ),
 			'too many rows'     => array( $valid( array( 'closures' => array_fill( 0, LocationFile::MAX_ROWS + 1, array( 'day' => '2099-01-01', 'label' => '' ) ) ) ), '"closures"' ),
 			'too large'         => array( str_repeat( ' ', LocationFile::MAX_BYTES ) . '{}', 'too large' ),
+			'a call order not a list' => array( $valid( array( 'call_order' => 'x' ) ), '"call_order"' ),
+			'a part not a list'       => array( $valid( array( 'closures' => 'x' ) ), '"closures"' ),
+			'a part keyed by name'    => array( $valid( array( 'closures' => array( 'a' => array( 'day' => '2099-01-01', 'label' => '' ) ) ) ), '"closures"' ),
+			'a row not an object'     => array( $valid( array( 'closures' => array( 1 ) ) ), '"closures"' ),
+			'a closure with no day'   => array( $valid( array( 'closures' => array( array( 'label' => '' ) ) ) ), '"closures"' ),
+			'a key not a string'      => array( $valid( array( 'queues' => array( array( 'key' => array( 'queue:1' ) ) + $queue ) ) ), '"queues"' ),
+			'a queue with no name'    => array( $valid( array( 'queues' => array( array_diff_key( $queue, array( 'name' => 0 ) ) ) ) ), '"queues"' ),
+			'a queue with no place'   => array( $valid( array( 'queues' => array( array_diff_key( $queue, array( 'leftover' => 0 ) ) ) ) ), '"queues"' ),
+			'a position as text'      => array( $valid( array( 'queues' => array( array( 'position' => '0' ) + $queue ) ) ), '"queues"' ),
+			'a switch as a number'    => array( $valid( array( 'queues' => array( array( 'own_hours' => 0 ) + $queue ) ) ), '"queues"' ),
+			'the last switch missing' => array( $valid( array( 'queues' => array( array_diff_key( $queue, array( 'accept_forwarded_late' => 0 ) ) ) ) ), '"queues"' ),
+			'a service under a service' => array( $valid( array( 'services' => array( $service, array( 'key' => 'service:2', 'queue' => 'service:1' ) + $service ) ) ), '"services"' ),
+			'a service with no colour'  => array( $valid( array( 'services' => array( array_diff_key( $service, array( 'card_color' => 0 ) ) ) ) ), '"services"' ),
+			'a target as text'          => array( $valid( array( 'services' => array( array( 'wait_target' => '0' ) + $service ) ) ), '"services"' ),
+			'a service on as text'      => array( $valid( array( 'services' => array( array( 'active' => 'yes' ) + $service ) ) ), '"services"' ),
+			'a desk with no label'      => array( $valid( array( 'desks' => array( array_diff_key( $desk, array( 'label' => 0 ) ) ) ) ), '"desks"' ),
+			'a desk with no position'   => array( $valid( array( 'desks' => array( array_diff_key( $desk, array( 'position' => 0 ) ) ) ) ), '"desks"' ),
+			'a desk\'s queues by name'  => array( $valid( array( 'desks' => array( array( 'queues' => array( 'a' => 'queue:1' ) ) + $desk ) ) ), '"desks"' ),
+			'a desk\'s modes as text'   => array( $valid( array( 'desks' => array( array( 'modes' => 'x' ) + $desk ) ) ), '"desks"' ),
+			'a mode for a queue'        => array( $valid( array( 'desks' => array( array( 'modes' => array( 'queue:1' => 'all' ) ) + $desk ) ) ), '"desks"' ),
+			'a mode as a number'        => array( $valid( array( 'services' => array( $service ), 'desks' => array( array( 'modes' => array( 'service:1' => 1 ) ) + $desk ) ) ), '"desks"' ),
+			'hours with no weekday'     => array( $valid( array( 'hours' => array( array_diff_key( $hours, array( 'weekday' => 0 ) ) ) ) ), '"hours"' ),
+			'hours with no last issue'  => array( $valid( array( 'hours' => array( array_diff_key( $hours, array( 'last_issue' => 0 ) ) ) ) ), '"hours"' ),
+			'hours of a service'        => array( $valid( array( 'services' => array( $service ), 'hours' => array( array( 'queue' => 'service:1' ) + $hours ) ) ), '"hours"' ),
 		);
 	}
 
@@ -210,7 +237,87 @@ final class LocationFileTest extends WP_UnitTestCase {
 		$read   = LocationFile::read( $body );
 		self::assertInstanceOf( WP_Error::class, $read );
 		self::assertStringContainsString( $says, $read->get_error_message() );
+		self::assertSame( array( 'status' => 400 ), $read->get_error_data() );
 		self::assertSame( $before, $this->rows() );
+	}
+
+	/**
+	 * A file of one queue and one service, with changes.
+	 *
+	 * @param array<string, mixed> $change Parts to replace.
+	 */
+	private static function small( array $change = array() ): string {
+		return (string) wp_json_encode(
+			array_replace(
+				array(
+					'format'   => 1,
+					'location' => array( 'name' => 'X' ),
+					'queues'   => array(
+						array( 'key' => 'queue:1', 'name' => 'Q', 'code' => '', 'place' => '', 'position' => 0, 'own_hours' => false, 'leftover' => '', 'accept_forwarded_late' => false ),
+					),
+					'services' => array(
+						array( 'key' => 'service:1', 'queue' => 'queue:1', 'name' => 'S', 'prefix_general' => 'A', 'position' => 0, 'active' => true, 'booking_calendar' => 'ffc:1', 'wait_target' => 0, 'card_color' => '' ),
+						array( 'key' => 'service:2', 'queue' => 'queue:1', 'name' => 'T', 'prefix_general' => 'B', 'position' => 1, 'active' => true, 'booking_calendar' => 'ffc:2', 'wait_target' => 0, 'card_color' => '' ),
+					),
+				),
+				$change
+			)
+		);
+	}
+
+	public function test_a_file_at_the_limits_is_read(): void {
+		$body = self::small();
+		self::assertIsArray( LocationFile::read( str_pad( $body, LocationFile::MAX_BYTES ) ), 'A file of exactly the largest size is read.' );
+		$full = LocationFile::read( self::small( array( 'closures' => array_fill( 0, LocationFile::MAX_ROWS, array( 'day' => '2099-01-01', 'label' => '' ) ) ) ) );
+		self::assertIsArray( $full, 'A part of exactly the most rows is read.' );
+		self::assertCount( LocationFile::MAX_ROWS, $full['closures'] );
+
+		$read = LocationFile::read( self::small( array( 'desks' => array( array( 'key' => 'desk:1', 'label' => 'D', 'service' => 'service:1', 'position' => 0, 'queues' => array( 'queue:1' ), 'modes' => array( 'service:2' => 'none' ) ) ) ) ) );
+		self::assertIsArray( $read );
+		self::assertSame( array( 'S' => 'ffc:1', 'T' => 'ffc:2' ), LocationFile::calendars( $read ), 'Every linked calendar is named.' );
+	}
+
+	public function test_an_import_of_a_file_that_does_not_say_whether_it_is_on_switches_it_on(): void {
+		$read = LocationFile::read( self::small() );
+		self::assertIsArray( $read );
+		$copy = LocationFile::import( $read, 'Copy' );
+		self::assertIsInt( $copy );
+		self::assertTrue( Locations::find( $copy )['active'] ?? null );
+	}
+
+	public function test_a_row_this_site_refuses_answers_400(): void {
+		$read = LocationFile::read( self::small( array( 'location' => array( 'name' => 'X', 'numbering' => 'nonsense' ) ) ) );
+		self::assertIsArray( $read );
+		$copy = LocationFile::import( $read, 'Broken' );
+		self::assertInstanceOf( WP_Error::class, $copy );
+		self::assertSame( array( 'status' => 400 ), $copy->get_error_data() );
+	}
+
+	public function test_an_export_puts_what_a_desk_serves_and_the_hours_in_a_fixed_order(): void {
+		$queues   = Queues::where( array( 'location_id' => $this->location ), 'position' );
+		$services = Services::where( array( 'location_id' => $this->location ), 'position' );
+		// The first rows by id go last by position, so ids and keys disagree.
+		self::assertTrue( Queues::update( (int) $queues[0]['id'], array( 'position' => 9 ) ) );
+		self::assertTrue( Services::update( (int) $services[0]['id'], array( 'position' => 9 ) ) );
+		$desk = (int) Desks::where( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) )[0]['id'];
+		self::assertTrue( Desks::setQueues( $desk, array( (int) $queues[0]['id'], (int) $queues[1]['id'] ) ) );
+		self::assertTrue( Desks::setModes( $desk, array( (int) $services[0]['id'] => Desks::MODE_NONE, (int) $services[1]['id'] => Desks::MODE_PRIORITY ) ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 5, 'opens' => '08:00', 'closes' => '12:00', 'last_issue' => '11:00' ) );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- hours of a queue that is gone, which the model would refuse.
+		$wpdb->insert( Schema::table( Schema::HOURS ), array( 'location_id' => $this->location, 'queue_id' => 999999, 'weekday' => 0, 'opens' => '08:00:00', 'closes' => '09:00:00', 'last_issue' => '08:30:00' ) );
+
+		$file  = LocationFile::export( $this->location, '2099-01-02' );
+		self::assertIsArray( $file );
+		$desk2 = $file['desks'][1];
+		self::assertSame( array( 'queue:1', 'queue:2' ), $desk2['queues'] );
+		self::assertSame( array( 'service:1', 'service:3' ), array_keys( $desk2['modes'] ) );
+		self::assertSame(
+			array( array( null, 1 ), array( null, 2 ), array( null, 5 ), array( 'queue:1', 3 ) ),
+			array_map( static fn( array $line ): array => array( $line['queue'], $line['weekday'] ), $file['hours'] ),
+			'The location\'s hours by weekday, then each queue\'s; a queue that is gone leaves its hours out.'
+		);
+		self::assertSame( array( array( 'day' => '2099-01-02', 'label' => 'Inventory' ) ), $file['closures'], 'A closure on the day of the export travels.' );
 	}
 
 	public function test_a_row_this_site_refuses_undoes_the_whole_import(): void {
