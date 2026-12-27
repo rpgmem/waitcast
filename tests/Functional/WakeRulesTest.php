@@ -159,8 +159,10 @@ final class WakeRulesTest extends WP_UnitTestCase {
 		);
 		self::assertSame( array( $panel ), Wake::arrived( $ticket, false, $now ) );
 		$kept = (array) get_option( Wake::OPTION );
+		$expected = array( 902, $panel );
+		sort( $expected );
 		ksort( $kept );
-		self::assertSame( array( 902, $panel ), array_keys( $kept ) );
+		self::assertSame( $expected, array_keys( $kept ) );
 		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Wake::OPTION ) );
 		self::assertContains( $autoload, array( 'no', 'off' ) );
 	}
