@@ -67,6 +67,13 @@ final class WeatherTest extends WP_UnitTestCase {
 	 */
 	private ?array $answer = null;
 
+	/**
+	 * The arguments of each request, in order.
+	 *
+	 * @var list<mixed>
+	 */
+	private array $args = array();
+
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
@@ -74,6 +81,7 @@ final class WeatherTest extends WP_UnitTestCase {
 		delete_option( Settings::OPTION );
 		wp_clear_scheduled_hook( Weather::HOOK );
 		$this->asked    = array();
+		$this->args     = array();
 		$this->answer   = array( self::FORECAST, 200 );
 		$this->location = (int) Locations::insert(
 			array(
@@ -104,8 +112,9 @@ final class WeatherTest extends WP_UnitTestCase {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	public function http( mixed $pre, mixed $args, string $url ): array|\WP_Error {
-		unset( $pre, $args );
+		unset( $pre );
 		$this->asked[] = $url;
+		$this->args[]  = $args;
 		if ( null === $this->answer ) {
 			return new \WP_Error( 'http_request_failed', 'down' );
 		}
@@ -262,6 +271,141 @@ final class WeatherTest extends WP_UnitTestCase {
 		foreach ( Weather::ICON_NAMES as $name ) {
 			self::assertTrue( \WaitCast\Icons::has( $name ), $name );
 		}
+	}
+
+	public function test_each_code_range_takes_its_drawing_at_both_ends(): void {
+		$cases = array(
+			'fog'     => array( 45, 48 ),
+			'drizzle' => array( 51, 57 ),
+			'rain'    => array( 61, 67, 80, 82 ),
+			'snow'    => array( 71, 77, 85, 86 ),
+			'storm'   => array( 95, 99 ),
+			'cloud'   => array( 3, 44, 47, 49, 50, 58, 60, 68, 70, 78, 79, 83, 84, 87, 94, 100 ),
+		);
+		foreach ( $cases as $icon => $codes ) {
+			foreach ( $codes as $code ) {
+				self::assertSame( $icon, Weather::icon( $code, true ), (string) $code );
+			}
+		}
+	}
+
+	public function test_a_forecast_is_asked_again_only_once_it_is_older_than_the_kept_time(): void {
+		update_option( Settings::OPTION, array( 'weather_minutes' => 60 ) );
+		Weather::refresh();
+		$key    = (string) Weather::keyOf( Locations::find( $this->location ) );
+		$now    = time();
+		$keep   = static function ( int $fetched, int $tried ) use ( $key ): void {
+			$stored                     = (array) get_option( Weather::OPTION );
+			$stored[ $key ]['fetched_at'] = $fetched;
+			$stored[ $key ]['tried_at']   = $tried;
+			update_option( Weather::OPTION, $stored, false );
+			wp_clear_scheduled_hook( Weather::HOOK );
+		};
+		$fresh  = $now - Weather::fresh();
+		$retry  = $now - Weather::RETRY;
+
+		$keep( $fresh, 0 );
+		self::assertNotNull( Weather::forLocation( $this->location, $now ) );
+		self::assertFalse( wp_next_scheduled( Weather::HOOK ), 'Exactly the kept time old is still fresh.' );
+		$keep( $fresh - 1, $retry );
+		Weather::forLocation( $this->location, $now );
+		self::assertFalse( wp_next_scheduled( Weather::HOOK ), 'Tried exactly the retry time ago waits.' );
+		$keep( $fresh - 1, $retry - 1 );
+		Weather::forLocation( $this->location, $now );
+		self::assertNotFalse( wp_next_scheduled( Weather::HOOK ) );
+
+		$keep( $now - Weather::stale(), $now );
+		self::assertNotNull( Weather::forLocation( $this->location, $now ), 'Exactly the stale time old is still shown.' );
+
+		$asked = count( $this->asked );
+		$keep( time() - Weather::fresh(), 0 );
+		Weather::refresh();
+		self::assertCount( $asked, $this->asked, 'The job leaves a forecast exactly the kept time old.' );
+		$keep( 0, time() - Weather::RETRY );
+		Weather::refresh();
+		self::assertCount( $asked, $this->asked, 'The job waits on a pair tried exactly the retry time ago.' );
+		$keep( 0, 0 );
+		Weather::refresh();
+		self::assertCount( $asked + 1, $this->asked );
+	}
+
+	public function test_the_job_walks_every_location_and_keeps_a_failed_pair_out_of_the_autoload(): void {
+		Locations::insert( array( 'name' => 'No weather' ) );
+		Locations::insert( array( 'name' => 'Next door', 'latitude' => '-23.551', 'longitude' => '-46.6331' ) );
+		Locations::insert( array( 'name' => 'Far away', 'latitude' => '10', 'longitude' => '20' ) );
+		$this->answer = null;
+		Weather::refresh();
+		self::assertCount( 2, $this->asked, 'A location without coordinates or sharing a pair does not stop the others.' );
+		self::assertSame( array( 'timeout' => Weather::TIMEOUT ), array_intersect_key( (array) $this->args[0], array( 'timeout' => 0 ) ) );
+		self::assertStringContainsString( 'forecast_days=1', $this->asked[0] );
+
+		$stored = get_option( Weather::OPTION );
+		self::assertIsArray( $stored );
+		self::assertCount( 2, $stored );
+		$entry = $stored['10.00,20.00'];
+		self::assertSame( array( 0, 0, 0, 0, 0, true ), array( $entry['fetched_at'], $entry['temperature'], $entry['high'], $entry['low'], $entry['code'], $entry['day'] ), 'A pair never fetched is kept empty, tried now.' );
+		self::assertArrayNotHasKey( Weather::OPTION, wp_load_alloptions(), 'The forecasts are not loaded on every request.' );
+	}
+
+	public function test_a_forecast_is_read_with_its_numbers_rounded_and_every_field_required(): void {
+		$this->answer = array(
+			array(
+				'current' => array( 'temperature_2m' => 26.4, 'weather_code' => '61', 'is_day' => '0' ),
+				'daily'   => array( 'temperature_2m_max' => array( 29.6 ), 'temperature_2m_min' => array( 18.4 ) ),
+			),
+			200,
+		);
+		self::assertSame( array( 'temperature' => 26, 'high' => 30, 'low' => 18, 'code' => 61, 'day' => false ), Weather::fetch( 1.0, 2.0 ) );
+		$this->answer[0]['current'] = array( 'temperature_2m' => 26.4, 'weather_code' => 61 );
+		self::assertTrue( Weather::fetch( 1.0, 2.0 )['day'] ?? null, 'No day flag reads as day.' );
+
+		foreach ( array( 'temperature_2m', 'weather_code' ) as $field ) {
+			$answer = self::FORECAST;
+			unset( $answer['current'][ $field ] );
+			$this->answer = array( $answer, 200 );
+			self::assertNull( Weather::fetch( 1.0, 2.0 ), $field );
+		}
+		foreach ( array( 'temperature_2m_max', 'temperature_2m_min' ) as $field ) {
+			$answer = self::FORECAST;
+			unset( $answer['daily'][ $field ] );
+			$this->answer = array( $answer, 200 );
+			self::assertNull( Weather::fetch( 1.0, 2.0 ), $field );
+		}
+	}
+
+	public function test_a_kept_entry_missing_a_value_reads_it_as_zero(): void {
+		$key = (string) Weather::keyOf( Locations::find( $this->location ) );
+		$now = time();
+		update_option( Weather::OPTION, array( $key => array( 'fetched_at' => (string) $now, 'tried_at' => $now, 'day' => 1 ) ), false );
+		$view = Weather::forLocation( $this->location, $now );
+		self::assertNotNull( $view );
+		self::assertSame( $now, $view['fetched_at'], 'A time kept as text reads as a number.' );
+		self::assertSame( array( 'clear-sky', 0, 0, 0 ), array( $view['icon'], $view['temperature'], $view['high'], $view['low'] ) );
+		update_option( Weather::OPTION, array( $key => array( 'fetched_at' => time(), 'tried_at' => time(), 'temperature' => '21', 'high' => '25', 'low' => '15', 'code' => '2' ) ), false );
+		$view = Weather::forLocation( $this->location, time() );
+		self::assertNotNull( $view );
+		self::assertSame( array( 'cloudy-night', 21, 25, 15 ), array( $view['icon'], $view['temperature'], $view['high'], $view['low'] ) );
+	}
+
+	public function test_the_place_search_skips_what_it_cannot_place_and_trims_the_label(): void {
+		$this->answer = array(
+			array(
+				'results' => array(
+					array( 'name' => 'No longitude', 'latitude' => 1 ),
+					array( 'latitude' => 1, 'longitude' => 2 ),
+					array( 'name' => str_repeat( 'é', 200 ), 'latitude' => 10, 'longitude' => -23.5 ),
+				),
+			),
+			200,
+		);
+		$places = Weather::places( 'x', 'en' );
+		self::assertIsArray( $places );
+		self::assertCount( 1, $places );
+		self::assertSame( array( str_repeat( 'é', 150 ), '10', '-23.5' ), array( $places[0]['label'], $places[0]['latitude'], $places[0]['longitude'] ) );
+		self::assertSame( array( 'timeout' => Weather::TIMEOUT ), array_intersect_key( (array) end( $this->args ), array( 'timeout' => 0 ) ) );
+
+		$this->answer[1] = 500;
+		self::assertNull( Weather::places( 'x', 'en' ) );
 	}
 
 	public function test_the_place_search_answers_a_location_manager_only(): void {
