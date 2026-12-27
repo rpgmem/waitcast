@@ -23,7 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The vendored libraries are listed in the main plugin file, and hls.js is 1.7.5** (#805, #806). `waitcast.php` declares each bundle's version, upstream and licence, as Free Form Certificate does; the panel's HLS player moves from hls.js 1.7.4 to 1.7.5.
 - **The QR encoder ships minified** (#804). qrcodegen publishes TypeScript only, so `libs/js/qrcodegen-1.8.0.min.js` is the compiled file run through terser: 12 KB instead of 45 KB, the same bytes as Free Form Certificate's copy.
 - **The hls.js light build is named for what it is** (#810): `libs/js/hls-light-1.7.5.min.js`, the same bytes, since it is npm's minified build.
-- **The line under a panel's logo stays on one line** (#816). The clock shows the time alone, on the 24-hour clock in every language, and the weather's high and low sit beside the temperature, so the weather, the clock and the device's state fit the column on every layout, landscape or portrait.
+- **A panel's logo, weather, clock and state share one line** (#816). The logo, or the site's name, keeps a share of the row and the rest takes what is left; the clock shows the time alone, on the 24-hour clock, the high and low sit beside the temperature, and whichever side needs more than it has shrinks to fit rather than wrap or run off the screen.
 
 ### Fixed
 

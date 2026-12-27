@@ -352,9 +352,10 @@
 		var config = env.config || {};
 		var rootEl = doc.querySelector( '[data-wc-panel="root"]' );
 		// A code shrinks to its box rather than overflow it, whatever its
-		// length (#759): the call's and the next tickets'.
+		// length (#759): the call's and the next tickets'. So do the site's
+		// name and the line beside it, which share one row (#816).
 		if ( rootEl ) {
-			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket', win );
+			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket, .wc-panel-logo > span, .wc-panel-now', win );
 		}
 		var layout = null;
 		// The tokens the current theme set on the root (#777).

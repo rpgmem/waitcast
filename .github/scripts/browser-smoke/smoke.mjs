@@ -206,14 +206,17 @@ async function headLine( page ) {
 			return 'no line under the logo';
 		}
 		const edge = Math.min( now.parentElement.getBoundingClientRect().right, window.innerWidth ) + 1;
-		const parts = [ ...now.children ].map( ( el ) => el.getBoundingClientRect() ).filter( ( box ) => box.width > 0 );
+		// The logo, or the site's name, shares the row with the line (#816).
+		const logo = now.parentElement.querySelector( ':scope > .wc-panel-logo' );
+		const parts = [ ...now.children, logo ].filter( Boolean ).map( ( el ) => el.getBoundingClientRect() ).filter( ( box ) => box.width > 0 );
 		const middles = parts.map( ( box ) => box.top + ( box.height / 2 ) );
 		const shortest = Math.min( ...parts.map( ( box ) => box.height ) );
 		const clock = document.querySelector( '[data-waitcast-panel="clock"]' );
 		if ( Math.max( ...middles ) - Math.min( ...middles ) > shortest / 2 ) {
-			return 'its parts take more than one line';
+			return 'the logo and its parts take more than one line';
 		}
-		const past = [ ...now.querySelectorAll( '*' ) ].some( ( el ) => el.getBoundingClientRect().right > edge );
+		// A part shrunk to its box may still be laid out past it, clipped.
+		const past = now.scrollWidth > now.clientWidth + 1 || now.getBoundingClientRect().right > edge;
 		if ( past ) {
 			return 'it runs past its column';
 		}
