@@ -43,16 +43,25 @@ final class PagePreviewTest extends WP_UnitTestCase {
 	 */
 	private array $asked = array();
 
+	/**
+	 * The arguments of each request, by address.
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private array $args = array();
+
 	public function set_up(): void {
 		parent::set_up();
 		delete_option( PagePreview::OPTION );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		$this->answers  = array();
 		$this->asked    = array();
+		$this->args     = array();
 		add_filter(
 			'pre_http_request',
 			function ( mixed $pre, array $args, string $url ): array|\WP_Error {
-				$this->asked[] = $url;
+				$this->asked[]      = $url;
+				$this->args[ $url ] = $args;
 				// An oEmbed endpoint is asked with arguments the test need not spell.
 				return $this->answers[ $url ] ?? $this->answers[ strtok( $url, '?' ) . '?*' ] ?? new \WP_Error( 'offline', 'No answer.' );
 			},
@@ -350,5 +359,172 @@ final class PagePreviewTest extends WP_UnitTestCase {
 		$this->answers[ self::PAGE ] = self::answer( str_replace( '</head>', '<link rel="alternate" type="application/json+oembed" href="https://news.test/oembed">', self::page( '' ) ) );
 		self::assertSame( '', PagePreview::refresh( $id, self::PAGE )['embed'] );
 		self::assertSame( array( self::PAGE ), $this->asked );
+	}
+
+	/**
+	 * The arguments of the one request whose address starts so.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function argsOf( string $prefix ): array {
+		$found = array_values( array_filter( array_keys( $this->args ), static fn( string $url ): bool => str_starts_with( $url, $prefix ) ) );
+		self::assertCount( 1, $found, 'One request to ' . $prefix . '.' );
+		return $this->args[ $found[0] ];
+	}
+
+	public function test_each_request_carries_its_own_limits(): void {
+		$id   = $this->item();
+		$page = str_replace( '</head>', '<link rel="alternate" type="application/json+oembed" href="https://news.test/oembed?url=x&amp;format=json"></head>', self::page() );
+		$this->answers[ self::PAGE ]                       = self::answer( $page, array( 'x-frame-options' => 'DENY' ) );
+		$this->answers['https://news.test/img/cover.jpg'] = self::answer( self::jpeg( 40, 30 ) );
+		$this->answers['https://news.test/oembed?*']       = self::answer( (string) wp_json_encode( array( 'version' => '1.0', 'type' => 'video', 'html' => '<iframe src="' . self::EMBED . '"></iframe>' ) ), array( 'content-type' => 'application/json' ) );
+		$this->answers[ self::EMBED . '?*' ]               = self::answer( '' );
+		self::assertNotSame( '', PagePreview::refresh( $id, self::PAGE )['embed'] );
+
+		$asked = $this->argsOf( self::PAGE );
+		self::assertSame( array( 8, 3, PagePreview::PAGE_BYTES ), array( $asked['timeout'], $asked['redirection'], $asked['limit_response_size'] ), 'The page.' );
+		self::assertSame( 'WaitCast/' . \WaitCast\Plugin::VERSION . '; ' . home_url( '/' ), $asked['user-agent'] );
+		$asked = $this->argsOf( 'https://news.test/img/cover.jpg' );
+		self::assertSame( array( 10, 3, PagePreview::IMAGE_BYTES + 1 ), array( $asked['timeout'], $asked['redirection'], $asked['limit_response_size'] ), 'The picture, one byte past its limit so a larger one is seen.' );
+		$asked = $this->argsOf( self::EMBED );
+		self::assertSame( array( 8, 3, PagePreview::EMBED_BYTES ), array( $asked['timeout'], $asked['redirection'], $asked['limit_response_size'] ), 'The embed.' );
+
+		$oembed = array_values( array_filter( $this->asked, static fn( string $url ): bool => str_starts_with( $url, 'https://news.test/oembed?' ) ) );
+		self::assertCount( 1, $oembed );
+		parse_str( (string) wp_parse_url( $oembed[0], PHP_URL_QUERY ), $query );
+		self::assertSame( array( '1920', '1080' ), array( $query['maxwidth'] ?? null, $query['maxheight'] ?? null ), 'The player is asked at full HD.' );
+	}
+
+	public function test_a_redirect_status_is_no_answer(): void {
+		$id                          = $this->item();
+		$this->answers[ self::PAGE ] = self::answer( self::page( '' ), array( 'x-frame-options' => 'DENY' ), 300 );
+		self::assertNull( PagePreview::refresh( $id, self::PAGE )['refused'], 'A page answering 300 was not reached.' );
+
+		$this->answers[ self::PAGE ] = self::answer( self::page( '' ), array( 'x-frame-options' => 'DENY' ), 299 );
+		self::assertTrue( PagePreview::refresh( $id, self::PAGE )['refused'] );
+
+		$this->declaring( 'video', '<iframe src="' . self::EMBED . '"></iframe>' );
+		$this->answers[ self::EMBED . '?*' ] = self::answer( '', array(), 300 );
+		self::assertSame( '', PagePreview::refresh( $id, self::PAGE )['embed'], 'An embed answering 300 is not trusted.' );
+	}
+
+	public function test_a_picture_is_kept_while_it_stands_and_dropped_when_replaced(): void {
+		$id                                                = $this->item();
+		$this->answers[ self::PAGE ]                       = self::answer( self::page(), array( 'x-frame-options' => 'DENY' ) );
+		$this->answers['https://news.test/img/cover.jpg'] = self::answer( self::jpeg( 40, 30 ) );
+		$first = (string) PagePreview::refresh( $id, self::PAGE )['image']['file'];
+		self::assertMatchesRegularExpression( '/^' . $id . '-[0-9a-f]{12}\.jpg$/', $first, 'Named by the item and the picture\'s address.' );
+
+		PagePreview::refresh( $id, self::PAGE );
+		self::assertFileExists( PagePreview::dir() . '/' . $first, 'The same picture stays.' );
+		unset( $this->answers[ self::PAGE ] );
+		PagePreview::refresh( $id, self::PAGE );
+		self::assertFileExists( PagePreview::dir() . '/' . $first, 'A failed request of the same address keeps it.' );
+
+		$this->answers[ self::PAGE ]                      = self::answer( self::page( '/img/other.jpg' ), array( 'x-frame-options' => 'DENY' ) );
+		$this->answers['https://news.test/img/other.jpg'] = self::answer( self::jpeg( 40, 30 ) );
+		$second = (string) PagePreview::refresh( $id, self::PAGE )['image']['file'];
+		self::assertNotSame( $first, $second );
+		self::assertFileDoesNotExist( PagePreview::dir() . '/' . $first, 'A replaced picture is deleted.' );
+		self::assertFileExists( PagePreview::dir() . '/' . $second );
+
+		PagePreview::refresh( $id, 'https://down.test/' );
+		self::assertFileDoesNotExist( PagePreview::dir() . '/' . $second, 'A new address that fails drops the old address\'s picture.' );
+	}
+
+	public function test_a_picture_at_the_limits_is_taken_as_it_is(): void {
+		$id                          = $this->item();
+		$this->answers[ self::PAGE ] = self::answer( self::page(), array( 'x-frame-options' => 'DENY' ) );
+		$body                        = self::jpeg( PagePreview::IMAGE_WIDTH, 20 );
+		$this->answers['https://news.test/img/cover.jpg'] = self::answer( $body );
+		$image = PagePreview::refresh( $id, self::PAGE )['image'];
+		self::assertSame( array( PagePreview::IMAGE_WIDTH, 20, strlen( $body ) ), array( $image['width'], $image['height'], $image['bytes'] ), 'At the width limit, the file is not encoded again.' );
+
+		$other = $this->item( 'https://news.test/big/' );
+		$this->answers['https://news.test/big/']        = self::answer( self::page( '/img/big.jpg' ), array( 'x-frame-options' => 'DENY' ) );
+		$this->answers['https://news.test/img/big.jpg'] = self::answer( str_pad( self::jpeg( 40, 30 ), PagePreview::IMAGE_BYTES, "\0" ) );
+		self::assertNotNull( PagePreview::refresh( $other, 'https://news.test/big/' )['image'], 'A picture of exactly the limit is taken.' );
+		$this->answers['https://news.test/big/']         = self::answer( self::page( '/img/big2.jpg' ), array( 'x-frame-options' => 'DENY' ) );
+		$this->answers['https://news.test/img/big2.jpg'] = self::answer( str_pad( self::jpeg( 40, 30 ), PagePreview::IMAGE_BYTES + 1, "\0" ) );
+		self::assertNull( PagePreview::refresh( $other, 'https://news.test/big/' )['image'], 'One byte more is not.' );
+	}
+
+	public function test_the_declared_endpoint_is_read_only_off_alternate_links_with_a_type(): void {
+		self::assertSame( 'https://news.test/b.xml', PagePreview::declared( '<a rel="alternate" type="application/json+oembed" href="/a.json">a</a><link rel="alternate" type="text/xml+oembed" href="/b.xml">', self::PAGE ), 'Only a link counts.' );
+		self::assertSame( 'https://news.test/b.json', PagePreview::declared( '<link rel="alternate" href="/no-type"><link rel="alternate" type="application/json+oembed" href="/b.json">', self::PAGE ), 'A link without a type is passed over.' );
+		self::assertSame( 'https://news.test/c.json', PagePreview::declared( '<link rel=" alternate " type=" Application/JSON+oEmbed " href="/c.json">', self::PAGE ) );
+		self::assertSame( '', PagePreview::declared( '<link type="application/json+oembed" href="/d.json">', self::PAGE ), 'Nor one that is not an alternate.' );
+		self::assertSame( '', PagePreview::declared( '<link rel="alternate" type="application/json+oembed" href="ftp://news.test/o">', self::PAGE ) );
+		self::assertSame( 'https://a.test/x', PagePreview::frameSource( '<iframe src="HTTPS://a.test/x"></iframe>' ), 'A scheme in capitals is still https.' );
+	}
+
+	public function test_a_known_provider_is_asked_without_a_declared_endpoint_and_a_bad_answer_is_no_embed(): void {
+		$watch = 'https://www.youtube.com/watch?v=abc';
+		$this->answers['https://www.youtube.com/oembed?*']      = self::answer( (string) wp_json_encode( array( 'version' => '1.0', 'type' => 'video', 'html' => '<iframe src="https://www.youtube.com/embed/abc?feature=oembed"></iframe>' ) ), array( 'content-type' => 'application/json' ) );
+		$this->answers['https://www.youtube.com/embed/abc?*']   = self::answer( '' );
+		self::assertStringStartsWith( 'https://www.youtube.com/embed/abc?feature=oembed', PagePreview::embed( $watch, '' ) );
+
+		$this->answers['https://www.youtube.com/oembed?*'] = self::answer( 'not json', array( 'content-type' => 'application/json' ) );
+		self::assertSame( '', PagePreview::embed( $watch, '' ), 'An answer that is not one.' );
+		$this->answers['https://www.youtube.com/oembed?*'] = self::answer( (string) wp_json_encode( array( 'version' => '1.0', 'type' => 'video' ) ), array( 'content-type' => 'application/json' ) );
+		self::assertSame( '', PagePreview::embed( $watch, '' ), 'An answer without markup.' );
+		$this->answers['https://www.youtube.com/oembed?*'] = self::answer( (string) wp_json_encode( array( 'version' => '1.0', 'type' => 'link', 'html' => '<iframe src="https://www.youtube.com/embed/abc"></iframe>' ) ), array( 'content-type' => 'application/json' ) );
+		self::assertSame( '', PagePreview::embed( $watch, '' ), 'An answer that is neither a video nor rich.' );
+	}
+
+	public function test_the_daily_job_asks_pages_only(): void {
+		$id   = $this->item();
+		$link = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => 'link', 'url' => 'https://link.test/', 'caption_title' => 'A link' ) );
+		self::assertIsInt( $link );
+		$this->answers[ self::PAGE ] = self::answer( self::page( '' ) );
+		PagePreview::refreshAll();
+		self::assertSame( array( self::PAGE ), $this->asked, 'A link card is never asked.' );
+		self::assertNotNull( PagePreview::get( $id, self::PAGE ) );
+	}
+
+	public function test_the_pictures_live_in_their_own_folder_of_uploads(): void {
+		$uploads = wp_upload_dir( null, false );
+		self::assertSame( trailingslashit( $uploads['baseurl'] ) . PagePreview::DIR . '/a.jpg', PagePreview::imageUrl( 'a.jpg' ) );
+		self::assertSame( trailingslashit( $uploads['basedir'] ) . PagePreview::DIR, PagePreview::dir() );
+	}
+
+	public function test_the_tags_are_read_however_they_are_spelled(): void {
+		$meta = PagePreview::meta( '<meta content="no key"><meta property="og:site_name"><meta property=" OG:Title " content="Spaced"><meta property="og:image" content="  /img/a.jpg  ">', self::PAGE );
+		self::assertSame( 'Spaced', $meta['title'] );
+		self::assertSame( 'https://news.test/img/a.jpg', $meta['image'] );
+		self::assertSame( '', $meta['site'] );
+		self::assertNotSame( '', PagePreview::meta( '<meta property="og:image" content="HTTPS://cdn.test/a.jpg">', self::PAGE )['image'], 'A scheme in capitals is still the web.' );
+	}
+
+	public function test_headers_are_read_by_any_case_and_in_any_order(): void {
+		$id                          = $this->item();
+		$html                        = mb_convert_encoding( '<title>Cardápio</title>', 'ISO-8859-1', 'UTF-8' );
+		$this->answers[ self::PAGE ] = self::answer(
+			$html,
+			array(
+				'Content-Type'    => 'text/html; Charset=ISO-8859-1',
+				'X-Frame-Options' => 'DENY',
+			)
+		);
+		$preview = PagePreview::refresh( $id, self::PAGE );
+		self::assertTrue( $preview['refused'] );
+		self::assertSame( 'Cardápio', $preview['title'] );
+
+		$late                        = '<html><head>' . str_repeat( ' ', 5000 ) . mb_convert_encoding( '<meta charset="ISO-8859-1"><title>Cardápio</title>', 'ISO-8859-1', 'UTF-8' );
+		$this->answers[ self::PAGE ] = self::answer( $late );
+		self::assertNotSame( 'Cardápio', PagePreview::refresh( $id, self::PAGE )['title'], 'A charset past the head\'s first bytes is not read.' );
+	}
+
+	public function test_a_long_text_is_cut_at_a_word_with_an_ellipsis(): void {
+		$title = static fn( string $text ): string => PagePreview::meta( '<meta property="og:title" content="' . esc_attr( $text ) . '">', self::PAGE )['title'];
+		self::assertSame( 'Hello', $title( '  Hello  ' ) );
+		self::assertSame( str_repeat( 'a', 200 ), $title( str_repeat( 'a', 200 ) ), 'At its length, kept whole.' );
+		self::assertSame( str_repeat( 'a', 199 ) . '…', $title( str_repeat( 'a', 201 ) ), 'One word: cut, with the ellipsis inside the length.' );
+		self::assertSame( str_repeat( 'é', 199 ) . '…', $title( str_repeat( 'é', 201 ) ), 'By characters, not bytes.' );
+		self::assertSame( trim( str_repeat( 'word ', 39 ) ) . '…', $title( str_repeat( 'word ', 60 ) ), 'At the last whole word.' );
+		self::assertSame( implode( ', ', array_fill( 0, 33, 'word' ) ) . '…', $title( str_repeat( 'word, ', 40 ) ), 'Without the punctuation left at the cut.' );
+		self::assertSame( str_repeat( 'a', 100 ) . '…', $title( str_repeat( 'a', 100 ) . ' ' . str_repeat( 'b', 150 ) ), 'A space at half the length is a word\'s end.' );
+		self::assertSame( str_repeat( 'é', 120 ) . '…', $title( str_repeat( 'é', 120 ) . ' ' . str_repeat( 'b', 150 ) ), 'The word\'s end is found by characters too.' );
+		self::assertSame( str_repeat( 'a', 70 ) . ' ' . str_repeat( 'b', 128 ) . '…', $title( str_repeat( 'a', 70 ) . ' ' . str_repeat( 'b', 200 ) ), 'Before half the length, the cut stays where it is.' );
 	}
 }
