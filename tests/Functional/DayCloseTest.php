@@ -22,6 +22,7 @@ use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_Error;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -231,8 +232,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	 * @param mixed $result A result.
 	 */
 	private function code( mixed $result ): string {
-		self::assertInstanceOf( WP_Error::class, $result );
-		return $result->get_error_code();
+		return RefusalStatus::code( $result );
 	}
 
 	/**

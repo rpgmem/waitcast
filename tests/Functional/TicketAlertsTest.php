@@ -35,6 +35,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Follow\View
  * @covers \WaitCast\Follow\FollowPage
  * @covers \WaitCast\Queue\DailyJob
+ * @covers \WaitCast\Queue\TicketService
  */
 final class TicketAlertsTest extends WP_UnitTestCase {
 

@@ -16,6 +16,8 @@ use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Settings;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -134,9 +136,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 			'no name'  => array( $this->service, TicketService::TYPE_GENERAL, " \t ", TicketService::SOURCE_ISSUER, 'waitcast_name_required' ),
 		);
 		foreach ( $cases as $label => $case ) {
-			$result = TicketService::issue( $case[0], $case[1], $case[2], $case[3], array(), self::NOW );
-			self::assertInstanceOf( WP_Error::class, $result, $label );
-			self::assertSame( $case[4], $result->get_error_code(), $label );
+			self::assertSame( $case[4], RefusalStatus::code( TicketService::issue( $case[0], $case[1], $case[2], $case[3], array(), self::NOW ) ), $label );
 		}
 
 		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, '', TicketService::SOURCE_CONSOLE, array(), self::NOW ), 'The console may issue without a name.' );
@@ -164,9 +164,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	 * @param int    $now  The moment.
 	 */
 	private function errorCodeAt( string $name, int $now ): string {
-		$result = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, $name, TicketService::SOURCE_ISSUER, array(), $now );
-		self::assertInstanceOf( WP_Error::class, $result );
-		return (string) $result->get_error_code();
+		return RefusalStatus::code( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, $name, TicketService::SOURCE_ISSUER, array(), $now ) );
 	}
 
 	public function test_a_second_active_ticket_under_the_same_name_is_refused_within_the_window(): void {
@@ -348,8 +346,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	 * @param mixed $result A service result.
 	 */
 	private function code( mixed $result ): string {
-		self::assertInstanceOf( WP_Error::class, $result );
-		return (string) $result->get_error_code();
+		return RefusalStatus::code( $result );
 	}
 
 	public function test_a_recall_marks_the_moment_and_only_at_the_calling_desk(): void {
@@ -436,6 +433,119 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		remove_filter( 'query', $lose );
 
 		self::assertSame( 'waitcast_contended', $this->code( $result ) );
+	}
+
+	public function test_a_call_tries_ten_times_before_it_gives_up(): void {
+		$this->issued( 'G1' );
+		$tries = 0;
+		$lose  = static function ( string $sql ) use ( &$tries ): string {
+			if ( str_starts_with( $sql, 'UPDATE' ) && str_contains( $sql, Schema::table( Schema::TICKETS ) ) ) {
+				++$tries;
+				return str_replace( "`status` = 'issued'", "`status` = 'nobody'", $sql );
+			}
+			return $sql;
+		};
+		add_filter( 'query', $lose );
+		$result = TicketService::callNext( $this->desk, 1, self::NOW );
+		remove_filter( 'query', $lose );
+
+		self::assertSame( 'waitcast_contended', $this->code( $result ) );
+		self::assertSame( 10, $tries, 'Ten claims, then the operator is told to try again.' );
+	}
+
+	public function test_a_recall_is_allowed_from_the_gap_itself(): void {
+		$this->issued( 'Maria Silva' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+
+		$recalled = TicketService::recall( $ticket['id'], $this->desk, self::NOW + TicketService::RECALL_GAP );
+		self::assertIsArray( $recalled, 'The gap waited in full is enough.' );
+		self::assertSame( self::NOW + TicketService::RECALL_GAP, $recalled['recalled_at'] );
+	}
+
+	public function test_only_the_calling_desk_finishes_and_a_missing_ticket_is_not_served(): void {
+		$this->issued( 'G1' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+		$other = $this->openDesk( array( 'label' => 'Other' ) );
+
+		self::assertSame( 'waitcast_not_served', $this->code( TicketService::finish( $ticket['id'], $other, self::NOW + 10 ) ) );
+		self::assertSame( TicketService::STATUS_CALLED, Tickets::find( $ticket['id'] )['status'] ?? null, 'Another desk finishes nothing.' );
+		self::assertSame( 'waitcast_not_served', $this->code( TicketService::finish( 999999, $this->desk, self::NOW + 10 ) ) );
+	}
+
+	public function test_the_absences_count_stops_at_what_its_column_holds(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$this->issued( 'G1' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+		$this->setColumns( $ticket['id'], array( 'absences' => 255 ) );
+
+		$absent = TicketService::absent( $ticket['id'], $this->desk, self::NOW + 10 );
+		self::assertIsArray( $absent, 'A count at its ceiling still lets the ticket be marked absent.' );
+		self::assertSame( 255, $absent['absences'] );
+	}
+
+	public function test_a_returned_ticket_counts_the_return_and_may_be_near_again(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$this->order( array( CallOrder::RETURNED => array( 'max_returns' => CallOrder::RETURNS_MAX ) ) );
+		$this->issued( 'G1' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+		self::assertIsArray( TicketService::absent( $ticket['id'], $this->desk, self::NOW + 10 ) );
+		$this->setColumns( $ticket['id'], array( 'returns' => 2, 'near_sent' => 1 ) );
+
+		$back = TicketService::returnToQueue( $ticket['id'], $this->desk, 0, self::NOW + 20 );
+		self::assertIsArray( $back, $back instanceof WP_Error ? $back->get_error_code() : '' );
+		self::assertSame( 3, $back['returns'] );
+		self::assertFalse( $back['near_sent'], 'Back in the queue, it may be told again that it is near.' );
+	}
+
+	public function test_a_reclassified_ticket_may_be_near_again(): void {
+		$this->issued( 'G1' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+		$this->setColumns( $ticket['id'], array( 'near_sent' => 1 ) );
+
+		$moved = TicketService::reclassify( $ticket['id'], $this->desk, TicketService::TYPE_PRIORITY, 't1' );
+		self::assertIsArray( $moved, $moved instanceof WP_Error ? $moved->get_error_code() : '' );
+		self::assertFalse( $moved['near_sent'] );
+	}
+
+	public function test_a_forward_goes_only_to_an_active_service_and_keeps_its_reason(): void {
+		Settings::update(
+			array(
+				'forward_reasons' => array(
+					array(
+						'id'    => 'doc',
+						'label' => 'Missing document',
+					),
+				),
+			)
+		);
+		$closed = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Closed', 'prefix_general' => 'C' ) );
+		self::assertTrue( Services::update( $closed, array( 'active' => false ) ) );
+		$open = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B' ) );
+		$this->issued( 'G1' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertIsArray( $ticket );
+
+		self::assertSame( 'waitcast_unavailable', $this->code( TicketService::forward( $ticket['id'], $this->desk, $closed, self::NOW + 10 ) ), 'Not to a service turned off.' );
+		$moved = TicketService::forward( $ticket['id'], $this->desk, $open, self::NOW + 10, 'doc' );
+		self::assertIsArray( $moved );
+		self::assertSame( array( 'doc', 'Missing document' ), array( $moved['forward_reason'], $moved['forward_reason_label'] ) );
+	}
+
+	/**
+	 * Write columns of a ticket directly, to set up a state no step reaches
+	 * quickly.
+	 *
+	 * @param int                  $ticket  Ticket id.
+	 * @param array<string, mixed> $columns Column => value.
+	 */
+	private function setColumns( int $ticket, array $columns ): void {
+		global $wpdb;
+		self::assertSame( 1, $wpdb->update( Schema::table( Schema::TICKETS ), $columns, array( 'id' => $ticket ) ) );
 	}
 
 	public function test_yesterdays_waiting_tickets_are_not_called_today(): void {
