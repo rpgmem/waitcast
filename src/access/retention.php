@@ -148,7 +148,7 @@ final class Retention {
 		$settings = is_array( $settings ) ? $settings : array();
 
 		$settings[ self::KEY ] = $days;
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $settings ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $settings ) ) );
 	}
 
 	/**

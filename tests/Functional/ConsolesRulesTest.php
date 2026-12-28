@@ -98,8 +98,17 @@ final class ConsolesRulesTest extends WP_UnitTestCase {
 		self::assertSame( array( 'Desk 9' ), array_column( Consoles::rows( $this->annex, $names, time() ), 'desk' ) );
 	}
 
+	/**
+	 * Noon today on the site's clock (#993): a desk taken two minutes
+	 * earlier stays on the same day, which `time()` just after midnight
+	 * does not.
+	 */
+	private function noon(): int {
+		return ( new \DateTimeImmutable( 'today 12:00', wp_timezone() ) )->getTimestamp();
+	}
+
 	public function test_a_paused_row_names_its_operator_start_and_reason(): void {
-		$now = time();
+		$now = $this->noon();
 		self::assertIsArray( Shift::choose( $this->ana, $this->desk, $now - 120 ) );
 		self::assertIsArray( Shift::pause( $this->ana, $now - 60, 'break' ) );
 		$row = Consoles::rows( 0, DevicesPage::locationNames(), $now )[0];
@@ -111,7 +120,7 @@ final class ConsolesRulesTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_held_row_counts_from_when_the_desk_was_taken(): void {
-		$now = time();
+		$now = $this->noon();
 		self::assertIsArray( Shift::choose( $this->ana, $this->desk, $now - 120 ) );
 		self::assertSame( $now - 120, Consoles::rows( 0, DevicesPage::locationNames(), $now )[0]['since'] );
 	}

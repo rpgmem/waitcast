@@ -47,7 +47,7 @@ final class ShowServiceMigration {
 				continue;
 			}
 			$stored['show_service'] = true;
-			if ( true === Devices::update( (int) $panel['id'], array( 'settings' => (string) wp_json_encode( $stored ) ) ) ) {
+			if ( true === Devices::update( (int) $panel['id'], array( 'settings' => Devices::encodeSettings( $stored ) ) ) ) {
 				++$moved;
 			}
 		}

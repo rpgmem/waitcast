@@ -5,7 +5,9 @@
  * check. This script runs them in Chromium against a WordPress filled by
  * `.github/scripts/screenshots/seed.php`:
  *
- * 1. the panel boots and shows the board;
+ * 1. the panel boots and shows the board, and the line under its logo
+ *    (weather, clock, device state) is one line that fits its column at
+ *    1920×1080, 1280×720 and 1080×1920 (#816);
  * 2. the issuer issues a ticket and shows its code;
  * 3. that ticket's follow page shows the same code;
  * 4. the console's Next list turns to its second page;
@@ -66,12 +68,26 @@ function check( label, ok, detail = '' ) {
 }
 
 /**
+ * The console errors each page logged, read when a check on it fails so the
+ * report names a cause (#819).
+ *
+ * @type {Map<import('playwright').Page, string[]>}
+ */
+const consoleErrors = new Map();
+
+/**
  * Record every uncaught error and every failed WaitCast REST answer of a page.
  *
  * @param {import('playwright').Page} page The page.
  * @param {string}                    name What the page is, for the report.
  */
 function watch( page, name ) {
+	consoleErrors.set( page, [] );
+	page.on( 'console', ( message ) => {
+		if ( 'error' === message.type() ) {
+			consoleErrors.get( page ).push( message.text() );
+		}
+	} );
 	page.on( 'pageerror', ( error ) => check( `${ name }: no page error`, false, error.message ) );
 	page.on( 'response', ( response ) => {
 		if ( response.url().includes( '/waitcast/v1/' ) && response.status() >= 400 ) {
@@ -189,6 +205,39 @@ async function device( browser, token, viewport, name, prepare ) {
 	return page;
 }
 
+/**
+ * Whether the line under the panel's logo is one line inside its column
+ * (#816): every shown part of it shares a middle, and none reaches past the
+ * head or the screen. The clock is the time alone.
+ *
+ * @param {import('playwright').Page} page The panel.
+ * @return {Promise<string>} What is wrong, or '' when it fits.
+ */
+async function headLine( page ) {
+	return page.evaluate( () => {
+		const now = document.querySelector( '.wc-panel-now' );
+		if ( ! now ) {
+			return 'no line under the logo';
+		}
+		const edge = Math.min( now.parentElement.getBoundingClientRect().right, window.innerWidth ) + 1;
+		// The logo, or the site's name, shares the row with the line (#816).
+		const logo = now.parentElement.querySelector( ':scope > .wc-panel-logo' );
+		const parts = [ ...now.children, logo ].filter( Boolean ).map( ( el ) => el.getBoundingClientRect() ).filter( ( box ) => box.width > 0 );
+		const middles = parts.map( ( box ) => box.top + ( box.height / 2 ) );
+		const shortest = Math.min( ...parts.map( ( box ) => box.height ) );
+		const clock = document.querySelector( '[data-waitcast-panel="clock"]' );
+		if ( Math.max( ...middles ) - Math.min( ...middles ) > shortest / 2 ) {
+			return 'the logo and its parts take more than one line';
+		}
+		// A part shrunk to its box may still be laid out past it, clipped.
+		const past = now.scrollWidth > now.clientWidth + 1 || now.getBoundingClientRect().right > edge;
+		if ( past ) {
+			return 'it runs past its column';
+		}
+		return clock && ! /^\d{2}:\d{2}$/.test( clock.textContent.trim() ) ? `the clock reads "${ clock.textContent }"` : '';
+	} );
+}
+
 const browser = await chromium.launch();
 
 try {
@@ -196,6 +245,19 @@ try {
 	const panel = await device( browser, tokens.panel, { width: 1920, height: 1080 }, 'panel' );
 	check( 'the panel shows the board', await held( panel.locator( '[data-waitcast-panel="call"]' ).first().waitFor( { state: 'visible', timeout: WAIT } ) ) );
 	await accessible( panel, 'panel' );
+	for ( const [ width, height ] of [ [ 1920, 1080 ], [ 1280, 720 ], [ 1080, 1920 ] ] ) {
+		await panel.setViewportSize( { width, height } );
+		// A standing screen is a panel set to portrait: the class its option writes.
+		await panel.evaluate( ( standing ) => {
+			const root = document.querySelector( '.wc-panel' );
+			root.classList.toggle( 'is-portrait', standing );
+			root.classList.toggle( 'is-landscape', ! standing );
+		}, height > width );
+		const wrong = await headLine( panel );
+		check( `the line under the panel's logo fits at ${ width }×${ height }`, '' === wrong, wrong );
+	}
+	await panel.setViewportSize( { width: 1920, height: 1080 } );
+	await panel.evaluate( () => document.querySelector( '.wc-panel' ).classList.replace( 'is-portrait', 'is-landscape' ) );
 
 	// 2. The issuer issues a ticket.
 	const issuer = await device( browser, tokens.issuer, { width: 1280, height: 800 }, 'issuer' );
@@ -355,8 +417,20 @@ try {
 			const video = document.querySelector( 'video.wc-panel-stream' );
 			return !! video && ! video.paused && video.currentTime > 1;
 		}, null, { timeout: WAIT } ) );
+		// What a stream check reports when it fails (#819): the video's state
+		// and the page's console errors, so a failure that does not come back
+		// still names its cause.
+		const why = async ( page ) => {
+			const video = await page.evaluate( () => {
+				const el = document.querySelector( 'video.wc-panel-stream' );
+				return el ? `currentTime ${ el.currentTime.toFixed( 2 ) }, paused ${ el.paused }, readyState ${ el.readyState }, networkState ${ el.networkState }, error ${ el.error ? el.error.code : 'none' }` : 'no video.wc-panel-stream';
+			} ).catch( ( error ) => `video unreadable: ${ error.message }` );
+			const errors = consoleErrors.get( page ) || [];
+			return `${ video }; console errors: ${ errors.length ? errors.slice( -3 ).join( ' | ' ) : 'none' }`;
+		};
 		const native = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel' );
-		check( 'the panel plays a local HLS stream', await plays( native ) );
+		const nativePlays = await plays( native );
+		check( 'the panel plays a local HLS stream', nativePlays, nativePlays ? '' : await why( native ) );
 		const viaScript = await device( browser, tokens.stream, { width: 1280, height: 720 }, 'stream panel without native HLS', ( context ) => context.addInitScript( () => {
 			// A browser without native HLS, as most desktop ones are.
 			const canPlay = HTMLMediaElement.prototype.canPlayType;
@@ -364,7 +438,18 @@ try {
 				return /mpegurl/i.test( type ) ? '' : canPlay.call( this, type );
 			};
 		} ) );
-		check( 'a panel without native HLS plays it through hls.js', await plays( viaScript ) && await viaScript.evaluate( () => !! document.querySelector( 'script[src*="libs/js/hls"]' ) && 'function' === typeof window.Hls ) );
+		// The three conditions apart, so a failure says which one it was.
+		const scriptPlays = await plays( viaScript );
+		const loaded = await viaScript.evaluate( () => ( {
+			script: !! document.querySelector( 'script[src*="libs/js/hls"]' ),
+			hls: 'function' === typeof window.Hls,
+		} ) );
+		const missing = [
+			scriptPlays ? '' : 'the video did not play past one second',
+			loaded.script ? '' : 'no libs/js/hls script in the page',
+			loaded.hls ? '' : 'window.Hls is not a function',
+		].filter( Boolean );
+		check( 'a panel without native HLS plays it through hls.js', 0 === missing.length, missing.length ? `${ missing.join( '; ' ) }; ${ await why( viaScript ) }` : '' );
 	}
 } finally {
 	await browser.close();

@@ -309,7 +309,7 @@ final class Config {
 			'idle_text'      => $texts['idle_text'],
 			'queues'         => $queues,
 		);
-		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
+		$saved = Devices::update( $device, array( 'settings' => Devices::encodeSettings( $clean ) ) );
 		if ( $saved instanceof WP_Error ) {
 			return $saved;
 		}

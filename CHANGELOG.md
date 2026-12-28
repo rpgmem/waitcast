@@ -23,11 +23,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The vendored libraries are listed in the main plugin file, and hls.js is 1.7.5** (#805, #806). `waitcast.php` declares each bundle's version, upstream and licence, as Free Form Certificate does; the panel's HLS player moves from hls.js 1.7.4 to 1.7.5.
 - **The QR encoder ships minified** (#804). qrcodegen publishes TypeScript only, so `libs/js/qrcodegen-1.8.0.min.js` is the compiled file run through terser: 12 KB instead of 45 KB, the same bytes as Free Form Certificate's copy.
 - **The hls.js light build is named for what it is** (#810): `libs/js/hls-light-1.7.5.min.js`, the same bytes, since it is npm's minified build.
+- **A panel's logo, weather, clock and state share one line** (#816). The logo, or the site's name (in up to two lines), keeps a share of the row and the rest takes what is left; the clock shows the time alone, on the 24-hour clock, the high and low sit beside the temperature, and whichever side needs more than it has shrinks to fit rather than wrap or run off the screen.
 
 ### Fixed
 
 - **A ticket code past three digits fits its box** (#759). A day's number goes on past 999, so a code with its sector (`RH 1000`) or a service prefix (`PC1006`) overflowed the call on a portrait panel in layout B, the next tickets of layout A, and wrapped on the follow page. A code now shrinks to its box only when it would not fit, and keeps its size everywhere else.
 - **The weekly Infection run reaches its report again** (#802). Ghostscript's complaint about a deliberately damaged PDF reached STDERR, where Infection stops its initial run; the mutation workflow now sends the tests' child processes' STDERR to a file of the report.
+- **An accented capture notice saves within its length** (#918). Device settings store an accent as itself instead of a `\u00e9` escape, through one `Devices::encodeSettings()`, so a 400-character notice in Portuguese no longer runs past the settings' 2000-character limit and fails as "The value of settings is not valid".
 
 ## [1.11.0] (2026-12-24) — `d8c1df9`
 

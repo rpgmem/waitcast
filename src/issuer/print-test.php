@@ -95,7 +95,7 @@ final class PrintTest {
 			'at'     => null,
 			'paper'  => $paper,
 		);
-		$after               = (string) wp_json_encode( $stored );
+		$after               = Devices::encodeSettings( $stored );
 		if ( ! Devices::swapSettings( $id, $device['settings'], $after ) ) {
 			return new WP_Error( 'waitcast_print_busy', __( 'The issuer changed in the meantime. Try again.', 'waitcast' ), array( 'status' => 409 ) );
 		}
@@ -134,7 +134,7 @@ final class PrintTest {
 			'at'     => $now,
 			'paper'  => $stored['paper'],
 		);
-		if ( ! Devices::swapSettings( $id, $device['settings'], (string) wp_json_encode( $settings ) ) ) {
+		if ( ! Devices::swapSettings( $id, $device['settings'], Devices::encodeSettings( $settings ) ) ) {
 			return new WP_Error( 'waitcast_print_busy', __( 'The issuer changed in the meantime. Try again.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		return true;
