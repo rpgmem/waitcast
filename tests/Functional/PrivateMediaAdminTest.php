@@ -12,6 +12,7 @@ use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FileResponse;
+use WaitCast\Tests\Support\AssetQueues;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
@@ -41,6 +42,10 @@ final class PrivateMediaAdminTest extends WP_UnitTestCase {
 		$this->author   = self::factory()->user->create( array( 'role' => 'author' ) );
 		get_user_by( 'id', $this->author )->add_role( Roles::MANAGER );
 		delete_option( PrivateMedia::CHECK_OPTION );
+		// WordPress keeps its asset queue across tests, and a test that
+		// enqueues the media modal for an administrator leaves the modal's
+		// script queued, so each test starts from an empty one (#1028).
+		AssetQueues::reset();
 	}
 
 	public function tear_down(): void {

@@ -40,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **A volume change reaches a running panel, and a YouTube or Vimeo video follows its volume** (#1015). The board carries the chime, content and streams volumes, so a panel applies a change within seconds, without reloading; an embedded player was unmuted at its maximum whatever the setting.
+- **The private media modal's test no longer depends on the order the suite runs in** (#1028). It starts from an empty asset queue, so a test that enqueued the modal for an administrator before it no longer makes it pass for the wrong reason or fail.
+
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 
