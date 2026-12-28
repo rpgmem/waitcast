@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: digital signage, signage, kiosk, queue, tickets
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.11.0
+Stable tag: 1.12.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -124,5 +124,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.11.0 =
-Printed tickets choose their QR code's size and carry two lines under it. YouTube addresses are checked as they are pasted, playlists play whole or one video a turn, and a stopped player is told to play again. Details in CHANGELOG.md.
+= 1.12.0 =
+Reports show the median and p90 wait, a forwarded ticket can carry a reason, a location can be copied through a file, and the follow page can notify a waiting visitor. A device moves to another location from its settings, and an issuer chooses its queues. Details in CHANGELOG.md.
