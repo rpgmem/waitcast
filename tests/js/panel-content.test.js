@@ -1473,6 +1473,28 @@ describe( 'the sequence', () => {
 		again.content.stop();
 	} );
 
+	it( 'asks the canvas for a 2D context, and draws none where a canvas has no context at all (#802)', async () => {
+		drawing( { ready: 4, paused: false } );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame' } ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		expect( window.HTMLCanvasElement.prototype.getContext ).toHaveBeenCalledWith( '2d' );
+		content.stop();
+
+		window.localStorage.clear();
+		const own = Object.getOwnPropertyDescriptor( window.HTMLCanvasElement.prototype, 'getContext' );
+		delete window.HTMLCanvasElement.prototype.getContext;
+		onTestFinished( () => Object.defineProperty( window.HTMLCanvasElement.prototype, 'getContext', own ) );
+		const again = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame' } ) ], music: [] } ) ) } );
+		shaped( again.media, 1080, 1920 );
+		await again.content.start();
+		await flush();
+		expect( again.media.querySelector( 'video.wc-panel-video' ) ).not.toBe( null );
+		expect( again.media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+		again.content.stop();
+	} );
+
 	it( 'leaves the light background out for a video shaped like the stage, and on a still screen (#496)', async () => {
 		const drawn = drawing( { ready: 4, paused: false } );
 		const cases = [ { width: 1920, height: 1080, calm: false }, { width: 1080, height: 1920, calm: true } ];
@@ -4712,6 +4734,102 @@ describe( 'a sync group (#651)', () => {
 			expect( made.media.querySelector( 'img' ) ).not.toBe( null, 'The image\'s slot came on time, not 3 s late.' );
 			made.content.stop();
 		} );
+
+		describe( 'a video with an opening card (#802)', () => {
+			const card = { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' };
+			// The card's 5 s come before the video's 10 s in the slot.
+			const SLOT = 5000 + 10000;
+
+			/** A member joining the group `offset` ms into the video's slot. */
+			async function join( offset, extra, index ) {
+				vi.setSystemTime( at( offset ) );
+				const items = [ entry( 2, 'video', Object.assign( { caption: card, seconds: 10 }, extra ) ), entry( 1, 'image' ) ];
+				const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( undefined === index ? 1 : index ) } ), 200, '"e1"' ) } );
+				await made.content.start();
+				await flush();
+				return made;
+			}
+			const opening = ( media ) => media.querySelector( '.wc-panel-caption.is-opening' );
+
+			it( 'holds the whole card for a member there from the start, then plays, and ends with the slot', async () => {
+				const made = await join( 0 );
+				const video = made.media.querySelector( 'video' );
+				expect( opening( made.media ) ).not.toBe( null );
+				await vi.advanceTimersByTimeAsync( 5000 - 50 );
+				expect( opening( made.media ) ).not.toBe( null );
+				expect( played ).not.toContain( video );
+				await vi.advanceTimersByTimeAsync( 100 );
+				expect( opening( made.media ) ).toBe( null );
+				expect( played ).toContain( video );
+				expect( video.currentTime ).toBe( 0 );
+				await vi.advanceTimersByTimeAsync( at( SLOT ) - Date.now() - 50 );
+				expect( made.media.querySelector( 'img' ) ).toBe( null );
+				await vi.advanceTimersByTimeAsync( 100 );
+				await flush();
+				expect( made.media.querySelector( 'img' ) ).not.toBe( null );
+				made.content.stop();
+			} );
+
+			it( 'holds what is left of the card for a member that joins during it', async () => {
+				const made = await join( 2000 );
+				const video = made.media.querySelector( 'video' );
+				expect( opening( made.media ) ).not.toBe( null );
+				await vi.advanceTimersByTimeAsync( 3000 - 50 );
+				expect( opening( made.media ) ).not.toBe( null );
+				await vi.advanceTimersByTimeAsync( 100 );
+				expect( opening( made.media ) ).toBe( null );
+				expect( played ).toContain( video );
+				expect( video.currentTime ).toBe( 0 );
+				await vi.advanceTimersByTimeAsync( at( SLOT ) - Date.now() - 50 );
+				expect( made.media.querySelector( 'img' ) ).toBe( null );
+				made.content.stop();
+			} );
+
+			it( 'drops the card and starts where the group is for a member that joins after it', async () => {
+				const made = await join( 8000 );
+				const video = made.media.querySelector( 'video' );
+				expect( opening( made.media ) ).toBe( null );
+				expect( video.currentTime ).toBe( 3 );
+				expect( played.filter( ( one ) => one === video ) ).toHaveLength( 1 );
+				await vi.advanceTimersByTimeAsync( at( SLOT ) - Date.now() - 50 );
+				expect( made.media.querySelector( 'img' ) ).toBe( null );
+				await vi.advanceTimersByTimeAsync( 100 );
+				await flush();
+				expect( made.media.querySelector( 'img' ) ).not.toBe( null );
+				made.content.stop();
+			} );
+
+			it( 'starts a voiced video once, with its sound, for the first member joining after the card', async () => {
+				const made = await join( 8000, { sound: true }, 0 );
+				const video = made.media.querySelector( 'video' );
+				expect( opening( made.media ) ).toBe( null );
+				expect( video.muted ).toBe( false );
+				expect( played.filter( ( one ) => one === video ) ).toHaveLength( 1 );
+				made.content.stop();
+			} );
+
+			it( 'catches a late member\'s play, and takes one that answers nothing', async () => {
+				const caught = vi.fn();
+				window.HTMLMediaElement.prototype.play.mockImplementation( () => ( { catch: caught } ) );
+				let made = await join( 8000 );
+				expect( caught ).toHaveBeenCalledTimes( 1 );
+				made.content.stop();
+				window.HTMLMediaElement.prototype.play.mockImplementation( () => undefined );
+				made = await join( 8000 );
+				expect( made.media.querySelector( 'video' ).currentTime ).toBe( 3 );
+				made.content.stop();
+			} );
+
+			it( 'leaves a paused member\'s video where it stands', async () => {
+				const made = await join( 8000 );
+				const video = made.media.querySelector( 'video' );
+				Object.defineProperty( video, 'paused', { value: true, configurable: true } );
+				video.currentTime = 1;
+				await vi.advanceTimersByTimeAsync( SYNC_CHECK * 2 );
+				expect( video.currentTime ).toBe( 1 );
+				made.content.stop();
+			} );
+		} );
 	} );
 } );
 
@@ -5459,6 +5577,157 @@ describe( 'the text over a video and the board\'s numbers (#802)', () => {
 		const before = media.innerHTML;
 		content.figures( { served: 4, wait: 2 } );
 		expect( media.innerHTML ).toBe( before );
+		content.stop();
+	} );
+} );
+
+describe( 'starting a video\'s play (#802)', () => {
+	const card = { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' };
+	let answers;
+	let played;
+
+	beforeEach( () => {
+		answers = [];
+		played = [];
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			played.push( this );
+			return answers.length ? answers.shift()() : Promise.resolve();
+		} );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	/** One item, or a video then an image, on a fresh panel. */
+	async function showing( video ) {
+		window.localStorage.clear();
+		const items = [ entry( 2, 'video', Object.assign( { seconds: 10 }, video ) ), entry( 1, 'image' ) ];
+		const made = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await made.content.start();
+		await flush();
+		return made;
+	}
+
+	it( 'plays a voiced video muted where the browser refuses its sound, quietly when that is refused too', async () => {
+		answers.push( () => Promise.reject( new Error( 'fake-no-sound' ) ), () => Promise.reject( new Error( 'fake-no-play' ) ) );
+		const { content, media } = await showing( { sound: true } );
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( played.filter( ( one ) => one === video ) ).toHaveLength( 2 );
+		expect( video.muted ).toBe( true );
+		expect( video.hasAttribute( 'muted' ) ).toBe( true );
+		expect( content.state().voiced ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'takes a browser whose play answers nothing, or no promise', async () => {
+		answers.push( () => Promise.reject( new Error( 'fake-no-sound' ) ), () => undefined );
+		let made = await showing( { sound: true } );
+		expect( made.media.querySelector( 'video.wc-panel-video' ).muted ).toBe( true );
+		made.content.stop();
+		answers.push( () => ( {} ) );
+		made = await showing( { sound: true } );
+		const video = made.media.querySelector( 'video.wc-panel-video' );
+		expect( played.filter( ( one ) => one === video ) ).toHaveLength( 1 );
+		expect( video.muted ).toBe( false );
+		made.content.stop();
+	} );
+
+	it( 'leaves a video alone when its sound is refused after it left the stage', async () => {
+		let refuse;
+		answers.push( () => new Promise( ( _, reject ) => {
+			refuse = reject;
+		} ) );
+		const { content, media } = await showing( { sound: true } );
+		const video = media.querySelector( 'video.wc-panel-video' );
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		refuse( new Error( 'fake-no-sound' ) );
+		await flush();
+		expect( video.muted ).toBe( false );
+		expect( played.filter( ( one ) => one === video ) ).toHaveLength( 1 );
+		content.stop();
+	} );
+
+	it( 'starts a voiced video with its sound when its opening card goes, unless a call holds it', async () => {
+		let made = await showing( { sound: true, caption: card } );
+		let video = made.media.querySelector( 'video.wc-panel-video' );
+		expect( played ).not.toContain( video );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( played.filter( ( one ) => one === video ) ).toHaveLength( 1 );
+		expect( video.muted ).toBe( false );
+		made.content.stop();
+
+		made = await showing( { sound: true, caption: card } );
+		video = made.media.querySelector( 'video.wc-panel-video' );
+		made.content.hold();
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( made.media.querySelector( '.wc-panel-caption.is-opening' ) ).toBe( null );
+		expect( played ).not.toContain( video );
+		made.content.stop();
+	} );
+
+	it( 'leaves the card\'s video still once the item left or a message took the screen', async () => {
+		let made = await showing( { caption: card } );
+		let video = made.media.querySelector( 'video.wc-panel-video' );
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( played ).not.toContain( video );
+		made.content.stop();
+
+		made = await showing( { caption: card } );
+		video = made.media.querySelector( 'video.wc-panel-video' );
+		made.content.quiet( true );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( played ).not.toContain( video );
+		made.content.stop();
+	} );
+
+	it( 'catches a muted video\'s play after the card, and takes one that answers nothing', async () => {
+		const caught = vi.fn();
+		let made = await showing( { caption: card } );
+		answers.push( () => ( { catch: caught } ) );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( played ).toContain( made.media.querySelector( 'video.wc-panel-video' ) );
+		expect( caught ).toHaveBeenCalledTimes( 1 );
+		made.content.stop();
+		for ( const nothing of [ () => undefined, () => ( {} ) ] ) {
+			made = await showing( { caption: card } );
+			answers.push( nothing );
+			await vi.advanceTimersByTimeAsync( 5000 );
+			expect( made.content.state().shown.id ).toBe( 2 );
+			made.content.stop();
+		}
+	} );
+
+	it( 'catches the muted retry of a voiced video, and gives the sound back to the music', async () => {
+		const caught = vi.fn();
+		answers.push( () => Promise.reject( new Error( 'fake-no-sound' ) ), () => ( { catch: caught } ) );
+		let made = await showing( { sound: true } );
+		expect( caught ).toHaveBeenCalledTimes( 1 );
+		made.content.stop();
+		answers.push( () => Promise.reject( new Error( 'fake-no-sound' ) ), () => ( {} ) );
+		made = await showing( { sound: true } );
+		expect( made.content.state().voiced ).toBe( false, 'A retry with no promise still gives the sound back.' );
+		made.content.stop();
+	} );
+
+	it( 'holds a voiced video\'s card and its time through a call, and gives them back after', async () => {
+		const { content, media } = await showing( { sound: true, caption: card } );
+		await vi.advanceTimersByTimeAsync( 6000 );
+		content.hold();
+		await vi.advanceTimersByTimeAsync( 4000 );
+		content.release();
+		// 15 s of card and video and the slack, 6 s of them gone before the call.
+		const left = 5000 + 10000 + VIDEO_SLACK - 6000;
+		await vi.advanceTimersByTimeAsync( left - 50 );
+		expect( content.state().shown.id ).toBe( 2 );
+		await vi.advanceTimersByTimeAsync( 100 );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
 		content.stop();
 	} );
 } );
