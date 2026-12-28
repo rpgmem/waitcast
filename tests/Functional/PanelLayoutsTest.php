@@ -80,7 +80,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 			foreach ( array( 'call', 'previous', 'next', 'more', 'content', 'logo', 'clock', 'playlist', 'offline' ) as $region ) {
 				self::assertStringContainsString( 'data-waitcast-panel="' . $region . '"', $match[1], $id . ' ' . $region );
 			}
-			foreach ( array( '{{ticket}}', '{{counter}}', '{{service}}', '{{name}}', '{{more}}', '{{location}}', 'data-waitcast-item', 'data-waitcast-list' ) as $token ) {
+			foreach ( array( '{{ticket}}', '{{counter}}', '{{service}}', '{{name}}', '{{queued_one}}', '{{queued_many}}', '{{location}}', 'data-waitcast-item', 'data-waitcast-list' ) as $token ) {
 				self::assertStringContainsString( $token, $match[1], $id . ' ' . $token );
 			}
 			foreach ( array( Icons::svg( 'music' ), 'data-waitcast-track="lead"', 'data-waitcast-track="name"' ) as $part ) {

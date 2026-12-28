@@ -18,14 +18,15 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="p" data-waitcast-if="place">{{place}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open"><span class="wd" data-waitcast-unless="idle_title">Take a ticket</span><span class="wi" data-waitcast-if="idle_title">{{idle_title}}</span><span class="xd" data-waitcast-unless="idle_text">at the issuer nearby</span><span class="xi" data-waitcast-if="idle_text">{{idle_text}}</span></span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called<span class="q1" data-waitcast-if="queued_one">{{queued_one}} person waiting</span><span class="qn" data-waitcast-if="queued_many">{{queued_many}} people waiting</span></span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open"><span class="wd" data-waitcast-unless="idle_title">Take a ticket</span><span class="wi" data-waitcast-if="idle_title">{{idle_title}}</span><span class="xd" data-waitcast-unless="idle_text">at the issuer nearby</span><span class="xi" data-waitcast-if="idle_text">{{idle_text}}</span></span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
 <section data-waitcast-panel="next">
 	<span>Next</span>
 	<ol data-waitcast-list><li data-waitcast-item><span class="pm" data-waitcast-if="priority" data-waitcast-tier aria-label="Priority"><span class="pi" data-waitcast-unless="mark">I</span><span class="px" data-waitcast-if="mark">{{mark}}</span></span><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
-	<span data-waitcast-panel="more">+{{more}} waiting</span>
+	<span data-waitcast-panel="more">…</span>
+	<!-- No built-in part shows the counts any more (#1030); a layout's own part still may (#777). -->
 	<span class="count" data-waitcast-if="waiting">Waiting: {{general}} general · {{priority}} priority</span>
 </section>
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
@@ -235,8 +236,7 @@ describe( 'the panel', () => {
 		const items = document.querySelectorAll( '[data-waitcast-item]' );
 		expect( Array.from( items ).map( ( li ) => li.querySelector( '.t' ).textContent ) ).toEqual( [ 'A024', 'P003' ] );
 		expect( items[ 1 ].querySelector( '.s' ).textContent ).toBe( 'Declarações' );
-		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+4 waiting' );
-		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false, 'The board left tickets out: the ellipsis shows (#1030).' );
 		expect( q( '[data-waitcast-panel="next"] .count' ).textContent ).toBe( 'Waiting: 4 general · 2 priority' );
 		expect( q( '[data-waitcast-panel="next"] .count' ).hidden ).toBe( false );
 		expect( q( '[data-waitcast-panel="content"] .p' ).textContent ).toBe( 'Centro' );
@@ -451,13 +451,60 @@ describe( 'the panel', () => {
 		expect( calls ).toEqual( [ 'A099' ] );
 	} );
 
+	it( 'says how many wait under "Please wait to be called", one or more (#1030)', async () => {
+		const idle = { current: null, previous: board().current, next: [], more: 0 };
+		device.answers.push( ok( board( { ...idle, waiting: { total: 1, general: 1, priority: 0 } } ) ) );
+		await panel.start();
+		const call = q( '[data-waitcast-panel="call"]' );
+		expect( call.querySelector( '.wq' ).hidden ).toBe( false );
+		expect( call.querySelector( '.q1' ).hidden ).toBe( false );
+		expect( call.querySelector( '.q1' ).textContent ).toBe( '1 person waiting' );
+		expect( call.querySelector( '.qn' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...idle, waiting: { total: 20, general: 15, priority: 5 } } ) );
+		expect( call.querySelector( '.q1' ).hidden ).toBe( true );
+		expect( call.querySelector( '.qn' ).hidden ).toBe( false );
+		expect( call.querySelector( '.qn' ).textContent ).toBe( '20 people waiting' );
+
+		panel.draw( board( { ...idle, waiting: { total: 2, general: 2, priority: 0 } } ) );
+		expect( call.querySelector( '.qn' ).textContent ).toBe( '2 people waiting' );
+	} );
+
+	it( 'keeps only the next tickets that fit their box, and says more wait (#1030)', async () => {
+		// jsdom lays nothing out: each shown item is 10 pixels tall and the
+		// list's box holds 25, so two fit.
+		const proto = window.HTMLOListElement.prototype;
+		const visible = ( el ) => Array.from( el.children ).filter( ( li ) => ! li.hidden ).length;
+		Object.defineProperty( proto, 'scrollHeight', { configurable: true, get() {
+			return visible( this ) * 10;
+		} } );
+		Object.defineProperty( proto, 'clientHeight', { configurable: true, get() {
+			return 25;
+		} } );
+		try {
+			const three = [ board().next[ 0 ], board().next[ 1 ], { ...board().next[ 0 ], code: 'A030' } ];
+			device.answers.push( ok( board( { next: three, more: 0 } ) ) );
+			await panel.start();
+			const items = Array.from( document.querySelectorAll( '[data-waitcast-item]' ) );
+			expect( items.map( ( li ) => li.hidden ) ).toEqual( [ false, false, true ] );
+			expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false );
+
+			panel.draw( board( { next: three.slice( 0, 2 ), more: 0 } ) );
+			expect( Array.from( document.querySelectorAll( '[data-waitcast-item]' ) ).map( ( li ) => li.hidden ) ).toEqual( [ false, false ] );
+			expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( true, 'Everything fits and nothing was left out.' );
+		} finally {
+			delete proto.scrollHeight;
+			delete proto.clientHeight;
+		}
+	} );
+
 	it( 'shows the more badge alone when no next ticket is listed', async () => {
 		device.answers.push( ok( board( { next: [], more: 2 } ) ) );
 		await panel.start();
 
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( false );
 		expect( document.querySelectorAll( '[data-waitcast-item]' ) ).toHaveLength( 0 );
-		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+2 waiting' );
+		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false );
 
 		// A board without counts (a cached answer from before them): the line hides.
 		panel.draw( board( { next: [], more: 2, waiting: undefined } ) );
@@ -2675,5 +2722,82 @@ describe( 'the panel on the device page, before and after it starts (#802)', () 
 		expect( device.calls ).toHaveLength( 1, 'Asked at once, as the script loads.' );
 		await vi.advanceTimersByTimeAsync( highlightFor( options() ) );
 		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-resting' ) ).toBe( true );
+	} );
+} );
+
+describe( 'trimList (#1030)', () => {
+	/**
+	 * A list whose items are `size` pixels each, in a box of `room`, in one
+	 * direction.
+	 *
+	 * @param {number} count How many items.
+	 * @param {number} room  The box.
+	 * @param {string} axis  'Height' or 'Width'.
+	 * @return {Object} The list and the ellipsis.
+	 */
+	function list( count, room, axis = 'Height' ) {
+		const ol = document.createElement( 'ol' );
+		for ( let i = 0; i < count; i++ ) {
+			const li = document.createElement( 'li' );
+			li.setAttribute( 'data-waitcast-item', '' );
+			ol.appendChild( li );
+		}
+		const more = document.createElement( 'span' );
+		const shown = () => Array.from( ol.children ).filter( ( li ) => ! li.hidden ).length * 10 + ( more.hidden ? 0 : 4 );
+		const other = 'Height' === axis ? 'Width' : 'Height';
+		Object.defineProperty( ol, 'scroll' + axis, { get: shown } );
+		Object.defineProperty( ol, 'client' + axis, { get: () => ol.room } );
+		ol.room = room;
+		Object.defineProperty( ol, 'scroll' + other, { get: () => 5 } );
+		Object.defineProperty( ol, 'client' + other, { get: () => 5 } );
+		return { ol, more };
+	}
+	const { trimList } = require( '../../assets/js/panel.js' );
+	const hidden = ( ol ) => Array.from( ol.children ).map( ( li ) => li.hidden );
+
+	it( 'shows every item and no ellipsis when all fit', () => {
+		const { ol, more } = list( 3, 30 );
+		expect( trimList( ol, more, false ) ).toBe( 0 );
+		expect( hidden( ol ) ).toEqual( [ false, false, false ] );
+		expect( more.hidden ).toBe( true );
+	} );
+
+	it( 'shows the ellipsis when the board left tickets out, even if all fit', () => {
+		const { ol, more } = list( 2, 30 );
+		expect( trimList( ol, more, true ) ).toBe( 0 );
+		expect( more.hidden ).toBe( false );
+	} );
+
+	it( 'drops the last items until the rest and the ellipsis fit, down or across', () => {
+		[ 'Height', 'Width' ].forEach( ( axis ) => {
+			// 3 items and the ellipsis are 34; 2 and it are 24.
+			const { ol, more } = list( 5, 30, axis );
+			expect( trimList( ol, more, false ) ).toBe( 3 );
+			expect( hidden( ol ) ).toEqual( [ false, false, true, true, true ] );
+			expect( more.hidden ).toBe( false );
+		} );
+	} );
+
+	it( 'counts a pixel of rounding as fitting', () => {
+		const { ol, more } = list( 3, 29 );
+		expect( trimList( ol, more, false ) ).toBe( 0 );
+	} );
+
+	it( 'always keeps the first item, and shows again what it hid before', () => {
+		const { ol, more } = list( 3, 2 );
+		expect( trimList( ol, more, false ) ).toBe( 2 );
+		expect( hidden( ol ) ).toEqual( [ false, true, true ] );
+		ol.room = 100;
+		expect( trimList( ol, more, false ) ).toBe( 0 );
+		expect( hidden( ol ) ).toEqual( [ false, false, false ] );
+		expect( more.hidden ).toBe( true );
+	} );
+
+	it( 'leaves an element that is not an item alone, and works without an ellipsis', () => {
+		const { ol } = list( 3, 15 );
+		const note = document.createElement( 'li' );
+		ol.appendChild( note );
+		expect( trimList( ol, null, false ) ).toBe( 2 );
+		expect( note.hidden ).toBe( false );
 	} );
 } );
