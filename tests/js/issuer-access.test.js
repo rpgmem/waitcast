@@ -808,4 +808,53 @@ describe( 'a recurring visitor (#379)', () => {
 		await vi.waitFor( () => expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' ) );
 		issuer.stop();
 	} );
+
+	it( 'looks one document up at a time, with its button off until the answer', async () => {
+		let release;
+		const { device } = await started( OPTIONAL, [], [
+			() => ( { status: 200, data: { found: false } } ),
+		] );
+		const lookup = device.request.getMockImplementation();
+		device.request.mockImplementation( ( path, options ) => {
+			if ( 'issuer/access/lookup' !== path ) {
+				return lookup( path, options );
+			}
+			device.looked.push( options.body.document );
+			return new Promise( ( resolve ) => {
+				release = () => resolve( { ok: true, status: 200, data: { found: false } } );
+			} );
+		} );
+		el( 'document-form' ).insertAdjacentHTML( 'beforeend', '<button type="submit" data-wc-issuer="document-next">Next</button>' );
+		tap( 'access-start' );
+		keypad( '5181780' );
+		submit( 'document-form' );
+		expect( el( 'document-next' ).disabled ).toBe( true );
+		submit( 'document-form' );
+		expect( device.looked ).toEqual( [ '5181780' ] );
+		release();
+		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
+		expect( el( 'document-next' ).disabled ).toBe( false );
+	} );
+} );
+
+describe( 'a queue issuer that keeps an access setting (#802)', () => {
+	beforeEach( () => {
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	it( 'issues from the name step and asks for no entry', async () => {
+		await started( { ...BOTH, purpose: 'queue' } );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		expect( el( 'issue-label' ).hidden ).toBe( false );
+		expect( el( 'next-label' ).hidden ).toBe( true );
+		expect( el( 'name-access' ).hidden ).toBe( true );
+	} );
 } );
