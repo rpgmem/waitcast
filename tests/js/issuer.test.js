@@ -407,6 +407,19 @@ describe( 'the issuer', () => {
 		click( '[data-wc-issuer="done"]' );
 		await issue( { code: 'A003', type: 'general', color: 'red', ink: '#ffffff' }, 'reis' );
 		expect( card().style.getPropertyValue( '--wc-accent' ) ).toBe( '', 'A value that is not a colour paints nothing.' );
+
+		// A colour needs its ink: one without paints nothing (#802).
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'A004', type: 'general', color: '#112233', ink: 'nope' }, 'melo' );
+		expect( card().style.getPropertyValue( '--wc-accent' ) ).toBe( '' );
+		expect( card().style.getPropertyValue( '--wc-accent-ink' ) ).toBe( '' );
+
+		// Both leave with the ticket that set them.
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'A005', type: 'general', color: '#112233', ink: '#ffffff' }, 'dias' );
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'A006', type: 'general' }, 'rosa' );
+		expect( card().style.getPropertyValue( '--wc-accent-ink' ) ).toBe( '' );
 	} );
 
 	it( 'shows the follow QR with the ticket and takes it away with it', async () => {
@@ -457,6 +470,25 @@ describe( 'the issuer', () => {
 		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
 		expect( el( 'code' ).textContent ).toBe( 'A017' );
 		expect( el( 'follow' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows the ticket without a QR when the encoder is not a function, or the figure is gone (#802)', async () => {
+		window.WaitCast = { lastHour };
+		el( 'follow-code' ).remove();
+		try {
+			const { device } = await started();
+			click( '[data-wc-type="general"]' );
+			click( '[data-wc-service="5"]' );
+			typeWord( 'ana' );
+			press( 'space' );
+			typeWord( 'lima' );
+			device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 201, data: { code: 'A018', type: 'general', service: 'Declarações', ahead: 0, minutes: 0, follow: 'https://example.org/waitcast/follow/#token' } } ) );
+			el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A018' ) );
+			expect( el( 'follow' ).hidden ).toBe( true );
+		} finally {
+			delete window.WaitCast;
+		}
 	} );
 
 	it( 'returns at once on Done and goes back a step at a time', async () => {
@@ -2098,5 +2130,210 @@ describe( 'the sector step (#585)', () => {
 		expect( screen() ).toBe( 'booking' );
 		click( '[data-wc-issuer="back"]' );
 		expect( screen() ).toBe( 'sector' );
+	} );
+} );
+
+/*
+ * What each step leaves behind (#802): the choice, the countdown, the
+ * receipt's code and every error line belong to the ticket being made, and
+ * a step that starts another one clears them; the chip names only what was
+ * chosen so far.
+ */
+describe( 'what a step clears and names (#802)', () => {
+	const TIERS = [
+		{ id: 't1', name: 'Priority 80+', color: 'red', groups: [ 'elderly-80' ], text: 'Aged 80 or over.' },
+		{ id: 't2', name: 'Priority service', color: 'gold', groups: [ 'elderly' ] },
+	];
+	const LEVELS = { ...OPEN, tiers: TIERS };
+	const levels = () => ( { status: 200, data: LEVELS } );
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	/** At the name step with a priority ticket for service 3, a name typed. */
+	async function midway() {
+		const run = await started();
+		click( '[data-wc-type="priority"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		return run;
+	}
+
+	async function issued( run ) {
+		run.device.request.mockImplementationOnce( ( path, options ) => {
+			run.device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'A001', type: 'general', service: 'Matrícula', ahead: 0, minutes: 0 } } );
+		} );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+	}
+
+	it.each( [ 'loading', 'offline', 'sector', 'schedule', 'closed', 'issued', 'booking', 'receipt', 'entered' ] )( 'drops the choice and the name on the %s step', async ( next ) => {
+		const { issuer } = await midway();
+		expect( issuer.state().kind ).toBe( 'priority' );
+		issuer.go( next );
+		expect( issuer.state() ).toMatchObject( { kind: null, tier: null, service: null, name: '' } );
+	} );
+
+	it( 'keeps the choice on a step of the same ticket', async () => {
+		const { issuer } = await midway();
+		issuer.go( 'service' );
+		expect( issuer.state() ).toMatchObject( { kind: 'priority', service: OPEN.services[ 0 ] } );
+	} );
+
+	it( 'stops the return countdown when a step outside the ticket opens', async () => {
+		const run = await started();
+		await issued( run );
+		run.issuer.go( 'offline' );
+		vi.advanceTimersByTime( ( IDLE_ISSUED + 2 ) * 1000 );
+		expect( screen() ).toBe( 'offline' );
+	} );
+
+	it.each( [ 'receipt', 'entered' ] )( 'keeps the return countdown running into the %s step', async ( next ) => {
+		const run = await started();
+		await issued( run );
+		run.issuer.go( next );
+		vi.advanceTimersByTime( ( IDLE_ISSUED + 2 ) * 1000 );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'takes the receipt\'s code away with the receipt', async () => {
+		el( 'root' ).insertAdjacentHTML( 'beforeend', '<figure data-wc-issuer="receipt-qr"><div data-wc-issuer="receipt-code"></div></figure>' );
+		const { issuer } = await started();
+		issuer.go( 'receipt' );
+		el( 'receipt-code' ).textContent = 'CODE';
+		issuer.go( 'receipt' );
+		expect( el( 'receipt-code' ).textContent ).toBe( 'CODE' );
+		issuer.go( 'type' );
+		expect( el( 'receipt-code' ).textContent ).toBe( '' );
+	} );
+
+	it( 'clears every error line on each step', async () => {
+		const keys = [ 'name', 'flow', 'day', 'slot', 'email', 'document', 'consent', 'photo', 'entry' ];
+		keys.filter( ( key ) => ! el( key + '-error' ) ).forEach( ( key ) => el( 'root' ).insertAdjacentHTML( 'beforeend', `<p data-wc-issuer="${ key }-error"></p>` ) );
+		const { issuer } = await started();
+		keys.forEach( ( key ) => {
+			el( key + '-error' ).textContent = 'old';
+		} );
+		issuer.go( 'type' );
+		expect( keys.map( ( key ) => el( key + '-error' ).textContent ) ).toEqual( keys.map( () => '' ) );
+	} );
+
+	it( 'names on the chip only what was chosen, and marks only a priority ticket', async () => {
+		await started();
+		click( '[data-wc-type="general"]' );
+		expect( el( 'chip' ).textContent ).toBe( 'General' );
+		expect( el( 'chip' ).classList.contains( 'is-priority' ) ).toBe( false );
+		click( '[data-wc-service="3"]' );
+		expect( el( 'chip' ).textContent ).toBe( 'General · Matrícula' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'chip' ).textContent ).toBe( 'General' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( '' );
+		expect( el( 'chip' ).hidden ).toBe( true );
+	} );
+
+	it( 'names and paints the level chosen, not the first one', async () => {
+		await started( Array.from( { length: 4 }, () => levels ) );
+		el( 'tiers' ).querySelector( '[data-wc-tier="t2"]' ).click();
+		expect( el( 'chip' ).textContent ).toBe( 'Priority service' );
+		expect( el( 'chip' ).classList.contains( 'is-tier-gold' ) ).toBe( true );
+		expect( el( 'chip' ).classList.contains( 'is-tier-red' ) ).toBe( false );
+	} );
+
+	it( 'draws the level cards alone in their box, with no text for a level without one', async () => {
+		await started( [ levels ] );
+		const box = el( 'tiers' );
+		expect( Array.from( box.childNodes ).map( ( n ) => n.nodeType ) ).toEqual( [ 1, 1 ] );
+		expect( box.querySelector( '[data-wc-tier="t2"] [data-wc-field="text"]' ).textContent ).toBe( '' );
+	} );
+
+	it( 'fills a step only when it opens', async () => {
+		await started();
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'services' ).children.length ).toBe( 0 );
+		expect( el( 'closed-text' ).textContent ).toBe( '' );
+		el( 'booking-code' ).value = 'kept';
+		click( '[data-wc-type="general"]' );
+		expect( el( 'booking-code' ).value ).toBe( 'kept' );
+		expect( document.activeElement ).not.toBe( el( 'booking-code' ) );
+	} );
+
+	it( 'forgets the sector on a step outside the ticket', async () => {
+		const SECTORS = {
+			...OPEN,
+			services: OPEN.services.map( ( service ) => ( { ...service, queue: 10 } ) ),
+			sectors: [
+				{ id: 10, name: 'Recursos Humanos', place: '', services: 2, open: true, opens: '' },
+				{ id: 11, name: 'Posse', place: '', services: 0, open: true, opens: '' },
+			],
+		};
+		const { issuer } = await started( Array.from( { length: 4 }, () => () => ( { status: 200, data: SECTORS } ) ) );
+		expect( screen() ).toBe( 'sector' );
+		click( '[data-wc-sector="10"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'back' ).hidden ).toBe( false );
+		issuer.go( 'closed' );
+		issuer.go( 'type', false, true );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'back' ).hidden ).toBe( true, 'No sector is left to go back from.' );
+	} );
+
+	it.each( [
+		[ 'an older device library', { api: 0, supports: () => true, scan: () => {} } ],
+		[ 'a library without the scan', { api: 1, supports: () => true } ],
+	] )( 'offers no camera with %s', async ( _, api ) => {
+		window.SitePwa = api;
+		try {
+			const { issuer } = await started();
+			issuer.go( 'booking' );
+			expect( el( 'camera' ).hidden ).toBe( true );
+		} finally {
+			delete window.SitePwa;
+		}
+	} );
+
+	it( 'starts with nothing chosen or typed', async () => {
+		const { issuer } = await started();
+		expect( issuer.state() ).toMatchObject( { kind: null, tier: null, service: null, name: '', booking: null, flow: 'ticket', plan: null, email: '', document: '', calendars: [], capture: null, photo: '' } );
+	} );
+
+	it( 'stays put when a card names a service the state no longer lists', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		el( 'services' ).insertAdjacentHTML( 'beforeend', '<button type="button" data-wc-service="99">Gone</button>' );
+		click( '[data-wc-service="99"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( issuer.state().service ).toBe( null );
+	} );
+
+	it( 'takes the service chosen, not the first one', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="5"]' );
+		expect( issuer.state().service ).toBe( OPEN.services[ 1 ] );
+		expect( el( 'chip' ).textContent ).toBe( 'General · Declarações' );
+	} );
+
+	it.each( [ 'tiers', 'tier-template', 'chip', 'back' ] )( 'runs without the %s part', async ( key ) => {
+		el( key ).remove();
+		await started( [ levels ] );
+		click( '[data-wc-type="priority"]' );
+		expect( screen() ).toBe( 'service' );
 	} );
 } );
