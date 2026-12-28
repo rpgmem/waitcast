@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The issuer's ticket screen, keys and start are tested** (#802). The reload check while nobody is busy, the dead keys, the issued ticket and its event, a ticket with an entry, the physical keyboard, the booking field's focus, a second start and the page starting on its own are each seen to fail under a mutation.
 - **The panel's content kinds, downloads and audio routing are tested** (#802). What each kind takes, sizes and plays live, the type and length checks, the limit, the cache names, what the cache keeps, the makeup gain, the dots and silence of each kind on the stage, and the route of a video's sound are each seen to fail under a mutation.
 - **The panel's sequence steps and the turns of more-often items are tested** (#802). The step a stopped sequence names, what a play counts, the addresses revoked, the media state said once, a browser without events, a panels-only countdown, a more-often item's dot and its posts in turn are each seen to fail under a mutation.
+- **The panel's screen key, a whole video's room, subtitles, captions and the board's numbers are tested** (#802). What keeps an item on screen or draws it again, the room above or beside a video and the blurred copy past BLUR_MATCH, the subtitles' end and box, a middle caption and the figures the board sends are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 

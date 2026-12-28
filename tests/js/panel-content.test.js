@@ -5242,3 +5242,223 @@ describe( 'the turns of more-often items and of a group (#802)', () => {
 		expect( seen ).toContain( '9' );
 	} );
 } );
+
+describe( 'the same thing on screen again (#802)', () => {
+	const SELECTOR = { image: 'img.wc-panel-image', video: 'video.wc-panel-video', page: 'iframe.wc-panel-page' };
+
+	/**
+	 * The element on screen for two items in a row: the second the first's
+	 * file with `change` on top.
+	 */
+	async function twice( kind, change ) {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		onTestFinished( () => play.mockRestore() );
+		// The last call's manifest is remembered: each pair starts from its own.
+		window.localStorage.clear();
+		const first = 'page' === kind ? entry( 1, 'page', { url: 'https://news.test/', bytes: 0, seconds: 10 } ) : entry( 1, kind, { seconds: 10 } );
+		const second = Object.assign( {}, first, { id: 2 }, change );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ first, second ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await content.sync();
+		await flush();
+		const before = media.querySelector( SELECTOR[ kind ] );
+		await vi.advanceTimersByTimeAsync( 10000 + ( 'video' === kind ? VIDEO_SLACK : 0 ) );
+		await flush();
+		expect( content.state().shown.id ).toBe( 2 );
+		// A new video takes the stage at its first frame, or at VIDEO_WAIT.
+		await vi.advanceTimersByTimeAsync( 'video' === kind ? VIDEO_WAIT : 0 );
+		const after = media.querySelector( SELECTOR[ kind ] );
+		content.stop();
+		expect( before ).not.toBe( null );
+		return before === after;
+	}
+
+	it( 'keeps an image, a video and a page that come again unchanged', async () => {
+		expect( await twice( 'image', {} ) ).toBe( true );
+		expect( await twice( 'video', {} ) ).toBe( true );
+		expect( await twice( 'page', {} ) ).toBe( true );
+	} );
+
+	it( 'draws an image again for another fit or caption', async () => {
+		expect( await twice( 'image', { fit: 'cover' } ) ).toBe( false );
+		expect( await twice( 'image', { caption: { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'always' } } ) ).toBe( false );
+	} );
+
+	it( 'draws a video again for its sound, fit, caption or subtitles', async () => {
+		expect( await twice( 'video', { sound: true } ) ).toBe( false );
+		expect( await twice( 'video', { fit: 'cover' } ) ).toBe( false );
+		expect( await twice( 'video', { caption: { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'always' } } ) ).toBe( false );
+		expect( await twice( 'video', { subtitles: { cues: [], color: 'white', size: 'normal', when: 'always' } } ) ).toBe( false );
+	} );
+
+	it( 'frames a page again for another reload, embed or origin', async () => {
+		expect( await twice( 'page', { reload: 60 } ) ).toBe( false );
+		expect( await twice( 'page', { embed: true } ) ).toBe( false );
+		expect( await twice( 'page', { same: true } ) ).toBe( false );
+	} );
+} );
+
+describe( 'the room a whole video leaves (#802)', () => {
+	let size = { width: 0, height: 0 };
+	let ready = null;
+
+	beforeEach( () => {
+		// Other tests take the media prototype's own readyState away: no
+		// metadata yet, whatever ran before.
+		ready = Object.getOwnPropertyDescriptor( window.HTMLMediaElement.prototype, 'readyState' );
+		Object.defineProperty( window.HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => 0 } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => size.width } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => size.height } );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		if ( ready ) {
+			Object.defineProperty( window.HTMLMediaElement.prototype, 'readyState', ready );
+		} else {
+			delete window.HTMLMediaElement.prototype.readyState;
+		}
+		delete window.HTMLVideoElement.prototype.videoWidth;
+		delete window.HTMLVideoElement.prototype.videoHeight;
+		vi.restoreAllMocks();
+	} );
+
+	/**
+	 * A blurred-background video of `width` x `height` on a 1600 x 900 stage.
+	 */
+	async function placed( width, height ) {
+		size = { width, height };
+		window.localStorage.clear();
+		const made = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur', seconds: 60 } ) ], music: [] } ) ) } );
+		Object.defineProperty( made.media, 'clientWidth', { configurable: true, value: 1600 } );
+		Object.defineProperty( made.media, 'clientHeight', { configurable: true, value: 900 } );
+		await made.content.start();
+		await flush();
+		return made;
+	}
+
+	it( 'leaves room above and below a video wider than the stage', async () => {
+		// 2000 x 500 whole on 1600 x 900: 1600 x 400, 250 px above and below.
+		const { content, media } = await placed( 2000, 500 );
+		expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( '0px' );
+		expect( media.style.getPropertyValue( '--wc-video-y' ) ).toBe( '250px' );
+		expect( media.querySelector( '.wc-panel-backdrop' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'fills the room only past BLUR_MATCH, on either side', async () => {
+		// 1600 x 864: 18 px above and below, 4% of the height: the stage's shape.
+		let made = await placed( 1600, 864 );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+		made.content.stop();
+		// 1600 x 846: 27 px, 6%: room to fill.
+		made = await placed( 1600, 846 );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).not.toBe( null );
+		made.content.stop();
+		// 1500 x 900: 50 px each side, 6% of the width.
+		made = await placed( 1500, 900 );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).not.toBe( null );
+		made.content.stop();
+	} );
+
+	it( 'drops the copy when the video turns out to have the stage\'s shape, and keeps it otherwise', async () => {
+		let made = await placed( 0, 0 );
+		const video = made.media.querySelector( 'video.wc-panel-video' );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).not.toBe( null );
+		size = { width: 1920, height: 1080 };
+		video.dispatchEvent( new Event( 'loadedmetadata' ) );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+		made.content.stop();
+
+		made = await placed( 0, 0 );
+		size = { width: 1080, height: 1920 };
+		made.media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'loadedmetadata' ) );
+		expect( made.media.querySelector( '.wc-panel-backdrop' ) ).not.toBe( null );
+		made.content.stop();
+	} );
+} );
+
+describe( 'the text over a video and the board\'s numbers (#802)', () => {
+	beforeEach( () => {
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	it( 'shows subtitles meant for any sound under a video playing its sound, each until its end', async () => {
+		const subtitles = { cues: [ [ 0, 5, 'Hello' ] ], color: 'white', size: 'normal', when: 'always' };
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 6, 'video', { sound: true, seconds: 60, subtitles } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const box = media.querySelector( '.wc-panel-subtitle' );
+		expect( box ).not.toBe( null );
+		expect( box.querySelector( '.wc-panel-subtitle-text' ).textContent ).toBe( 'Hello' );
+		video.currentTime = 5;
+		video.dispatchEvent( new Event( 'timeupdate' ) );
+		expect( box.hidden ).toBe( true, 'A cue ends where the next time begins.' );
+		content.stop();
+	} );
+
+	it( 'keeps one subtitle box when a subtitled video follows another', async () => {
+		const subtitles = { cues: [ [ 0, 50, 'Hello' ] ], color: 'white', size: 'normal', when: 'always' };
+		const items = [ entry( 2, 'video', { seconds: 10, subtitles } ), entry( 3, 'video', { seconds: 10, subtitles } ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 10000 + VIDEO_SLACK + VIDEO_WAIT );
+		await flush();
+		expect( content.state().shown.id ).toBe( 3 );
+		expect( media.querySelectorAll( '.wc-panel-subtitle' ) ).toHaveLength( 1 );
+		content.stop();
+	} );
+
+	it( 'places a caption in the middle when asked', async () => {
+		const caption = { title: 'Hello', text: '', place: 'middle', ground: 'band', show: 'always' };
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image', { caption } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-panel-caption' ).className ).toBe( 'wc-panel-caption is-middle' );
+		content.stop();
+	} );
+
+	it( 'lets go of a wide video\'s room when an image takes the stage, and hides the dots from readers', async () => {
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => 2000 } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => 500 } );
+		onTestFinished( () => {
+			delete window.HTMLVideoElement.prototype.videoWidth;
+			delete window.HTMLVideoElement.prototype.videoHeight;
+		} );
+		const items = [ entry( 2, 'video', { fit: 'blur', seconds: 10 } ), entry( 1, 'image' ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		Object.defineProperty( media, 'clientWidth', { configurable: true, value: 1600 } );
+		Object.defineProperty( media, 'clientHeight', { configurable: true, value: 900 } );
+		await content.start();
+		await flush();
+		expect( media.style.getPropertyValue( '--wc-video-y' ) ).toBe( '250px' );
+		await vi.advanceTimersByTimeAsync( 10000 + VIDEO_SLACK );
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		expect( media.style.getPropertyValue( '--wc-video-y' ) ).toBe( '' );
+		expect( media.querySelector( '.wc-content-dots' ).getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		content.stop();
+	} );
+
+	it( 'takes only numbers the board sends, with no wait when it names none, and leaves another card alone', async () => {
+		const { content, media } = setup( { caches: false } );
+		content.figures( 5 );
+		expect( content.state().figures ).toBe( null );
+		content.figures( { served: 3 } );
+		expect( content.state().figures ).toEqual( { served: 3, wait: null } );
+		await content.start();
+		await flush();
+		const before = media.innerHTML;
+		content.figures( { served: 4, wait: 2 } );
+		expect( media.innerHTML ).toBe( before );
+		content.stop();
+	} );
+} );
