@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import vm from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED, OFFLINE_AFTER } = issuerApi;
 const { TIMEOUT: SIGNAL_TIMEOUT } = require( '../../assets/js/signal.js' );
 const { keyboard } = require( '../../assets/js/device.js' );
 
@@ -3220,5 +3223,273 @@ describe( 'what the state shows and keeps (#802)', () => {
 		const asked = device.calls.length;
 		await vi.advanceTimersByTimeAsync( POLL_EVERY * 3 );
 		expect( device.calls ).toHaveLength( asked );
+	} );
+} );
+
+describe( 'the ticket, the keys and the start (#802)', () => {
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		document.body.innerHTML = '';
+	} );
+
+	const TICKET = { code: 'A016', type: 'general', service: 'Matrícula', ahead: 2, minutes: 0 };
+
+	function toName() {
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'souza' );
+	}
+
+	it( 'says nobody is busy while loading, offline or closed', async () => {
+		const { device, issuer } = await started( [ () => ( { status: 500, data: null } ) ] );
+		expect( screen() ).toBe( 'loading' );
+		device.outdated = vi.fn( () => true );
+		device.update = vi.fn( () => false );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status: 500, data: null } ) );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [] } );
+		issuer.go( 'offline' );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status: 500, data: null } ) );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [] } );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 200, data: { ...OPEN, issuing: false } } ) );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'closed' );
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [] } );
+		issuer.stop();
+	} );
+
+	it( 'arms only the dead key pressed, marks it pressed, and clears the error on a key', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		expect( el( 'name-error' ).textContent ).toBe( 'Full name, please.' );
+		press( 'A' );
+		expect( el( 'name-error' ).textContent ).toBe( '' );
+		press( '~' );
+		const keys = Array.from( document.querySelectorAll( '[data-wc-issuer="name-keys"] [data-wc-key]' ) );
+		expect( keys.filter( ( key ) => key.classList.contains( 'is-armed' ) ).map( ( key ) => key.getAttribute( 'data-wc-key' ) ) ).toEqual( [ '~' ] );
+		expect( document.querySelector( '[data-wc-issuer="name-keys"] [data-wc-key="A"]' ).hasAttribute( 'aria-pressed' ) ).toBe( false );
+		press( '~' );
+		expect( document.querySelector( '[data-wc-issuer="name-keys"] [data-wc-key="~"]' ).getAttribute( 'aria-pressed' ) ).toBe( 'false' );
+		issuer.stop();
+	} );
+
+	it( 'types without a name field on the page', async () => {
+		el( 'name' ).remove();
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		expect( issuer.state().name ).toBe( 'Ana' );
+		issuer.stop();
+	} );
+
+	it( 'shows a general ticket plainly, leaves out what it does not carry, and tells the page', async () => {
+		const { device, issuer } = await started( [ () => ( { status: 200, data: OPEN } ), () => ( { status: 201, data: TICKET } ) ] );
+		const heard = [];
+		document.addEventListener( 'waitcast:ticket-issued', ( event ) => heard.push( event.detail ) );
+		toName();
+		await expect( issuer.issue() ).resolves.toBe( true );
+		expect( screen() ).toBe( 'issued' );
+		expect( el( 'priority-badge' ).hidden ).toBe( true );
+		expect( el( 'ahead' ).textContent ).toBe( '2 people ahead' );
+		expect( el( 'sector' ).textContent ).toBe( '' );
+		expect( el( 'place' ).textContent ).toBe( '' );
+		expect( heard ).toEqual( [ TICKET ] );
+		// The new state is asked at once, the person ahead now counted.
+		expect( device.calls.map( ( call ) => call.path ) ).toEqual( [ 'issuer', 'issuer/tickets', 'issuer' ] );
+		issuer.stop();
+	} );
+
+	it( 'shows no estimate without minutes, and names an unknown kind by its service', async () => {
+		const tickets = [ { ...TICKET, minutes: null }, { ...TICKET, minutes: undefined }, { ...TICKET, type: 'other', ahead: null, minutes: 3 } ];
+		const { device, issuer } = await started();
+		for ( const ticket of tickets ) {
+			issuer.go( 'type' );
+			toName();
+			device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 201, data: ticket } ) );
+			await issuer.issue();
+		}
+		expect( el( 'ahead' ).textContent ).toBe( 'about 3 min' );
+		expect( el( 'ticket-service' ).textContent ).toBe( ' · Matrícula' );
+		issuer.stop();
+
+		document.body.innerHTML = MARKUP;
+		const again = await started();
+		toName();
+		again.device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 201, data: { ...TICKET, minutes: null } } ) );
+		await again.issuer.issue();
+		expect( el( 'ahead' ).textContent ).toBe( '2 people ahead' );
+		again.issuer.stop();
+	} );
+
+	it( 'answers what the name step did', async () => {
+		const { issuer } = await started( [ () => ( { status: 200, data: OPEN } ), () => ( { status: 503, data: null } ), () => new Error( 'offline' ) ] );
+		toName();
+		await expect( issuer.nameSubmit() ).resolves.toBe( false );
+		await expect( issuer.issue() ).resolves.toBe( false );
+		expect( el( 'name-error' ).textContent ).toBe( 'Could not issue.' );
+		issuer.stop();
+	} );
+
+	it( 'keeps every submit on the page', async () => {
+		const { issuer } = await started();
+		for ( const key of [ 'name-form', 'booking-form' ] ) {
+			const event = new window.Event( 'submit', { cancelable: true } );
+			el( key ).dispatchEvent( event );
+			expect( event.defaultPrevented ).toBe( true );
+		}
+		issuer.stop();
+	} );
+
+	it( 'gives the booking field its focus back while the booking screen shows', async () => {
+		const { issuer } = await started();
+		issuer.go( 'booking' );
+		const code = el( 'booking-code' );
+		code.focus();
+		code.blur();
+		expect( document.activeElement ).not.toBe( code );
+		vi.advanceTimersByTime( 0 );
+		expect( document.activeElement ).toBe( code );
+
+		// Typed into, the field keeps the screen from timing out.
+		vi.advanceTimersByTime( IDLE_STEPS - 1000 );
+		code.dispatchEvent( new window.Event( 'input' ) );
+		vi.advanceTimersByTime( 2000 );
+		expect( screen() ).toBe( 'booking' );
+
+		issuer.go( 'type' );
+		code.focus();
+		code.blur();
+		vi.advanceTimersByTime( 0 );
+		expect( document.activeElement ).not.toBe( code );
+		issuer.stop();
+	} );
+
+	it( 'takes a name from a physical keyboard, cleaned and capped, and waits on it', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		const input = el( 'name' );
+		input.value = 'ana souza1';
+		input.dispatchEvent( new window.Event( 'input' ) );
+		expect( issuer.state().name ).toBe( 'Ana Souza' );
+		expect( input.value ).toBe( 'Ana Souza' );
+		input.value = 'a'.repeat( 150 );
+		input.dispatchEvent( new window.Event( 'input' ) );
+		expect( Array.from( issuer.state().name ) ).toHaveLength( 100 );
+
+		vi.advanceTimersByTime( IDLE_STEPS - 1000 );
+		input.dispatchEvent( new window.Event( 'input' ) );
+		vi.advanceTimersByTime( 2000 );
+		expect( screen() ).toBe( 'name' );
+		issuer.stop();
+	} );
+
+	it( 'binds once and keeps one set of timers over a second start', async () => {
+		const device = fakeDevice( [] );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		await issuer.start();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		press( 'A' );
+		expect( issuer.state().name ).toBe( 'A' );
+		const asked = device.calls.length;
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls.length - asked ).toBe( 1 );
+		issuer.stop();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( device.calls.length - asked ).toBe( 1 );
+	} );
+
+	it( 'starts without the paired card or the name keys on the page', async () => {
+		document.querySelector( '[data-wc-part="paired"]' ).remove();
+		el( 'name-keys' ).remove();
+		const { issuer } = await started();
+		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
+	it( 'leaves a person halfway alone when the first answer is late', async () => {
+		const device = fakeDevice( [] );
+		device.request.mockImplementationOnce( () => new Promise( () => {} ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		issuer.start();
+		issuer.go( 'name' );
+		vi.advanceTimersByTime( OFFLINE_AFTER );
+		expect( screen() ).toBe( 'name' );
+		issuer.stop();
+	} );
+} );
+
+describe( 'the issuer page on its own (#802)', () => {
+	const FILE = resolve( 'assets/js/issuer.js' );
+	const { JSDOM } = require( 'jsdom' );
+	let dom;
+
+	afterEach( () => {
+		dom.window.close();
+	} );
+
+	// Run the script as the page does, in a page of its own: no module,
+	// the window as its root.
+	function load( device ) {
+		dom = new JSDOM( MARKUP, { url: 'https://example.org/', runScripts: 'outside-only' } );
+		const shared = { lastHour, signal: require( '../../assets/js/signal.js' ), format: require( '../../assets/js/format.js' ).format, document: require( '../../assets/js/document.js' ), color: require( '../../assets/js/color.js' ) };
+		dom.window.WaitCast = device ? { ...shared, device, keyboard } : shared;
+		vm.runInContext( readFileSync( FILE, 'utf8' ), dom.getInternalVMContext(), { filename: FILE } );
+		return dom.window.document;
+	}
+
+	const paired = ( doc, detail ) => doc.dispatchEvent( new dom.window.CustomEvent( 'waitcast:device', { detail } ) );
+
+	it( 'starts the issuer for a paired issuer, at once and again when it pairs', async () => {
+		const device = fakeDevice( [] );
+		const doc = load( device );
+		await vi.waitFor( () => expect( device.calls ).toHaveLength( 1 ) );
+		expect( device.calls[ 0 ].path ).toBe( 'issuer' );
+		expect( doc.querySelector( '[data-wc-issuer="root"]' ).hidden ).toBe( false );
+		paired( doc, { id: 7, kind: 'issuer' } );
+		await vi.waitFor( () => expect( device.calls ).toHaveLength( 2 ) );
+	} );
+
+	it( 'waits for an issuer to pair', async () => {
+		const device = fakeDevice( [] );
+		device.unpair();
+		const doc = load( device );
+		paired( doc, { id: 8, kind: 'panel' } );
+		paired( doc, null );
+		expect( doc.querySelector( '[data-wc-issuer="root"]' ).hidden ).toBe( true );
+		paired( doc, { id: 7, kind: 'issuer' } );
+		expect( doc.querySelector( '[data-wc-issuer="root"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'reads the page\'s own settings', async () => {
+		const device = fakeDevice( [] );
+		dom = new JSDOM( MARKUP, { url: 'https://example.org/', runScripts: 'outside-only' } );
+		dom.window.waitcastIssuer = CONFIG;
+		dom.window.WaitCast = { lastHour, signal: require( '../../assets/js/signal.js' ), format: require( '../../assets/js/format.js' ).format, document: require( '../../assets/js/document.js' ), color: require( '../../assets/js/color.js' ), device, keyboard };
+		vm.runInContext( readFileSync( FILE, 'utf8' ), dom.getInternalVMContext(), { filename: FILE } );
+		const doc = dom.window.document;
+		await vi.waitFor( () => expect( doc.querySelector( '[data-wc-screen="type"]' ).hidden ).toBe( false ) );
+		expect( doc.querySelector( '[data-wc-issuer="step"]' ).textContent ).toBe( 'Step 1 of 3' );
+	} );
+
+	it( 'starts nothing without the device library', () => {
+		const doc = load( null );
+		paired( doc, { id: 7, kind: 'issuer' } );
+		expect( doc.querySelector( '[data-wc-issuer="root"]' ).hidden ).toBe( true );
 	} );
 } );

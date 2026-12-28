@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The issuer's month grid, keypads and lookup are tested** (#802). The earliest month whatever the order, the week's heads, each open day's label, today off the browser clock, the e-mail and CPF or RF keys and their limits, one lookup at a time and a queue issuer that keeps an access setting are each seen to fail under a mutation.
 - **The issuer's entry lookup and photo step are tested** (#802). The CPF or RF lookup and its late or refused answers, the found visitor's photo, an empty optional field, a camera that opens late or without a picture, the 2D canvas and what each step answers are each seen to fail under a mutation.
 - **The issuer's sends, receipt and state are tested** (#802). One entry or booking at a time, a refusal that names a field, a late answer, the countdowns, the receipt's wording, the services and sectors lists, what a new state closes or keeps, the kept closed state and the site's errors are each seen to fail under a mutation.
+- **The issuer's ticket screen, keys and start are tested** (#802). The reload check while nobody is busy, the dead keys, the issued ticket and its event, a ticket with an entry, the physical keyboard, the booking field's focus, a second start and the page starting on its own are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 

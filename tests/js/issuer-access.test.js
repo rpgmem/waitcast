@@ -1325,6 +1325,66 @@ describe( 'sending an entry (#802)', () => {
 	} );
 } );
 
+describe( 'issuing a ticket with an entry (#802)', () => {
+	const LEAN = { ...BOTH, access: { fields: { document: 'optional', email: 'off', photo: 'off' }, notice: '' } };
+
+	beforeEach( () => {
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		document.body.innerHTML = '';
+	} );
+
+	it( 'holds the confirmation while the ticket is out, and frees it after a refusal', async () => {
+		const { device, issuer } = await started( LEAN );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeName( 'Ana Souza' );
+		submit( 'name-form' );
+		submit( 'document-form' );
+		expect( screen() ).toBe( 'entry' );
+		let release;
+		device.request.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			release = () => resolve( { ok: false, status: 400, data: { message: 'Check it.', data: { status: 400, field: 'document' } } } );
+		} ) );
+		const sent = issuer.issue();
+		expect( el( 'entry-send' ).disabled ).toBe( true );
+		release();
+		await expect( sent ).resolves.toBe( false );
+		expect( screen() ).toBe( 'document' );
+		expect( el( 'entry-send' ).disabled ).toBe( false );
+		submit( 'document-form' );
+		device.request.mockImplementationOnce( () => Promise.reject( new Error( 'offline' ) ) );
+		await expect( issuer.issue() ).resolves.toBe( false );
+		issuer.stop();
+	} );
+
+	it( 'keeps the e-mail and the document submits on the page', async () => {
+		const { issuer } = await started( LEAN );
+		for ( const key of [ 'email-form', 'document-form' ] ) {
+			const event = new window.Event( 'submit', { cancelable: true } );
+			el( key ).dispatchEvent( event );
+			expect( event.defaultPrevented ).toBe( true );
+		}
+		issuer.stop();
+	} );
+
+	it( 'answers what the name step of an entry did', async () => {
+		const { issuer } = await started( { ...ACCESS, access: { fields: { document: 'off', email: 'off', photo: 'off' }, notice: '' } } );
+		tap( 'access-start' );
+		expect( issuer.nameSubmit() ).toBe( false );
+		typeName( 'Ana Souza' );
+		expect( issuer.nameSubmit() ).toBe( true );
+		expect( screen() ).toBe( 'entry' );
+		issuer.stop();
+	} );
+} );
+
 describe( 'a queue issuer that keeps an access setting (#802)', () => {
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
