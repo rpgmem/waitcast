@@ -8,7 +8,7 @@ use WaitCast\Access\AccountLink;
 use WaitCast\Access\Capture;
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Identity;
-use WaitCast\Access\PersonalData;
+use WaitCast\Access\AccessPersonalData;
 use WaitCast\Access\PhotoStore;
 use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceAuth;
@@ -25,7 +25,7 @@ use WP_UnitTestCase;
  * linked to; the erasure deletes the record, its entries and both photo
  * files, and is logged in Free Form Certificate.
  *
- * @covers \WaitCast\Access\PersonalData
+ * @covers \WaitCast\Access\AccessPersonalData
  * @covers \WaitCast\Access\Records
  * @covers \WaitCast\Access\Capture
  * @covers \WaitCast\Privacy\Policy
@@ -95,8 +95,8 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 	}
 
 	public function test_both_tools_are_listed(): void {
-		self::assertArrayHasKey( PersonalData::KEY, apply_filters( 'wp_privacy_personal_data_exporters', array() ) );
-		self::assertArrayHasKey( PersonalData::KEY, apply_filters( 'wp_privacy_personal_data_erasers', array() ) );
+		self::assertArrayHasKey( AccessPersonalData::KEY, apply_filters( 'wp_privacy_personal_data_exporters', array() ) );
+		self::assertArrayHasKey( AccessPersonalData::KEY, apply_filters( 'wp_privacy_personal_data_erasers', array() ) );
 	}
 
 	public function test_a_person_with_no_account_is_found_by_the_email_and_exported(): void {
@@ -104,13 +104,13 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 		$this->record( 'Maria Silva', self::CPF, '', false );
 		$this->record( 'Joao Souza', self::OTHER, 'joao@example.org', false );
 
-		$export = PersonalData::export( ' MARIA@example.org ' );
+		$export = AccessPersonalData::export( ' MARIA@example.org ' );
 		self::assertTrue( $export['done'] );
 		$groups = array_count_values( array_column( $export['data'], 'group_id' ) );
 		self::assertSame(
 			array(
-				PersonalData::KEY              => 1,
-				PersonalData::KEY . '-entries' => 2,
+				AccessPersonalData::KEY              => 1,
+				AccessPersonalData::KEY . '-entries' => 2,
 			),
 			$groups
 		);
@@ -125,8 +125,8 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 		self::assertSame( 'Recorded for the building\'s security.', $entry['Notice read'] );
 		self::assertSame( 'The visitor', $entry['Age declared by'] );
 
-		self::assertSame( array(), PersonalData::export( 'nobody@example.org' )['data'] );
-		self::assertSame( array(), PersonalData::export( '' )['data'], 'an empty address never matches the records with no e-mail' );
+		self::assertSame( array(), AccessPersonalData::export( 'nobody@example.org' )['data'] );
+		self::assertSame( array(), AccessPersonalData::export( '' )['data'], 'an empty address never matches the records with no e-mail' );
 	}
 
 	public function test_a_record_linked_to_the_account_is_found_by_the_account_email(): void {
@@ -135,7 +135,7 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 		$this->record( 'Ana Lima', self::CPF, '', false );
 		remove_all_filters( AccountLink::FILTER );
 
-		$export = PersonalData::export( 'ana@example.org' );
+		$export = AccessPersonalData::export( 'ana@example.org' );
 		self::assertCount( 2, $export['data'] );
 		self::assertSame( 'Ana Lima', array_column( $export['data'][0]['data'], 'value', 'name' )['Name'] );
 	}
@@ -143,8 +143,8 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 	public function test_a_changed_email_moves_the_hash(): void {
 		$this->record( 'Maria Silva', self::CPF, 'old@example.org', false );
 		$this->record( 'Maria Silva', self::CPF, 'new@example.org', false );
-		self::assertSame( array(), PersonalData::export( 'old@example.org' )['data'] );
-		self::assertNotSame( array(), PersonalData::export( 'new@example.org' )['data'] );
+		self::assertSame( array(), AccessPersonalData::export( 'old@example.org' )['data'] );
+		self::assertNotSame( array(), AccessPersonalData::export( 'new@example.org' )['data'] );
 	}
 
 	public function test_the_erasure_deletes_the_record_its_entries_and_photos_and_logs_it(): void {
@@ -157,16 +157,16 @@ final class AccessPrivacyTest extends WP_UnitTestCase {
 		$this->logged = array();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
-		$erased = PersonalData::erase( 'maria@example.org' );
+		$erased = AccessPersonalData::erase( 'maria@example.org' );
 		self::assertTrue( $erased['items_removed'] );
 		self::assertFalse( $erased['items_retained'] );
 		self::assertTrue( $erased['done'] );
 		self::assertNull( $this->row( self::CPF ) );
 		self::assertFileDoesNotExist( PhotoStore::path() . '/' . $file );
 		self::assertSame( 1, $this->entries(), 'only the other visitor\'s entry is left' );
-		self::assertSame( array( array( Capture::LOG_SOURCE, PersonalData::LOG_ERASED, array( 'visitor' => (int) $visitor['id'] ), get_current_user_id() ) ), $this->logged );
+		self::assertSame( array( array( Capture::LOG_SOURCE, AccessPersonalData::LOG_ERASED, array( 'visitor' => (int) $visitor['id'] ), get_current_user_id() ) ), $this->logged );
 
-		self::assertFalse( PersonalData::erase( 'maria@example.org' )['items_removed'] );
+		self::assertFalse( AccessPersonalData::erase( 'maria@example.org' )['items_removed'] );
 		self::assertNotNull( $this->row( self::OTHER ) );
 	}
 

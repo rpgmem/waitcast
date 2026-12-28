@@ -17,6 +17,7 @@
 ( function ( root ) {
 	'use strict';
 
+	var Doc = 'undefined' !== typeof module && module.exports ? require( './document.js' ) : root.WaitCast.document;
 	var Rest = 'undefined' !== typeof module && module.exports ? require( './admin-rest.js' ) : root.WaitCast.adminRest;
 
 	/**
@@ -240,6 +241,13 @@
 				account( win, create );
 			}
 		} );
+		// The search's CPF or RF takes its written shape as it is typed (#795).
+		var search = win.document.querySelector( '[data-wc-access-document]' );
+		if ( search ) {
+			search.addEventListener( 'input', function () {
+				search.value = Doc.shape( search.value );
+			} );
+		}
 		return win.document.querySelectorAll( '[data-wc-reveal]' ).length;
 	}
 

@@ -273,7 +273,7 @@ final class Estimate {
 	 * @return float|null Seconds.
 	 */
 	private static function mean( int $location, ?int $service, string $day ): ?float {
-		$today = Tickets::serviceTime( $location, $day, $service );
+		$today = TicketFigures::serviceTime( $location, $day, $service );
 		if ( $today['count'] >= self::MIN_SAMPLE ) {
 			return $today['seconds'] / $today['count'];
 		}

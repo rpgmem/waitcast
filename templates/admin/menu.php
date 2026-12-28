@@ -8,6 +8,9 @@
  * section), `$lit` (the entry the open section lights: its parent when it
  * is a tab, #562) and `$badges` (section => a count to show beside it, #286).
  *
+ * The wrap carries `wc-admin-page`, the anchor for a rule that holds on every
+ * screen, and `wc-page-<section>`, the open section's own (#771).
+ *
  * @package WaitCast
  */
 
@@ -31,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 $waitcast_titles = Menu::groups();
 ?>
-<div class="wrap waitcast-admin wc-admin-page">
+<div class="wrap waitcast-admin wc-admin-page wc-page-<?php echo esc_attr( $section ); ?>">
 	<h1 class="wc-admin-title">
 		<?php echo Icons::brand(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup: the plugin's own mark. ?>
 		<span><?php esc_html_e( 'WaitCast', 'waitcast' ); ?></span>

@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 59;
+	public const REVISION = 62;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -49,13 +49,15 @@ final class Schema {
 	public const HOURLY_STATS   = 'waitcast_hourly_stats';
 	public const OPERATOR_STATS = 'waitcast_operator_stats';
 	public const PAUSE_STATS    = 'waitcast_pause_stats';
+	public const FORWARD_STATS  = 'waitcast_forward_stats';
 	public const RATINGS        = 'waitcast_ratings';
+	public const ALERTS         = 'waitcast_follow_alerts';
 	public const VISITORS       = 'waitcast_access_visitors';
 	public const ENTRIES        = 'waitcast_access_entries';
 	public const PLAYS          = 'waitcast_plays';
 	public const SYNC_GROUPS    = 'waitcast_sync_groups';
 	public const RATE_WINDOWS   = 'waitcast_rate_windows';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::DESK_SERVICES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::FORWARD_STATS, self::RATINGS, self::ALERTS, self::VISITORS, self::ENTRIES, self::PLAYS, self::SYNC_GROUPS, self::RATE_WINDOWS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -108,6 +110,7 @@ close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
 numbering varchar(10) NOT NULL DEFAULT 'single',
 code_mode varchar(10) NOT NULL DEFAULT 'service',
 queue_term varchar(12) NOT NULL DEFAULT 'queue',
+follow_alert_ahead tinyint(3) unsigned NOT NULL DEFAULT 3,
 closed_day date DEFAULT NULL,
 closing_at bigint(20) unsigned DEFAULT NULL,
 closing_mode varchar(10) NOT NULL DEFAULT '',
@@ -225,6 +228,8 @@ finished_at bigint(20) unsigned DEFAULT NULL,
 recalled_at bigint(20) unsigned DEFAULT NULL,
 forwarded_from bigint(20) unsigned DEFAULT NULL,
 forwarded tinyint(1) NOT NULL DEFAULT 0,
+forward_reason varchar(20) NOT NULL DEFAULT '',
+forward_reason_label varchar(40) NOT NULL DEFAULT '',
 near_sent tinyint(1) NOT NULL DEFAULT 0,
 changed_at bigint(20) unsigned NOT NULL DEFAULT 0,
 absences tinyint(3) unsigned NOT NULL DEFAULT 0,
@@ -261,6 +266,17 @@ within_target int(10) unsigned NOT NULL DEFAULT 0,
 returned int(10) unsigned NOT NULL DEFAULT 0,
 carried int(10) unsigned NOT NULL DEFAULT 0,
 reclassified int(10) unsigned NOT NULL DEFAULT 0,
+wait_hist tinyint(3) unsigned NOT NULL DEFAULT 0,
+wait_h0 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h1 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h2 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h3 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h4 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h5 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h6 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h7 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h8 int(10) unsigned NOT NULL DEFAULT 0,
+wait_h9 int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURLY_STATS]} (
@@ -303,6 +319,16 @@ pauses int(10) unsigned NOT NULL DEFAULT 0,
 seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,user_id,desk_id,reason),
 KEY user_id (user_id)
+) $collate;",
+			"CREATE TABLE {$t[self::FORWARD_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+from_service_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+reason varchar(20) NOT NULL DEFAULT '',
+reason_label varchar(40) NOT NULL DEFAULT '',
+forwards int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,from_service_id,service_id,reason)
 ) $collate;",
 			"CREATE TABLE {$t[self::DEVICES]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -435,6 +461,18 @@ PRIMARY KEY  (id),
 UNIQUE KEY ticket_id (ticket_id),
 KEY location_day (location_id,day),
 KEY created_at (created_at)
+) $collate;",
+			"CREATE TABLE {$t[self::ALERTS]} (
+ticket_id bigint(20) unsigned NOT NULL,
+endpoint varchar(500) NOT NULL,
+endpoint_hash char(64) NOT NULL,
+p256dh varchar(100) NOT NULL,
+auth varchar(30) NOT NULL,
+created_at bigint(20) unsigned NOT NULL,
+near_sent tinyint(1) NOT NULL DEFAULT 0,
+called_sent tinyint(1) NOT NULL DEFAULT 0,
+PRIMARY KEY  (ticket_id),
+KEY endpoint_hash (endpoint_hash)
 ) $collate;",
 			// A person who entered (#377): one row per CPF or RF, by its keyed
 			// hash, or one per entry where the issuer asks for none. Every

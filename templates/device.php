@@ -3,7 +3,7 @@
  * The device page: the pairing screen, and the frame the app of the device's
  * kind opens in.
  *
- * Printed by Devices\Page::document(); the script decides which part shows.
+ * Printed by Devices\DevicePage::document(); the script decides which part shows.
  *
  * @package WaitCast
  */
@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Model\Devices;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Icons;
 use WaitCast\Panel\Layouts;
 
@@ -26,8 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 <meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="<?php echo esc_attr( Page::APP_COLOR ); ?>">
-<link rel="manifest" href="<?php echo esc_url( Page::manifestUrl() ); ?>">
+<meta name="theme-color" content="<?php echo esc_attr( DevicePage::APP_COLOR ); ?>">
+<link rel="manifest" href="<?php echo esc_url( DevicePage::manifestUrl() ); ?>">
 <title><?php esc_html_e( 'WaitCast device', 'waitcast' ); ?></title>
 <?php
 // The queue alone, not wp_print_styles(), whose action other code hooks
@@ -47,6 +47,10 @@ wp_styles()->do_items();
 		<?php echo Icons::svg( 'link', 'wc-pair-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<h1><?php esc_html_e( 'Pair this device', 'waitcast' ); ?></h1>
 		<p class="wc-muted"><?php esc_html_e( 'Type the pairing code a manager created for this device.', 'waitcast' ); ?></p>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-part="install" hidden>
+			<?php echo Icons::svg( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Install the app', 'waitcast' ); ?></span>
+		</button>
 	</header>
 	<form class="wc-pair-form" data-wc-part="pair-form" novalidate>
 		<label class="screen-reader-text" for="wc-pair-code"><?php esc_html_e( 'Pairing code', 'waitcast' ); ?></label>

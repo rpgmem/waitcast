@@ -644,6 +644,18 @@
 	font-weight: 600;
 }
 
+/* The reason given with a forward (#741). */
+.wc-console-forward-reason {
+	display: flex;
+	flex-basis: 100%;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-console-forward-reason label {
+	font-weight: 600;
+}
+
 /* The choices, grouped by sector with where each is (#591). */
 .wc-console-forward-options {
 	display: flex;

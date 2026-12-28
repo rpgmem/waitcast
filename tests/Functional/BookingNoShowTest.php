@@ -7,6 +7,7 @@ namespace WaitCast\Tests\Functional;
 use RuntimeException;
 use WaitCast\Bookings\Sources;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketNotices;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WP_UnitTestCase;
@@ -18,6 +19,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Bookings\Sources
  * @covers \WaitCast\Queue\DailyJob
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\TicketNotices
  */
 final class BookingNoShowTest extends WP_UnitTestCase {
 
@@ -204,8 +206,8 @@ final class BookingNoShowTest extends WP_UnitTestCase {
 		$this->ticket( TicketService::STATUS_ABSENT, 'fake:50' );
 		$this->ticket( TicketService::STATUS_UNATTENDED, 'fake:50' );
 
-		self::assertTrue( Tickets::markNoShowSent( 'fake:50', self::PAST ) );
-		self::assertFalse( Tickets::markNoShowSent( 'fake:50', self::PAST ), 'Already marked: nobody else tells the source.' );
-		self::assertFalse( Tickets::markNoShowSent( 'fake:51', self::PAST ), 'No ticket, nothing claimed.' );
+		self::assertTrue( TicketNotices::markNoShowSent( 'fake:50', self::PAST ) );
+		self::assertFalse( TicketNotices::markNoShowSent( 'fake:50', self::PAST ), 'Already marked: nobody else tells the source.' );
+		self::assertFalse( TicketNotices::markNoShowSent( 'fake:51', self::PAST ), 'No ticket, nothing claimed.' );
 	}
 }

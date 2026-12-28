@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, forward_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -85,6 +85,12 @@ final class Settings {
 	public const PAUSE_REASON_MAX  = 40;
 
 	/**
+	 * The most forward reasons the list holds (#741). A reason's text has
+	 * the pause reasons' limit, {@see self::PAUSE_REASON_MAX}.
+	 */
+	public const FORWARD_REASONS_MAX = 12;
+
+	/**
 	 * Bounds and default of the wait target, in minutes: how long a ticket
 	 * may wait for its call and count as within target in the reports
 	 * (#206). A service may name its own.
@@ -148,6 +154,7 @@ final class Settings {
 			'logo'            => 0,
 			'logo_source'     => self::LOGO_SITE,
 			'pause_reasons'   => self::defaultPauseReasons(),
+			'forward_reasons' => array(),
 			'wait_target'     => self::WAIT_TARGET_DEFAULT,
 			'survey'          => false,
 			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
@@ -233,6 +240,7 @@ final class Settings {
 			'logo'            => self::image( $values['logo'] ?? 0 ),
 			'logo_source'     => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
 			'pause_reasons'   => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
+			'forward_reasons' => self::reasons( $values['forward_reasons'] ?? null, self::FORWARD_REASONS_MAX ) ?? array(),
 			'wait_target'     => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
 			'survey'          => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
 			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
@@ -254,15 +262,27 @@ final class Settings {
 	}
 
 	/**
-	 * A stored list of pause reasons, or null when nothing in it is usable:
-	 * an entry needs an id of letters and digits and a plain text, an id or
-	 * a text listed twice counts once, and the list stops at
-	 * {@see self::PAUSE_REASONS_MAX}.
+	 * The reasons an operator may give when forwarding a ticket (#741), in
+	 * the order the console offers them; none until a manager lists some,
+	 * and then a forward may still give none.
+	 *
+	 * @return list<array{id: string, label: string}>
+	 */
+	public static function forwardReasons(): array {
+		return self::all()['forward_reasons'];
+	}
+
+	/**
+	 * A stored list of reasons, pause or forward, or null when nothing in it
+	 * is usable: an entry needs an id of letters and digits and a plain
+	 * text, an id or a text listed twice counts once, and the list stops at
+	 * `$max`.
 	 *
 	 * @param mixed $value The stored value.
+	 * @param int   $max   The most reasons kept.
 	 * @return list<array{id: string, label: string}>|null
 	 */
-	public static function reasons( mixed $value ): ?array {
+	public static function reasons( mixed $value, int $max = self::PAUSE_REASONS_MAX ): ?array {
 		if ( ! is_array( $value ) ) {
 			return null;
 		}
@@ -279,7 +299,7 @@ final class Settings {
 				'label' => $label,
 			);
 			$labels[ $label ] = true;
-			if ( count( $reasons ) === self::PAUSE_REASONS_MAX ) {
+			if ( count( $reasons ) === $max ) {
 				break;
 			}
 		}
@@ -287,16 +307,17 @@ final class Settings {
 	}
 
 	/**
-	 * The pause reasons typed one per line, as a list to store: a line whose
+	 * Reasons typed one per line, as a list to store: a line whose
 	 * text a current reason has keeps that reason's id, so its pauses stay
 	 * together in the reports; any other line is a new reason with a new id.
 	 * Blank lines are dropped; null when no line is left.
 	 *
 	 * @param string                                 $text    What was typed.
 	 * @param list<array{id: string, label: string}> $current The reasons stored now.
+	 * @param int                                    $max     The most reasons kept.
 	 * @return list<array{id: string, label: string}>|null
 	 */
-	public static function reasonsFromText( string $text, array $current ): ?array {
+	public static function reasonsFromText( string $text, array $current, int $max = self::PAUSE_REASONS_MAX ): ?array {
 		$ids = array();
 		foreach ( $current as $reason ) {
 			$ids[ $reason['label'] ] = $reason['id'];
@@ -313,7 +334,7 @@ final class Settings {
 				'label' => $label,
 			);
 		}
-		return self::reasons( $rows );
+		return self::reasons( $rows, $max );
 	}
 
 	/**

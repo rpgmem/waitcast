@@ -14,6 +14,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketSearch;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WP_UnitTestCase;
@@ -25,6 +26,7 @@ use WPDieException;
  *
  * @covers \WaitCast\Admin\TicketsPage
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\TicketSearch
  */
 final class TicketsPageTest extends WP_UnitTestCase {
 
@@ -208,12 +210,12 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		$this->ticket( 'José da Conceição' );
 		$this->ticket( 'Maria Souza' );
 
-		$found = Tickets::search( TicketsPage::filter( array( 'name' => '  jose DA conceicao ' ) ), 50, 0 );
+		$found = TicketSearch::search( TicketsPage::filter( array( 'name' => '  jose DA conceicao ' ) ), 50, 0 );
 		self::assertSame( 1, $found['total'] );
 		self::assertSame( 'José da Conceição', Encryption::decrypt( $found['rows'][0]['name_encrypted'] ) );
 
-		self::assertSame( 0, Tickets::search( TicketsPage::filter( array( 'name' => 'José' ) ), 50, 0 )['total'], 'Part of a name finds nothing.' );
-		self::assertSame( 2, Tickets::search( TicketsPage::filter( array( 'name' => '' ) ), 50, 0 )['total'] );
+		self::assertSame( 0, TicketSearch::search( TicketsPage::filter( array( 'name' => 'José' ) ), 50, 0 )['total'], 'Part of a name finds nothing.' );
+		self::assertSame( 2, TicketSearch::search( TicketsPage::filter( array( 'name' => '' ) ), 50, 0 )['total'] );
 	}
 
 	public function test_each_filter_narrows_the_day(): void {
@@ -224,7 +226,7 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		$this->ticket( 'Davi Rocha', array( 'location_id' => $this->other ) );
 		$this->ticket( 'Eva Nunes', array( 'day' => $yesterday ) );
 
-		$count = static fn( array $values ): int => Tickets::search( TicketsPage::filter( $values ), 50, 0 )['total'];
+		$count = static fn( array $values ): int => TicketSearch::search( TicketsPage::filter( $values ), 50, 0 )['total'];
 		self::assertSame( 4, $count( array() ) );
 		self::assertSame( 1, $count( array( 'day' => $yesterday ) ) );
 		self::assertSame( 3, $count( array( 'location' => (string) $this->location ) ) );
@@ -237,8 +239,8 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		for ( $i = 0; $i < TicketsPage::PER_PAGE + 3; $i++ ) {
 			$this->ticket( 'Ana Lima' );
 		}
-		$first  = Tickets::search( TicketsPage::filter( array() ), TicketsPage::PER_PAGE, 0 );
-		$second = Tickets::search( TicketsPage::filter( array() ), TicketsPage::PER_PAGE, TicketsPage::PER_PAGE );
+		$first  = TicketSearch::search( TicketsPage::filter( array() ), TicketsPage::PER_PAGE, 0 );
+		$second = TicketSearch::search( TicketsPage::filter( array() ), TicketsPage::PER_PAGE, TicketsPage::PER_PAGE );
 		self::assertSame( TicketsPage::PER_PAGE + 3, $first['total'] );
 		self::assertCount( TicketsPage::PER_PAGE, $first['rows'] );
 		self::assertCount( 3, $second['rows'] );

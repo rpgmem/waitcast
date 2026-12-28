@@ -38,6 +38,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Console\State
  * @covers \WaitCast\Panel\Board
  * @covers \WaitCast\Issuer\Issuer
+ * @covers \WaitCast\Admin\LocationHours
  */
 final class QueueHoursTest extends WP_UnitTestCase {
 

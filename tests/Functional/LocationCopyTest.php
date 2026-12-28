@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Content\Capture;
+use WaitCast\Content\PageCapture;
 use WaitCast\Content\LocationCopy;
 use WaitCast\Content\PagePreview;
 use WaitCast\Devices\Pairing;
@@ -166,7 +166,7 @@ final class LocationCopyTest extends WP_UnitTestCase {
 	}
 
 	public function test_replace_removes_what_the_target_had_and_keeps_a_shared_capture(): void {
-		$capture = Capture::save( (string) file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ), 'image/jpeg', 'https://news.example/' );
+		$capture = PageCapture::save( (string) file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ), 'image/jpeg', 'https://news.example/' );
 		self::assertIsInt( $capture );
 		$this->item(
 			$this->source,
@@ -197,7 +197,7 @@ final class LocationCopyTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_refused_copy_leaves_the_target_as_it_was(): void {
-		$capture = Capture::save( (string) file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ), 'image/jpeg', 'https://news.example/' );
+		$capture = PageCapture::save( (string) file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ), 'image/jpeg', 'https://news.example/' );
 		self::assertIsInt( $capture );
 		$this->item(
 			$this->source,

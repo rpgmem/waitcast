@@ -13,7 +13,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Session;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -124,6 +124,12 @@ final class ConsoleController {
 						'type'     => 'integer',
 						'minimum'  => 1,
 						'required' => true,
+					),
+					// One of the forward reasons' ids (#741), or none.
+					'reason'  => array(
+						'type'    => 'string',
+						'pattern' => '^[a-z0-9]{0,20}$',
+						'default' => '',
 					),
 				),
 			),
@@ -334,7 +340,7 @@ final class ConsoleController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function forward( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return self::atDesk( static fn ( int $desk ) => TicketService::forward( (int) $request['ticket'], $desk, (int) $request['service'] ) );
+		return self::atDesk( static fn ( int $desk ) => TicketService::forward( (int) $request['ticket'], $desk, (int) $request['service'], null, (string) $request['reason'] ) );
 	}
 
 	/**

@@ -11,7 +11,6 @@ namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
 use WaitCast\Access\Roles;
-use WaitCast\Devices\Page;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
@@ -107,7 +106,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
+	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -120,6 +119,11 @@ final class SettingsPage {
 				add_settings_error( Settings::OPTION, 'waitcast_pause_reasons', __( 'Keep at least one pause reason. The previous list was kept.', 'waitcast' ) );
 			}
 			$values['pause_reasons'] = $reasons ?? $stored['pause_reasons'];
+		}
+		// Forward reasons may be none at all (#741): an empty list turns the
+		// choice off in the console.
+		if ( is_string( $values['forward_reasons'] ?? null ) ) {
+			$values['forward_reasons'] = Settings::reasonsFromText( $values['forward_reasons'], $stored['forward_reasons'], Settings::FORWARD_REASONS_MAX ) ?? array();
 		}
 		$clean   = Settings::sanitize( array_merge( $stored, $values ) );
 		$refused = array();
@@ -176,13 +180,13 @@ final class SettingsPage {
 			// played through the panel's own voice; Site PWA's device library,
 			// where it is active, gives the test its spoken phrase.
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
-			// The test call normalises a chime file as a panel does (#318).
-			wp_register_script( Page::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
-			// The emergency row's test on this computer plays the red tone (#321).
-			wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
-			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			// The test call normalises a chime file as a panel does (#318), and
+			// the emergency row's test on this computer plays the red tone
+			// (#321), through the panel's own voice.
+			Voice::registerScripts();
+			wp_enqueue_script( Voice::SCRIPT );
 			AdminRest::registerScript();
-			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice', AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( Voice::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 			// A test on a panel goes through the REST route (#321).
 			wp_localize_script(
 				'waitcast-admin-sound',

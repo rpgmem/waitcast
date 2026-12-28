@@ -24,9 +24,10 @@ use WaitCast\Plugin;
 final class Qr {
 
 	/**
-	 * The vendored encoder's version, which names its file.
+	 * The vendored encoder's version, which names its file. It is declared
+	 * in the main plugin file, with the other libraries.
 	 */
-	public const QRCODEGEN_VERSION = '1.8.0';
+	public const QRCODEGEN_VERSION = \WAITCAST_QRCODEGEN_VERSION;
 
 	/**
 	 * The handle a script that draws the QR depends on.
@@ -44,7 +45,7 @@ final class Qr {
 	 * {@see HANDLE} as a dependency, which enqueues both.
 	 */
 	public static function register(): void {
-		wp_register_script( self::ENCODER, Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js', array(), self::QRCODEGEN_VERSION, true );
+		wp_register_script( self::ENCODER, Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.min.js', array(), self::QRCODEGEN_VERSION, true );
 		wp_register_script( self::HANDLE, Plugin::asset( 'js/qr.js' ), array( self::ENCODER ), Plugin::assetVersion( 'js/qr.js' ), true );
 	}
 }

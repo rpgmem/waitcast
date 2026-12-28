@@ -73,7 +73,7 @@ $waitcast_create = $available && current_user_can( Roles::CREATE_ACCESS_USERS );
 			</label>
 			<label>
 				<span><?php esc_html_e( 'CPF or RF', 'waitcast' ); ?></span>
-				<input type="search" name="document" value="<?php echo esc_attr( $filter['document'] ); ?>" inputmode="numeric" autocomplete="off">
+				<input type="search" name="document" value="<?php echo esc_attr( $filter['document'] ); ?>" inputmode="numeric" maxlength="14" autocomplete="off" data-wc-access-document>
 			</label>
 		</div>
 		<div class="wc-admin-actions">

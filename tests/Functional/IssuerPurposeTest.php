@@ -129,7 +129,7 @@ final class IssuerPurposeTest extends WP_UnitTestCase {
 
 		self::assertTrue( Purpose::save( $this->deviceId( $token ), Purpose::BOTH ) );
 		self::assertSame( 400, $this->issue( $token )->get_status(), 'queue and access asks the CPF or RF by default (#377)' );
-		self::assertSame( 201, $this->issue( $token, array( 'document' => '1234567' ) )->get_status(), 'queue and access still gives a ticket' );
+		self::assertSame( 201, $this->issue( $token, array( 'document' => '1234561' ) )->get_status(), 'queue and access still gives a ticket' );
 	}
 
 	public function test_saving_refuses_what_is_not_an_issuer(): void {

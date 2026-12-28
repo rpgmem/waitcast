@@ -5,7 +5,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.11.0] (2026-12-24)
+## [1.12.0] (2026-12-28)
+
+### Added
+
+- **The median and the p90 wait in the reports** (#740). Each day now keeps its waits in fixed bands, which add up across days and services, so a period of any length shows the wait half and nine in ten people stayed within. Days counted before the bands show the mean alone.
+- **A reason when forwarding a ticket** (#741). A closed list under **Console settings** → **Forward reasons**, empty by default; the operator may pick one on Forward, the next desk sees it with the ticket, and Reports → **Forwards by reason** counts them. No free text, so no personal data.
+- **Copy a location through a file** (#742). **Export** on the locations list writes a location's settings, hours, closed days ahead, queues, services and desks to a JSON file; **Import a location** previews it and creates a new location from it. No tickets, devices or personal data travel; booking calendars are linked again by hand. The panels' content travels too, as far as it works on another site: items made of a Media Library file, a chosen post or an agenda are named in the preview and left out.
+- **Overview marks a queue near or past its wait target** (#745). Under **Now at**, a queue's longest wait turns amber once a ticket waited 80% of its service's target (or the general one) and red past it, saying how many in words; **Needs a look** lists the queues past it.
+- **Notifications from the follow page** (#746). Where Site PWA's push is open to everyone, a waiting ticket's page offers **Notify me**: one notification when a few tickets are ahead (3 by default, set on the location's Call order tab) and one when it is called, each once, with the code and the desk, never a name. The subscription is deleted with the ticket. Needs Site PWA's `site_pwa_push_subscriber` (site-pwa#375).
+- **Panel themes, and a layout's own look and parts** (#777). **Theme**, on a panel's **Configure**, picks a set of fonts, corners and spacing; another plugin adds themes through `waitcast_panel_themes`, and the accent and background still win. A layout may bring its own stylesheet and its own partials and cards beside its file.
+- **Install the device app from the pairing screen** (#792). In Chrome or Edge 158 or later on a computer, **Install the app** installs the device page as the WaitCast app, which plays sound without a tap, through `navigator.install()`. Elsewhere nothing changes.
+- **The CPF or RF is shaped and checked on the screen** (#795). The console's entry form and the Access records search write it as `000.000.000-00` or `000.000-0` while it is typed; the console and the issuer refuse a CPF whose check digits do not match before sending, by the site's own rule, which still checks it again.
+- **Move a device, and choose an issuer's queues** (#799, #801). An issuer's or a panel's **Configure** gains **Location**: the device moves at its next request, keeping its key, with its queue choice cleared and a panel out of its sync group. An issuer chooses its queues in two columns; none means every queue, and the site refuses the others. A panel's queues use the same two columns.
+
+### Changed
+
+- **An RF must carry a matching check digit** (#797). The site, the console and the issuer refuse an RF whose seventh digit is not the one its first six imply, Free Form Certificate's rule, as a CPF's check digits already were. A visitor recorded under a mistyped RF is found again only by the corrected one.
+- **The vendored libraries are listed in the main plugin file, and hls.js is 1.7.5** (#805, #806). `waitcast.php` declares each bundle's version, upstream and licence, as Free Form Certificate does; the panel's HLS player moves from hls.js 1.7.4 to 1.7.5.
+- **The QR encoder ships minified** (#804). qrcodegen publishes TypeScript only, so `libs/js/qrcodegen-1.8.0.min.js` is the compiled file run through terser: 12 KB instead of 45 KB, the same bytes as Free Form Certificate's copy.
+- **The hls.js light build is named for what it is** (#810): `libs/js/hls-light-1.7.5.min.js`, the same bytes, since it is npm's minified build.
+- **A panel's logo, weather, clock and state share one line** (#816). The logo, or the site's name (in up to two lines), keeps a share of the row and the rest takes what is left; the clock shows the time alone, on the 24-hour clock, the high and low sit beside the temperature, and whichever side needs more than it has shrinks to fit rather than wrap or run off the screen.
+
+### Fixed
+
+- **A ticket code past three digits fits its box** (#759). A day's number goes on past 999, so a code with its sector (`RH 1000`) or a service prefix (`PC1006`) overflowed the call on a portrait panel in layout B, the next tickets of layout A, and wrapped on the follow page. A code now shrinks to its box only when it would not fit, and keeps its size everywhere else.
+- **The weekly Infection run reaches its report again** (#802). Ghostscript's complaint about a deliberately damaged PDF reached STDERR, where Infection stops its initial run; the mutation workflow now sends the tests' child processes' STDERR to a file of the report.
+- **An accented capture notice saves within its length** (#918). Device settings store an accent as itself instead of a `\u00e9` escape, through one `Devices::encodeSettings()`, so a 400-character notice in Portuguese no longer runs past the settings' 2000-character limit and fails as "The value of settings is not valid".
+
+## [1.11.0] (2026-12-24) — `d8c1df9`
 
 ### Added
 

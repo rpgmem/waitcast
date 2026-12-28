@@ -156,6 +156,18 @@ final class Devices extends TableRepository {
 	}
 
 	/**
+	 * A device's settings as the `settings` column stores them (#918): an
+	 * accent kept as itself rather than as a six-character `\u00e9` escape,
+	 * so the column's limit counts what an operator wrote.
+	 *
+	 * @param array<array-key, mixed> $settings The settings.
+	 * @return string The JSON.
+	 */
+	public static function encodeSettings( array $settings ): string {
+		return (string) wp_json_encode( $settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+	}
+
+	/**
 	 * Replace a device's settings only if they are still what the caller
 	 * read, and mark its location's signal when they changed. Used where two
 	 * requests must not both act on one value, such as spending a printer

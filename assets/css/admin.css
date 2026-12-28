@@ -1918,7 +1918,7 @@ p.wc-structure-none {
 	gap: 8px;
 }
 
-.wc-printer-actions {
+.wc-admin-printer-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
@@ -2019,7 +2019,7 @@ p.wc-structure-none {
 	overflow-wrap: anywhere;
 }
 
-.wc-console-actions {
+.wc-admin-console-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -2466,6 +2466,19 @@ p.wc-structure-none {
 .wc-overview-low {
 	color: var(--wc-admin-warning);
 	font-weight: 600;
+}
+
+/* A queue's longest wait against its target (#745): the text says it too. */
+.wc-overview-target {
+	font-weight: 600;
+}
+
+.wc-overview-target.is-near {
+	color: var(--wc-admin-warning);
+}
+
+.wc-overview-target.is-over {
+	color: var(--wc-admin-danger);
 }
 
 .wc-device-state.is-closed {

@@ -162,7 +162,7 @@ final class CaptureSettings {
 		$settings                     = self::settings( $device );
 		$settings[ self::FIELDS_KEY ] = $clean;
 		$settings[ self::NOTICE_KEY ] = $notice;
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $settings ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $settings ) ) );
 	}
 
 	/**

@@ -4,7 +4,7 @@
  *
  * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
  * panel's row), `$location` (its location's name), `$values` (what the form
- * shows), `$layouts` (id => description), `$queues` (the location's queues,
+ * shows), `$layouts` (id => description), `$themes` (id => name), `$queues` (the location's queues,
  * id => name), `$card` (the diagnostic card it shows, #292), `$notice`,
  * `$others` (the other active panels by location, #287), `$errors` and
  * `$old`.
@@ -15,6 +15,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\TransferList;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Diagnostics;
@@ -30,8 +31,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
+ * @var array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>, location: int} $values
+ * @var array<int, string> $locations
  * @var array<string, string> $layouts
+ * @var array<string, string> $themes
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
  * @var list<array{location: string, same: bool, panels: array<int, string>}> $others
@@ -88,6 +91,10 @@ $waitcast_shows   = array(
 		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 
 		<div class="wc-admin-main">
+			<?php
+			$waitcast_form = 'panel';
+			require __DIR__ . '/partials/device-location.php';
+			?>
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-layout-title">
 				<h2 id="waitcast-panel-layout-title">
 					<?php echo $waitcast_icon( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -103,6 +110,16 @@ $waitcast_shows   = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'layout' ); ?>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-theme"><?php esc_html_e( 'Theme', 'waitcast' ); ?></label>
+					<select id="waitcast-panel-theme" name="theme" <?php echo isset( $errors['theme'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-theme-help waitcast-panel-theme-error"' : 'aria-describedby="waitcast-panel-theme-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
+						<?php foreach ( $themes as $waitcast_theme => $waitcast_text ) : ?>
+							<option value="<?php echo esc_attr( $waitcast_theme ); ?>" <?php selected( $values['theme'], $waitcast_theme ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p id="waitcast-panel-theme-help" class="description"><?php esc_html_e( 'The panel\'s look: its fonts, corners and spacing. The accent and the background below always win.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( 'theme' ); ?>
+				</div>
 				<div class="wc-admin-field">
 					<label for="waitcast-panel-orientation"><?php esc_html_e( 'Orientation', 'waitcast' ); ?></label>
 					<select id="waitcast-panel-orientation" name="orientation" <?php echo $waitcast_invalid( 'orientation' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
@@ -215,18 +232,34 @@ $waitcast_shows   = array(
 				<p id="waitcast-panel-show-place-help" class="description"><?php esc_html_e( 'On a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s "Where it is". It is never spoken, and a panel of one queue never shows it.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'show_service' ); ?>
 				<?php $waitcast_reason( 'show_place' ); ?>
-				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+				<fieldset <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php echo esc_html( $waitcast_term( 'shown' ) ); ?></legend>
 					<p class="description"><?php echo esc_html( $waitcast_term( 'panelAll' ) ); ?></p>
 					<?php if ( array() === $queues ) : ?>
 						<p><?php echo esc_html( $waitcast_term( 'panelNone' ) ); ?></p>
+					<?php else : ?>
+						<?php
+						// The same two columns as an issuer's queues (#801).
+						$waitcast_items = array();
+						foreach ( $queues as $waitcast_queue => $waitcast_name ) {
+							$waitcast_items[] = array(
+								'id'   => $waitcast_queue,
+								'name' => $waitcast_name,
+							);
+						}
+						$waitcast_transfer = TransferList::html(
+							array(
+								'name'      => 'queues[]',
+								'label'     => $waitcast_term( 'shown' ),
+								'available' => __( 'Available', 'waitcast' ),
+								'selected'  => __( 'This panel', 'waitcast' ),
+								'items'     => $waitcast_items,
+								'chosen'    => $values['queues'],
+							)
+						);
+						echo $waitcast_transfer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TransferList::html() escapes every value it prints.
+						?>
 					<?php endif; ?>
-					<?php foreach ( $queues as $waitcast_queue => $waitcast_name ) : ?>
-						<label>
-							<input type="checkbox" name="queues[]" value="<?php echo esc_attr( (string) $waitcast_queue ); ?>" <?php checked( in_array( $waitcast_queue, $values['queues'], true ) ); ?>>
-							<?php echo esc_html( $waitcast_name ); ?>
-						</label>
-					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'queues' ); ?>
 			</section>

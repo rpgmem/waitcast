@@ -12,7 +12,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
 use WaitCast\Content\Posts;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 use WaitCast\Tests\Support\AssetQueues;
@@ -33,8 +33,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		// so a refusal one test provokes would be read by the next one.
 		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
 		// Drop what an earlier test registered, too: WordPress keeps the first
-		// registration of a handle, so the device page's `waitcast-panel-voice`,
-		// which depends on the panel, would answer for this screen's (#643).
+		// registration of a handle, so a screen's enqueue must not be answered
+		// by another test's (#643); since #774 each shared script is declared
+		// once, in its owner.
 		AssetQueues::reset( false );
 	}
 
@@ -71,7 +72,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		SettingsPage::enqueue();
 
 		self::assertTrue( wp_script_is( 'waitcast-panel-voice' ) );
-		self::assertSame( array( DevicePage::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
+		self::assertSame( array( Voice::TONES, Voice::LOUDNESS ), wp_scripts()->registered[ Voice::SCRIPT ]->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
 	}
 
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {
@@ -99,6 +100,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'logo'          => 0,
 				'logo_source'   => Settings::LOGO_SITE,
 				'pause_reasons' => Settings::defaultPauseReasons(),
+				'forward_reasons' => array(),
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
 				'survey'          => true,
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
@@ -520,6 +522,32 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		ob_start();
 		ConsolePage::render();
 		self::assertStringContainsString( '>Mass</textarea>', (string) ob_get_clean() );
+	}
+
+	public function test_forward_reasons_save_one_per_line_and_may_be_none(): void {
+		self::assertSame( array(), Settings::forwardReasons(), 'None until a manager lists some (#741).' );
+		$saved = SettingsPage::sanitize( array( 'forward_reasons' => "Missing document\n<i>Signature</i>\n\nMissing document" ) );
+		self::assertSame( array( 'Missing document', 'Signature' ), array_column( $saved['forward_reasons'], 'label' ), 'Plain and without a repeat.' );
+		update_option( Settings::OPTION, $saved );
+		$kept = SettingsPage::sanitize( array( 'forward_reasons' => "Signature\nOther sector" ) );
+		self::assertSame( $saved['forward_reasons'][1]['id'], $kept['forward_reasons'][0]['id'], 'An unchanged label keeps its id, so the reports keep counting it.' );
+
+		self::assertSame( array(), SettingsPage::sanitize( array( 'forward_reasons' => " \n " ) )['forward_reasons'], 'An empty list turns the choice off, unlike the pause reasons.' );
+		self::assertSame( array(), get_settings_errors( Settings::OPTION ) );
+
+		$many = SettingsPage::sanitize( array( 'forward_reasons' => implode( "\n", array_map( static fn( int $n ): string => 'Reason ' . $n, range( 1, 20 ) ) ) ) );
+		self::assertCount( Settings::FORWARD_REASONS_MAX, $many['forward_reasons'] );
+		self::assertSame( Settings::defaultPauseReasons(), $many['pause_reasons'], 'The pause reasons are left alone.' );
+	}
+
+	public function test_the_console_screen_prints_the_forward_reasons(): void {
+		Settings::update( array( 'forward_reasons' => array( array( 'id' => 'doc', 'label' => 'Records & files' ) ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		ConsolePage::render();
+		$screen = (string) ob_get_clean();
+		self::assertStringContainsString( '[forward_reasons]', $screen );
+		self::assertStringContainsString( '>Records &amp; files</textarea>', $screen );
 	}
 
 	public function test_a_stored_list_out_of_shape_reads_as_the_defaults(): void {

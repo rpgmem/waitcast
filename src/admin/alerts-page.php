@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Panel\Emergency;
 use WaitCast\Panel\Messages;
+use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -118,7 +119,8 @@ final class AlertsPage {
 	 * (#253).
 	 */
 	public static function enqueue(): void {
-		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+		Voice::registerScripts();
+		wp_enqueue_script( Voice::TONES );
 		wp_enqueue_script( 'waitcast-admin-alerts', Plugin::asset( 'js/admin-alerts.js' ), array(), Plugin::assetVersion( 'js/admin-alerts.js' ), true );
 	}
 

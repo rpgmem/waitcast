@@ -17,6 +17,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Push\TicketAlerts;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
@@ -214,6 +215,9 @@ final class View {
 			'opens'        => 0 === $at ? '' : (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at ),
 			'resume'       => $at,
 			'resume_in'    => 0 === $at ? 0 : max( 0, $at - $now ),
+			// The push alert (#746): whether it is on, and at how many ahead.
+			'alert'        => self::STATE_WAITING === $state && TicketAlerts::on( $ticket['id'] ),
+			'alert_ahead'  => TicketAlerts::ahead( $ticket['location_id'] ),
 		);
 	}
 
@@ -306,6 +310,9 @@ final class View {
 			// carried ticket still waits for its day, with when it resumes.
 			(string) wp_json_encode( self::where( $ticket, TicketService::STATUS_ISSUED === $ticket['status'] ) ),
 			$early ? self::resume( $ticket ) : 0,
+			// The push alert, turned on or off from another tab (#746).
+			TicketAlerts::on( $ticket['id'] ) ? 1 : 0,
+			TicketAlerts::ahead( $ticket['location_id'] ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

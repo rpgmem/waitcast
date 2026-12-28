@@ -10,15 +10,6 @@ const path = require.resolve( '../../assets/js/panel-content.js' );
 const {
 	createContent,
 	keyOf,
-	inWindow,
-	byRule,
-	draw,
-	plan,
-	nextPage,
-	leads,
-	seeded,
-	syncRound,
-	timeline,
 	syncSound,
 	SYNC_PERIOD,
 	SYNC_DRIFT,
@@ -53,14 +44,28 @@ const {
 	agendaEvents,
 } = require( path );
 const Signals = require( '../../assets/js/signal.js' );
+const Ticker = require( '../../assets/js/panel-ticker.js' );
+const Cards = require( '../../assets/js/panel-cards.js' );
+const Music = require( '../../assets/js/panel-music.js' );
+const Plan = require( '../../assets/js/panel-plan.js' );
 const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
 const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
 
 // Each file's size by URL, as the manifest gives it, so a fake download
-// answers with the length and type the panel checks (#243).
+// answers with the length and type the panel checks (#243). Every test
+// starts from the responsive sources alone (#781): a size another test
+// recorded never answers for this one.
 const SIZES = new Map();
+
+/**
+ * Empties the sizes but the responsive sources', before each test (#781).
+ */
+function resetSizes() {
+	SIZES.clear();
+	SOURCES.forEach( ( source ) => SIZES.set( source.url, source.bytes ) );
+}
 
 function typeOf( url ) {
 	if ( /\.mp4(\?|$)/.test( url ) ) {
@@ -95,7 +100,8 @@ function entry( id, kind, extra ) {
 		from: null,
 		to: null,
 	}, extra || {} );
-	if ( made.url && ! SIZES.has( made.url ) ) {
+	// The entry built last says the size, as a manifest would (#781).
+	if ( made.url ) {
 		SIZES.set( made.url, made.bytes );
 	}
 	return made;
@@ -243,6 +249,7 @@ async function flush() {
 }
 
 beforeEach( () => {
+	resetSizes();
 	vi.useFakeTimers();
 	vi.setSystemTime( NOW );
 	window.localStorage.clear();
@@ -291,15 +298,6 @@ describe( 'helpers', () => {
 		expect( keyOf( { url: 'https://a.test/x.jpg?s=1', version: 'a b' } ) ).toBe( 'https://a.test/x.jpg?s=1&waitcast-v=a%20b' );
 	} );
 
-	it( 'reads a window from its start up to, not including, its end', () => {
-		const item = { from: '08:00', to: '12:00' };
-		expect( inWindow( item, '07:59' ) ).toBe( false );
-		expect( inWindow( item, '08:00' ) ).toBe( true );
-		expect( inWindow( item, '11:59' ) ).toBe( true );
-		expect( inWindow( item, '12:00' ) ).toBe( false );
-		expect( inWindow( { from: null, to: null }, '03:00' ) ).toBe( true );
-	} );
-
 	it( 'leaves pages out of the files and marks what passes the limit, in order', () => {
 		const list = files( manifest( { limit: 250 } ) );
 		expect( list.map( ( f ) => f.entry.id ) ).toEqual( [ 1, 2, 4, 5 ] );
@@ -313,12 +311,38 @@ const SOURCES = [
 	{ url: 'https://site.test/u/p-1536x864.jpg', width: 1536, height: 864, bytes: 200 },
 	{ url: 'https://site.test/u/p-scaled.jpg', width: 2560, height: 1440, bytes: 500 },
 ];
-SOURCES.forEach( ( source ) => SIZES.set( source.url, source.bytes ) );
 
 function sized( el, width, height ) {
 	el.getBoundingClientRect = () => ( { width, height } );
 	return el;
 }
+
+// The fake server's sizes belong to the test that built them (#781): each
+// entry says its own size, and none outlives its test. In this order, which
+// the shuffle keeps, the last test fails when the sizes are not emptied, and
+// the second when an earlier entry's size wins over the one built last.
+describe( 'the sizes the fake server answers with', { shuffle: false }, () => {
+	const url = 'https://site.test/wp-content/uploads/781.jpg';
+	const length = () => served( url ).headers.get( 'Content-Length' );
+
+	it( 'answers with the size of the entry built for the address', () => {
+		entry( 781, 'image', { bytes: 300 } );
+		expect( length() ).toBe( '300' );
+	} );
+
+	it( 'answers with this test\'s size, never an earlier test\'s', () => {
+		entry( 781, 'image', { bytes: 50 } );
+		expect( length() ).toBe( '50' );
+		// An entry built again with new bytes, as a changed manifest does.
+		entry( 781, 'image', { bytes: 70 } );
+		expect( length() ).toBe( '70' );
+	} );
+
+	it( 'starts each test without the sizes another one recorded', () => {
+		expect( length() ).toBe( '100' );
+		expect( served( SOURCES[ 0 ].url ).headers.get( 'Content-Length' ) ).toBe( '60', 'The responsive sources stay.' );
+	} );
+} );
 
 describe( 'the version of an image', () => {
 	const image = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
@@ -2192,6 +2216,10 @@ describe( 'wiring', () => {
 		window.WaitCast = {
 			lastHour,
 			signal: Signals,
+			ticker: Ticker,
+			cards: Cards,
+			music: Music,
+			plan: Plan,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items, music } ), 200, '"w"' ) ),
@@ -2333,48 +2361,6 @@ describe( 'today\'s figures (#186)', () => {
 
 describe( 'the play rule (#189)', () => {
 	const rule = ( id, when, waiting ) => entry( id, 'image', { when, waiting: waiting || 0 } );
-	const ids = ( list ) => list.map( ( item ) => item.id );
-	const all = [
-		rule( 1, 'always' ),
-		rule( 2, 'open' ),
-		rule( 3, 'empty' ),
-		rule( 4, 'busy', 3 ),
-		rule( 5, 'before' ),
-		rule( 6, 'after' ),
-		rule( 7, 'closed' ),
-	];
-
-	it( 'adds up the rules during the hours, the queue ones by the count', () => {
-		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, false ) ) ).toEqual( [ 1, 2, 3 ] );
-		expect( ids( byRule( all, { phase: 'open', waiting: 2 }, false ) ) ).toEqual( [ 1, 2 ] );
-		expect( ids( byRule( all, { phase: 'open', waiting: 3 }, false ) ) ).toEqual( [ 1, 2, 4 ] );
-		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, true ) ) ).toEqual( [ 1, 2 ], 'Offline, the count is stale.' );
-	} );
-
-	it( 'lets the most specific rule win outside the hours', () => {
-		expect( ids( byRule( all, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 5 ] );
-		expect( ids( byRule( all, { phase: 'after', waiting: 0 }, false ) ) ).toEqual( [ 6 ] );
-		expect( ids( byRule( all, { phase: 'closed', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
-		const general = all.filter( ( item ) => 'before' !== item.when && 'after' !== item.when );
-		expect( ids( byRule( general, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
-		const plain = [ rule( 1, 'always' ), rule( 2, 'open' ), rule( 9 ) ];
-		expect( ids( byRule( plain, { phase: 'after', waiting: 0 }, true ) ) ).toEqual( [ 1, 9 ], 'With nothing specific, always plays; no rule is always.' );
-		expect( byRule( [ rule( 2, 'open' ) ], { phase: 'closed', waiting: 0 }, false ) ).toEqual( [] );
-	} );
-
-	it( 'keeps "Always" out of the closed phase when the panel turns off outside the hours (#239)', () => {
-		const plain = [ rule( 1, 'always' ), rule( 2, 'open' ), rule( 6, 'after' ) ];
-		expect( byRule( plain, { phase: 'closed', waiting: 0, dark: true }, false ) ).toEqual( [], 'Nothing marked for outside the hours: dark.' );
-		expect( ids( byRule( plain, { phase: 'closed', waiting: 0, dark: false }, false ) ) ).toEqual( [ 1 ], 'Turned off, always plays at night as before.' );
-		expect( ids( byRule( all, { phase: 'closed', waiting: 0, dark: true }, false ) ) ).toEqual( [ 7 ] );
-		expect( ids( byRule( plain, { phase: 'after', waiting: 0, dark: true }, false ) ) ).toEqual( [ 6 ], 'The hour after closing plays as usual.' );
-		expect( ids( byRule( [ rule( 1, 'always' ) ], { phase: 'before', waiting: 0, dark: true }, false ) ) ).toEqual( [ 1 ] );
-	} );
-
-	it( 'plays only what always plays before the first board', () => {
-		expect( ids( byRule( all, null, false ) ) ).toEqual( [ 1 ] );
-		expect( ids( byRule( all, { phase: 'unknown' }, false ) ) ).toEqual( [ 1 ] );
-	} );
 
 	it( 'applies the rule when the next item or track is picked, never in the middle of one', async () => {
 		const { content, media, playlist } = setup( {
@@ -2413,6 +2399,10 @@ describe( 'the play rule (#189)', () => {
 		window.WaitCast = {
 			lastHour,
 			signal: Signals,
+			ticker: Ticker,
+			cards: Cards,
+			music: Music,
+			plan: Plan,
 			device: {
 				device: () => null,
 				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),
@@ -2571,45 +2561,6 @@ describe( 'a video with its sound (#188)', () => {
 
 describe( 'a shuffled screen list (#192)', () => {
 	const list = [ entry( 1, 'image' ), entry( 2, 'image' ), entry( 3, 'image' ) ];
-	const ids = ( round ) => round.map( ( key ) => Number( key.split( ':' )[ 0 ] ) );
-
-	it( 'plays every entry once before any plays again', () => {
-		let round = [];
-		let last = null;
-		const seen = [];
-		const values = [ 0.5, 0.9, 0.1, 0.4, 0.7, 0.2 ];
-		values.forEach( ( value ) => {
-			const drawn = draw( list, round, last, () => value );
-			round = drawn.round;
-			last = drawn.entry;
-			seen.push( drawn.entry.id );
-			expect( drawn.index ).toBe( round.length - 1 );
-		} );
-		expect( [ ...seen.slice( 0, 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
-		expect( [ ...seen.slice( 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
-	} );
-
-	it( 'never opens a round with the entry that closed the last one', () => {
-		for ( const value of [ 0, 0.5, 0.99 ] ) {
-			const drawn = draw( list, [ '1:0', '2:0', '3:0' ], list[ 2 ], () => value );
-			expect( drawn.entry.id ).not.toBe( 3 );
-			expect( drawn.round ).toEqual( [ drawn.entry.id + ':0' ] );
-			expect( drawn.index ).toBe( 0 );
-		}
-		const alone = draw( [ list[ 0 ] ], [ '1:0' ], list[ 0 ], () => 0.3 );
-		expect( alone.entry.id ).toBe( 1, 'The only entry plays again.' );
-	} );
-
-	it( 'forgets what can no longer play and counts a post as its own entry', () => {
-		const posts = [ entry( 7, 'post', { post: 70 } ), entry( 7, 'post', { post: 71 } ) ];
-		const first = draw( posts, [ '4:0' ], null, () => 0 );
-		expect( first.round ).toEqual( [ '7:70' ] );
-		const second = draw( posts, first.round, first.entry, () => 0 );
-		expect( second.entry.post ).toBe( 71 );
-		expect( ids( second.round ) ).toEqual( [ 7, 7 ] );
-		expect( draw( list, [], null, () => 1 ).entry.id ).toBe( 3, 'A random of one stays in range.' );
-		expect( draw( list, [], null, () => NaN ).entry.id ).toBe( 1 );
-	} );
 
 	it( 'shuffles the player only when the manifest asks, and keeps the dots on the round', async () => {
 		const marks = ( root ) => Array.from( root.querySelectorAll( 'li' ) ).map( ( li ) => li.className );
@@ -2805,18 +2756,6 @@ describe( 'the frequency of an item (#198)', () => {
 	const page = ( id, frequency ) => entry( id, 'page', { url: 'https://news.test/' + id, bytes: 0, seconds: 10, frequency } );
 	const MORE = { mode: 'more', every: 2 };
 	const LESS = { mode: 'less', every: 2 };
-	const ids = ( list ) => list.map( ( item ) => item.id );
-
-	it( 'keeps a less-often item to its own rounds and the more-often ones apart', () => {
-		const list = [ page( 1 ), page( 9, MORE ), page( 6, LESS ), page( 7, { mode: 'less', every: 3 } ) ];
-		expect( ids( plan( list, 0 ).base ) ).toEqual( [ 1, 6 ] );
-		expect( ids( plan( list, 0 ).more ) ).toEqual( [ 9 ] );
-		expect( ids( plan( list, 1 ).base ) ).toEqual( [ 1 ] );
-		expect( ids( plan( list, 2 ).base ) ).toEqual( [ 1, 6, 7 ], 'each item from its own start' );
-		expect( ids( plan( [ page( 1 ), page( 2, { mode: 'odd' } ) ], 0 ).base ) ).toEqual( [ 1, 2 ], 'an unknown rule is normal' );
-		const alone = plan( [ page( 9, MORE ), page( 6, LESS ) ], 1 );
-		expect( [ ids( alone.base ), alone.more ] ).toEqual( [ [ 9, 6 ], [] ], 'with nothing taking a turn, every item plays as a normal one' );
-	} );
 
 	const run = async ( items, extra, count ) => {
 		const { content } = setup( { caches: false, random: () => 0.99, request: () => answer( manifest( Object.assign( { items, music: [] }, extra ) ), 200, '"e1"' ) } );
@@ -3633,19 +3572,6 @@ describe( 'a PDF\'s pages (#650)', () => {
 		made.media.setAttribute( 'data-waitcast-page-format', '%1$d of %2$d' );
 		return made;
 	};
-
-	it( 'leads with an item\'s first page that plays and goes on with the next one', () => {
-		const pages = pdf( 9, 3 );
-		const image = entry( 1, 'image' );
-		expect( leads( [ pages[ 1 ], image, pages[ 0 ], pages[ 2 ] ] ) ).toEqual( [ image, pages[ 0 ] ] );
-		expect( leads( [ pages[ 2 ], pages[ 1 ] ] ) ).toEqual( [ pages[ 1 ] ], 'A missing first page leaves the second to lead.' );
-		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image, pages[ 1 ] ] ) ).toBe( pages[ 1 ] );
-		expect( nextPage( pages[ 0 ], [ pages[ 2 ], image ] ) ).toBe( pages[ 2 ], 'A page that cannot play is passed.' );
-		expect( nextPage( pages[ 2 ], pages ) ).toBe( null, 'The last page ends the run.' );
-		expect( nextPage( pages[ 0 ], pdf( 8, 3 ) ) ).toBe( null, 'Another PDF\'s pages are not this one\'s.' );
-		expect( nextPage( image, pages ) ).toBe( null );
-		expect( nextPage( null, pages ) ).toBe( null );
-	} );
 
 	it( 'plays the pages in a row, under one dot, saying which page is on screen', async () => {
 		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
@@ -4559,69 +4485,8 @@ describe( 'error and fallback paths (#539)', () => {
 describe( 'a sync group (#651)', () => {
 	const length = ( one ) => one.seconds * 1000;
 	const at = ( offset ) => Math.floor( NOW / SYNC_PERIOD ) * SYNC_PERIOD + offset;
-	const keys = ( slots ) => slots.map( ( slot ) => slot.entry.id + ( slot.entry.page ? '.' + slot.entry.page.index : '' ) );
 	const group = ( extra ) => Object.assign( { order: 'list', seed: 7, mode: 'sync', index: 0, count: 2, length }, extra || {} );
 	const images = ( count ) => Array.from( { length: count }, ( _, n ) => entry( n + 1, 'image' ) );
-
-	it( 'puts every member on the same slot, from the clock alone', () => {
-		const list = images( 3 );
-		expect( timeline( list, at( 0 ), group() ).entry.id ).toBe( 1 );
-		expect( timeline( list, at( 9999 ), group() ).entry.id ).toBe( 1 );
-		expect( timeline( list, at( 10000 ), group() ).entry.id ).toBe( 2 );
-		expect( timeline( list, at( 25000 ), group( { index: 1 } ) ).entry.id ).toBe( 3, 'In sync the member\'s place changes nothing.' );
-		expect( timeline( list, at( 35000 ), group() ).entry.id ).toBe( 1, 'The round comes back.' );
-		const slot = timeline( list, at( 12000 ), group() );
-		expect( [ slot.start, slot.end, slot.run, slot.runs ] ).toEqual( [ at( 10000 ), at( 20000 ), 1, 3 ] );
-		expect( timeline( list, at( SYNC_PERIOD + 1000 ), group() ).entry.id ).toBe( 1, 'Each period starts the rounds again.' );
-		expect( timeline( [], at( 0 ), group() ) ).toBe( null );
-	} );
-
-	it( 'spreads the members over one round', () => {
-		const list = images( 4 );
-		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 0 } ) ).entry.id ).toBe( 1 );
-		const second = timeline( list, at( 0 ), group( { mode: 'spread', index: 1 } ) );
-		expect( second.entry.id ).toBe( 3, 'Half a round on.' );
-		expect( second.start ).toBe( at( 0 ), 'The times stay on the site\'s clock.' );
-		expect( timeline( list, at( 0 ), group( { mode: 'spread', index: 1, count: 4 } ) ).entry.id ).toBe( 2 );
-	} );
-
-	it( 'shuffles alike on every member, each entry once a round, never opening with the last', () => {
-		const list = images( 5 );
-		const state = () => ( { more: {}, last: '' } );
-		const first = keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) );
-		expect( keys( syncRound( list, 0, { order: 'random', seed: 3 }, state() ) ) ).toEqual( first );
-		expect( [ ...first ].sort() ).toEqual( [ '1', '2', '3', '4', '5' ] );
-		const rounds = [];
-		const carried = state();
-		for ( let round = 0; round < 20; round++ ) {
-			rounds.push( keys( syncRound( list, round, { order: 'random', seed: 3 }, carried ) ) );
-		}
-		expect( new Set( rounds.map( ( one ) => one.join() ) ).size ).toBeGreaterThan( 1 );
-		rounds.slice( 1 ).forEach( ( one, n ) => expect( one[ 0 ] ).not.toBe( rounds[ n ][ 4 ] ) );
-		const random = seeded( 42 );
-		const again = seeded( 42 );
-		const numbers = [ random(), random(), random() ];
-		expect( [ again(), again(), again() ] ).toEqual( numbers );
-		numbers.forEach( ( one ) => expect( one >= 0 && one < 1 ).toBe( true ) );
-	} );
-
-	it( 'slots a more-often item every N entries, a less-often one in its rounds, and a PDF\'s pages in a row', () => {
-		const more = entry( 8, 'image', { frequency: { mode: 'more', every: 2 } } );
-		const less = entry( 4, 'image', { frequency: { mode: 'less', every: 2 } } );
-		const pages = [ 1, 2 ].map( ( index ) => entry( 9, 'pdf', { seconds: 10, page: { index, of: 2 } } ) );
-		const list = [ ...images( 3 ), more, less, ...pages ];
-		const state = { more: {}, last: '' };
-		const round = ( n ) => keys( syncRound( list, n, { order: 'list', seed: 1 }, state ) );
-		expect( round( 0 ) ).toEqual( [ '1', '2', '8', '3', '4', '8', '9.1', '9.2' ] );
-		expect( round( 1 ) ).toEqual( [ '1', '2', '8', '3', '9.1', '9.2', '8' ] );
-		const posts = [ 1, 2 ].map( ( post ) => entry( 6, 'post', { post, frequency: { mode: 'more', every: 2 } } ) );
-		const carried = { more: {}, last: '' };
-		expect( syncRound( [ ...images( 4 ), ...posts ], 0, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1, 0, 0, 2 ], 'A more-often item\'s posts take turns.' );
-		expect( syncRound( [ ...images( 2 ), ...posts ], 1, { order: 'list', seed: 1 }, carried ).map( ( slot ) => slot.entry.post || 0 ) ).toEqual( [ 0, 0, 1 ], 'And go on from round to round.' );
-		const slots = syncRound( list, 0, { order: 'list', seed: 1 }, { more: {}, last: '' } );
-		expect( slots[ 7 ].continues ).toBe( true );
-		expect( slots[ 7 ].run ).toBe( slots[ 6 ].run, 'A page keeps its run\'s dot.' );
-	} );
 
 	it( 'mutes a video\'s sound on every member but the first in sync', () => {
 		const items = [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ];
@@ -4806,7 +4671,7 @@ describe( 'an online video (#652)', () => {
 
 	function run( items, options ) {
 		const streams = fakeStream();
-		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.4.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
+		const made = setup( Object.assign( { stream: streams, hls: 'https://site.test/libs/js/hls-light-1.7.5.min.js', request: () => answer( manifest( { items, music: [] } ) ) }, options || {} ) );
 		return Object.assign( made, { streams } );
 	}
 
@@ -4819,7 +4684,7 @@ describe( 'an online video (#652)', () => {
 		expect( media.querySelector( '.wc-panel-stream' ) ).toBe( player.element );
 		expect( media.hidden ).toBe( false );
 		expect( player.env.loop ).toBe( false );
-		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( player.env.hls ).toBe( 'https://site.test/libs/js/hls-light-1.7.5.min.js' );
 		expect( content.state().voiced ).toBe( true, 'Its sound holds the music.' );
 		expect( playlist.hidden ).toBe( true, 'Nor is the paused track named (#677).' );
 		player.env.onStart();

@@ -55,6 +55,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
 	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
+	var Fit = 'undefined' !== typeof module && module.exports ? require( './fit.js' ) : root.WaitCast.fit;
 
 	// The level colours a priority ticket may carry; any other is dropped.
 	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
@@ -100,7 +101,7 @@
 	 * @param {Object} env              What it runs against.
 	 * @param {Object} env.document     The document.
 	 * @param {Object} env.window       The window, for the timers, `fetch` and `SitePwa`.
-	 * @param {Object} env.config       `waitcastFollow`: `rest`, `rating`, `header`, `accent` and `accent_ink`.
+	 * @param {Object} env.config       `waitcastFollow`: `rest`, `rating`, `header`, `accent`, `accent_ink`, `alert` and `push`.
 	 * @return {Object} Its controls, for the tests.
 	 */
 	function createFollow( env ) {
@@ -115,6 +116,11 @@
 		var stopped = false;
 		var sent = false;
 		var sending = false;
+		// The ticket's code shrinks to the card rather than wrap (#759).
+		var page = doc.querySelector( '[data-wc-follow="root"]' );
+		if ( page && win ) {
+			Fit.watch( page, '.wc-follow-code', win );
+		}
 		var signal = Signals.create( {
 			fetch: function ( url, options ) {
 				return win.fetch( url, options );
@@ -124,6 +130,10 @@
 		// A ticket carried to a later day (#591) is not asked about until
 		// its queue opens then: the moment, in milliseconds, or 0.
 		var resumeAt = 0;
+		// The push alert (#746): whether the site says it is on, and whether
+		// a tap is being answered.
+		var alertOn = false;
+		var alertBusy = false;
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-follow="' + name + '"]' );
@@ -282,6 +292,7 @@
 			}
 
 			survey( state.survey || '' );
+			alerts( state );
 
 			var root = part( 'root' );
 			if ( root ) {
@@ -439,6 +450,142 @@
 			} );
 		}
 
+		/**
+		 * Whether this browser can take the push alert: Site PWA's channel
+		 * is open (it enqueued its subscriber) and the browser has push. In
+		 * Safari outside the Home Screen it has not, so nothing is offered.
+		 *
+		 * @return {boolean} Whether to offer it.
+		 */
+		function pushable() {
+			var pwa = win.SitePwa;
+			var nav = win.navigator;
+			return !! ( config.push && config.alert && pwa && pwa.push && 'function' === typeof pwa.push.subscribe && win.PushManager && nav && nav.serviceWorker );
+		}
+
+		/**
+		 * Draw the push alert's offer or its state, for a waiting ticket.
+		 *
+		 * @param {Object} state The answer.
+		 */
+		function alerts( state ) {
+			var box = part( 'alert' );
+			if ( ! box ) {
+				return;
+			}
+			box.hidden = ! pushable() || 'waiting' !== state.status;
+			if ( box.hidden ) {
+				return;
+			}
+			if ( ! alertBusy ) {
+				alertOn = !! state.alert;
+			}
+			var note = part( 'alert-note' );
+			if ( note ) {
+				note.textContent = format( note.dataset.ahead, state.alert_ahead || 3 );
+			}
+			alertDrawn();
+		}
+
+		function alertSay( key ) {
+			var error = part( 'alert-error' );
+			if ( error ) {
+				error.textContent = key ? error.dataset[ key ] : '';
+				error.hidden = ! key;
+			}
+		}
+
+		function alertDrawn() {
+			var note = part( 'alert-note' );
+			if ( note ) {
+				note.hidden = alertOn;
+			}
+			show( 'alert-on', ! alertOn );
+			show( 'alert-set', alertOn );
+		}
+
+		function alertHeaders() {
+			var headers = { 'Content-Type': 'application/json' };
+			headers[ config.header || 'X-WaitCast-Ticket' ] = token;
+			return headers;
+		}
+
+		/**
+		 * Turn the alert on, on a tap: the browser asks for permission only
+		 * now, then the site keeps the subscription with the ticket.
+		 *
+		 * @return {Promise<void>} Settles when the answer is drawn.
+		 */
+		function alertStart() {
+			if ( alertBusy || ! pushable() ) {
+				return Promise.resolve();
+			}
+			alertBusy = true;
+			alertSay( '' );
+			var button = part( 'alert-on' );
+			if ( button ) {
+				button.disabled = true;
+			}
+			return Promise.resolve( win.SitePwa.push.subscribe() ).then( function ( subscription ) {
+				if ( ! subscription ) {
+					var denied = win.Notification && 'denied' === win.Notification.permission;
+					alertSay( denied ? 'denied' : 'failed' );
+					return;
+				}
+				return win.fetch( config.alert, {
+					method: 'POST',
+					headers: alertHeaders(),
+					credentials: 'omit',
+					cache: 'no-store',
+					body: JSON.stringify( subscription ),
+				} ).then( function ( response ) {
+					if ( 404 === response.status ) {
+						gone();
+						return;
+					}
+					if ( ! response.ok ) {
+						alertSay( 'failed' );
+						return;
+					}
+					alertOn = true;
+					alertDrawn();
+				} );
+			} ).catch( function () {
+				alertSay( 'failed' );
+			} ).then( function () {
+				alertBusy = false;
+				if ( button ) {
+					button.disabled = false;
+				}
+			} );
+		}
+
+		/**
+		 * Turn the alert off: the site deletes the subscription.
+		 *
+		 * @return {Promise<void>} Settles when the answer is drawn.
+		 */
+		function alertStop() {
+			if ( alertBusy ) {
+				return Promise.resolve();
+			}
+			alertBusy = true;
+			alertSay( '' );
+			return win.fetch( config.alert, {
+				method: 'DELETE',
+				headers: alertHeaders(),
+				credentials: 'omit',
+				cache: 'no-store',
+			} ).then( function ( response ) {
+				if ( response.ok ) {
+					alertOn = false;
+					alertDrawn();
+				}
+			} ).catch( function () {} ).then( function () {
+				alertBusy = false;
+			} );
+		}
+
 		function schedule() {
 			clearTimeout( timer );
 			if ( stopped || 'hidden' === doc.visibilityState ) {
@@ -532,6 +679,14 @@
 			if ( form ) {
 				form.addEventListener( 'submit', rate );
 			}
+			var on = part( 'alert-on' );
+			if ( on ) {
+				on.addEventListener( 'click', alertStart );
+			}
+			var off = part( 'alert-off' );
+			if ( off ) {
+				off.addEventListener( 'click', alertStop );
+			}
 			if ( 'function' === typeof win.addEventListener ) {
 				win.addEventListener( 'offline', connection );
 				win.addEventListener( 'online', function () {
@@ -557,6 +712,8 @@
 			wake: wake,
 			draw: draw,
 			rate: rate,
+			alertStart: alertStart,
+			alertStop: alertStop,
 		};
 	}
 

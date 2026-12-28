@@ -12,6 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Follow\Survey;
 use WaitCast\Follow\View;
 use WaitCast\Panel\Signal;
+use WaitCast\Push\TicketAlerts;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -32,6 +33,8 @@ use WP_REST_Server;
  *
  * `POST waitcast/v1/follow/rating` (#221) takes the same header and records
  * the satisfaction score of a finished ticket ({@see Survey}).
+ * `POST` and `DELETE waitcast/v1/follow/alert` (#746) turn the ticket's
+ * push alert on, with the page's subscription, and off ({@see TicketAlerts}).
  */
 final class FollowController {
 
@@ -82,6 +85,59 @@ final class FollowController {
 				),
 			)
 		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/follow/alert',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'alertOn' ),
+					// Public: the ticket's token, checked in the callback, is the credential.
+					'permission_callback' => '__return_true',
+				),
+				array(
+					'methods'             => WP_REST_Server::DELETABLE,
+					'callback'            => array( self::class, 'alertOff' ),
+					// Public: the ticket's token, checked in the callback, is the credential.
+					'permission_callback' => '__return_true',
+				),
+			)
+		);
+	}
+
+	/**
+	 * Turn on the push alert of the ticket the header names (#746), with the
+	 * subscription the page got from Site PWA.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function alertOn( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$now    = time();
+		$ticket = View::ticket( trim( (string) $request->get_header( 'x_waitcast_ticket' ) ), $now );
+		if ( null === $ticket ) {
+			return self::gone();
+		}
+		$done = TicketAlerts::subscribe( $ticket, $request->get_json_params(), $now );
+		if ( $done instanceof WP_Error ) {
+			return $done;
+		}
+		return new WP_REST_Response( array( 'alert' => true ), 201, array( 'Cache-Control' => 'no-store' ) );
+	}
+
+	/**
+	 * Turn off the push alert of the ticket the header names.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function alertOff( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$ticket = View::ticket( trim( (string) $request->get_header( 'x_waitcast_ticket' ) ), time() );
+		if ( null === $ticket ) {
+			return self::gone();
+		}
+		TicketAlerts::forget( $ticket['id'] );
+		return new WP_REST_Response( array( 'alert' => false ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 
 	/**

@@ -6,7 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shortcode;
-use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
 use WP_UnitTestCase;
@@ -31,7 +31,7 @@ final class FollowQrTest extends WP_UnitTestCase {
 		$helper  = wp_scripts()->registered[ Qr::HANDLE ];
 		$encoder = wp_scripts()->registered['waitcast-qrcodegen'];
 		self::assertSame( array( 'waitcast-qrcodegen' ), $helper->deps );
-		self::assertSame( Plugin::url() . 'libs/js/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.js', $encoder->src );
+		self::assertSame( Plugin::url() . 'libs/js/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.min.js', $encoder->src );
 		self::assertSame( Qr::QRCODEGEN_VERSION, $encoder->ver );
 		self::assertStringContainsString( 'assets/js/qr.min.js', $helper->src );
 		self::assertFileExists( Plugin::dir() . 'assets/js/qr.min.js' );
@@ -39,7 +39,7 @@ final class FollowQrTest extends WP_UnitTestCase {
 
 	public function test_the_issuer_draws_it_on_the_ticket_screen(): void {
 		$html = DevicePage::document();
-		self::assertStringContainsString( 'libs/js/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.js', $html );
+		self::assertStringContainsString( 'libs/js/qrcodegen-' . Qr::QRCODEGEN_VERSION . '.min.js', $html );
 		self::assertStringContainsString( 'assets/js/qr.min.js', $html );
 		self::assertLessThan( strpos( $html, 'assets/js/issuer.min.js' ), strpos( $html, 'assets/js/qr.min.js' ), 'The helper loads before the issuer.' );
 		self::assertStringContainsString( 'data-wc-issuer="follow" hidden', $html );

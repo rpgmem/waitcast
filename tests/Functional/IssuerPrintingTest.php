@@ -10,7 +10,7 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Pairing;
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\PaperHeader;
 use WaitCast\Issuer\PaperNotes;

@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, pdfPages, fileKind, listOf, partial, ruled, size, rules: rulesOf, postFields, canCapture, grab, EVERY_DAY } = require( path );
+const { createScreen, fileKind, listOf, partial, ruled, size, rules: rulesOf, canCapture, grab, EVERY_DAY } = require( path );
 
 // What the site says each kind can do: the file ContentPageTest holds to
 // ContentPage::kinds() (#655).
@@ -1340,31 +1340,18 @@ describe( 'posts', () => {
 		expect( 'post_offset' in body ).toBe( false );
 		expect( 'post_days' in body ).toBe( false );
 	} );
-
-	it( 'reads the card\'s boxes, leaving out what is switched off', () => {
-		const form = document.createElement( 'form' );
-		form.innerHTML = SHOWS( true ) + CATEGORIES + '<input type="number" name="post_count" value="2">';
-		form.querySelector( '[name="post_categories"][value="3"]' ).checked = true;
-		form.querySelector( '[name="post_categories"][value="3"]' ).disabled = true;
-		expect( postFields( form ) ).toEqual( { post_show: 1, post_count: 2, post_offset: 0, post_days: 0, post_categories: [] } );
-		form.insertAdjacentHTML( 'beforeend', '<input type="number" name="post_offset" value="5"><input type="number" name="post_days" value="60">' );
-		expect( postFields( form ).post_offset ).toBe( 5 );
-		expect( postFields( form ).post_days ).toBe( 60 );
-		form.querySelector( '[name="post_offset"]' ).value = '';
-		expect( postFields( form ).post_offset ).toBe( 0 );
-		form.querySelector( '[name="post_count"]' ).value = 'x';
-		expect( postFields( form ).post_count ).toBe( 0 );
-		expect( postFields( document.createElement( 'form' ) ) ).toEqual( { post_show: 0 } );
-	} );
 } );
 
 describe( 'wiring', () => {
 	afterEach( () => {
 		delete window.waitcastContent;
 		delete window.wp;
+		delete window.WaitCast;
 	} );
 
 	it( 'boots on the page from waitcastContent', async () => {
+		// The kind editors (#762) load ahead of it on the page.
+		window.WaitCast = { contentKinds: require( '../../assets/js/admin-content-kinds.js' ) };
 		window.waitcastContent = { rest: CONFIG.rest, nonce: 'fake-nonce', locations: [] };
 		window.wp = { media: fakeMedia( [] ) };
 		// Run under its real name, without module, as the browser loads it.
@@ -1709,14 +1696,6 @@ describe( 'a PDF (#650)', () => {
 		expect( fetch.body( posted[ 1 ] ) ).toMatchObject( { image_fit: 'cover' } );
 	} );
 
-	it( 'draws the pages again from nothing', () => {
-		document.body.innerHTML = `<form><input name="duration" value="4"><p data-wc-pages-count data-format="%d"></p><ol data-wc-pages data-alt="P%d"></ol><p data-wc-pages-none></p><p data-wc-pages-total data-format="%d"></p></form>`;
-		const form = document.querySelector( 'form' );
-		pdfPages( form, [ '/a.jpg', '/b.jpg' ] );
-		pdfPages( form, [ '/c.jpg' ] );
-		expect( Array.from( form.querySelectorAll( '[data-wc-pages] img' ), ( img ) => img.getAttribute( 'src' ) ) ).toEqual( [ '/c.jpg' ] );
-		expect( form.querySelector( '[data-wc-pages-total]' ).textContent ).toBe( '4' );
-	} );
 
 	it( 'says when no page is converted yet', async () => {
 		const bare = item( 13, 'pdf', { pages: [], seconds: 10 } );

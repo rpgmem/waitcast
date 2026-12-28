@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, survey: array{count: int, mean: float|null, low: int}, queues: list<array{name: string, waiting: int, priority: int, longest: int|null}>, desk_list: list<array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}>}> $locations
+ * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, survey: array{count: int, mean: float|null, low: int}, queues: list<array{name: string, waiting: int, priority: int, longest: int|null, over: int, near: int}>, desk_list: list<array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}>}> $locations
  * @var int $now
  */
 $waitcast_survey = Settings::survey();
@@ -156,7 +156,35 @@ $waitcast_survey = Settings::survey();
 											</small>
 										<?php endif; ?>
 									</td>
-									<td class="wc-reports-number"><?php echo esc_html( ReportsPage::duration( $waitcast_queue['longest'] ) ); ?></td>
+									<?php
+									$waitcast_mark = '';
+									if ( $waitcast_queue['over'] > 0 ) {
+										$waitcast_mark = 'is-over';
+									} elseif ( $waitcast_queue['near'] > 0 ) {
+										$waitcast_mark = 'is-near';
+									}
+									?>
+									<td class="wc-reports-number<?php echo '' === $waitcast_mark ? '' : ' wc-overview-target ' . esc_attr( $waitcast_mark ); ?>">
+										<?php echo esc_html( ReportsPage::duration( $waitcast_queue['longest'] ) ); ?>
+										<?php if ( $waitcast_queue['over'] > 0 ) : ?>
+											<br>
+											<small>
+												<?php
+												/* translators: %s: how many tickets waited past their target. */
+												echo esc_html( sprintf( __( '%s past the target', 'waitcast' ), number_format_i18n( $waitcast_queue['over'] ) ) );
+												?>
+											</small>
+										<?php endif; ?>
+										<?php if ( $waitcast_queue['near'] > 0 ) : ?>
+											<br>
+											<small>
+												<?php
+												/* translators: %s: how many tickets are near their wait target. */
+												echo esc_html( sprintf( __( '%s near the target', 'waitcast' ), number_format_i18n( $waitcast_queue['near'] ) ) );
+												?>
+											</small>
+										<?php endif; ?>
+									</td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>

@@ -21,6 +21,7 @@ use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\TicketFigures;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
@@ -102,6 +103,9 @@ final class Board {
 					'accent_ink'     => Color::ink( $config['accent'] ),
 					'background_ink' => Color::ink( $config['background'] ),
 					'show_name'      => Config::showsName( $config ),
+					// The theme's tokens (#777), which the script sets on the
+					// panel's root beside the panel's own colours.
+					'theme_tokens'   => (object) Themes::tokens( $config['theme'] ),
 				)
 			),
 			'current'    => null,
@@ -214,7 +218,7 @@ final class Board {
 	 * @return array{served: int, wait: int|null}
 	 */
 	public static function figures( int $location, string $day ): array {
-		$day_figures = Tickets::dayFigures( $location, $day );
+		$day_figures = TicketFigures::dayFigures( $location, $day );
 		$wait        = null;
 		if ( $day_figures['wait_count'] >= Estimate::MIN_SAMPLE ) {
 			$wait = max( 1, (int) round( $day_figures['wait_seconds'] / $day_figures['wait_count'] / MINUTE_IN_SECONDS ) );

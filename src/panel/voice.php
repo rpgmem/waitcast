@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Panel;
 
+use WaitCast\Plugin;
 use WaitCast\Settings;
 
 /**
@@ -30,6 +31,37 @@ final class Voice {
 	 * minute.
 	 */
 	public const PHRASE_MAX = 160;
+
+	/**
+	 * The voice's script, which speaks a call and plays the chime and an
+	 * emergency's tone.
+	 */
+	public const SCRIPT = 'waitcast-panel-voice';
+
+	/**
+	 * The alert tones (#253), which an emergency plays and the Alerts screen
+	 * lets the manager hear.
+	 */
+	public const TONES = 'waitcast-alert-tones';
+
+	/**
+	 * The loudness measurement (#318), shared by the panel's content and the
+	 * voice's chime file.
+	 */
+	public const LOUDNESS = 'waitcast-loudness';
+
+	/**
+	 * Register the voice and the two scripts it plays through. The panel and
+	 * the Settings screen's sound test both enqueue {@see self::SCRIPT}, the
+	 * Alerts screen {@see self::TONES}, and the panel's content depends on
+	 * {@see self::LOUDNESS}; each is declared here once (#774), so no screen's
+	 * registration answers for another's.
+	 */
+	public static function registerScripts(): void {
+		wp_register_script( self::LOUDNESS, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+		wp_register_script( self::TONES, Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+		wp_register_script( self::SCRIPT, Plugin::asset( 'js/panel-voice.js' ), array( self::TONES, self::LOUDNESS ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+	}
 
 	/**
 	 * The phrases a call is spoken with.

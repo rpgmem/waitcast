@@ -795,8 +795,41 @@
 		};
 	}
 
+	/**
+	 * The pairing screen's Install the app button (#792). Chrome and Edge 158
+	 * or later on a desktop offer `navigator.install()`, which installs the
+	 * page's own app (its manifest declares an `id`), the one that may play
+	 * sound without a tap. The button shows only where the API exists and
+	 * the page is not already running installed; it goes away once the app is
+	 * installed, stays after a cancel, and goes away on any other refusal,
+	 * when the address bar's Install icon is still there.
+	 *
+	 * @param {?HTMLElement} button The button, or null.
+	 * @param {Window}       win    The window.
+	 * @return {boolean} Whether the button is offered.
+	 */
+	function installButton( button, win ) {
+		var nav = win.navigator || {};
+		var installed = typeof win.matchMedia === 'function' && ( win.matchMedia( '(display-mode: standalone)' ).matches || win.matchMedia( '(display-mode: fullscreen)' ).matches );
+		if ( ! button || typeof nav.install !== 'function' || installed ) {
+			return false;
+		}
+		button.hidden = false;
+		button.addEventListener( 'click', function () {
+			nav.install().then( function () {
+				button.hidden = true;
+			}, function ( error ) {
+				if ( ! error || error.name !== 'AbortError' ) {
+					button.hidden = true;
+				}
+			} );
+		} );
+		return true;
+	}
+
 	var api = {
 		createDevice: createDevice,
+		installButton: installButton,
 		lastHour: lastHour,
 		LAST_HOUR: LAST_HOUR,
 		fitHeight: fitHeight,
@@ -830,4 +863,5 @@
 	} );
 	root.WaitCast.device = controller;
 	controller.boot();
+	installButton( root.document.querySelector( '[data-wc-part="install"]' ), root );
 }( typeof window !== 'undefined' ? window : this ) );

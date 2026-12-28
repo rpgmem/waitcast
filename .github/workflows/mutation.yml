@@ -103,9 +103,12 @@ jobs:
       # A PDF item is converted with Imagick and Ghostscript (#650), and
       # Ubuntu's ImageMagick policy forbids reading PDF by default.
       - name: Install the PDF reader
+        # A slow mirror once held this step for 13 minutes (#982): the
+        # runner image may already carry Ghostscript, nothing else is
+        # pulled in, and the step gives up rather than hold the job.
+        timeout-minutes: 5
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q ghostscript
+          command -v gs > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends -o Acquire::Retries=3 ghostscript; }
           for policy in /etc/ImageMagick-*/policy.xml; do
             [ -f "$policy" ] && sudo sed -i '/pattern="PDF"/d' "$policy"
           done
@@ -155,6 +158,9 @@ jobs:
         env:
           WP_TESTS_SKIP_INSTALL: '1'
           SHARD_PATHS: ${{ matrix.paths }}
+          # What the tests' child processes write on STDERR (Ghostscript on a
+          # damaged PDF), which would stop the initial run (#802).
+          WAITCAST_CHILD_STDERR: build/mutation/child-stderr.log
         run: |
           # shellcheck disable=SC2086 # the paths are split on purpose
           vendor/bin/infection $SHARD_PATHS --threads="$THREADS" --only-covering-test-cases --no-progress --no-interaction --logger-github=false
@@ -173,6 +179,7 @@ jobs:
             build/mutation/infection.log
             build/mutation/infection-summary.log
             build/mutation/initial-tests-error.log
+            build/mutation/child-stderr.log
           if-no-files-found: warn
 
   stryker:
@@ -192,13 +199,13 @@ jobs:
           - shard: issuer
             mutate: assets/js/issuer.js,assets/js/issuer-printer.js
           - shard: console
-            mutate: assets/js/console.js,assets/js/console-access.js,assets/js/follow.js
+            mutate: assets/js/console.js,assets/js/console-close.js,assets/js/console-access.js,assets/js/follow.js
           - shard: panel
-            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/loudness.js,assets/js/alert-tones.js
+            mutate: assets/js/panel.js,assets/js/panel-voice.js,assets/js/panel-diagnostic.js,assets/js/panel-plays.js,assets/js/panel-stream.js,assets/js/panel-ticker.js,assets/js/panel-cards.js,assets/js/panel-music.js,assets/js/panel-plan.js,assets/js/loudness.js,assets/js/alert-tones.js
           - shard: admin
-            mutate: assets/js/admin-*.js,!assets/js/admin-content.js
+            mutate: assets/js/admin-*.js,!assets/js/*.min.js,!assets/js/admin-content.js,!assets/js/admin-content-kinds.js
           - shard: other
-            mutate: assets/js/*.js,!assets/js/*.min.js,!assets/js/panel*.js,!assets/js/issuer*.js,!assets/js/console*.js,!assets/js/follow.js,!assets/js/loudness.js,!assets/js/alert-tones.js,!assets/js/admin-*.js,assets/js/admin-content.js
+            mutate: assets/js/*.js,!assets/js/*.min.js,!assets/js/panel*.js,!assets/js/issuer*.js,!assets/js/console*.js,!assets/js/follow.js,!assets/js/loudness.js,!assets/js/alert-tones.js,!assets/js/admin-*.js,assets/js/admin-content.js,assets/js/admin-content-kinds.js
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

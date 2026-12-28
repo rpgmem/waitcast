@@ -82,7 +82,7 @@ const MARKUP = `
 	<div data-wc-screen="document" hidden>
 		<form data-wc-issuer="document-form"><output data-wc-issuer="document"></output><p data-wc-issuer="document-error"></p>
 		<p data-wc-issuer="document-optional" hidden></p><p data-wc-issuer="document-book"></p><p data-wc-issuer="document-access" hidden></p>
-		<div>${ '0123456789'.split( '' ).map( ( d ) => `<button type="button" data-wc-key="${ d }" data-keypad>${ d }</button>` ).join( '' ) }</div></form>
+		<div>${ '0123456789'.split( '' ).map( ( d ) => `<button type="button" data-wc-key="${ d }" data-keypad>${ d }</button>` ).join( '' ) }<button type="button" data-wc-key="backspace" data-keypad>Delete</button></div></form>
 	</div>
 	<div data-wc-screen="known" hidden>
 		<p data-wc-issuer="known-name"></p>
@@ -256,7 +256,7 @@ describe( 'an entry at an access issuer (#377)', () => {
 	async function toPhoto( state, answers ) {
 		const run = await started( state || ACCESS, answers );
 		tap( 'access-start' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		typeName( 'Ana Souza' );
@@ -299,14 +299,14 @@ describe( 'an entry at an access issuer (#377)', () => {
 		expect( el( 'document-access' ).hidden ).toBe( false );
 		submit( 'document-form' );
 		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		expect( el( 'document' ).textContent ).toBe( '•••••••' );
 		submit( 'document-form' );
 		expect( el( 'document-error' ).textContent ).toBe( 'Looking…' );
 
 		// Nobody was found: the name is typed.
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
-		expect( device.looked ).toEqual( [ '5181784' ] );
+		expect( device.looked ).toEqual( [ '5181780' ] );
 		expect( el( 'step' ).textContent ).toBe( 'Step 2 of 5' );
 		expect( el( 'next-label' ).hidden ).toBe( false );
 		expect( el( 'issue-label' ).hidden ).toBe( true );
@@ -363,7 +363,7 @@ describe( 'an entry at an access issuer (#377)', () => {
 		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
 		expect( device.calls[ 1 ] ).toEqual( {
 			path: 'issuer/access',
-			options: { method: 'POST', body: { name: 'Ana Souza', email: '', document: '5181784', photo: PHOTO, mismatch: false } },
+			options: { method: 'POST', body: { name: 'Ana Souza', email: '', document: '5181780', photo: PHOTO, mismatch: false } },
 		} );
 		// Everything typed leaves with the entry.
 		const state = issuer.state();
@@ -452,7 +452,7 @@ describe( 'an entry at an access issuer (#377)', () => {
 		expect( screen() ).toBe( 'name' );
 		tap( 'back' );
 		expect( screen() ).toBe( 'document' );
-		expect( issuer.state().document ).toBe( '5181784' );
+		expect( issuer.state().document ).toBe( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		submit( 'name-form' );
@@ -483,11 +483,16 @@ describe( 'an entry at an access issuer (#377)', () => {
 		expect( issuer.state().photo ).toBe( PHOTO );
 
 		// Eight digits are neither an RF nor a CPF.
-		keypad( '0' );
+		keypad( '2' );
 		submit( 'document-form' );
 		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
-		keypad( '000' );
-		expect( issuer.state().document ).toBe( '51817840000' );
+		// Eleven digits whose check digits do not match are no CPF (#795).
+		keypad( '021' );
+		submit( 'document-form' );
+		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
+		click( '[data-keypad][data-wc-key="backspace"]' );
+		keypad( '0' );
+		expect( issuer.state().document ).toBe( '51817802020' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		submit( 'name-form' );
@@ -511,14 +516,14 @@ describe( 'an entry at an access issuer (#377)', () => {
 	it( 'returns to the start from the first step, and after a while away', async () => {
 		const { issuer } = await started( ACCESS );
 		tap( 'access-start' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		tap( 'back' );
 		expect( screen() ).toBe( 'type' );
 		expect( issuer.state().document ).toBe( '' );
 		expect( issuer.state().capture ).toBe( null );
 
 		tap( 'access-start' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		typeName( 'Ana Souza' );
@@ -598,7 +603,7 @@ describe( 'an entry with a ticket (#377)', () => {
 		click( '[data-wc-service="3"]' );
 		typeName( 'Ana Souza' );
 		submit( 'name-form' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'entry' ) );
 		tap( 'entry-send' );
@@ -635,7 +640,7 @@ describe( 'an entry with a ticket (#377)', () => {
 		expect( issuer.state().booking.code ).toBe( CODE );
 		click( '[data-wc-type="general"]' );
 
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'entry' ) );
 		tap( 'entry-send' );
@@ -647,7 +652,7 @@ describe( 'an entry with a ticket (#377)', () => {
 		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
 		expect( device.calls[ 3 ] ).toEqual( {
 			path: 'issuer/booking/ticket',
-			options: { method: 'POST', body: { code: CODE, service: 3, type: 'general', email: '', document: '5181784', photo: '', mismatch: false } },
+			options: { method: 'POST', body: { code: CODE, service: 3, type: 'general', email: '', document: '5181780', photo: '', mismatch: false } },
 		} );
 		expect( issuer.state().booking ).toBe( null );
 		issuer.stop();
@@ -691,7 +696,7 @@ describe( 'a recurring visitor (#379)', () => {
 	async function toKnown( state, found, answers ) {
 		const run = await started( state, answers, [ answer( 200, found ) ] );
 		tap( 'access-start' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'known' ) );
 		return run;
@@ -711,7 +716,7 @@ describe( 'a recurring visitor (#379)', () => {
 		expect( el( 'step' ).textContent ).toBe( 'Step 3 of 3' );
 		tap( 'entry-send' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
-		expect( device.calls[ 1 ].options.body ).toEqual( { name: '', email: '', document: '5181784', photo: '', mismatch: false } );
+		expect( device.calls[ 1 ].options.body ).toEqual( { name: '', email: '', document: '5181780', photo: '', mismatch: false } );
 		expect( el( 'known-photo' ).hasAttribute( 'src' ) ).toBe( false );
 		issuer.stop();
 	} );
@@ -752,7 +757,7 @@ describe( 'a recurring visitor (#379)', () => {
 
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
-		expect( device.looked ).toEqual( [ '5181784', '5181784' ] );
+		expect( device.looked ).toEqual( [ '5181780', '5181780' ] );
 		issuer.stop();
 
 		document.body.innerHTML = MARKUP;
@@ -764,7 +769,7 @@ describe( 'a recurring visitor (#379)', () => {
 		tap( 'photo-next' );
 		tap( 'entry-send' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
-		expect( again.device.calls[ 1 ].options.body ).toEqual( { name: '', email: '', document: '5181784', photo: PHOTO, mismatch: true } );
+		expect( again.device.calls[ 1 ].options.body ).toEqual( { name: '', email: '', document: '5181780', photo: PHOTO, mismatch: true } );
 		again.issuer.stop();
 	} );
 
@@ -788,7 +793,7 @@ describe( 'a recurring visitor (#379)', () => {
 			answer( 400, {} ),
 		] );
 		tap( 'access-start' );
-		keypad( '5181784' );
+		keypad( '5181780' );
 		submit( 'document-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'name' ) );
 		tap( 'back' );

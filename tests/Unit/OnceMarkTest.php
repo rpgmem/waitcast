@@ -3,7 +3,8 @@
  * Once-mark guard (#709).
  *
  * A ticket carries flags that say something was sent once: `near_sent` for
- * the "near" push (#68), `noshow_sent` for a booking's no-show report (#488).
+ * the "near" push (#68), `noshow_sent` for a booking's no-show report (#488),
+ * and `near_sent` / `called_sent` on the follow page's push alerts (#746).
  * Setting one is the claim that decides who sends, so it has to be decided in
  * one statement: the write names the flag `= 0` in its condition, and the
  * caller acts only when the write changed a row (Free Form Certificate's

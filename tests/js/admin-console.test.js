@@ -11,7 +11,7 @@ function screen() {
 	document.body.innerHTML = `
 		<div class="wc-console-address">
 			<p><code class="wc-console-url">${ APP }</code></p>
-			<p class="wc-console-actions">
+			<p class="wc-admin-console-actions">
 				<button type="button" data-wc-copy="${ APP }" data-wc-copied="Copied"><span data-wc-copy-label>Copy</span></button>
 			</p>
 			<div data-wc-qr="${ APP }"></div>

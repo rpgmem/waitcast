@@ -27,6 +27,18 @@ const create = () => document.querySelector( '[data-wc-account]' );
 const said = () => document.querySelector( '[data-wc-access-done]' );
 const answer = ( ok, body ) => vi.fn( () => Promise.resolve( { ok, json: () => Promise.resolve( body ) } ) );
 
+describe( 'the search by CPF or RF (#795)', () => {
+	it( 'writes the CPF or RF as it is typed', () => {
+		screen();
+		document.body.insertAdjacentHTML( 'afterbegin', '<input type="search" name="document" data-wc-access-document>' );
+		init( window );
+		const search = document.querySelector( '[data-wc-access-document]' );
+		search.value = '12345678909';
+		search.dispatchEvent( new Event( 'input' ) );
+		expect( search.value ).toBe( '123.456.789-09' );
+	} );
+} );
+
 describe( 'the Reveal button', () => {
 	beforeEach( () => {
 		screen();

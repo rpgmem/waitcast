@@ -28,6 +28,7 @@ DocMarkup::items(
 		__( 'the tickets served and absent so far, with the mean wait.', 'waitcast' ),
 	)
 );
+DocMarkup::para( __( 'Below, **Now at** each location lists its queues with the longest wait. Each waiting ticket is held to its service\'s **Wait target**, or to the general one in Settings where the service has none: a queue\'s longest wait turns amber, with how many are near the target, once a ticket has waited 80% of its target, and red, with how many are past it, once one has waited longer than its target. The same targets count as within target in Reports.', 'waitcast' ) );
 DocMarkup::para(
 	sprintf(
 		/* translators: %d: the highest score counted as low. */
@@ -41,7 +42,7 @@ DocMarkup::heading( 'overview', 'cards', 'layout', __( 'The other cards', 'waitc
 DocMarkup::options(
 	array(
 		__( 'Getting started', 'waitcast' )      => __( 'Shows while a setup step is left: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. It refreshes with the others and leaves on its own once every step is done.', 'waitcast' ),
-		__( 'Needs a look', 'waitcast' )         => __( 'A location where tickets wait and no desk is open, the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look.', 'waitcast' ),
+		__( 'Needs a look', 'waitcast' )         => __( 'A location where tickets wait and no desk is open, a queue with tickets past their wait target (it leads to the queue under **Now at**), the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look.', 'waitcast' ),
 		__( 'Go to', 'waitcast' )                => __( 'Shortcuts to Content, Locations, Devices and Reports, each shown only to whoever may open it.', 'waitcast' ),
 		__( 'Now at each location', 'waitcast' ) => __( 'Under the table: every queue with the tickets waiting and how long the oldest has waited, and every desk, open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name.', 'waitcast' ),
 	)

@@ -44,7 +44,7 @@ DocMarkup::items(
 			__( 'Without dates, the report covers the last %d days, ending yesterday.', 'waitcast' ),
 			Report::DEFAULT_DAYS
 		),
-		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, the satisfaction scores and comments, or what the panels showed.', 'waitcast' ),
+		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, the forwards by reason, the satisfaction scores and comments, or what the panels showed.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ), 'tip' );
@@ -54,6 +54,8 @@ DocMarkup::heading( 'reports', 'figures', 'chart', $waitcast_sections['figures']
 DocMarkup::options(
 	array(
 		__( 'Mean wait', 'waitcast' )                   => __( 'From the issue to the call, over the tickets called. A carried ticket waits from the opening of the day that serves it.', 'waitcast' ),
+		__( 'Median wait', 'waitcast' )                 => __( 'Half the tickets called waited up to it, and half longer.', 'waitcast' ),
+		__( 'Wait p90', 'waitcast' )                    => __( 'Nine in ten tickets called waited up to it: the long waits a mean hides. Each day keeps how many waits fell in each band (up to 5, 10, 15, 20, 30, 45, 60, 90 and 120 minutes, and more), the median and the p90 are placed in proportion within their band, and a wait of two hours or more counts as two hours. A day counted before the bands were kept has none, so a period that includes one shows the mean alone.', 'waitcast' ),
 		__( 'Mean service', 'waitcast' )                => __( 'From the call to **Finish**, over the tickets served.', 'waitcast' ),
 		__( 'Within target', 'waitcast' )               => __( 'The share of the tickets issued that were called within their service\'s wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it.', 'waitcast' ),
 		__( 'Absent rate', 'waitcast' )                 => __( 'The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later.', 'waitcast' ),
@@ -66,6 +68,7 @@ DocMarkup::items(
 	array(
 		__( 'An operator whose account was deleted keeps their figures under their account number.', 'waitcast' ),
 		__( 'Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ),
+		__( 'A forwarded ticket counts once, by its last forward: the service it left, the one it reached and the reason given. The service filter keeps the forwards that left it or reached it.', 'waitcast' ),
 	)
 );
 

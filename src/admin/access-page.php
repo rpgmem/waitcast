@@ -14,6 +14,7 @@ use WaitCast\Access\EntryReport;
 use WaitCast\Access\Identity;
 use WaitCast\Access\Records;
 use WaitCast\Access\Roles;
+use WaitCast\Document;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -167,7 +168,8 @@ final class AccessPage {
 	 */
 	public static function enqueue(): void {
 		AdminRest::registerScript();
-		wp_enqueue_script( 'waitcast-admin-access', Plugin::asset( 'js/admin-access.js' ), array( AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-access.js' ), true );
+		Document::registerScript();
+		wp_enqueue_script( 'waitcast-admin-access', Plugin::asset( 'js/admin-access.js' ), array( AdminRest::SCRIPT, Document::SCRIPT ), Plugin::assetVersion( 'js/admin-access.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-access',
 			'waitcastAccess',

@@ -23,7 +23,9 @@ use WaitCast\Settings;
  *   for the peak hours;
  * - `waitcast_operator_stats`: per day, location, operator, desk and
  *   service, for every ticket an operator called;
- * - `waitcast_pause_stats`: per day, location, operator, desk and reason.
+ * - `waitcast_pause_stats`: per day, location, operator, desk and reason;
+ * - `waitcast_forward_stats`: per day, location, service left, service
+ *   reached and forward reason (#741).
  *
  * Every day still in the source tables is counted again whole, so a run that
  * repeats or a day that was missed changes nothing but what it should; a day
@@ -57,6 +59,7 @@ final class Consolidation {
 			$skip = self::open( $held, $day );
 			self::hourly( $day, $skip );
 			self::operators( $day, $skip );
+			self::forwards( $day, $skip );
 		}
 		foreach ( self::pauseDays( $today, $midnight ) as $day ) {
 			self::pauses( $day, self::open( $held, $day ) );
@@ -72,7 +75,8 @@ final class Consolidation {
 	 * counts on the day it is served, in `carried` too, and its wait runs
 	 * from that day's opening (`carried_at`), not from its issue. A ticket
 	 * reclassified at a desk (#514) counts in `reclassified` and by its
-	 * real outcome.
+	 * real outcome. Each wait is also counted in its band
+	 * ({@see WaitHistogram}, #740), for the median and the p90.
 	 *
 	 * @param string             $today `Y-m-d`.
 	 * @param array<int, string> $held  Location id => its working day still open.
@@ -83,7 +87,10 @@ final class Consolidation {
 		list( $closed, $args ) = LocationDay::closedSql( $today, $held, 't.' );
 		// GREATEST keeps an unsigned subtraction from going below zero, which
 		// MySQL refuses rather than wraps.
-		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, reclassified, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
+		$wait  = 'GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at)';
+		$bands = WaitHistogram::counts( 't.called_at IS NOT NULL', $wait );
+		$sql   = 'REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, reclassified, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target, '
+			. WaitHistogram::VERSION_COLUMN . ', ' . implode( ', ', WaitHistogram::columns() ) . ")
 			SELECT t.day, t.location_id, t.service_id,
 				COUNT(*),
 				SUM(t.status = 'finished'),
@@ -92,14 +99,15 @@ final class Consolidation {
 				SUM(t.carried_from IS NOT NULL),
 				SUM(t.reclassified),
 				SUM(t.status = 'unattended'),
-				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at))), 0),
+				COALESCE(SUM(IF(t.called_at IS NULL, 0, " . $wait . ')), 0),
 				SUM(t.called_at IS NOT NULL),
-				COALESCE(SUM(IF(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL, GREATEST(t.finished_at, t.called_at) - t.called_at, 0)), 0),
-				SUM(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL),
-				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at) <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
+				COALESCE(SUM(IF(t.status = \'finished\' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL, GREATEST(t.finished_at, t.called_at) - t.called_at, 0)), 0),
+				SUM(t.status = \'finished\' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL),
+				SUM(t.called_at IS NOT NULL AND ' . $wait . ' <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d)),
+				' . WaitHistogram::VERSION . ', ' . implode( ', ', $bands ) . '
 			FROM %i t LEFT JOIN %i s ON s.id = t.service_id
-			WHERE " . $closed . ' GROUP BY t.day, t.location_id, t.service_id';
-		$args = array_merge( array( Schema::table( Schema::DAILY_STATS ), Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ) ), $args );
+			WHERE ' . $closed . ' GROUP BY t.day, t.location_id, t.service_id';
+		$args  = array_merge( array( Schema::table( Schema::DAILY_STATS ), Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ) ), $args );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		return (int) $wpdb->query( $wpdb->prepare( $sql, $args ) );
 	}
@@ -165,6 +173,31 @@ final class Consolidation {
 			FROM %i
 			WHERE day = %s AND called_by IS NOT NULL AND called_at IS NOT NULL" . $other . '
 			GROUP BY day, location_id, called_by, desk, service_id';
+		$args = array_merge( array( $table, Schema::table( Schema::TICKETS ), $day ), $others );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
+		$wpdb->query( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * One day's forwards per service left, service reached and reason,
+	 * counted again whole (#741). A ticket counts once, by its last forward:
+	 * the ticket keeps the service it last left and the reason it was last
+	 * given, and nothing of the forwards before.
+	 *
+	 * @param string $day  `Y-m-d`.
+	 * @param int[]  $skip Locations whose day is still open, left as they are.
+	 * @phpstan-param list<int> $skip
+	 */
+	public static function forwards( string $day, array $skip = array() ): void {
+		global $wpdb;
+		$table                  = Schema::table( Schema::FORWARD_STATS );
+		list( $other, $others ) = self::except( $skip, '' );
+		self::deleteDay( $table, $day, $skip );
+		$sql  = 'INSERT INTO %i (day, location_id, from_service_id, service_id, reason, reason_label, forwards)
+			SELECT day, location_id, forwarded_from, service_id, forward_reason, MAX(forward_reason_label), COUNT(*)
+			FROM %i
+			WHERE day = %s AND forwarded_from IS NOT NULL' . $other . '
+			GROUP BY day, location_id, forwarded_from, service_id, forward_reason';
 		$args = array_merge( array( $table, Schema::table( Schema::TICKETS ), $day ), $others );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		$wpdb->query( $wpdb->prepare( $sql, $args ) );

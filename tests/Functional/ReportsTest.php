@@ -12,6 +12,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Reports\Report;
+use WaitCast\Reports\WaitHistogram;
 use WP_UnitTestCase;
 
 /**
@@ -208,17 +209,17 @@ final class ReportsTest extends WP_UnitTestCase {
 		$csv = $this->csv( array( 'group' => Report::GROUP_BOTH ) );
 		self::assertStringStartsWith( "\xEF\xBB\xBF", $csv, 'A byte-order mark, so a spreadsheet reads the accents.' );
 		$lines = explode( "\n", trim( substr( $csv, 3 ) ) );
-		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
-		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;0;0;300;150;0;50', $lines[1] );
+		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Median wait (seconds)";"Wait p90 (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;0;0;300;;;150;0;50', $lines[1], 'A day counted without the bands has no median or p90.' );
 		self::assertStringContainsString( ";\"'=HYPERLINK(\"\"https://example.test\"\")\";", $lines[2], 'A name that opens like a formula is neutralised.' );
-		self::assertStringEndsWith( ';1;0;1;1;0;1;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
+		self::assertStringEndsWith( ';1;0;1;1;0;1;0;;;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
 
 		$by_day = explode( "\n", trim( substr( $this->csv(), 3 ) ) );
-		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
-		self::assertSame( '2026-11-02;Reception;5;3;1;0;0;0;1;220;130;0;33', $by_day[1] );
+		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Median wait (seconds)";"Wait p90 (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
+		self::assertSame( '2026-11-02;Reception;5;3;1;0;0;0;1;220;;;130;0;33', $by_day[1] );
 
 		$by_service = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_SERVICE ) ), 3 ) ) );
-		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
+		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Median wait (seconds)";"Wait p90 (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
 	}
 
 	public function test_a_cell_and_a_duration(): void {
@@ -321,6 +322,56 @@ final class ReportsTest extends WP_UnitTestCase {
 		$wpdb->insert( Schema::table( $table ), $values + array( 'location_id' => $this->location ) );
 	}
 
+	/**
+	 * The band columns of a consolidated row, counted by the current version.
+	 *
+	 * @param array<int, int> $counts Band => count.
+	 * @return array<string, int>
+	 */
+	private function bands( array $counts ): array {
+		$bands = array( WaitHistogram::VERSION_COLUMN => WaitHistogram::VERSION );
+		foreach ( $counts as $band => $count ) {
+			$bands[ WaitHistogram::columns()[ $band ] ] = $count;
+		}
+		return $bands;
+	}
+
+	public function test_the_median_and_the_p90_are_read_off_the_bands_summed_over_the_group(): void {
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 10, 'wait_seconds' => 3000, 'wait_count' => 10 ) + $this->bands( array( 8, 2 ) ) );
+		$this->stat( '2026-11-03', $this->enrolment, array( 'issued' => 10, 'wait_seconds' => 12000, 'wait_count' => 10 ) + $this->bands( array( 1 => 2, 2 => 4, 3 => 4 ) ) );
+		$this->stat( '2026-11-03', $this->records, array( 'issued' => 1 ) );
+
+		$days = Report::rows( $this->filter() );
+		self::assertSame( array( 188, 450 ), array( $days[0]['wait_median'], $days[0]['wait_p90'] ), 'Monday: the 5th of ten is 5/8 into the first band, the 9th half into the second.' );
+		self::assertSame( 1050, Report::rows( $this->filter( array( 'group' => Report::GROUP_SERVICE ) ) )[0]['wait_p90'], 'Over both days the bands add up before the percentile is read.' );
+		self::assertSame( 1050, Report::totals( $this->filter() )['wait_p90'], 'A service that called nobody leaves the totals alone.' );
+		self::assertSame( array( null, null ), array( Report::rows( $this->filter( array( 'group' => Report::GROUP_BOTH ) ) )[2]['wait_median'], Report::totals( $this->filter( array( 'service' => $this->records ) ) )['wait_p90'] ), 'Nothing called, nothing to read.' );
+	}
+
+	public function test_a_day_that_called_a_ticket_without_the_bands_leaves_the_period_with_the_mean_alone(): void {
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 2, 'wait_seconds' => 600, 'wait_count' => 2 ) );
+		$this->stat( '2026-11-03', $this->enrolment, array( 'issued' => 2, 'wait_seconds' => 200, 'wait_count' => 2 ) + $this->bands( array( 2 ) ) );
+
+		$totals = Report::totals( $this->filter() );
+		self::assertSame( 200, $totals['wait'] );
+		self::assertSame( array( null, null ), array( $totals['wait_median'], $totals['wait_p90'] ), 'The first day was counted before the bands: no percentile over a period that includes it.' );
+		self::assertSame( 150, Report::rows( $this->filter() )[1]['wait_median'], 'The second day alone still has its own.' );
+
+		$this->stat( '2026-11-04', $this->enrolment, array( 'issued' => 1, 'wait_count' => 1, WaitHistogram::VERSION_COLUMN => WaitHistogram::VERSION + 1, 'wait_h0' => 1 ) );
+		self::assertNull( Report::totals( $this->filter( array( 'from' => '2026-11-03' ) ) )['wait_p90'], 'Bands of another version are never summed with these.' );
+	}
+
+	public function test_the_daily_table_and_the_csv_carry_the_median_and_the_p90(): void {
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 10, 'wait_seconds' => 3000, 'wait_count' => 10 ) + $this->bands( array( 8, 2 ) ) );
+		$table = ReportsPage::table( $this->filter() );
+		$heads = array_column( $table['head'], 0 );
+		$at    = array_search( 'Median wait', $heads, true );
+		self::assertIsInt( $at );
+		self::assertSame( 'Wait p90', $heads[ $at + 1 ] );
+		self::assertSame( array( '3:08', '7:30' ), array( ReportsPage::screenCell( $table['rows'][0][ $at ] ), ReportsPage::screenCell( $table['rows'][0][ $at + 1 ] ) ) );
+		self::assertSame( array( '188', '450' ), array( ReportsPage::csvCell( $table['total'][ $at - 2 ] ), ReportsPage::csvCell( $table['total'][ $at - 1 ] ) ), 'The total row starts at the figures, after the day and the location.' );
+	}
+
 	public function test_the_daily_rows_carry_the_share_within_target_and_the_absent_rate(): void {
 		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 4, 'absent' => 1, 'wait_count' => 3, 'within_target' => 3 ) );
 		$row = Report::rows( $this->filter() )[0];
@@ -347,6 +398,30 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertSame( '"Hour of issue";Issued;Served;Absent;Returned;Carried;"Mean wait (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
 		self::assertSame( '09:00–09:59;6;5;1;0;0;100;67;17', $lines[1] );
 		self::assertSame( '14:00–14:59;1;0;0;0;0;;0;', $lines[2] );
+	}
+
+	public function test_forwards_by_reason_sum_the_days_under_the_latest_name_and_a_service_narrows_either_way(): void {
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-02', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Missing document', 'forwards' => 3 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-05', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Missing ID', 'forwards' => 2 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-05', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => '', 'forwards' => 1 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-11-06', 'from_service_id' => $this->records, 'service_id' => 999999, 'reason' => 'sign', 'reason_label' => 'Signature', 'forwards' => 4 ) );
+		$this->row( Schema::FORWARD_STATS, array( 'day' => '2026-12-01', 'from_service_id' => $this->enrolment, 'service_id' => $this->records, 'reason' => 'doc', 'reason_label' => 'Later', 'forwards' => 9 ) );
+
+		$rows = Report::forwards( $this->filter() );
+		self::assertSame(
+			array( array( '', 1 ), array( 'Missing ID', 5 ), array( 'Signature', 4 ) ),
+			array_map( static fn( array $row ): array => array( $row['reason_label'], $row['forwards'] ), $rows ),
+			'Summed over the period, under the name of its last day there; a day outside the period does not count.'
+		);
+		self::assertSame( array( 'Enrolment', 'Records' ), array( $rows[1]['from_service'], $rows[1]['service'] ) );
+		self::assertCount( 3, Report::forwards( $this->filter( array( 'service' => $this->records ) ) ), 'Records left or reached in every row.' );
+		self::assertCount( 2, Report::forwards( $this->filter( array( 'service' => $this->enrolment ) ) ) );
+
+		$table = ReportsPage::table( $this->filter( array( 'group' => Report::GROUP_FORWARDS ) ) );
+		self::assertSame( array( 'Location', 'From', 'To', 'Reason', 'Forwards' ), array_column( $table['head'], 0 ) );
+		self::assertSame( 'No reason given', ReportsPage::screenCell( $table['rows'][0][3] ) );
+		self::assertSame( 'Deleted (#999999)', ReportsPage::screenCell( $table['rows'][2][2] ) );
+		self::assertSame( array( array( ReportsPage::COUNT, 10 ) ), $table['total'] );
 	}
 
 	public function test_by_operator_lists_the_calls_and_the_pauses_and_names_a_removed_account(): void {

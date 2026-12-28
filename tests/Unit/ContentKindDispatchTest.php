@@ -79,11 +79,15 @@ final class ContentKindDispatchTest extends TestCase {
 
 	public function test_the_admin_asks_the_site_s_kinds(): void {
 		$lines = self::script( 'admin-content.js' );
-		$found = self::branchesIn( 'admin-content.js', $lines );
+		// The kinds' own editors (#762) are read the same way.
+		$kinds = self::script( 'admin-content-kinds.js' );
+		$found = array_merge( self::branchesIn( 'admin-content.js', $lines ), self::branchesIn( 'admin-content-kinds.js', $kinds ) );
 
 		self::assertGreaterThan( 1000, count( $lines ), 'The scan did not read the admin script.' );
+		self::assertGreaterThan( 500, count( $kinds ), 'The scan did not read the kinds\' editors.' );
 		self::assertSame( array(), $found, "Ask about() / OWN instead:\n" . implode( "\n", $found ) );
-		self::assertStringContainsString( 'var OWN = {', implode( "\n", $lines ), 'The admin script lost its own fields table.' );
+		self::assertStringContainsString( 'var OWN = {', implode( "\n", $kinds ), 'The kinds\' editors lost their own fields table.' );
+		self::assertStringContainsString( 'var OWN = Kinds.OWN;', implode( "\n", $lines ), 'The admin script no longer reads the kinds\' table.' );
 
 		$branches = array(
 			"if ( 'page' === kind || 'link' === kind ) {",

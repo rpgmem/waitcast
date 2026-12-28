@@ -93,7 +93,19 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var Format = 'undefined' !== typeof module && module.exports ? require( './format.js' ).format : root.WaitCast.format;
-	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
+	var Ticker = 'undefined' !== typeof module && module.exports ? require( './panel-ticker.js' ) : root.WaitCast.ticker;
+	var Cards = 'undefined' !== typeof module && module.exports ? require( './panel-cards.js' ) : root.WaitCast.cards;
+	var Plan = 'undefined' !== typeof module && module.exports ? require( './panel-plan.js' ) : root.WaitCast.plan;
+	var inWindow = Plan.inWindow;
+	var byRule = Plan.byRule;
+	var entryKey = Plan.entryKey;
+	var nextPage = Plan.nextPage;
+	var leads = Plan.leads;
+	var draw = Plan.draw;
+	var frequencyOf = Plan.frequencyOf;
+	var plan = Plan.plan;
+	var timeline = Plan.timeline;
+	var Music = 'undefined' !== typeof module && module.exports ? require( './panel-music.js' ) : root.WaitCast.music;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	// The header a panels-only file's download carries the device's token in (#255).
@@ -116,10 +128,6 @@
 	// often, at this width: the blur hides the low resolution.
 	var FRAME_EVERY = 1000;
 	var FRAME_WIDTH = 160;
-	// How fast the headlines ticker scrolls (#476): seconds per character
-	// of one pass, never under the floor, so a short list does not race.
-	var TICKER_PER_CHAR = 0.22;
-	var TICKER_MIN = 20;
 	// How long an item may take from being picked to being on screen (#256):
 	// reading its file, decoding its image, a video's first frame. Past it,
 	// the item is skipped and counted, so one stuck item never empties the
@@ -127,16 +135,10 @@
 	// next manifest check.
 	var STALL_AFTER = 20 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
-	// The next track is made ready this long before the one playing ends,
-	// so the change never waits on reading a file.
-	var PREPARE_AHEAD = 30;
-	// The crossfade is a share of the track, within these bounds; a track
-	// shorter than MUSIC_FADE_FROM changes without one.
-	var MUSIC_FADE_SHARE = 0.05;
-	var MUSIC_FADE_MIN = 1000;
-	var MUSIC_FADE_MAX = 4000;
-	var MUSIC_FADE_FROM = 20;
-	var MUSIC_FADE_STEP = 100;
+	// A video in a sync group (#651) is put back on the group's time when it
+	// drifts past SYNC_DRIFT, checked every SYNC_CHECK.
+	var SYNC_DRIFT = 500;
+	var SYNC_CHECK = 2 * 1000;
 	// The content (music and videos with sound) plays at the page's volume,
 	// set on Devices → Panel defaults and always at least 20 points below the chime's,
 	// so a call and an emergency tone are heard over it (#268, #283, #320). This is
@@ -185,51 +187,6 @@
 	 */
 	function keyOf( entry ) {
 		return entry.url + ( entry.url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'waitcast-v=' + encodeURIComponent( entry.version );
-	}
-
-	/**
-	 * Whether a time of day falls in an entry's window, which runs from
-	 * `from` up to, not including, `to`; no window is all day.
-	 *
-	 * @param {Object} entry A manifest entry.
-	 * @param {string} time  `HH:MM`.
-	 * @return {boolean} Whether it plays.
-	 */
-	function inWindow( entry, time ) {
-		if ( ! entry.from || ! entry.to ) {
-			return true;
-		}
-		return time >= entry.from && time < entry.to;
-	}
-
-	/**
-	 * An agenda's events as the panel shows them now (#477): those not over
-	 * yet, each marked when it is on, at most the agenda's count. An event
-	 * is over once its last day has passed or, on that day, its end time; an
-	 * all-day event lasts the whole day. It is on when it books today and,
-	 * unless it is all day, the time falls between today's start and end.
-	 *
-	 * @param {Object} agenda The entry's `agenda`.
-	 * @param {string} day    Today, `Y-m-d`.
-	 * @param {string} time   `HH:MM`.
-	 * @return {Array<Object>} The events, each with `now`.
-	 */
-	function agendaEvents( agenda, day, time ) {
-		var events = agenda && Array.isArray( agenda.events ) ? agenda.events : [];
-		var count = agenda && agenda.count > 0 ? agenda.count : events.length;
-		var out = [];
-		events.forEach( function ( event ) {
-			var spans = event.spans || {};
-			var last = spans[ event.last ] || [ '', '' ];
-			var over = event.last < day || ( event.last === day && ! event.all_day && last[ 1 ] <= time );
-			if ( over || out.length >= count ) {
-				return;
-			}
-			var today = spans[ day ];
-			var now = !! today && ( event.all_day || ( today[ 0 ] <= time && time < today[ 1 ] ) );
-			out.push( Object.assign( {}, event, { now: now } ) );
-		} );
-		return out;
 	}
 
 	/**
@@ -440,329 +397,6 @@
 	}
 
 	/**
-	 * The player.
-	 *
-	 * @param {Object}  env          What it runs against.
-	 * @param {Window}  env.window   The window.
-	 * @param {Object}  env.config   The panel's page data (timezone).
-	 * @param {Object}  env.device   The device controller.
-	 * @param {Function} env.fetch   fetch().
-	 * @param {Function} [env.qr]    `WaitCast.qr()`, which draws a post's code.
-	 * @return {Object} The player.
-	 */
-	/**
-	 * The precedence outside the hours (#189): the first rule with an entry
-	 * that can play wins, so a specific programme replaces the general one.
-	 */
-	var TIERS = {
-		before: [ 'before', 'closed', 'always' ],
-		after: [ 'after', 'closed', 'always' ],
-		closed: [ 'closed', 'always' ],
-	};
-
-	/**
-	 * The entries an item's play rule lets through (#189), out of those
-	 * that can play now. During the hours the rules add up: always, open,
-	 * and the queue rules when the count holds, never offline, since the
-	 * count is stale. Outside them the most specific rule with an entry
-	 * wins ({@link TIERS}). Before the first board only `always` plays. A
-	 * dark status (#239) takes `always` out of the closed phase.
-	 *
-	 * @param {Object[]}    list    The entries that can play now.
-	 * @param {Object|null} status  `{phase, waiting, dark}` from the board.
-	 * @param {boolean}     offline Whether the board stopped answering.
-	 * @return {Object[]} The entries that play.
-	 */
-	function byRule( list, status, offline ) {
-		function when( entry ) {
-			return entry.when || 'always';
-		}
-		var phase = status ? status.phase : '';
-		if ( 'open' === phase ) {
-			var waiting = Number( status.waiting ) || 0;
-			return list.filter( function ( entry ) {
-				var rule = when( entry );
-				if ( 'empty' === rule ) {
-					return ! offline && 0 === waiting;
-				}
-				if ( 'busy' === rule ) {
-					return ! offline && waiting >= ( Number( entry.waiting ) || 1 );
-				}
-				return 'always' === rule || 'open' === rule;
-			} );
-		}
-		var tiers = 'closed' === phase && status.dark ? [ 'closed' ] : TIERS[ phase ] || [ 'always' ];
-		for ( var i = 0; i < tiers.length; i++ ) {
-			var tier = list.filter( function ( entry ) {
-				return when( entry ) === tiers[ i ];
-			} );
-			if ( tier.length ) {
-				return tier;
-			}
-		}
-		return [];
-	}
-
-	/**
-	 * The key of a screen entry: a posts item is one entry per post, and a
-	 * PDF one per page (#650).
-	 *
-	 * @param {Object} entry A manifest entry.
-	 * @return {string} The key.
-	 */
-	function entryKey( entry ) {
-		return entry.id + ':' + ( entry.post || 0 ) + ( entry.page ? ':' + entry.page.index : '' );
-	}
-
-	/**
-	 * The page a run of an item's pages goes on with (#650): the next page
-	 * of the entry just shown that plays now, or null when the run is over
-	 * or the entry has no pages.
-	 *
-	 * @param {?Object}  last The entry just shown.
-	 * @param {Object[]} list The entries that can play now.
-	 * @return {Object|null} The page.
-	 */
-	function nextPage( last, list ) {
-		if ( ! last || ! last.page ) {
-			return null;
-		}
-		var next = null;
-		list.forEach( function ( entry ) {
-			if ( entry.id === last.id && entry.page && entry.page.index > last.page.index && ( ! next || entry.page.index < next.page.index ) ) {
-				next = entry;
-			}
-		} );
-		return next;
-	}
-
-	/**
-	 * The entries that take a turn (#650): an item made of pages takes it
-	 * with its first page that plays now, and the rest follow it in a row
-	 * ({@link nextPage}), so a draw or a frequency never splits them.
-	 *
-	 * @param {Object[]} list The entries that can play now.
-	 * @return {Object[]} The entries that lead.
-	 */
-	function leads( list ) {
-		return list.filter( function ( entry ) {
-			return ! entry.page || ! list.some( function ( other ) {
-				return other.id === entry.id && other.page && other.page.index < entry.page.index;
-			} );
-		} );
-	}
-
-	/**
-	 * The next entry of a shuffled round (#192). Nothing plays twice before
-	 * every entry that can play now has played once; a new round never opens
-	 * with the entry that closed the last one, unless it is the only one.
-	 *
-	 * @param {Object[]}    list   The entries that can play now.
-	 * @param {string[]}    round  The keys played in this round.
-	 * @param {Object|null} last   The entry shown last.
-	 * @param {Function}    random A number in [0, 1).
-	 * @return {{entry: Object, round: string[], index: number}} The entry,
-	 *     the round with it, and its place in the round for the dots.
-	 */
-	function draw( list, round, last, random ) {
-		var keys = list.map( entryKey );
-		var played = round.filter( function ( key ) {
-			return keys.indexOf( key ) >= 0;
-		} );
-		var left = list.filter( function ( entry ) {
-			return played.indexOf( entryKey( entry ) ) < 0;
-		} );
-		if ( 0 === left.length ) {
-			played = [];
-			left = list.filter( function ( entry ) {
-				return list.length < 2 || ! last || entryKey( entry ) !== entryKey( last );
-			} );
-		}
-		var at = Math.min( left.length - 1, Math.floor( Math.max( 0, Number( random() ) || 0 ) * left.length ) );
-		var entry = left[ at ];
-		played = played.concat( [ entryKey( entry ) ] );
-		return { entry: entry, round: played, index: played.length - 1 };
-	}
-
-	/**
-	 * An entry's frequency (#198): `normal`, `more` or `less`, and its N.
-	 *
-	 * @param {Object} entry A manifest entry.
-	 * @return {{mode: string, every: number}} The rule.
-	 */
-	function frequencyOf( entry ) {
-		var rule = entry.frequency || {};
-		var mode = 'more' === rule.mode || 'less' === rule.mode ? rule.mode : 'normal';
-		return { mode: mode, every: Math.max( 2, Number( rule.every ) || 2 ) };
-	}
-
-	/**
-	 * A round of the screen list by frequency (#198): `base` holds the
-	 * entries that take their turn, the less-often ones only in their own
-	 * round (one out of N, each item from its own start), and `more` the
-	 * ones slotted in every N other entries. With nothing to take a turn,
-	 * every entry plays as a normal one.
-	 *
-	 * @param {Object[]} list   The entries that can play now.
-	 * @param {number}   rounds The rounds completed.
-	 * @return {{base: Object[], more: Object[]}} The two lists.
-	 */
-	function plan( list, rounds ) {
-		var more = list.filter( function ( entry ) {
-			return 'more' === frequencyOf( entry ).mode;
-		} );
-		var base = list.filter( function ( entry ) {
-			var rule = frequencyOf( entry );
-			return 'more' !== rule.mode && ( 'less' !== rule.mode || 0 === ( rounds + Number( entry.id ) ) % rule.every );
-		} );
-		return base.length ? { base: base, more: more } : { base: list, more: [] };
-	}
-
-	/**
-	 * A sync group's rounds start again every SYNC_PERIOD on the site's
-	 * clock (#651), so every member counts its place from the same instant
-	 * and none walks a day of rounds to find it. A video in sync is put
-	 * back on the group's time when it drifts past SYNC_DRIFT, checked
-	 * every SYNC_CHECK.
-	 */
-	var SYNC_PERIOD = 60 * 60 * 1000;
-	var SYNC_DRIFT = 500;
-	var SYNC_CHECK = 2 * 1000;
-
-	/**
-	 * A number generator every member seeds alike (#651), mulberry32: the
-	 * same seed gives the same numbers on every panel.
-	 *
-	 * @param {number} seed A 32-bit seed.
-	 * @return {Function} A number in [0, 1).
-	 */
-	function seeded( seed ) {
-		var state = seed >>> 0;
-		return function () {
-			state = ( state + 0x6D2B79F5 ) >>> 0;
-			var value = state;
-			value = Math.imul( value ^ ( value >>> 15 ), value | 1 );
-			value ^= value + Math.imul( value ^ ( value >>> 7 ), value | 61 );
-			return ( ( value ^ ( value >>> 14 ) ) >>> 0 ) / 4294967296;
-		};
-	}
-
-	/**
-	 * A sync group's round (#651): the same slots on every member, built
-	 * the way {@link advance} picks alone. The less-often items join their
-	 * own rounds ({@link plan}), the random order is a shuffle seeded by
-	 * the group, the period and the round, a more-often item slots in
-	 * every N other entries, and a PDF's pages follow their first page.
-	 *
-	 * @param {Object[]} list    The entries the rules let play, cached or not.
-	 * @param {number}   round   The round, counted from the period's start.
-	 * @param {Object}   options `{order, seed}`.
-	 * @param {Object}   state   What carries from round to round: `more`
-	 *     (each more-often item's next entry) and `last` (the key that
-	 *     closed the last round).
-	 * @return {Array<{entry: Object, run: number, runs: number}>} The slots.
-	 */
-	function syncRound( list, round, options, state ) {
-		var heads = leads( list );
-		var planned = plan( heads, round );
-		var base = planned.base.slice();
-		if ( 'random' === options.order ) {
-			var random = seeded( ( options.seed ^ Math.imul( round + 1, 0x9E3779B1 ) ) >>> 0 );
-			for ( var i = base.length - 1; i > 0; i-- ) {
-				var at = Math.floor( random() * ( i + 1 ) );
-				var swap = base[ i ];
-				base[ i ] = base[ at ];
-				base[ at ] = swap;
-			}
-			if ( base.length > 1 && entryKey( base[ 0 ] ) === state.last ) {
-				base.push( base.shift() );
-			}
-		}
-		var groups = [];
-		planned.more.forEach( function ( entry ) {
-			var group = groups.find( function ( item ) {
-				return item.id === entry.id;
-			} );
-			if ( ! group ) {
-				group = { id: entry.id, every: frequencyOf( entry ).every, entries: [] };
-				groups.push( group );
-			}
-			group.entries.push( entry );
-		} );
-		var turns = [];
-		base.forEach( function ( entry, index ) {
-			turns.push( entry );
-			groups.forEach( function ( group ) {
-				if ( 0 === ( index + 1 ) % group.every ) {
-					var next = state.more[ group.id ] || 0;
-					turns.push( group.entries[ next % group.entries.length ] );
-					state.more[ group.id ] = next + 1;
-				}
-			} );
-		} );
-		if ( turns.length ) {
-			state.last = entryKey( turns[ turns.length - 1 ] );
-		}
-		var slots = [];
-		turns.forEach( function ( head, run ) {
-			slots.push( { entry: head, run: run, runs: turns.length } );
-			if ( ! head.page ) {
-				return;
-			}
-			var page = nextPage( head, list );
-			while ( page ) {
-				slots.push( { entry: page, run: run, runs: turns.length, continues: true } );
-				page = nextPage( page, list );
-			}
-		} );
-		return slots;
-	}
-
-	/**
-	 * Where a sync group stands at an instant (#651): the slot every member
-	 * shows, worked out from the site's clock alone, so a panel that joins
-	 * late, comes back from a call or restarts lands on the same slot as
-	 * the others. In spread the member's place moves by its share of the
-	 * first round, so the members show different slots of the same list.
-	 *
-	 * @param {Object[]} list    The entries the rules let play, cached or not.
-	 * @param {number}   at      Milliseconds on the site's clock.
-	 * @param {Object}   options `{order, seed, length, mode, index, count}`;
-	 *     `length` gives a slot's milliseconds.
-	 * @return {?Object} `{entry, start, end, run, runs, continues, slots,
-	 *     position}`, the start and end on the site's clock and `slots` the
-	 *     round it is in, or null when nothing plays.
-	 */
-	function timeline( list, at, options ) {
-		if ( ! list.length ) {
-			return null;
-		}
-		var period = Math.floor( at / SYNC_PERIOD ) * SYNC_PERIOD;
-		var seed = ( ( Number( options.seed ) || 0 ) ^ Math.floor( period / 1000 ) ) >>> 0;
-		var settings = { order: options.order, seed: seed };
-		var state = { more: {}, last: '' };
-		var shift = 0;
-		if ( 'spread' === options.mode && options.count > 1 ) {
-			var first = syncRound( list, 0, settings, { more: {}, last: '' } ).reduce( function ( sum, slot ) {
-				return sum + options.length( slot.entry );
-			}, 0 );
-			shift = Math.floor( first * ( options.index % options.count ) / options.count );
-		}
-		var target = at + shift;
-		var time = period;
-		for ( var round = 0; ; round++ ) {
-			var slots = syncRound( list, round, settings, state );
-			for ( var i = 0; i < slots.length; i++ ) {
-				var length = Math.max( 1000, options.length( slots[ i ].entry ) );
-				if ( time + length > target ) {
-					return Object.assign( {}, slots[ i ], { start: time - shift, end: time + length - shift, slots: slots, position: i } );
-				}
-				time += length;
-			}
-		}
-	}
-
-	/**
 	 * A sync member's manifest (#651): only the first member of a group in
 	 * sync plays a video's sound, so one sound comes out of the room; the
 	 * others play the picture muted.
@@ -779,49 +413,6 @@
 				return true === entry.sound ? Object.assign( {}, entry, { sound: false } ) : entry;
 			} ),
 		} );
-	}
-
-	/**
-	 * What a countdown shows (#196), by its choice and the seconds left:
-	 * `d`, `dh`, `dhm`, `dhms`, or `hms` with the days turned into hours.
-	 * Under a day every choice with days shows hours, minutes and seconds.
-	 *
-	 * @param {number} left Seconds left.
-	 * @param {string} show The item's choice.
-	 * @return {Array<{unit: string, value: number}>} The parts, largest first.
-	 */
-	function countdownParts( left, show ) {
-		var rest = Math.max( 0, Math.floor( Number( left ) || 0 ) );
-		var days = Math.floor( rest / 86400 );
-		var hours = Math.floor( ( rest % 86400 ) / 3600 );
-		var minutes = Math.floor( ( rest % 3600 ) / 60 );
-		var seconds = rest % 60;
-		var units = { d: [ 'day' ], dh: [ 'day', 'hour' ], dhm: [ 'day', 'hour', 'minute' ], dhms: [ 'day', 'hour', 'minute', 'second' ] }[ show ];
-		if ( 'hms' === show || days < 1 ) {
-			return [
-				{ unit: 'hour', value: Math.floor( rest / 3600 ) },
-				{ unit: 'minute', value: minutes },
-				{ unit: 'second', value: seconds },
-			];
-		}
-		var values = { day: days, hour: hours, minute: minutes, second: seconds };
-		return ( units || [ 'day' ] ).map( function ( unit ) {
-			return { unit: unit, value: values[ unit ] };
-		} );
-	}
-
-	/**
-	 * How long the crossfade into the next track lasts for a track of
-	 * this length: a share of it within bounds, none for a short one.
-	 *
-	 * @param {number} duration The track's length, in seconds.
-	 * @return {number} Milliseconds; 0 for none.
-	 */
-	function fadeFor( duration ) {
-		if ( ! ( duration >= MUSIC_FADE_FROM ) ) {
-			return 0;
-		}
-		return Math.round( Math.min( MUSIC_FADE_MAX, Math.max( MUSIC_FADE_MIN, duration * 1000 * MUSIC_FADE_SHARE ) ) );
 	}
 
 	/**
@@ -885,17 +476,6 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
-		// The headlines ticker on screen (#476), by id and version, the entry
-		// it was built from and the passes it has run since (#675).
-		var tickerKey = '';
-		var tickerOn = null;
-		var tickerPasses = 0;
-		// Tickers out of the strip (#675): id => passes still to wait.
-		var tickerRest = {};
-		// A pass's end where the track does not scroll (reduced motion).
-		var tickerClock = null;
-		// The browser's relative time formatter, made on first use (#648).
-		var relativeFormat;
 		var figures = null;
 		var status = null;
 		var running = false;
@@ -917,30 +497,117 @@
 		var since = {};
 		var lastBase = null;
 		var lastMore = {};
-		var tracks = [];
-		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
 		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null, frame: null };
-		var audio = null;
-		// The two players the music alternates between, the next track made
-		// ready in the one not playing, and the crossfade under way.
-		var players = [];
-		var prepared = null;
-		var preparing = null;
-		var fading = null;
-		var volumeWorks = null;
-		var track = null;
-		var trackUrl = '';
 		var held = false;
 		var quiet = false;
-		var waitingTouch = false;
-		// What the panel showed (#649): the shared counter, and the track
-		// whose play was counted, so a track resumed after a pause adds its
-		// time and no new play.
+		// What the panel showed (#649): the shared counter.
 		var plays = env.plays && 'function' === typeof env.plays.start ? env.plays : null;
-		var countedTrack = null;
+		// The headlines ticker under the stage (#476), on what this player
+		// shows and its manifest's tickers.
+		var ticker = Ticker.create( {
+			doc: doc,
+			win: win,
+			media: function () {
+				return media;
+			},
+			running: function () {
+				return running;
+			},
+			manifest: function () {
+				return manifest;
+			},
+			shown: function () {
+				return shown;
+			},
+			time: function () {
+				return now().time;
+			},
+			siteNow: siteNow,
+			inWindow: inWindow,
+			allowed: function ( list ) {
+				return byRule( list, status, offline );
+			},
+			counted: counted,
+			plays: plays,
+		} );
+		// The cards drawn from the page's templates (#748), on this player's
+		// stage, show and timers.
+		var drawn = Cards.create( {
+			doc: doc,
+			win: win,
+			timers: timers,
+			advance: advance,
+			revoke: revoke,
+			fromTemplate: fromTemplate,
+			inset: inset,
+			place: place,
+			now: now,
+			siteNow: siteNow,
+			reach: reach,
+			decoded: decoded,
+			fillDots: fillDots,
+			dots: function () {
+				return dots;
+			},
+			shown: function () {
+				return shown;
+			},
+			figures: function () {
+				return figures;
+			},
+			qr: env.qr,
+		} );
 		// A video playing its sound holds the music (#188).
 		var voiced = false;
+		// The music (#34), on this player's manifest, cache, loudness and timers.
+		var tunes = Music.create( {
+			doc: doc,
+			win: win,
+			timers: timers,
+			plays: plays,
+			random: random,
+			volume: MUSIC_VOLUME,
+			idleCheck: IDLE_CHECK,
+			manifest: function () {
+				return manifest;
+			},
+			status: function () {
+				return status;
+			},
+			offline: function () {
+				return offline;
+			},
+			running: function () {
+				return running;
+			},
+			naming: function () {
+				return naming;
+			},
+			playlist: function () {
+				return playlist;
+			},
+			voiced: function () {
+				return voiced;
+			},
+			cached: function () {
+				return cached;
+			},
+			musicMay: musicMay,
+			playable: playable,
+			now: now,
+			clear: clear,
+			source: source,
+			revoke: revoke,
+			amplify: amplify,
+			setLevel: setLevel,
+			canLevel: canLevel,
+			counted: counted,
+			soundButton: soundButton,
+			keyOf: keyOf,
+			draw: draw,
+			byRule: byRule,
+		} );
 		// What a voiced video had left of its time when a call paused it.
 		var videoLeft = 0;
 		// Where the screen sequence last got to (#256), read from the
@@ -1083,8 +750,8 @@
 						if ( ! shown ) {
 							advance();
 						}
-						if ( ! track ) {
-							music();
+						if ( ! tunes.track() ) {
+							tunes.music();
 						}
 						return wanted.reduce( function ( chain, file ) {
 							return chain.then( function () {
@@ -1347,7 +1014,7 @@
 		 * @return {boolean} Whether it can.
 		 */
 		function canLevel( el ) {
-			return null !== routeOf( el ) || volumeSettable( el );
+			return null !== routeOf( el ) || tunes.volumeSettable( el );
 		}
 
 		/**
@@ -1425,8 +1092,8 @@
 			if ( ! shown ) {
 				advance();
 			}
-			if ( ! track ) {
-				music();
+			if ( ! tunes.track() ) {
+				tunes.music();
 			}
 		}
 
@@ -1551,40 +1218,40 @@
 					return true;
 				},
 				show: function ( entry, seconds ) {
-					post( entry, '', seconds );
+					drawn.post( entry, '', seconds );
 				},
 			},
 			figures: {
 				plays: function () {
 					return ! offline && !! figures && figures.served > 0;
 				},
-				show: figuresCard,
+				show: drawn.figures,
 			},
 			text: {
 				// A text (#475) needs neither a file nor a connection.
 				plays: function () {
 					return true;
 				},
-				show: textCard,
+				show: drawn.text,
 			},
 			agenda: {
 				// An agenda (#477) plays offline too, while an event is not over.
 				plays: function ( entry ) {
 					var clock = now();
-					return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
+					return Cards.agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
 				},
-				show: agendaCard,
+				show: drawn.agenda,
 			},
 			countdown: {
 				// It counts on the panel's clock, offline too, until its moment.
 				plays: function ( entry ) {
-					return !! entry.countdown && left( entry ) > 0;
+					return !! entry.countdown && drawn.left( entry ) > 0;
 				},
 				// Its background is drawn once at hand; the count never waits for it.
 				show: function ( entry, seconds, token ) {
 					var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
 					if ( ! ready ) {
-						countdownCard( entry, seconds, '' );
+						drawn.countdown( entry, seconds, '' );
 						return;
 					}
 					source( entry ).then( function ( url ) {
@@ -1592,7 +1259,7 @@
 							revoke( url );
 							return;
 						}
-						countdownCard( entry, seconds, url );
+						drawn.countdown( entry, seconds, url );
 					} );
 				},
 			},
@@ -1675,12 +1342,12 @@
 			}
 			voiced = on;
 			if ( on ) {
-				pauseMusic();
+				tunes.pause();
 			} else if ( musicMay() ) {
-				play();
+				tunes.play();
 			}
 			// The track's name goes with its sound (#677).
-			name( track ? label( track ) : '' );
+			tunes.name( tunes.track() ? tunes.label( tunes.track() ) : '' );
 		}
 
 		/**
@@ -1798,7 +1465,7 @@
 			shownUrl = '';
 			onScreen = '';
 			sayPlaying( false );
-			headlines();
+			ticker.headlines();
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -2082,7 +1749,7 @@
 				}
 				reach( url ? 'sourced' : 'no-source', entry );
 				if ( url && 'card' === kind.element ) {
-					post( entry, url, seconds );
+					drawn.post( entry, url, seconds );
 					return;
 				}
 				if ( ! url ) {
@@ -2340,7 +2007,7 @@
 			if ( shown ) {
 				delete stuck[ entryKey( shown ) ];
 			}
-			headlines();
+			ticker.headlines();
 			reach( 'placed', shown );
 			// It reached the screen: a play counts now, and again when the same
 			// thing is placed again (#649).
@@ -2815,380 +2482,6 @@
 		}
 
 		/**
-		 * Draw a post's card (#100) from the page's `<template
-		 * data-waitcast-post>`, which holds every string: the text of each
-		 * `data-wc-post` element, the code of the post's short address, a dot
-		 * per post of its item, and the image when it has one. What the item
-		 * does not show is removed.
-		 *
-		 * @param {Object} entry   The post's entry.
-		 * @param {string} url     The image's address, empty for none.
-		 * @param {number} seconds How long it shows, in milliseconds.
-		 */
-		function post( entry, url, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-post]' );
-			var card = entry.card || {};
-			if ( ! template ) {
-				revoke( url );
-				timers.item = win.setTimeout( advance, 0 );
-				return;
-			}
-			var root = fromTemplate( template );
-			function part( name ) {
-				return root.querySelector( '[data-wc-post="' + name + '"]' );
-			}
-			function fill( name, text ) {
-				var el = part( name );
-				if ( ! el ) {
-					return;
-				}
-				if ( text ) {
-					el.textContent = text;
-				} else {
-					el.remove();
-				}
-			}
-			fill( 'title', card.title || entry.title || '' );
-			fill( 'excerpt', card.excerpt );
-			fill( 'category', card.category );
-			fill( 'date', card.date );
-			fill( 'address', card.address );
-			if ( ! card.category && ! card.date ) {
-				fill( 'meta', '' );
-			}
-			var qr = part( 'qr' );
-			var code = card.link && env.qr ? env.qr( card.link ) : null;
-			if ( qr && code ) {
-				qr.appendChild( code );
-			} else if ( qr ) {
-				qr.remove();
-			}
-			var marks = part( 'dots' );
-			if ( marks && ! ( dots.posts && fillDots( marks ) ) ) {
-				marks.remove();
-			}
-			var image = part( 'image' );
-			var img = null;
-			if ( url && image ) {
-				img = doc.createElement( 'img' );
-				img.alt = '';
-				img.src = url;
-				image.appendChild( img );
-				// The text lies over the picture, on a gradient (#472).
-				root.classList.toggle( 'is-overlay', 'over' === entry.style );
-			} else {
-				if ( image ) {
-					image.remove();
-				}
-				root.classList.add( 'is-text' );
-			}
-			whenDrawn( img, url, function () {
-				inset();
-				place( root, url );
-				timers.item = win.setTimeout( advance, seconds );
-			} );
-		}
-
-		/**
-		 * Run once a card's image can be drawn, so the card never replaces
-		 * what is on screen with an empty space where its image goes; a card
-		 * the show has moved past is dropped.
-		 *
-		 * @param {?HTMLImageElement} img  The card's image, or null.
-		 * @param {string}            url  The image's address, empty for none.
-		 * @param {Function}          then What places the card.
-		 */
-		function whenDrawn( img, url, then ) {
-			if ( ! img ) {
-				then();
-				return;
-			}
-			var token = shown ? shown.token : null;
-			reach( 'decode', shown );
-			decoded( img ).then( function () {
-				if ( ! shown || shown.token !== token ) {
-					revoke( url );
-					return;
-				}
-				then();
-			} );
-		}
-
-		/**
-		 * Draw today's figures (#186) from the page's `<template
-		 * data-waitcast-figures>`, which holds every string; the entry's
-		 * title replaces the default one, and the wait leaves with no mean.
-		 *
-		 * @param {Object} entry   The figures entry.
-		 * @param {number} seconds How long it shows, in milliseconds.
-		 */
-		function figuresCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-figures]' );
-			if ( ! template ) {
-				timers.item = win.setTimeout( advance, 0 );
-				return;
-			}
-			var root = fromTemplate( template );
-			var title = root.querySelector( '[data-wc-figures="title"]' );
-			if ( title && entry.title ) {
-				title.textContent = entry.title;
-			}
-			fillFigures( root );
-			inset();
-			place( root, '' );
-			timers.item = win.setTimeout( advance, seconds );
-		}
-
-		/**
-		 * Draw a text-only item (#475) from the page's `<template
-		 * data-waitcast-text>`: its title, and its text when it has one.
-		 *
-		 * @param {Object} entry   The text entry.
-		 * @param {number} seconds How long it shows, in milliseconds.
-		 */
-		function textCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-text]' );
-			if ( ! template ) {
-				timers.item = win.setTimeout( advance, 0 );
-				return;
-			}
-			var root = fromTemplate( template );
-			root.querySelector( '[data-wc-text="title"]' ).textContent = entry.title || '';
-			var body = root.querySelector( '[data-wc-text="text"]' );
-			body.textContent = entry.text || '';
-			body.hidden = ! entry.text;
-			inset();
-			place( root, '' );
-			timers.item = win.setTimeout( advance, seconds );
-		}
-
-		/**
-		 * Draw an agenda (#477) from the page's `<template
-		 * data-waitcast-agenda>`: its title and subtitle, then its events
-		 * grouped by day. Events that do not fit are dropped from the end, so
-		 * no event shows cut; a wide strip shows the first three side by side.
-		 *
-		 * @param {Object} entry   The agenda entry.
-		 * @param {number} seconds How long it shows, in milliseconds.
-		 */
-		function agendaCard( entry, seconds ) {
-			var template = doc.querySelector( 'template[data-waitcast-agenda]' );
-			var clock = now();
-			var events = agendaEvents( entry.agenda, clock.day, clock.time );
-			if ( ! template || ! events.length ) {
-				timers.item = win.setTimeout( advance, 0 );
-				return;
-			}
-			var root = fromTemplate( template );
-			var label = root.getAttribute( 'data-wc-agenda-now' ) || '';
-			root.querySelector( '[data-wc-agenda="title"]' ).textContent = entry.title || '';
-			var sub = root.querySelector( '[data-wc-agenda="subtitle"]' );
-			sub.textContent = entry.agenda.subtitle || '';
-			sub.hidden = ! entry.agenda.subtitle;
-			var body = root.querySelector( '[data-wc-agenda="body"]' );
-			var days = entry.agenda.days || {};
-			var list = null;
-			var group = '';
-			events.forEach( function ( event, index ) {
-				if ( event.day !== group ) {
-					group = event.day;
-					var section = doc.createElement( 'section' );
-					section.className = 'wc-agenda-group';
-					var heading = doc.createElement( 'h3' );
-					heading.className = 'wc-agenda-day';
-					heading.textContent = days[ event.day ] || '';
-					list = doc.createElement( 'ul' );
-					list.className = 'wc-agenda-list';
-					section.append( heading, list );
-					body.appendChild( section );
-				}
-				list.appendChild( agendaItem( event, index, label ) );
-			} );
-			inset();
-			place( root, '' );
-			// What does not fit leaves from the end, a whole event at a time.
-			var items = body.querySelectorAll( '.wc-agenda-item' );
-			for ( var i = items.length - 1; i > 0 && body.scrollHeight > body.clientHeight; i-- ) {
-				var parent = items[ i ].parentNode;
-				items[ i ].remove();
-				if ( ! parent.children.length ) {
-					parent.parentNode.remove();
-				}
-			}
-			timers.item = win.setTimeout( advance, seconds );
-		}
-
-		/**
-		 * One event of an agenda (#477).
-		 *
-		 * @param {Object} event The event, with `now`.
-		 * @param {number} index Its place among the events shown.
-		 * @param {string} label The badge of an event on now.
-		 * @return {Element} The item.
-		 */
-		function agendaItem( event, index, label ) {
-			var span = function ( name, text ) {
-				var el = doc.createElement( 'span' );
-				el.className = name;
-				el.textContent = text;
-				return el;
-			};
-			var li = doc.createElement( 'li' );
-			li.className = 'wc-agenda-item';
-			li.classList.toggle( 'is-now', event.now );
-			// A wide strip shows the first three only.
-			li.classList.toggle( 'is-beyond', index > 2 );
-			li.appendChild( span( 'wc-agenda-when', event.now ? event.strip_now : event.strip ) );
-			var time = span( 'wc-agenda-time', event.time );
-			if ( event.until ) {
-				var until = doc.createElement( 'small' );
-				until.textContent = event.until;
-				until.classList.toggle( 'is-range', !! event.several );
-				time.appendChild( until );
-			}
-			var main = doc.createElement( 'div' );
-			main.className = 'wc-agenda-main';
-			var what = doc.createElement( 'div' );
-			what.className = 'wc-agenda-what';
-			what.appendChild( span( 'wc-agenda-name', event.title ) );
-			if ( event.now && label ) {
-				what.appendChild( span( 'wc-agenda-now', label ) );
-			}
-			main.appendChild( what );
-			var meta = doc.createElement( 'div' );
-			meta.className = 'wc-agenda-meta';
-			if ( event.space ) {
-				meta.appendChild( span( 'wc-agenda-place', event.space ) );
-			}
-			( event.audiences || [] ).forEach( function ( audience ) {
-				var chip = span( 'wc-agenda-chip', audience.name );
-				// The audience's colour, as the site stores it, on its dot.
-				var dot = Colors.hex( audience.color );
-				if ( dot ) {
-					chip.style.setProperty( '--wc-agenda-dot', dot );
-				}
-				meta.appendChild( chip );
-			} );
-			if ( event.more ) {
-				meta.appendChild( span( 'wc-agenda-chip is-count', event.more ) );
-			}
-			if ( meta.children.length ) {
-				main.appendChild( meta );
-			}
-			li.append( time, main );
-			return li;
-		}
-
-		/**
-		 * The seconds left to a countdown's moment, on the site's clock.
-		 *
-		 * @param {Object} entry A countdown entry.
-		 * @return {number} Seconds, negative once it passed.
-		 */
-		function left( entry ) {
-			return Number( entry.countdown.target ) - siteNow() / 1000;
-		}
-
-		/**
-		 * Draw a countdown from its template, over its background when it has
-		 * one, and count every second; it moves on at its time on screen, or
-		 * when the count reaches zero.
-		 *
-		 * @param {Object} entry   A countdown entry.
-		 * @param {number} seconds Its time on screen, in milliseconds.
-		 * @param {string} url     Its background's address, empty for none.
-		 */
-		function countdownCard( entry, seconds, url ) {
-			var template = doc.querySelector( 'template[data-waitcast-countdown]' );
-			if ( ! template ) {
-				revoke( url );
-				timers.item = win.setTimeout( advance, 0 );
-				return;
-			}
-			var root = fromTemplate( template );
-			var image = null;
-			if ( url ) {
-				image = doc.createElement( 'img' );
-				image.className = 'wc-countdown-image';
-				image.alt = '';
-				image.src = url;
-				root.insertBefore( image, root.firstChild );
-				root.classList.add( 'has-image' );
-			}
-			root.querySelector( '[data-wc-countdown="title"]' ).textContent = entry.title || '';
-			var text = root.querySelector( '[data-wc-countdown="text"]' );
-			text.textContent = entry.countdown.text || '';
-			text.hidden = ! entry.countdown.text;
-			var parts = root.querySelector( '[data-wc-countdown="parts"]' );
-			var tick = function () {
-				var rest = left( entry );
-				if ( rest <= 0 ) {
-					advance();
-					return;
-				}
-				fillCountdown( parts, countdownParts( Math.ceil( rest ), entry.countdown.show ) );
-			};
-			whenDrawn( image, url, function () {
-				var at = shown;
-				tick();
-				// A count already over moved the show on.
-				if ( shown !== at ) {
-					revoke( url );
-					return;
-				}
-				inset();
-				place( root, url );
-				timers.tick = win.setInterval( tick, 1000 );
-				timers.item = win.setTimeout( advance, seconds );
-			} );
-		}
-
-		/**
-		 * Write a countdown's parts: each a number and its unit's name, one or
-		 * many, from the list's own attributes; every part after the first
-		 * keeps two digits.
-		 *
-		 * @param {Element} list  The parts list.
-		 * @param {Array}   parts From {@link countdownParts}.
-		 */
-		function fillCountdown( list, parts ) {
-			list.replaceChildren.apply( list, parts.map( function ( part, index ) {
-				var li = doc.createElement( 'li' );
-				li.className = 'wc-countdown-part';
-				var number = doc.createElement( 'strong' );
-				number.className = 'wc-countdown-number';
-				number.textContent = index > 0 && part.value < 10 ? '0' + part.value : String( part.value );
-				var unit = doc.createElement( 'span' );
-				unit.className = 'wc-countdown-unit';
-				unit.textContent = list.getAttribute( 'data-unit-' + part.unit + ( 1 === part.value ? '' : 's' ) ) || '';
-				li.appendChild( number );
-				li.appendChild( unit );
-				return li;
-			} ) );
-		}
-
-		/**
-		 * Put the last numbers in a figures card.
-		 *
-		 * @param {Element} root The card.
-		 */
-		function fillFigures( root ) {
-			var served = root.querySelector( '[data-wc-figures="served"]' );
-			var wait = root.querySelector( '[data-wc-figures="wait"]' );
-			var block = root.querySelector( '[data-wc-figures="wait-block"]' );
-			if ( served ) {
-				served.textContent = String( figures ? figures.served : 0 );
-			}
-			var minutes = figures && null !== figures.wait && undefined !== figures.wait ? figures.wait : null;
-			if ( wait ) {
-				wait.textContent = null === minutes ? '' : String( minutes );
-			}
-			if ( block ) {
-				block.hidden = null === minutes;
-			}
-		}
-
-		/**
 		 * Take the numbers the board brought, and redraw a figures card on
 		 * screen with them.
 		 *
@@ -3197,7 +2490,7 @@
 		function setFigures( value ) {
 			figures = value && 'object' === typeof value ? { served: Number( value.served ) || 0, wait: null === value.wait || undefined === value.wait ? null : Number( value.wait ) } : null;
 			if ( shown && 'figures' === cardOf( shown ) && media && media.firstElementChild ) {
-				fillFigures( media.firstElementChild );
+				drawn.fillFigures( media.firstElementChild );
 			}
 		}
 
@@ -3238,304 +2531,6 @@
 			media.style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
 		}
 
-		/**
-		 * The headlines ticker under the stage (#476), whatever is on the
-		 * stage, a post's card too (#730); layout C lifts it above its
-		 * band. Which ticker runs changes only at the end of a pass (#675),
-		 * whatever the stage does meanwhile, so a scroll is never cut: this
-		 * builds the strip when it is empty and hides it at once when the
-		 * stage has no room, and `passed()` does the rest. Between passes
-		 * only how long ago each headline was published moves on.
-		 */
-		function headlines() {
-			var stage = media ? media.parentNode : null;
-			var bar = stage && stage.querySelector ? stage.querySelector( '[data-waitcast-ticker]' ) : null;
-			if ( ! bar ) {
-				return;
-			}
-			if ( ! running || ! manifest || media.hidden || ! shown ) {
-				strip( bar, null );
-				return;
-			}
-			if ( tickerKey ) {
-				ages( bar.querySelector( '[data-waitcast-ticker-track]' ) );
-				return;
-			}
-			strip( bar, nextTicker() );
-		}
-
-		/**
-		 * The tickers that may run under what the stage shows now (#675), in
-		 * the manifest's order: in their time window and play rule, with
-		 * headlines, and kept to nothing or to the shown item's kind or id.
-		 *
-		 * @return {Array<Object>} The tickers.
-		 */
-		function tickersHere() {
-			if ( ! manifest || ! Array.isArray( manifest.tickers ) || ! shown ) {
-				return [];
-			}
-			var time = now().time;
-			return byRule( manifest.tickers.filter( function ( entry ) {
-				if ( ! inWindow( entry, time ) || ! Array.isArray( entry.headlines ) || 0 === entry.headlines.length ) {
-					return false;
-				}
-				var under = entry.under;
-				if ( ! under ) {
-					return true;
-				}
-				var kinds = Array.isArray( under.kinds ) ? under.kinds : [];
-				var items = Array.isArray( under.items ) ? under.items : [];
-				// A link card, or a page shown as a card, plays as a post's
-				// and is listed as its own kind (#730).
-				return -1 !== kinds.indexOf( shown.listed || shown.kind ) || -1 !== items.indexOf( shown.id );
-			} ), status, offline );
-		}
-
-		/**
-		 * The ticker the strip should run next (#675). One that alternates
-		 * keeps the strip for its passes visible, then waits its passes out
-		 * and hands the strip to the next one after it; one that does not
-		 * keeps it while it is the first that may run, as before. A ticker
-		 * waiting out is passed over, unless it is the only one.
-		 *
-		 * @return {?Object} The ticker, or null for none.
-		 */
-		function nextTicker() {
-			var here = tickersHere();
-			var ready = here.filter( function ( entry ) {
-				return ! tickerRest[ entry.id ];
-			} );
-			if ( tickerOn && tickerOn.cycle && ! tickerRest[ tickerOn.id ] ) {
-				for ( var i = 0; i < ready.length; i++ ) {
-					if ( ready[ i ].id === tickerOn.id ) {
-						return ready[ i ];
-					}
-				}
-			}
-			if ( 0 === ready.length ) {
-				return here[ 0 ] || null;
-			}
-			if ( tickerOn && tickerOn.cycle ) {
-				var order = manifest.tickers.map( function ( entry ) {
-					return entry.id;
-				} );
-				var after = order.indexOf( tickerOn.id );
-				for ( var j = 0; j < ready.length; j++ ) {
-					if ( order.indexOf( ready[ j ].id ) > after ) {
-						return ready[ j ];
-					}
-				}
-			}
-			return ready[ 0 ];
-		}
-
-		/**
-		 * The end of one pass of the strip (#675): a full scroll of its
-		 * headlines. It counts toward the ticker's passes visible and every
-		 * other ticker's passes out, sends one that has run its passes out,
-		 * and only then lets another ticker, or new headlines, take the strip.
-		 */
-		function passed() {
-			if ( ! tickerKey || ! tickerOn ) {
-				return;
-			}
-			tickerPasses++;
-			Object.keys( tickerRest ).forEach( function ( id ) {
-				tickerRest[ id ]--;
-				if ( tickerRest[ id ] <= 0 ) {
-					delete tickerRest[ id ];
-				}
-			} );
-			var cycle = tickerOn.cycle;
-			if ( cycle && tickerPasses >= cycle.on ) {
-				tickerRest[ tickerOn.id ] = cycle.off;
-			}
-			var stage = media ? media.parentNode : null;
-			var bar = stage && stage.querySelector ? stage.querySelector( '[data-waitcast-ticker]' ) : null;
-			if ( bar ) {
-				strip( bar, nextTicker() );
-			}
-		}
-
-		/**
-		 * Put a ticker on the strip, or take the strip away (#675). The same
-		 * ticker at the same version leaves the scroll alone; another one,
-		 * or new headlines, rebuild it from the start.
-		 *
-		 * @param {Element} bar    The ticker's bar.
-		 * @param {?Object} chosen The ticker, or null.
-		 */
-		function strip( bar, chosen ) {
-			var stage = bar.parentNode;
-			stage.classList.toggle( 'has-ticker', !! chosen );
-			bar.hidden = ! chosen;
-			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
-			if ( ! chosen ) {
-				if ( tickerKey && plays ) {
-					plays.stop( 'ticker' );
-				}
-				tickerKey = '';
-				tickerOn = null;
-				tickerPasses = 0;
-				pace( track, 0 );
-				return;
-			}
-			var layout = stage.closest ? stage.closest( '.wc-panel-c' ) : null;
-			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
-			stage.style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
-			var key = chosen.id + '|' + chosen.version;
-			if ( key === tickerKey ) {
-				tickerOn = chosen;
-				ages( track );
-				return;
-			}
-			if ( ! tickerOn || tickerOn.id !== chosen.id || tickerRest[ chosen.id ] ) {
-				// A ticker counts its passes from its own start; one back
-				// as the only choice starts over (#675).
-				tickerPasses = 0;
-				delete tickerRest[ chosen.id ];
-			}
-			tickerKey = key;
-			tickerOn = chosen;
-			// A ticker counts its time only, so new headlines of the same one
-			// just go on counting (#649).
-			counted( chosen, 'ticker' );
-			var lines = chosen.headlines.map( headline );
-			var pass = function () {
-				var part = doc.createElement( 'span' );
-				part.className = 'wc-panel-ticker-pass';
-				lines.forEach( function ( line ) {
-					var item = doc.createElement( 'span' );
-					item.className = 'wc-panel-ticker-item';
-					if ( line.source ) {
-						var from = doc.createElement( 'span' );
-						from.className = 'wc-panel-ticker-source';
-						from.textContent = line.source;
-						item.appendChild( from );
-					}
-					item.appendChild( doc.createTextNode( line.text ) );
-					if ( null !== line.at ) {
-						var when = doc.createElement( 'span' );
-						when.className = 'wc-panel-ticker-age';
-						when.setAttribute( 'data-at', String( line.at ) );
-						item.appendChild( when );
-					}
-					part.appendChild( item );
-				} );
-				return part;
-			};
-			// Two passes side by side, so the loop joins without a gap.
-			var second = pass();
-			second.setAttribute( 'aria-hidden', 'true' );
-			track.replaceChildren( pass(), second );
-			ages( track );
-			var chars = lines.reduce( function ( sum, line ) {
-				return sum + line.text.length + line.source.length;
-			}, 0 );
-			var seconds = Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) );
-			track.style.setProperty( '--wc-ticker-seconds', seconds + 's' );
-			pace( track, seconds );
-		}
-
-		/**
-		 * How the strip learns a pass has ended (#675): from the scroll's
-		 * own loop, so a change lands where the loop joins; where the track
-		 * does not scroll (reduced motion), from a clock of the same length.
-		 *
-		 * @param {Element} track   The ticker's track.
-		 * @param {number}  seconds A pass's length, 0 to stop the clock.
-		 */
-		function pace( track, seconds ) {
-			if ( tickerClock ) {
-				clearInterval( tickerClock );
-				tickerClock = null;
-			}
-			if ( ! track ) {
-				return;
-			}
-			if ( ! track.hasAttribute( 'data-wc-paced' ) ) {
-				track.setAttribute( 'data-wc-paced', '' );
-				track.addEventListener( 'animationiteration', passed );
-			}
-			var view = doc.defaultView;
-			if ( seconds > 0 && view && view.getComputedStyle && 'none' === view.getComputedStyle( track ).animationName ) {
-				tickerClock = setInterval( passed, seconds * 1000 );
-			}
-		}
-
-		/**
-		 * A headline of the manifest (#648): an object with its source and
-		 * when it was published, or a plain title from a manifest before it.
-		 *
-		 * @param {*} entry The manifest's headline.
-		 * @return {{text: string, source: string, at: ?number}} The headline.
-		 */
-		function headline( entry ) {
-			if ( entry && 'object' === typeof entry ) {
-				var at = Number( entry.at );
-				return {
-					text: String( entry.text || '' ),
-					source: String( entry.source || '' ),
-					at: null !== entry.at && undefined !== entry.at && isFinite( at ) && at > 0 ? at : null,
-				};
-			}
-			return { text: String( entry ), source: '', at: null };
-		}
-
-		/**
-		 * Write how long ago each headline was published (#648), counted on
-		 * the site's clock and said in the panel's language by the browser,
-		 * so no string travels for it; a browser without the formatter, or a
-		 * date ahead of the clock, shows none.
-		 *
-		 * @param {Element} track The ticker's track.
-		 */
-		function ages( track ) {
-			var spans = track.querySelectorAll( '[data-at]' );
-			if ( 0 === spans.length ) {
-				return;
-			}
-			var format = relative();
-			var seconds = Math.floor( siteNow() / 1000 );
-			spans.forEach( function ( span ) {
-				var gone = seconds - Number( span.getAttribute( 'data-at' ) );
-				var said = '';
-				if ( format && gone >= 0 ) {
-					var minutes = Math.max( 1, Math.floor( gone / 60 ) );
-					if ( minutes < 60 ) {
-						said = format.format( -minutes, 'minute' );
-					} else if ( minutes < 1440 ) {
-						said = format.format( -Math.floor( minutes / 60 ), 'hour' );
-					} else {
-						said = format.format( -Math.floor( minutes / 1440 ), 'day' );
-					}
-				}
-				span.textContent = said;
-				span.hidden = '' === said;
-			} );
-		}
-
-		/**
-		 * The browser's relative time formatter in the panel's language, made
-		 * once (#648), or null where the browser has none.
-		 *
-		 * @return {?Object} The formatter.
-		 */
-		function relative() {
-			if ( undefined === relativeFormat ) {
-				relativeFormat = null;
-				var Format = win.Intl && win.Intl.RelativeTimeFormat;
-				if ( Format ) {
-					try {
-						relativeFormat = new Format( doc.documentElement.lang || undefined, { numeric: 'always', style: 'short' } );
-					} catch {
-						relativeFormat = null;
-					}
-				}
-			}
-			return relativeFormat;
-		}
 
 		function place( el, url ) {
 			closeStream( el );
@@ -3611,446 +2606,6 @@
 		}
 
 		/**
-		 * The music tracks that play now.
-		 *
-		 * @return {Array} The entries.
-		 */
-		function musicList() {
-			var time = now().time;
-			return byRule( ( ( manifest && manifest.music ) || [] ).filter( function ( entry ) {
-				return playable( entry, time );
-			} ), status, offline );
-		}
-
-		/**
-		 * Choose the track after the one playing, without taking the turn:
-		 * {@link commit} takes it when the track starts.
-		 *
-		 * @param {Array} list The tracks that play now.
-		 * @return {Object} `{ entry, round }`.
-		 */
-		function choose( list ) {
-			if ( 'random' === manifest.music_order ) {
-				// The music shuffles by its own rounds (#194).
-				return draw( list, tracks, last, random );
-			}
-			var at = track ? list.findIndex( function ( item ) {
-				return item.id === track.id;
-			} ) : -1;
-			return { entry: list[ ( at + 1 ) % list.length ], round: null };
-		}
-
-		function commit( choice ) {
-			if ( 'random' === manifest.music_order ) {
-				tracks = choice.round;
-				last = choice.entry;
-			} else {
-				tracks = [];
-			}
-		}
-
-		/**
-		 * Start the next music track, or stop when none plays now.
-		 */
-		function music() {
-			clear( 'music' );
-			if ( ! running || ! manifest ) {
-				return;
-			}
-			var list = musicList();
-			if ( 0 === list.length ) {
-				stopMusic();
-				timers.music = win.setTimeout( music, IDLE_CHECK );
-				return;
-			}
-			var ready = usable( list );
-			if ( ready ) {
-				switchTo( ready, 0 );
-				return;
-			}
-			var choice = choose( list );
-			commit( choice );
-			var entry = choice.entry;
-			var token = {};
-			track = Object.assign( {}, entry, { token: token } );
-			source( entry ).then( function ( url ) {
-				if ( ! track || track.token !== token ) {
-					revoke( url );
-					return;
-				}
-				if ( ! url ) {
-					delete cached[ keyOf( entry ) ];
-					track = null;
-					timers.music = win.setTimeout( music, IDLE_CHECK );
-					return;
-				}
-				if ( ! audio ) {
-					audio = player();
-				}
-				finishFade();
-				revoke( trackUrl );
-				trackUrl = url;
-				audio.src = url;
-				amplify( audio, url );
-				setLevel( audio, MUSIC_VOLUME );
-				name( label( entry ) );
-				if ( musicMay() ) {
-					play();
-				}
-			} );
-		}
-
-		/**
-		 * Make a music player, which acts only while it is the one playing
-		 * or the one holding the next track.
-		 *
-		 * @return {HTMLAudioElement} The player.
-		 */
-		function player() {
-			var made = new win.Audio();
-			made.preload = 'auto';
-			made.addEventListener( 'ended', function () {
-				if ( made === audio ) {
-					music();
-				}
-			} );
-			// The music's time is the time it played (#649): a pause for a
-			// video with sound or a call stops it, and the same track going on
-			// adds its time and no new play.
-			made.addEventListener( 'playing', function () {
-				if ( made === audio && track ) {
-					var resumed = countedTrack === track.token;
-					countedTrack = track.token;
-					counted( track, 'music', resumed );
-				}
-			} );
-			made.addEventListener( 'pause', function () {
-				if ( made === audio && plays ) {
-					plays.stop( 'music' );
-				}
-			} );
-			made.addEventListener( 'error', function () {
-				if ( made === audio ) {
-					// A track the device cannot play shows no name (#69).
-					name( '' );
-					timers.music = win.setTimeout( music, IDLE_CHECK );
-					return;
-				}
-				if ( prepared && prepared.player === made ) {
-					// The next track will not load: it is read again at the change.
-					drop();
-				}
-			} );
-			made.addEventListener( 'timeupdate', function () {
-				if ( made === audio ) {
-					near();
-				}
-			} );
-			players.push( made );
-			return made;
-		}
-
-		/**
-		 * The player not playing, made on first need.
-		 *
-		 * @return {HTMLAudioElement} The player.
-		 */
-		function spare() {
-			var other = players.filter( function ( item ) {
-				return item !== audio;
-			} )[ 0 ];
-			return other || player();
-		}
-
-		/**
-		 * Whether the device lets the page set a player's volume; iOS does
-		 * not, and there a player that is not routed changes track without
-		 * a crossfade.
-		 *
-		 * @param {HTMLAudioElement} el A player.
-		 * @return {boolean} Whether it does.
-		 */
-		function volumeSettable( el ) {
-			if ( null === volumeWorks ) {
-				var was = el.volume;
-				el.volume = 0.5;
-				volumeWorks = Math.abs( el.volume - 0.5 ) < 0.01;
-				el.volume = 'number' === typeof was && was >= 0 && was <= 1 ? was : 1;
-			}
-			return volumeWorks;
-		}
-
-		/**
-		 * Follow the track playing to its end: make the next one ready in
-		 * time, and start the crossfade when it is due.
-		 */
-		function near() {
-			if ( fading || ! track || ! audio ) {
-				return;
-			}
-			var duration = Number( audio.duration );
-			if ( ! isFinite( duration ) || duration <= 0 ) {
-				return;
-			}
-			var left = duration - ( Number( audio.currentTime ) || 0 );
-			if ( left <= PREPARE_AHEAD ) {
-				prepare();
-			}
-			var fade = fadeFor( duration );
-			if ( fade > 0 && left * 1000 <= fade && musicMay() ) {
-				var ready = usable( musicList() );
-				if ( ready && canLevel( audio ) && canLevel( ready.player ) ) {
-					switchTo( ready, Math.max( MUSIC_FADE_STEP, left * 1000 ) );
-				}
-			}
-		}
-
-		/**
-		 * Read the next track into the spare player, once per track.
-		 */
-		function prepare() {
-			if ( prepared || ( preparing && preparing === track.token ) ) {
-				return;
-			}
-			var list = musicList();
-			if ( 0 === list.length ) {
-				return;
-			}
-			var token = track.token;
-			var choice = choose( list );
-			preparing = token;
-			source( choice.entry ).then( function ( url ) {
-				if ( ! track || track.token !== token || ! url ) {
-					revoke( url );
-					return;
-				}
-				var next = spare();
-				next.src = url;
-				amplify( next, url );
-				prepared = { choice: choice, url: url, player: next, token: token };
-			} );
-		}
-
-		/**
-		 * The prepared track, when it was made ready after the track playing
-		 * and still plays now.
-		 *
-		 * @param {Array} list The tracks that play now.
-		 * @return {?Object} The prepared track, or null.
-		 */
-		function usable( list ) {
-			if ( ! prepared ) {
-				return null;
-			}
-			var entry = prepared.choice.entry;
-			var still = list.some( function ( item ) {
-				return item.id === entry.id && keyOf( item ) === keyOf( entry );
-			} );
-			if ( ! track || prepared.token !== track.token || ! still ) {
-				drop();
-				return null;
-			}
-			return prepared;
-		}
-
-		/**
-		 * Let the prepared track go.
-		 */
-		function drop() {
-			if ( prepared ) {
-				empty( prepared.player );
-				revoke( prepared.url );
-			}
-			prepared = null;
-		}
-
-		/**
-		 * Change to the prepared track: at once, or fading it in over the
-		 * one playing.
-		 *
-		 * @param {Object} ready The prepared track.
-		 * @param {number} fade  The crossfade, in milliseconds; 0 for none.
-		 */
-		function switchTo( ready, fade ) {
-			finishFade();
-			var outgoing = audio;
-			var outUrl = trackUrl;
-			prepared = null;
-			preparing = null;
-			commit( ready.choice );
-			track = Object.assign( {}, ready.choice.entry, { token: {} } );
-			audio = ready.player;
-			trackUrl = ready.url;
-			name( label( track ) );
-			if ( fade > 0 && outgoing && musicMay() ) {
-				setLevel( audio, 0 );
-				fading = { out: outgoing, url: outUrl, start: Date.now(), ms: fade };
-				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
-			} else {
-				retire( outgoing, outUrl );
-				setLevel( audio, MUSIC_VOLUME );
-			}
-			if ( musicMay() ) {
-				play();
-			}
-		}
-
-		/**
-		 * One step of the crossfade, on an equal-power curve, so the sum
-		 * sounds as loud as one track at the music's volume.
-		 */
-		function step() {
-			if ( ! fading ) {
-				clear( 'fade' );
-				return;
-			}
-			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
-			setLevel( audio, MUSIC_VOLUME * Math.sin( share * Math.PI / 2 ) );
-			setLevel( fading.out, MUSIC_VOLUME * Math.cos( share * Math.PI / 2 ) );
-			if ( share >= 1 ) {
-				finishFade();
-			}
-		}
-
-		/**
-		 * End a crossfade at once: the old track stops, the new one is at
-		 * the music's volume.
-		 */
-		function finishFade() {
-			clear( 'fade' );
-			if ( ! fading ) {
-				return;
-			}
-			retire( fading.out, fading.url );
-			fading = null;
-			if ( audio ) {
-				setLevel( audio, MUSIC_VOLUME );
-			}
-		}
-
-		function retire( el, url ) {
-			if ( el ) {
-				el.pause();
-				empty( el );
-				setLevel( el, MUSIC_VOLUME );
-			}
-			revoke( url );
-		}
-
-		/**
-		 * Take a player's file away and let it go: without `load()` a
-		 * browser keeps what it decoded until the next file arrives.
-		 *
-		 * @param {HTMLAudioElement} el A player.
-		 */
-		function empty( el ) {
-			el.removeAttribute( 'src' );
-			el.load();
-		}
-
-		/**
-		 * Pause the music, ending a crossfade first so only one track waits.
-		 */
-		function pauseMusic() {
-			finishFade();
-			if ( audio ) {
-				audio.pause();
-			}
-		}
-
-		function stopMusic() {
-			if ( plays ) {
-				plays.stop( 'music' );
-			}
-			finishFade();
-			drop();
-			preparing = null;
-			if ( audio ) {
-				audio.pause();
-				empty( audio );
-			}
-			revoke( trackUrl );
-			trackUrl = '';
-			track = null;
-			name( '' );
-		}
-
-		/**
-		 * What the playlist says of a track: its name, artist and album, as
-		 * far as the panel's configuration names each and the file has it
-		 * (#121).
-		 *
-		 * @param {Object} entry The track's entry.
-		 * @return {string} The text, empty for nothing.
-		 */
-		function label( entry ) {
-			return [
-				naming.title ? entry.title : '',
-				naming.artist ? entry.artist : '',
-				naming.album ? entry.album : '',
-			].filter( function ( part ) {
-				return !! part;
-			} ).join( ' · ' );
-		}
-
-		/**
-		 * Show the track's name in the playlist region: in its
-		 * `data-waitcast-track="name"` slot, beside the note and the "Now
-		 * playing" lead the configuration turns on (#133); a layout without
-		 * the slot takes the name as the whole region's text. The region
-		 * hides while an item plays its own sound (#677).
-		 *
-		 * @param {string} title The text, empty to hide the region.
-		 */
-		function name( title ) {
-			if ( ! playlist ) {
-				return;
-			}
-			var slot = playlist.querySelector( '[data-waitcast-track="name"]' );
-			var lead = playlist.querySelector( '[data-waitcast-track="lead"]' );
-			if ( slot ) {
-				slot.textContent = title;
-			} else {
-				playlist.textContent = title;
-			}
-			if ( lead ) {
-				lead.hidden = ! naming.lead;
-			}
-			// An item playing its own sound hides the name of a track nobody
-			// hears (#677); a call only holds the music, so it keeps it.
-			playlist.hidden = '' === title || voiced;
-		}
-
-		/**
-		 * Play the track, waiting for a touch where the browser blocks sound.
-		 */
-		function play() {
-			if ( ! audio || ! trackUrl ) {
-				return;
-			}
-			var started = audio.play();
-			if ( started && 'function' === typeof started.catch ) {
-				started.catch( function () {
-					if ( waitingTouch ) {
-						return;
-					}
-					waitingTouch = true;
-					// The same button the voice shows when sound is blocked, so a
-					// panel that only plays music says why it is silent (#69).
-					soundButton( true );
-					doc.addEventListener( 'pointerdown', function touched() {
-						doc.removeEventListener( 'pointerdown', touched );
-						waitingTouch = false;
-						soundButton( false );
-						if ( musicMay() ) {
-							play();
-						}
-					} );
-				} );
-			}
-		}
-
-		/**
 		 * Show or hide the panel's "Tap to turn on the sound" button.
 		 *
 		 * @param {boolean} shown Whether it shows.
@@ -4075,7 +2630,7 @@
 				stream.mute( true );
 			}
 			held = true;
-			pauseMusic();
+			tunes.pause();
 			clear( 'hold' );
 			timers.hold = win.setTimeout( release, MUSIC_HOLD );
 		}
@@ -4102,7 +2657,7 @@
 				}
 			}
 			if ( musicMay() ) {
-				play();
+				tunes.play();
 			}
 		}
 
@@ -4228,7 +2783,7 @@
 				clear( 'item' );
 				clear( 'watch' );
 				clear( 'reload' );
-				pauseMusic();
+				tunes.pause();
 				var video = media ? media.querySelector( 'video.wc-panel-video' ) : null;
 				if ( video ) {
 					video.pause();
@@ -4246,7 +2801,7 @@
 			}
 			advance();
 			if ( musicMay() ) {
-				play();
+				tunes.play();
 			}
 		}
 
@@ -4279,8 +2834,8 @@
 			if ( ! shown ) {
 				advance();
 			}
-			if ( ! track ) {
-				music();
+			if ( ! tunes.track() ) {
+				tunes.music();
 			}
 			return sync();
 		}
@@ -4357,7 +2912,7 @@
 			playlist = stage.playlist || null;
 			var says = stage.track || {};
 			naming = { title: false !== says.title, artist: false !== says.artist, album: !! says.album, lead: !! says.lead };
-			name( track ? label( track ) : '' );
+			tunes.name( tunes.track() ? tunes.label( tunes.track() ) : '' );
 			if ( moved ) {
 				shown = null;
 				// Another layout is another content area, which may want
@@ -4407,9 +2962,8 @@
 			since = {};
 			lastBase = null;
 			lastMore = {};
-			tracks = [];
-			last = null;
-			stopMusic();
+			tunes.reset();
+			tunes.stop();
 			idle();
 			Object.keys( timers ).forEach( clear );
 		}
@@ -4441,9 +2995,9 @@
 					heartbeat: signal.heartbeat(),
 					cached: Object.keys( cached ),
 					shown: shown,
-					track: track,
-					fading: !! fading,
-					prepared: prepared ? prepared.choice.entry.id : null,
+					track: tunes.state().track,
+					fading: tunes.state().fading,
+					prepared: tunes.state().prepared,
 					held: held,
 					quiet: quiet,
 					voiced: voiced,
@@ -4468,15 +3022,15 @@
 		plan: plan,
 		nextPage: nextPage,
 		leads: leads,
-		seeded: seeded,
-		syncRound: syncRound,
+		seeded: Plan.seeded,
+		syncRound: Plan.syncRound,
 		timeline: timeline,
 		syncSound: syncSound,
-		SYNC_PERIOD: SYNC_PERIOD,
+		SYNC_PERIOD: Plan.SYNC_PERIOD,
 		SYNC_DRIFT: SYNC_DRIFT,
 		SYNC_CHECK: SYNC_CHECK,
-		countdownParts: countdownParts,
-		agendaEvents: agendaEvents,
+		countdownParts: Cards.countdownParts,
+		agendaEvents: Cards.agendaEvents,
 		pick: pick,
 		fit: fit,
 		files: files,
@@ -4485,14 +3039,14 @@
 		declared: declared,
 		REJECT_AFTER: REJECT_AFTER,
 		STALL_AFTER: STALL_AFTER,
-		fadeFor: fadeFor,
+		fadeFor: Music.fadeFor,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,
 		VIDEO_SLACK: VIDEO_SLACK,
 		VIDEO_WAIT: VIDEO_WAIT,
 		MUSIC_HOLD: MUSIC_HOLD,
-		PREPARE_AHEAD: PREPARE_AHEAD,
-		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
+		PREPARE_AHEAD: Music.PREPARE_AHEAD,
+		MUSIC_FADE_STEP: Music.MUSIC_FADE_STEP,
 		CONTENT_VOLUME: CONTENT_VOLUME,
 		SAMPLE_SECONDS: SAMPLE_SECONDS,
 		SAMPLE_WAIT: SAMPLE_WAIT,

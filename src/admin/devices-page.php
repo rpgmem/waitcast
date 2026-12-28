@@ -11,13 +11,14 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceHealth;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\PrintTest;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Issuer\QueueChoice;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Diagnostics;
@@ -77,7 +78,10 @@ final class DevicesPage {
 	 */
 	public static function enqueue(): void {
 		Qr::register();
-		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
+		Toggle::registerScript();
+		wp_enqueue_script( Toggle::SCRIPT );
+		// An issuer's queues are a transfer list (#799).
+		TransferList::enqueue();
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
 		AdminRest::registerScript();
@@ -179,6 +183,7 @@ final class DevicesPage {
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = PanelSettings::values( $device, $old );
 				$layouts  = PanelSettings::layouts();
+				$themes   = PanelSettings::themes();
 				$queues   = PanelSettings::queues( (int) $device['location_id'] );
 				require Plugin::dir() . 'templates/admin/panel.php';
 				return;
@@ -195,6 +200,7 @@ final class DevicesPage {
 				$modes    = Mode::offered( Mode::of( $device ) );
 				$booking  = IssuerSettings::bookingNotice( $device );
 				$purposes = Purpose::offered();
+				$queues   = QueueChoice::offered( (int) $device['location_id'] );
 				$labels   = IssuerSettings::labels();
 				$setup    = IssuerSettings::madeCode();
 				// The Print test button and the last test's outcome (#605).
@@ -507,7 +513,7 @@ final class DevicesPage {
 		self::$code = array(
 			'code'       => $pairing['code'],
 			'expires_at' => $pairing['expires_at'],
-			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
+			'url'        => add_query_arg( 'code', $pairing['code'], DevicePage::url() ),
 			'kind'       => $kind,
 			'label'      => $label,
 			'again'      => false,
@@ -534,7 +540,7 @@ final class DevicesPage {
 		self::$code = array(
 			'code'       => $pairing['code'],
 			'expires_at' => $pairing['expires_at'],
-			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
+			'url'        => add_query_arg( 'code', $pairing['code'], DevicePage::url() ),
 			'kind'       => (string) $device['kind'],
 			'label'      => (string) $device['label'],
 			'again'      => true,

@@ -18,10 +18,12 @@ use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\TransferList;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\PrinterProfiles;
 use WaitCast\Issuer\Printing;
 use WaitCast\Issuer\Purpose;
+use WaitCast\Issuer\QueueChoice;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Icons;
 
@@ -34,11 +36,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
+ * @var array{location: int, queues: list<int>, purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string, print: bool, print_connection: string, print_width: int, print_codepage: string, print_qr: string, print_qr_size: string, print_columns: int, print_codepage_number: string, print_profile: string} $values
  * @var array{code: string, until: int}|null $setup
  * @var array{active: bool, reason: string, waiting: bool, status: string, message: string, paper: string} $print_test
  * @var array{id: string, label: string, seen: string}|null $suggestion
  * @var array<string, string> $purposes
+ * @var array<int, string> $queues
+ * @var array<int, string> $locations
  * @var array<string, string> $modes
  * @var string $booking
  * @var list<array{label: string, note: string, issuer: string|null, follow: string|null}> $labels
@@ -81,6 +85,10 @@ $waitcast_cameras = array(
 		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 
 		<div class="wc-admin-main">
+			<?php
+			$waitcast_form = 'issuer';
+			require __DIR__ . '/partials/device-location.php';
+			?>
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-mode-title">
 				<h2 id="waitcast-issuer-mode-title">
 					<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -121,6 +129,40 @@ $waitcast_cameras = array(
 					</div>
 				<?php endif; ?>
 			</section>
+
+			<?php if ( count( $queues ) > 1 ) : ?>
+				<section class="wc-admin-card" aria-labelledby="waitcast-issuer-queues-title" data-wc-shown-by="waitcast-issuer-purpose" data-wc-shown-for="<?php echo esc_attr( Purpose::QUEUE . ' ' . Purpose::BOTH ); ?>" <?php echo count( $purposes ) < 2 || Purpose::queues( $values['purpose'] ) ? '' : 'hidden'; ?>>
+					<h2 id="waitcast-issuer-queues-title">
+						<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php echo esc_html( $waitcast_term( 'issued' ) ); ?></span>
+					</h2>
+					<p class="description"><?php echo esc_html( $waitcast_term( 'issuerAll' ) ); ?></p>
+					<input type="hidden" name="queues_posted" value="1">
+					<fieldset <?php echo $waitcast_invalid( QueueChoice::KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<?php
+						$waitcast_items = array();
+						foreach ( $queues as $waitcast_queue => $waitcast_name ) {
+							$waitcast_items[] = array(
+								'id'   => $waitcast_queue,
+								'name' => $waitcast_name,
+							);
+						}
+						$waitcast_transfer = TransferList::html(
+							array(
+								'name'      => QueueChoice::KEY . '[]',
+								'label'     => $waitcast_term( 'issued' ),
+								'available' => __( 'Available', 'waitcast' ),
+								'selected'  => __( 'This issuer', 'waitcast' ),
+								'items'     => $waitcast_items,
+								'chosen'    => $values['queues'],
+							)
+						);
+						echo $waitcast_transfer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TransferList::html() escapes every value it prints.
+						?>
+					</fieldset>
+					<?php $waitcast_reason( QueueChoice::KEY ); ?>
+				</section>
+			<?php endif; ?>
 
 			<?php if ( count( $purposes ) > 1 ) : ?>
 				<section class="wc-admin-card" aria-labelledby="waitcast-issuer-access-title" data-wc-shown-by="waitcast-issuer-purpose" data-wc-shown-for="<?php echo esc_attr( Purpose::ACCESS . ' ' . Purpose::BOTH ); ?>" <?php echo Purpose::records( $values['purpose'] ) ? '' : 'hidden'; ?>>
@@ -392,7 +434,7 @@ $waitcast_cameras = array(
 								</small>
 							</p>
 						<?php endif; ?>
-						<div class="wc-printer-actions">
+						<div class="wc-admin-printer-actions">
 							<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-printer-setup">
 								<?php echo $waitcast_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 								<span><?php esc_html_e( 'Configure printer', 'waitcast' ); ?></span>

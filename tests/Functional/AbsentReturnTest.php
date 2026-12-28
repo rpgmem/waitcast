@@ -14,8 +14,10 @@ use WaitCast\Model\Services;
 use WaitCast\Push\Reinforcement;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketFigures;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Tests\Support\RefusalStatus;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -32,6 +34,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Push\Reinforcement
  * @covers \WaitCast\Follow\View
  * @covers \WaitCast\Reports\Consolidation
+ * @covers \WaitCast\Queue\AbsentTickets
+ * @covers \WaitCast\Queue\TicketFigures
  */
 final class AbsentReturnTest extends WP_UnitTestCase {
 
@@ -175,9 +179,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	 * @param int $at     The moment.
 	 */
 	private function refusal( int $ticket, int $desk = 0, int $at = 0 ): string {
-		$result = TicketService::returnToQueue( $ticket, $desk ? $desk : $this->desk, self::OPERATOR, $at ? $at : $this->tick() );
-		self::assertInstanceOf( WP_Error::class, $result );
-		return $result->get_error_code();
+		return RefusalStatus::code( TicketService::returnToQueue( $ticket, $desk ? $desk : $this->desk, self::OPERATOR, $at ? $at : $this->tick() ) );
 	}
 
 	/**
@@ -448,7 +450,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		$absent = $this->callAbsent();
 		$this->giveBack( (int) $absent['id'] );
 		self::assertSame( array( 'A001', 'A002' ), $this->callAll() );
-		self::assertSame( 1, Tickets::dayFigures( $this->location, '2026-12-07' )['absent'], 'Today\'s figures keep the absence.' );
+		self::assertSame( 1, TicketFigures::dayFigures( $this->location, '2026-12-07' )['absent'], 'Today\'s figures keep the absence.' );
 
 		DailyJob::run( self::NOW + DAY_IN_SECONDS );
 

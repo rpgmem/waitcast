@@ -90,6 +90,7 @@
 	var Signals = 'undefined' !== typeof module && module.exports ? require( './signal.js' ) : root.WaitCast.signal;
 	var LastHour = 'undefined' !== typeof module && module.exports ? require( './device.js' ).lastHour : root.WaitCast.lastHour;
 	var Colors = 'undefined' !== typeof module && module.exports ? require( './color.js' ) : root.WaitCast.color;
+	var Fit = 'undefined' !== typeof module && module.exports ? require( './fit.js' ) : root.WaitCast.fit;
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	// The call queue (#543): each call stays on screen AFTER_SOUND past the
@@ -100,6 +101,8 @@
 	// A new-ticket alert (#546) left waiting longer than this is old news.
 	var WAKE_STALE = 60 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
+	// The clocks show the time alone, on the 24-hour clock in every locale (#816).
+	var CLOCK_PARTS = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 	var ORBIT_EVERY = 30 * 1000;
 	var ORBIT_MIN = 15 * 1000;
 	var ORBIT_KEY = 'waitcast-orbit';
@@ -348,7 +351,15 @@
 		var doc = win.document;
 		var config = env.config || {};
 		var rootEl = doc.querySelector( '[data-wc-panel="root"]' );
+		// A code shrinks to its box rather than overflow it, whatever its
+		// length (#759): the call's and the next tickets'. So do the site's
+		// name and the line beside it, which share one row (#816).
+		if ( rootEl ) {
+			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket, .wc-panel-logo > span, .wc-panel-now', win );
+		}
 		var layout = null;
+		// The tokens the current theme set on the root (#777).
+		var themed = [];
 		var regions = {};
 		var etag = '';
 		// The change signal (#450): the file's address, the heartbeat, what
@@ -591,11 +602,7 @@
 			var clock = el.querySelector( '[data-wc-dark="clock"]' );
 			if ( clock ) {
 				var now = new Date( siteNow() );
-				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, {
-					timeZone: config.timezone || undefined,
-					hour: '2-digit',
-					minute: '2-digit',
-				} );
+				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone || undefined }, CLOCK_PARTS ) );
 				clock.textContent = darkFormat.format( now );
 				clock.setAttribute( 'datetime', now.toISOString() );
 				var spot = darkSpot( Math.floor( siteNow() / DARK_MOVE ) );
@@ -632,13 +639,17 @@
 				el.appendChild( img );
 			} else {
 				var name = doc.createElement( 'span' );
+				// Up to two lines, then smaller (#816).
+				name.setAttribute( 'data-wc-fit', 'lines' );
 				name.textContent = config.site || '';
 				el.appendChild( name );
 			}
 		}
 
 		/**
-		 * The clock, in the site's timezone.
+		 * The clock, in the site's timezone: the time alone, on the 24-hour
+		 * clock whatever the locale, so the line under the logo always fits
+		 * its column (#816).
 		 */
 		function tick() {
 			step();
@@ -650,23 +661,10 @@
 			var now = new Date( siteNow() );
 			if ( ! clockFormat ) {
 				try {
-					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, {
-						timeZone: config.timezone || undefined,
-						weekday: 'short',
-						day: 'numeric',
-						month: 'short',
-						hour: '2-digit',
-						minute: '2-digit',
-					} );
+					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, Object.assign( { timeZone: config.timezone || undefined }, CLOCK_PARTS ) );
 				} catch {
 					// A timezone the browser does not know: the device's own.
-					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, {
-						weekday: 'short',
-						day: 'numeric',
-						month: 'short',
-						hour: '2-digit',
-						minute: '2-digit',
-					} );
+					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, CLOCK_PARTS );
 				}
 			}
 			el.textContent = clockFormat.format( now );
@@ -683,8 +681,20 @@
 			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'is-loading', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
-			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
+			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout, 'wc-panel-theme-' + ( options.theme || 'default' ),
 				'is-' + ( 'portrait' === options.orientation ? 'portrait' : 'landscape' ) ].concat( kept ).join( ' ' );
+			// The layout a card is drawn for (#777), and the theme's tokens:
+			// the previous theme's leave first, so a switch takes nothing along.
+			rootEl.setAttribute( 'data-wc-layout', layout );
+			themed.forEach( function ( name ) {
+				rootEl.style.removeProperty( name );
+			} );
+			themed = Object.keys( options.theme_tokens || {} ).filter( function ( name ) {
+				return /^--wc-p-[a-z0-9-]+$/.test( name );
+			} );
+			themed.forEach( function ( name ) {
+				rootEl.style.setProperty( name, String( options.theme_tokens[ name ] ) );
+			} );
 			rootEl.style.setProperty( '--wc-p-accent', options.accent );
 			rootEl.style.setProperty( '--wc-p-accent-ink', options.accent_ink );
 			rootEl.style.setProperty( '--wc-p-bg', options.background );

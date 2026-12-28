@@ -245,6 +245,6 @@ final class Display {
 				$stored[ $key ] = (bool) $switches[ $key ];
 			}
 		}
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $stored ) ) );
 	}
 }

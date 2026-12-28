@@ -22,8 +22,14 @@ auto-close on `develop`: the issue is closed by hand after the merge. -->
 
 ## Tests
 
-<!-- What proves it: the tests added, and the evidence they bite — e.g.
-"reverting X makes test Y fail". Name any gate that was run only in CI. -->
+<!-- What proves it, and that it bites (`CLAUDE.md` "Quality gates"):
+- each line broken (guard dropped, comparison flipped, constant changed) and
+  the test that caught it — e.g. "reverting X makes test Y fail";
+- for changed existing code, its changed lines broken the same way, and any
+  test that stayed green fixed in this PR;
+- a surviving mutation that changes no behaviour (an equivalent mutant) named
+  as such.
+Name any gate that was run only in CI. -->
 
 ## Risk
 

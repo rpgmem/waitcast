@@ -11,6 +11,7 @@ namespace WaitCast\Console;
 
 use WaitCast\Access\Identity;
 use WaitCast\Access\Roles;
+use WaitCast\Document;
 use WaitCast\Follow\Qr;
 use WaitCast\Format;
 use WaitCast\Panel\Signal;
@@ -36,6 +37,11 @@ final class Shortcode {
 	 * The entry form's script handle (#377).
 	 */
 	public const ACCESS_HANDLE = 'waitcast-console-access';
+
+	/**
+	 * The day close's script handle (#761), which the console's depends on.
+	 */
+	public const CLOSE_HANDLE = 'waitcast-console-close';
 
 	/**
 	 * How long Close the day's last button is held before the day closes
@@ -104,11 +110,14 @@ final class Shortcode {
 		Qr::register();
 		Signal::registerScript();
 		Format::registerScript();
-		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT, Format::SCRIPT ), Plugin::assetVersion( 'js/console.js' ), true );
+		// The day close (#349, #761) loads ahead of the console that drives it.
+		wp_register_script( self::CLOSE_HANDLE, Plugin::asset( 'js/console-close.js' ), array( Format::SCRIPT ), Plugin::assetVersion( 'js/console-close.js' ), true );
+		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE, Signal::SCRIPT, Format::SCRIPT, self::CLOSE_HANDLE ), Plugin::assetVersion( 'js/console.js' ), true );
 		// The entry form (#377), for an operator who may register access while Free Form Certificate offers it.
 		$access = current_user_can( Roles::REGISTER_ACCESS ) && Identity::available();
 		if ( $access ) {
-			wp_enqueue_script( self::ACCESS_HANDLE, Plugin::asset( 'js/console-access.js' ), array( self::HANDLE ), Plugin::assetVersion( 'js/console-access.js' ), true );
+			Document::registerScript();
+			wp_enqueue_script( self::ACCESS_HANDLE, Plugin::asset( 'js/console-access.js' ), array( self::HANDLE, Document::SCRIPT ), Plugin::assetVersion( 'js/console-access.js' ), true );
 		}
 		wp_localize_script(
 			self::HANDLE,
@@ -172,6 +181,9 @@ final class Shortcode {
 			'none'               => __( '—', 'waitcast' ),
 			'priority'           => __( 'Priority', 'waitcast' ),
 			'forwarded'          => __( 'Forwarded', 'waitcast' ),
+			/* translators: %s: the reason the ticket was forwarded, such as Missing document. */
+			'forwardedFor'       => __( 'Forwarded: %s', 'waitcast' ),
+			'noReason'           => __( 'No reason', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: the sector or service it was forwarded to. */
 			'forwardedTo'        => __( '%1$s forwarded to %2$s.', 'waitcast' ),
 			'kindGeneral'        => __( 'General service', 'waitcast' ),
@@ -237,6 +249,7 @@ final class Shortcode {
 			// Registering an entry (#377), read by console-access.js.
 			'accessRecorded'     => __( 'Entry recorded.', 'waitcast' ),
 			'accessPhotoFailed'  => __( 'This photo could not be read. Take it again.', 'waitcast' ),
+			'accessDocument'     => __( 'This CPF or RF is not valid. Check the digits.', 'waitcast' ),
 			'waitingNone'        => __( 'No ticket waiting', 'waitcast' ),
 			'waitingOne'         => __( '1 ticket waiting', 'waitcast' ),
 			/* translators: %d: how many tickets are waiting, two or more. */

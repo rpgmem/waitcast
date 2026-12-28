@@ -30,15 +30,18 @@ use WaitCast\Privacy\Encryption;
  * summed seconds over the summed count, never a mean of the days' means. A
  * location or a service deleted since keeps its rows, named by its id. The
  * share within target is over the tickets issued, so one never called counts
- * against it; the absent rate is over the tickets called.
+ * against it; the absent rate is over the tickets called. The median and the
+ * p90 wait are read off the summed bands of {@see WaitHistogram} (#740), and
+ * only where every day that called a ticket kept them.
  *
  * @phpstan-type Filter array{from: string, to: string, location: int, service: int, group: string}
- * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
- * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, wait_median: int|null, wait_p90: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, wait_median: int|null, wait_p90: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
  * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, returned: int, carried: int, wait_seconds: int, wait_count: int, within_target: int}
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
  * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
+ * @phpstan-type ForwardRow array{location_id: int, location: string, from_service_id: int, from_service: string, service_id: int, service: string, reason: string, reason_label: string, forwards: int}
  * @phpstan-type ScoreRow array{location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, user_id: int, answers: int, total: int, scores: array<int, int>}
  * @phpstan-type PlayRow array{kind: string, ref: string, title: string, device_id: int, device: string, paired: bool, location_id: int, location: string, panels: int, plays: int, seconds: int, first_at: int, last_at: int}
  * @phpstan-type CommentRow array{day: string, created_at: int, location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, score: int, comment: string}
@@ -62,11 +65,12 @@ final class Report {
 	public const GROUP_OPERATOR = 'operator';
 	public const GROUP_DESK     = 'desk';
 	public const GROUP_PAUSES   = 'pauses';
+	public const GROUP_FORWARDS = 'forwards';
 	public const GROUP_SCORES   = 'scores';
 	public const GROUP_COMMENTS = 'comments';
 	public const GROUP_PLAYS    = 'plays';
 	public const GROUP_PANELS   = 'plays_panel';
-	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_SCORES, self::GROUP_COMMENTS, self::GROUP_PLAYS, self::GROUP_PANELS );
+	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_FORWARDS, self::GROUP_SCORES, self::GROUP_COMMENTS, self::GROUP_PLAYS, self::GROUP_PANELS );
 
 	/**
 	 * The groupings read from `waitcast_plays` (#649), which no service narrows.
@@ -275,6 +279,54 @@ final class Report {
 				'reason_label' => (string) $row['reason_label'],
 				'pauses'       => (int) $row['pauses'],
 				'seconds'      => (int) $row['seconds'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's forwards per location, service left, service reached and
+	 * reason (#741), each reason under the name it had on the last day of
+	 * the period it was given; reason '' holds the forwards given none. A
+	 * service narrows to the forwards that left it or reached it. A ticket
+	 * counts once, by its last forward ({@see Consolidation::forwards()}).
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<ForwardRow>
+	 */
+	public static function forwards( array $filter ): array {
+		global $wpdb;
+		$where = 's.day BETWEEN %s AND %s';
+		$args  = array( Schema::table( Schema::FORWARD_STATS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), Schema::table( Schema::SERVICES ), $filter['from'], $filter['to'] );
+		if ( $filter['location'] > 0 ) {
+			$where .= ' AND s.location_id = %d';
+			$args[] = $filter['location'];
+		}
+		if ( $filter['service'] > 0 ) {
+			$where .= ' AND ( s.from_service_id = %d OR s.service_id = %d )';
+			$args[] = $filter['service'];
+			$args[] = $filter['service'];
+		}
+		$group = 's.location_id, s.from_service_id, s.service_id, s.reason';
+		$sql   = "SELECT s.location_id, COALESCE(l.name, '') AS location, s.from_service_id, COALESCE(f.name, '') AS from_service, s.service_id, COALESCE(v.name, '') AS service, s.reason,
+				SUBSTRING(MAX(CONCAT(s.day, s.reason_label)), 11) AS reason_label, COALESCE(SUM(s.forwards), 0) AS forwards
+			FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i f ON f.id = s.from_service_id LEFT JOIN %i v ON v.id = s.service_id
+			WHERE " . $where . ' GROUP BY ' . $group . ' ORDER BY ' . $group;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$rows  = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$rows[] = array(
+				'location_id'     => (int) $row['location_id'],
+				'location'        => (string) $row['location'],
+				'from_service_id' => (int) $row['from_service_id'],
+				'from_service'    => (string) $row['from_service'],
+				'service_id'      => (int) $row['service_id'],
+				'service'         => (string) $row['service'],
+				'reason'          => (string) $row['reason'],
+				'reason_label'    => (string) $row['reason_label'],
+				'forwards'        => (int) $row['forwards'],
 			);
 		}
 		return $rows;
@@ -543,10 +595,13 @@ final class Report {
 			$where .= ' AND s.service_id = %d';
 			$args[] = $filter['service'];
 		}
-		foreach ( $sums as $sum ) {
+		foreach ( array_merge( $sums, WaitHistogram::columns() ) as $sum ) {
 			$select[] = 'COALESCE(SUM(s.' . $sum . '), 0) AS ' . $sum;
 		}
-		$sql = 'SELECT ' . implode( ', ', $select ) . ' FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i v ON v.id = s.service_id WHERE ' . $where;
+		// The rows that called a ticket without the current bands: one is
+		// enough to leave the group without a percentile.
+		$select[] = 'COALESCE(SUM(s.wait_count > 0 AND s.' . WaitHistogram::VERSION_COLUMN . ' <> ' . WaitHistogram::VERSION . '), 0) AS without_bands';
+		$sql      = 'SELECT ' . implode( ', ', $select ) . ' FROM %i s LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i v ON v.id = s.service_id WHERE ' . $where;
 		if ( array() !== $columns ) {
 			$sql .= ' GROUP BY ' . implode( ', ', $columns ) . ' ORDER BY ' . implode( ', ', $columns );
 		}
@@ -557,13 +612,14 @@ final class Report {
 	}
 
 	/**
-	 * The counts and the weighted means of one summed row.
+	 * The counts, the weighted means and the percentiles of one summed row.
 	 *
 	 * @param array<string, mixed> $row A row of {@see query()}.
 	 * @return Totals
 	 */
 	private static function figures( array $row ): array {
-		$int = static fn( string $key ): int => (int) ( $row[ $key ] ?? 0 );
+		$int   = static fn( string $key ): int => (int) ( $row[ $key ] ?? 0 );
+		$bands = 0 === $int( 'without_bands' ) ? array_map( $int, WaitHistogram::columns() ) : array();
 		return array(
 			'issued'        => $int( 'issued' ),
 			'served'        => $int( 'served' ),
@@ -573,6 +629,8 @@ final class Report {
 			'reclassified'  => $int( 'reclassified' ),
 			'unattended'    => $int( 'unattended' ),
 			'wait'          => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
+			'wait_median'   => WaitHistogram::percentile( $bands, WaitHistogram::MEDIAN ),
+			'wait_p90'      => WaitHistogram::percentile( $bands, WaitHistogram::P90 ),
 			'service_time'  => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),
 			'called'        => $int( 'wait_count' ),
 			'within_target' => $int( 'within_target' ),

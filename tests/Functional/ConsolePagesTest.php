@@ -25,6 +25,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Rest\ConsoleController
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Queue\CallSequence
+ * @covers \WaitCast\Queue\AbsentTickets
+ * @covers \WaitCast\Queue\TicketFigures
  */
 final class ConsolePagesTest extends WP_UnitTestCase {
 

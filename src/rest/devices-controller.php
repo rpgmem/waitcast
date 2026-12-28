@@ -12,7 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
-use WaitCast\Devices\Page;
+use WaitCast\Devices\DevicePage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Devices\Transport;
 use WaitCast\Issuer\PrintTest;
@@ -408,7 +408,7 @@ final class DevicesController {
 			$response->header( DeviceAuth::NEXT_HEADER, $next );
 		}
 		$response->header( self::TIME_HEADER, (string) (int) floor( microtime( true ) * 1000 ) );
-		$response->header( self::REVISION_HEADER, Page::revision() );
+		$response->header( self::REVISION_HEADER, DevicePage::revision() );
 		return $response;
 	}
 

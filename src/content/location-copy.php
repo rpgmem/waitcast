@@ -43,7 +43,7 @@ final class LocationCopy {
 	 * Replace inserts the copies before it removes what the target had, so a
 	 * refused copy leaves the target as it was: the copies made so far for
 	 * that target are taken out again. Removing an item lets go of a capture
-	 * its card showed only when no other item shows it ({@see Capture}), and
+	 * its card showed only when no other item shows it ({@see PageCapture}), and
 	 * the copies show the source's.
 	 *
 	 * @param int    $from   The source location.

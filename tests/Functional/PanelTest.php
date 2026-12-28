@@ -38,6 +38,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Panel\Board
  * @covers \WaitCast\Rest\PanelController
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\TicketFigures
  */
 final class PanelTest extends WP_UnitTestCase {
 

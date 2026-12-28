@@ -19,6 +19,7 @@ use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\TicketSearch;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 
@@ -91,7 +92,7 @@ final class TicketsPage {
 			wp_die( esc_html__( 'You do not have permission to view tickets.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
 		$filter    = self::requested();
-		$found     = Tickets::search( $filter, self::PER_PAGE, ( $filter['page'] - 1 ) * self::PER_PAGE );
+		$found     = TicketSearch::search( $filter, self::PER_PAGE, ( $filter['page'] - 1 ) * self::PER_PAGE );
 		$tickets   = array_map( array( self::class, 'row' ), $found['rows'] );
 		$total     = $found['total'];
 		$pages     = max( 1, (int) ceil( $total / self::PER_PAGE ) );
@@ -180,7 +181,7 @@ final class TicketsPage {
 		);
 		$written = 0;
 		do {
-			$found = Tickets::search( $filter, self::CSV_CHUNK, $written );
+			$found = TicketSearch::search( $filter, self::CSV_CHUNK, $written );
 			foreach ( $found['rows'] as $ticket ) {
 				// The screen's dash for "nothing" is an empty cell here.
 				$row       = array_map( static fn( string $value ): string => '—' === $value ? '' : $value, self::row( $ticket ) );

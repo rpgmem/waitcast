@@ -128,7 +128,7 @@ final class LocationStructure {
 				'services'              => $services[ $id ] ?? array(),
 				// Its hours and end of day (#577), as a refused save posted them.
 				'own_hours'             => $day ? ! empty( $input['own_hours'] ) : (bool) $row['own_hours'],
-				'hours'                 => LocationsPage::week( $location, $id, $week ),
+				'hours'                 => LocationHours::week( $location, $id, $week ),
 				'leftover'              => $day ? LocationsPage::text( $input['leftover'] ?? '' ) : (string) $row['leftover'],
 				'accept_forwarded_late' => $day ? ! empty( $input['accept_forwarded_late'] ) : (bool) $row['accept_forwarded_late'],
 			);
@@ -396,7 +396,7 @@ final class LocationStructure {
 			}
 			if ( ! empty( $input['day_posted'] ) ) {
 				$week = is_array( $post['queue_hours'][ (int) $row['id'] ] ?? null ) ? $post['queue_hours'][ (int) $row['id'] ] : array();
-				foreach ( LocationsPage::saveWeek( $location, (int) $row['id'], $week ) as $weekday => $error ) {
+				foreach ( LocationHours::saveWeek( $location, (int) $row['id'], $week ) as $weekday => $error ) {
 					$errors[ 'queue_hours.' . (int) $row['id'] . '.' . $weekday ] = $error;
 				}
 			}

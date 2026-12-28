@@ -5,6 +5,7 @@ const require = createRequire( import.meta.url );
 const { lastHour, LAST_HOUR } = require( '../../assets/js/device.js' );
 const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, AFTER_SOUND, SHOW_CAP, WAKE_STALE, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
 const Signals = require( '../../assets/js/signal.js' );
+const Fit = require( '../../assets/js/fit.js' );
 const { TIMEOUT: SIGNAL_TIMEOUT } = Signals;
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
@@ -216,7 +217,7 @@ describe( 'the panel', () => {
 		expect( q( '[data-wc-part="paired"]' ).hidden ).toBe( true );
 		expect( root().hidden ).toBe( false );
 		expect( q( '.layout-a' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a wc-panel-theme-default is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
 		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942' );
 		expect( root().style.getPropertyValue( '--wc-p-bg-ink' ) ).toBe( '#ffffff' );
 
@@ -241,6 +242,8 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="content"] .p' ).textContent ).toBe( 'Centro' );
 		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="logo"] span' ).textContent ).toBe( 'Escola' );
+		// Up to two lines before it shrinks (#816).
+		expect( q( '[data-waitcast-panel="logo"] span' ).getAttribute( 'data-wc-fit' ) ).toBe( 'lines' );
 		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /10:05/ );
 		// The first board is not a new call: it was announced before a reload.
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
@@ -543,8 +546,26 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', orientation: 'portrait' } ) } ) );
 		expect( q( '.layout-a' ) ).toBeNull();
 		expect( q( '.layout-b' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait is-loading' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b wc-panel-theme-default is-portrait is-loading' );
 		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+	} );
+
+	it( 'takes the theme\'s class and tokens, and drops them on a switch (#777)', async () => {
+		device.answers.push( ok( board( { config: options( { theme: 'calm', theme_tokens: { '--wc-p-radius': '12px', '--wc-p-gap': '3vmin', 'color': 'red' } } ) } ) ) );
+		await panel.start();
+		expect( root().classList.contains( 'wc-panel-theme-calm' ) ).toBe( true );
+		expect( root().getAttribute( 'data-wc-layout' ) ).toBe( 'a' );
+		expect( root().style.getPropertyValue( '--wc-p-radius' ) ).toBe( '12px' );
+		expect( root().style.getPropertyValue( '--wc-p-gap' ) ).toBe( '3vmin' );
+		expect( root().style.getPropertyValue( 'color' ) ).toBe( '' );
+
+		panel.draw( board( { config: options( { theme: 'default', theme_tokens: {} } ) } ) );
+		expect( root().classList.contains( 'wc-panel-theme-calm' ) ).toBe( false );
+		expect( root().classList.contains( 'wc-panel-theme-default' ) ).toBe( true );
+		expect( root().style.getPropertyValue( '--wc-p-radius' ) ).toBe( '' );
+		expect( root().style.getPropertyValue( '--wc-p-gap' ) ).toBe( '' );
+		// The panel's own colours stay.
+		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).not.toBe( '' );
 	} );
 
 	it( 'falls back to the content-only layout for one the page does not have', async () => {
@@ -1401,11 +1422,23 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T15:05:00.000Z' );
 	} );
 
-	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
-		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { timezone: 'Not/AZone' } ), device } );
+	it( 'shows the time alone, on the 24-hour clock whatever the locale (#816)', async () => {
+		// 16:05 in São Paulo, which a 12-hour locale would write as 04:05 PM.
+		device.now = () => Date.now() + 6 * 60 * 60 * 1000;
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { locale: 'en-US' } ), device } );
 		device.answers.push( ok( board() ) );
 		await panel.start();
-		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).not.toBe( '' );
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toBe( '16:05', 'No weekday, day or month, and no AM/PM.' );
+
+		panel.draw( board( { phase: 'closed' } ) );
+		expect( q( '[data-wc-dark="clock"]' ).textContent ).toBe( '16:05' );
+	} );
+
+	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { locale: 'en-US', timezone: 'Not/AZone' } ), device } );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /^\d{2}:\d{2}$/ );
 		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T13:05:00.000Z' );
 	} );
 } );
@@ -1600,7 +1633,7 @@ describe( 'the panel on the device page', () => {
 		const device = fakeDevice();
 		device.answers.push( ok( board( { phase: 'closed', current: null } ) ) );
 		let current = { kind: 'issuer' };
-		window.WaitCast = { lastHour, device: Object.assign( device, { device: () => current } ), signal: Signals };
+		window.WaitCast = { lastHour, device: Object.assign( device, { device: () => current } ), signal: Signals, fit: Fit };
 		window.waitcastPanel = CONFIG;
 
 		const { readFileSync } = await import( 'node:fs' );

@@ -12,7 +12,7 @@ namespace WaitCast\Issuer;
 use WaitCast\Access\Capture;
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Bookings\Sources;
-use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
@@ -110,6 +110,10 @@ final class Issuer {
 			// issues (#577): its services leave the screen until it opens,
 			// which is a moment the screen must ask again at.
 			$queue = (int) $row['queue_id'];
+			// A queue the issuer does not issue for is not on it at all (#799).
+			if ( ! QueueChoice::serves( $device, $queue ) ) {
+				continue;
+			}
 			// Every active service counts for its sector (#585), open or not.
 			$counts[ $queue ] = ( $counts[ $queue ] ?? 0 ) + 1;
 			if ( $issuing && ! isset( $open[ $queue ] ) ) {
@@ -264,6 +268,9 @@ final class Issuer {
 		if ( null === $row || (int) $row['location_id'] !== $device['location_id'] ) {
 			return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 400 ) );
 		}
+		if ( ! QueueChoice::serves( $device, (int) $row['queue_id'] ) ) {
+			return QueueChoice::refused();
+		}
 		if ( ! self::fullName( $name ) ) {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type your full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
@@ -381,6 +388,9 @@ final class Issuer {
 			),
 			'position'
 		) as $row ) {
+			if ( ! QueueChoice::serves( $device, (int) $row['queue_id'] ) ) {
+				continue;
+			}
 			$services[] = array(
 				'id'   => (int) $row['id'],
 				'name' => (string) $row['name'],
@@ -418,6 +428,9 @@ final class Issuer {
 		$row = Services::find( $service );
 		if ( null === $row || (int) $row['location_id'] !== $device['location_id'] ) {
 			return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( ! QueueChoice::serves( $device, (int) $row['queue_id'] ) ) {
+			return QueueChoice::refused();
 		}
 		$capture = self::prepareAccess( $device, $booking['name'], $access );
 		if ( $capture instanceof WP_Error ) {

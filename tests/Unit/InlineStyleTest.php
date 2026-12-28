@@ -45,6 +45,12 @@ final class InlineStyleTest extends TestCase {
 				'.style.x =: .style.width = Math.min( 100, limit ? ( data.bytes / limit ) * 10' => 1,
 			),
 		),
+		'assets/js/fit.js'              => array(
+			'reason' => 'a ticket code\'s or a panel name\'s scale to fit its box, known only once both are laid out (#759, #816)',
+			'found'  => array(
+				'.style.setProperty: .style.setProperty( VAR, String( scale' => 1,
+			),
+		),
 		'assets/js/follow.js'           => array(
 			'reason' => 'the follow page\'s head takes the service\'s colour and its ink from the ticket\'s answer, or the follow accent from the settings, each checked as #rrggbb before it is set (#518)',
 			'found'  => array(
@@ -59,19 +65,29 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel-content.js'    => array(
-			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, an agenda\'s audience dot takes the colour Free Form Certificate gives the audience, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
+			'reason' => 'a post card clears the header and the band, whose heights are measured at run time, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
 			'found'  => array(
-				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
-				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
-				".style.setProperty: .style.setProperty( '--wc-agenda-dot', dot" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-x', ( area ? area.x : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-video-y', ( area ? area.y : 0" => 1,
 			),
 		),
+		'assets/js/panel-cards.js'      => array(
+			'reason' => 'an agenda\'s audience dot takes the colour Free Form Certificate gives the audience (#477, #748)',
+			'found'  => array(
+				".style.setProperty: .style.setProperty( '--wc-agenda-dot', dot" => 1,
+			),
+		),
+		'assets/js/panel-ticker.js'     => array(
+			'reason' => 'the headlines ticker clears the band, whose height is measured at run time, and its speed follows the length of its headlines (#476, #748)',
+			'found'  => array(
+				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
+				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', seconds + 's'" => 1,
+			),
+		),
 		'assets/js/panel.js'            => array(
-			'reason' => 'the panel\'s configured colours, the burn-in shift and the progress of what plays, all known at run time',
+			'reason' => 'the panel\'s configured colours, its theme\'s tokens (#777), the burn-in shift and the progress of what plays, all known at run time',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-p-accent', color" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-accent', options.accent" => 1,
@@ -85,6 +101,7 @@ final class InlineStyleTest extends TestCase {
 				".style.setProperty: .style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short" => 1,
 				".style.setProperty: .style.setProperty( '--wc-p-progress', String( Math.round( media.progr" => 1,
+				'.style.setProperty: .style.setProperty( name, String( options.theme_tokens[ name ]' => 1,
 			),
 		),
 	);

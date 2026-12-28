@@ -8,7 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
-use WaitCast\Follow\Page;
+use WaitCast\Follow\FollowPage;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -203,7 +203,7 @@ final class SurveyTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_page_carries_the_form_and_the_setting_its_switch(): void {
-		$html = Page::document();
+		$html = FollowPage::document();
 		self::assertStringContainsString( 'data-wc-follow="survey"', $html );
 		self::assertSame( 5, substr_count( $html, 'name="score"' ) );
 		self::assertStringContainsString( 'Very good', $html );

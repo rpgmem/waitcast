@@ -50,6 +50,24 @@ jobs:
       - run: npm ci
       - run: npm run lint:css
 
+  catalogues:
+    name: Catalogues (bin/i18n.sh)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Install GNU gettext
+        run: sudo apt-get update -q && sudo apt-get install -y -q gettext
+      # The committed catalogues are what the script writes (#785): a run on
+      # a clean checkout must change nothing.
+      - name: Regenerate the catalogues
+        run: bin/i18n.sh
+      - name: Fail on any difference
+        run: git diff --exit-code --stat languages/
+
   composer:
     name: Composer validate and audit
     runs-on: ubuntu-latest

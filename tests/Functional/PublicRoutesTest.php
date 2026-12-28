@@ -52,6 +52,8 @@ final class PublicRoutesTest extends WP_UnitTestCase {
 		'GET /waitcast/v1/issuer/book/slots'      => 'device token',
 		'GET /waitcast/v1/follow'                 => 'ticket header',
 		'POST /waitcast/v1/follow/rating'         => 'ticket header',
+		'POST /waitcast/v1/follow/alert'          => 'ticket header',
+		'DELETE /waitcast/v1/follow/alert'        => 'ticket header',
 	);
 
 	public function set_up(): void {

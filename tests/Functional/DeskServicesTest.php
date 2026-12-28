@@ -13,6 +13,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Queue\AbsentTickets;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
@@ -34,6 +35,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Queue\TicketService
  * @covers \WaitCast\Admin\LocationStructure
  * @covers \WaitCast\Admin\LocationsPage
+ * @covers \WaitCast\Queue\AbsentTickets
  */
 final class DeskServicesTest extends WP_UnitTestCase {
 
@@ -293,8 +295,8 @@ final class DeskServicesTest extends WP_UnitTestCase {
 		self::assertTrue( Desks::setModes( $this->desk, array( $this->enrol => Desks::MODE_NONE ) ) );
 		$day    = LocationDay::day( $this->location, time() );
 		$filter = array( 'modes' => Desks::modes( $this->desk ) );
-		self::assertSame( array( 'total' => 1, 'absent' => 1 ), Tickets::absentCounts( array( $this->front ), $day, $filter ) );
-		self::assertSame( array( $r['code'] ), array_column( Tickets::absentList( array( $this->front ), $day, $filter, 10 ), 'code' ) );
+		self::assertSame( array( 'total' => 1, 'absent' => 1 ), AbsentTickets::absentCounts( array( $this->front ), $day, $filter ) );
+		self::assertSame( array( $r['code'] ), array_column( AbsentTickets::absentList( array( $this->front ), $day, $filter, 10 ), 'code' ) );
 
 		$refused = TicketService::returnToQueue( (int) $a['id'], $this->desk, $this->operator );
 		self::assertInstanceOf( WP_Error::class, $refused );

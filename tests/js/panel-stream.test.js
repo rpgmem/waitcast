@@ -579,11 +579,11 @@ describe( 'an HLS stream', () => {
 
 	it( 'loads hls.js from the site once, and asks again after a failed load', async () => {
 		media( false );
-		const first = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.4.js' } );
-		const second = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.4.js', window: first.win } );
+		const first = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.5.min.js' } );
+		const second = player( 'hls', PLAYLIST, { hls: 'https://site.test/libs/js/hls-light-1.7.5.min.js', window: first.win } );
 		const scripts = document.head.querySelectorAll( 'script' );
 		expect( scripts ).toHaveLength( 1 );
-		expect( scripts[ 0 ].src ).toBe( 'https://site.test/libs/js/hls-light-1.7.4.js' );
+		expect( scripts[ 0 ].src ).toBe( 'https://site.test/libs/js/hls-light-1.7.5.min.js' );
 		expect( scripts[ 0 ].async ).toBe( true );
 		const Hls = fakeHls( true );
 		first.win.Hls = Hls;

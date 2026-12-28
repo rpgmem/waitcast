@@ -254,4 +254,25 @@ final class CssSelectors {
 
 		return $clean;
 	}
+
+	/**
+	 * The class name when the whole selector is a single class.
+	 *
+	 * "Bare" = one class, no ancestor, no second class, no element: only
+	 * pseudo-classes and pseudo-elements are tolerated. It is the form that
+	 * reaches any element carrying the class, whichever component it came
+	 * from (#772, Free Form Certificate's helper).
+	 *
+	 * @param string $selector A single selector.
+	 * @return string|null The class name, or null if it is not a bare declaration.
+	 */
+	public static function bare_class( string $selector ): ?string {
+		$matched = preg_match(
+			'/^\.(-?[_a-zA-Z][\w-]*)(?:::?[\w-]+(?:\([^)]*\))?)*$/',
+			trim( $selector ),
+			$m
+		);
+
+		return 1 === $matched ? $m[1] : null;
+	}
 }

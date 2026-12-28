@@ -13,6 +13,7 @@ use WaitCast\Bookings\Sources;
 use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
+use WaitCast\Issuer\QueueChoice;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -417,6 +418,31 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertSame( 'waitcast_unavailable', self::code( $this->take( $token, 'fake:ok', $alien ) ) );
+		self::assertSame( array(), self::bookingRefs() );
+	}
+
+	public function test_a_booking_offers_and_issues_only_for_the_issuers_queues(): void {
+		$token = $this->token();
+		$side  = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Side',
+			)
+		);
+		$aside = (int) Services::insert(
+			array(
+				'location_id'    => $this->location,
+				'queue_id'       => $side,
+				'name'           => 'Aside',
+				'prefix_general' => 'C',
+				'position'       => 3,
+			)
+		);
+		$issuer = Devices::where( array( 'kind' => Devices::KIND_ISSUER ) );
+		self::assertTrue( QueueChoice::save( (int) end( $issuer )['id'], array( $this->queue ) ) );
+
+		self::assertSame( array( $this->service, $this->other ), array_column( $this->read( $token, 'fake:ok' )->get_data()['services'], 'id' ), 'a queue the issuer does not issue for is not offered (#799)' );
+		self::assertSame( 'waitcast_unavailable', self::code( $this->take( $token, 'fake:ok', $aside ) ) );
 		self::assertSame( array(), self::bookingRefs() );
 	}
 

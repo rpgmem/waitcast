@@ -20,6 +20,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Queue\Estimate
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\TicketFigures
  */
 final class EstimateTest extends WP_UnitTestCase {
 

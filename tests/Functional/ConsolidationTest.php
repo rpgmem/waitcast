@@ -11,6 +11,7 @@ use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Reports\Consolidation;
+use WaitCast\Reports\WaitHistogram;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 
@@ -21,6 +22,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Reports\Consolidation
  * @covers \WaitCast\Queue\DailyJob
+ * @covers \WaitCast\Reports\WaitHistogram
  */
 final class ConsolidationTest extends WP_UnitTestCase {
 
@@ -150,6 +152,61 @@ final class ConsolidationTest extends WP_UnitTestCase {
 		DailyJob::run( self::NOW );
 
 		self::assertSame( '0', $this->rows( Schema::DAILY_STATS, array( 'within_target' ), 'service_id' )[0]['within_target'], 'A day still in the table is counted with the target in force.' );
+	}
+
+	public function test_each_wait_is_counted_in_its_band_with_the_version_that_counted_it(): void {
+		$issued = $this->moment( '09:00:00' );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued, 'finished_at' => $issued + 60 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 299, 'finished_at' => $issued + 400 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 300, 'finished_at' => $issued + 400 ) );
+		$this->ticket( TicketService::STATUS_ABSENT, array( 'called_at' => $issued + 7200 ) );
+		$this->ticket( TicketService::STATUS_UNATTENDED );
+		$opening = $this->moment( '08:00:00' );
+		$this->ticket(
+			TicketService::STATUS_FINISHED,
+			array(
+				'issued_at'    => $opening - DAY_IN_SECONDS,
+				'carried_from' => 1,
+				'carried_at'   => $opening,
+				'called_at'    => $opening + 600,
+				'finished_at'  => $opening + 700,
+			)
+		);
+
+		DailyJob::run( self::NOW );
+
+		$row = $this->rows( Schema::DAILY_STATS, array_merge( array( 'wait_count', WaitHistogram::VERSION_COLUMN ), WaitHistogram::columns() ), 'service_id' )[0];
+		self::assertSame( '5', $row['wait_count'] );
+		self::assertSame( (string) WaitHistogram::VERSION, $row[ WaitHistogram::VERSION_COLUMN ] );
+		self::assertSame(
+			array( '2', '1', '1', '0', '0', '0', '0', '0', '0', '1' ),
+			array_values( array_intersect_key( $row, array_flip( WaitHistogram::columns() ) ) ),
+			'0 and 299 s fall under 5 minutes, 300 s opens the next band, a carried ticket waits 600 s from its opening and opens the third, two hours opens the last band, and a ticket never called is in no band.'
+		);
+	}
+
+	public function test_forwards_count_by_the_service_left_the_one_reached_and_the_last_reason(): void {
+		$issued = $this->moment( '09:00:00' );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1, 'forward_reason' => 'doc', 'forward_reason_label' => 'Missing document', 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+		$this->ticket( TicketService::STATUS_ABSENT, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1, 'forward_reason' => 'doc', 'forward_reason_label' => 'Missing document', 'called_at' => $issued + 60 ) );
+		$this->ticket( TicketService::STATUS_ISSUED, array( 'service_id' => 2, 'forwarded' => 1, 'forwarded_from' => 1 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'service_id' => 3, 'forwarded' => 1, 'forwarded_from' => 2, 'forward_reason' => 'sign', 'forward_reason_label' => 'Signature', 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+		$this->ticket( TicketService::STATUS_FINISHED, array( 'called_at' => $issued + 60, 'finished_at' => $issued + 120 ) );
+
+		DailyJob::run( self::NOW );
+
+		self::assertSame(
+			array(
+				array( 'from_service_id' => '1', 'service_id' => '2', 'reason' => '', 'reason_label' => '', 'forwards' => '1' ),
+				array( 'from_service_id' => '1', 'service_id' => '2', 'reason' => 'doc', 'reason_label' => 'Missing document', 'forwards' => '2' ),
+				array( 'from_service_id' => '2', 'service_id' => '3', 'reason' => 'sign', 'reason_label' => 'Signature', 'forwards' => '1' ),
+			),
+			$this->rows( Schema::FORWARD_STATS, array( 'from_service_id', 'service_id', 'reason', 'reason_label', 'forwards' ), 'from_service_id, service_id, reason' ),
+			'Whatever became of it, a forwarded ticket counts once; one never forwarded, not at all.'
+		);
+
+		DailyJob::run( self::NOW );
+		self::assertCount( 3, $this->rows( Schema::FORWARD_STATS, array( 'reason' ), 'reason' ), 'A run again counts the day whole, never twice.' );
 	}
 
 	public function test_each_hour_of_issue_gets_its_own_row(): void {

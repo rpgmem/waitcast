@@ -174,7 +174,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 
 	public function test_the_list_is_masked_and_finds_a_whole_document(): void {
 		$this->record( 'Maria Silva', self::CPF, 'maria@example.org' );
-		$this->record( 'João Souza', '1234567', '' );
+		$this->record( 'João Souza', '1234561', '' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
 
 		$html = $this->render();
@@ -380,7 +380,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 
 	public function test_the_list_offers_create_user_only_where_it_can_work(): void {
 		$this->record( 'Maria Silva', self::CPF, 'maria@example.org' );
-		$this->record( 'João Souza', '1234567', '' );
+		$this->record( 'João Souza', '1234561', '' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
 		self::assertSame( 1, substr_count( $this->render(), 'data-wc-account=' ) );
 		self::assertArrayHasKey( 'external_waitcast_' . AccessAuditController::LOG_CREATED, Capture::labels( array() ) );

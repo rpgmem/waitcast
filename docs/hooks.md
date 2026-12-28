@@ -19,7 +19,7 @@ add_action(
 );
 ```
 
-- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code` (the whole code, `RH012` for a ticket numbered by sector), `sector` (its sector code, #569; '' when the location numbers by service), `type`, `tier` (a priority ticket's level id, #503; '' for a general one), `status`, `source`, `source_ref`, `desk_id`, the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
+- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code` (the whole code, `RH012` for a ticket numbered by sector), `sector` (its sector code, #569; '' when the location numbers by service), `type`, `tier` (a priority ticket's level id, #503; '' for a general one), `status`, `source`, `source_ref`, `desk_id`, for a forward `forwarded_from` with `forward_reason` and `forward_reason_label` (#741; empty when no reason was given, never free text), the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
 - **`$action`** is one of `issue`, `call`, `recall`, `finish`, `absent`, `return`, `forward`, `reclassified`, `carry` or `unattended`.
 - **`$from`** is the status the ticket left: `issued`, `called` or `absent`, and empty for `issue`. `recall` leaves `called` and stays there. `reclassified` (#514) leaves `called` for `issued` with a new `type` and `tier`, the same `code` and `issued_at`, and `reclassified` set.
 

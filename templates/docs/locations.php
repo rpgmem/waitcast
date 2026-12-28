@@ -30,6 +30,7 @@ DocMarkup::toc(
 		'operators'      => __( 'Operators of a location', 'waitcast' ),
 		'bookings'       => __( 'Bookings', 'waitcast' ),
 		'manual-tickets' => __( 'Manual tickets', 'waitcast' ),
+		'copy'           => __( 'Copying a location to a file', 'waitcast' ),
 		'delete'         => __( 'Deleting a location', 'waitcast' ),
 	)
 );
@@ -68,7 +69,7 @@ DocMarkup::subheading( __( '**Printed ticket**', 'waitcast' ) );
 DocMarkup::para( __( '**Paper header** is the text at the top of each ticket an issuer of this location prints: up to 3 lines of up to 32 characters, which fit both papers. Left empty, it prints the location\'s name. Saved with **Save changes**, like the rest of the tab.', 'waitcast' ) );
 DocMarkup::para( __( 'Under the QR code, a ticket prints two lines of up to 64 characters each. **Line about the QR code** prints only when the ticket has a QR code; **Line about the panel** prints on every ticket, so say where the panel is, such as the floor or the room. Left empty, each prints the text the field shows.', 'waitcast' ) );
 DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
-DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** tab shows the location\'s, with the **Absent and returned** card below it; **Save changes** saves both.', 'waitcast' ) );
+DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** tab shows the location\'s, with the **Absent and returned** and **Follow page notifications** cards below it; **Save changes** saves them all. **Notify when this many tickets are ahead**, from 1 to 10 and 3 by default, is when a follow page that turned notifications on gets the first one.', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Priorities and order (see Priorities and order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
@@ -293,6 +294,28 @@ DocMarkup::steps(
 	)
 );
 DocMarkup::note( __( 'A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'copy', 'copy', __( 'Copying a location to a file', 'waitcast' ) );
+DocMarkup::para( __( 'To set up many locations the same way, set one up, press **Export** on its line of the list and import the file on this site or another one.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The file carries the location\'s settings and call order, its opening hours, its closed days ahead, its queues and services, and its desks with what each serves.', 'waitcast' ),
+		__( 'It never carries tickets, figures, devices, operators or anyone\'s access, so it holds no personal data.', 'waitcast' ),
+		__( '**Import a location** reads the file and shows what it would create; nothing is written until you press **Create location**, under a name you choose. It always creates a new location; it never changes one that exists.', 'waitcast' ),
+		__( 'The new location has no screens: pair its panels and issuers. A booking calendar belongs to the location it came from, so the import leaves it unset and lists the services to link again.', 'waitcast' ),
+		__( 'A file this version cannot read, or a value this site refuses, is refused with the reason, and nothing is created.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**The panels\' content**', 'waitcast' ) );
+DocMarkup::para( __( 'The file carries the content that works on any site: web pages, link cards, online videos, texts, countdowns, today\'s figures, tickers and posts by category, with their schedules and rules. A ticker kept to some items points at their copies.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'Images, videos, PDFs and music are files of this site\'s Media Library, so they are left out; so are a Posts item showing one chosen post and an agenda, which shows this site\'s calendars. The preview names each one.', 'waitcast' ),
+		__( 'A card image and subtitles are files too: the item comes without them. An item kept to some panels comes for every panel, since the panels are paired again.', 'waitcast' ),
+		__( 'A category is found again by its slug; one this site does not have is dropped from the item, and the preview says so.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'To repeat a location\'s content on this same site, files included, use the **Copy to other locations** card on the Content screen instead.', 'waitcast' ), 'tip' );
 
 DocMarkup::heading( 'locations', 'delete', 'trash', __( 'Deleting a location', 'waitcast' ) );
 DocMarkup::para( __( 'The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports.', 'waitcast' ) );

@@ -37,6 +37,11 @@ use WP_Error;
  * operator says it does not match the person (`mismatch`), which keeps the
  * old one beside the new one for the auditor.
  *
+ * The name is a contract (#754): Free Form Certificate's integration check
+ * (`.github/scripts/waitcast-integration-check.php`) reads `LOG_ENTRY`,
+ * `LOG_SOURCE` and `labels()` from `WaitCast\Access\Capture`, so it keeps
+ * its name; the content screen's page capture is `Content\PageCapture`.
+ *
  * @phpstan-import-type Visitor from Records
  * @phpstan-type Input array{name: string, email: string, document: string, photo: string, mismatch: bool}
  * @phpstan-type Prepared array{name: string, email: string, document: string, kind: string, photo: string, mismatch: bool, notice: string}
@@ -89,7 +94,7 @@ final class Capture {
 		$labels[ $prefix . EntryReport::LOG_EXPORTED ]                         = __( 'Access Report Downloaded (WaitCast)', 'waitcast' );
 		$labels[ $prefix . Lookup::LOG_REFUSED ]                               = __( 'Visitor Lookup Refused by the Hourly Limit (WaitCast)', 'waitcast' );
 		$labels[ $prefix . TicketsPage::LOG_EXPORTED ]                         = __( 'Tickets Downloaded (WaitCast)', 'waitcast' );
-		$labels[ $prefix . PersonalData::LOG_ERASED ]                          = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
+		$labels[ $prefix . AccessPersonalData::LOG_ERASED ]                    = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
 		return $labels;
 	}
 
@@ -304,7 +309,12 @@ final class Capture {
 
 	/**
 	 * The kind of a CPF or RF, by its digits: `cpf` for eleven with matching
-	 * check digits, `rf` for seven, '' for anything else.
+	 * check digits, `rf` for seven whose check digit matches (#797), '' for
+	 * anything else.
+	 *
+	 * The RF's check digit is Free Form Certificate's rule
+	 * (`DocumentFormatter::rf_check_digit()`): the first six digits weighted
+	 * 7 to 2, `dv = (11 - sum mod 11) mod 10`.
 	 *
 	 * @param string $digits The digits.
 	 */
@@ -313,7 +323,11 @@ final class Capture {
 			return '';
 		}
 		if ( 7 === strlen( $digits ) ) {
-			return 'rf';
+			$sum = 0;
+			for ( $c = 0; $c < 6; $c++ ) {
+				$sum += (int) $digits[ $c ] * ( 7 - $c );
+			}
+			return ( 11 - $sum % 11 ) % 10 === (int) $digits[6] ? 'rf' : '';
 		}
 		if ( 11 !== strlen( $digits ) ) {
 			return '';
