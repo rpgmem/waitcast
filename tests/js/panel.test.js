@@ -1806,3 +1806,863 @@ describe( 'panel change signal (#450)', () => {
 		expect( device.calls ).toHaveLength( 3 );
 	} );
 } );
+
+describe( 'the panel, what its first lines decide (#802)', () => {
+	let device;
+	let panel;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+		device = fakeDevice();
+		panel = createPanel( { window, config: CONFIG, device } );
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
+
+	it( 'keeps the names its stored values live under', () => {
+		// The browser keeps these from one version to the next: a new name
+		// would forget the last board and the last sound test on upgrade.
+		expect( BOARD_KEY ).toBe( 'waitcast-board' );
+		expect( SOUND_TEST_KEY ).toBe( 'waitcast-sound-test' );
+		expect( ORBIT_KEY ).toBe( 'waitcast-orbit' );
+	} );
+
+	it( 'fills a token with no value as nothing', () => {
+		expect( fillText( '[{{a}}|{{b}}]', { a: undefined, b: null } ) ).toBe( '[|]' );
+	} );
+
+	it( 'starts at rest, before any board', () => {
+		expect( panel.state() ).toMatchObject( {
+			running: false,
+			loading: false,
+			dark: false,
+			resting: false,
+			playing: false,
+			message: '',
+			emergency: '',
+			diagnostic: '',
+			media: { downloading: false, progress: 0, full: false },
+		} );
+	} );
+
+	it( 'fits its texts in the root, and starts without one', () => {
+		const watch = vi.spyOn( Fit, 'watch' );
+		const fitted = createPanel( { window, config: CONFIG, device } );
+		expect( watch ).toHaveBeenCalledWith( root(), expect.stringContaining( '.wc-panel-ticket' ), window );
+		fitted.stop();
+
+		watch.mockClear();
+		document.body.innerHTML = '';
+		expect( () => createPanel( { window, config: CONFIG, device } ) ).not.toThrow();
+		expect( watch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'takes counters without a `seen` as none', () => {
+		const counted = createPanel( { window, config: CONFIG, device, plays: {} } );
+		expect( () => counted.draw( board( { message: { id: '0123456789abcdef', title: 'Note', body: '', seconds: 600 } } ) ) ).not.toThrow();
+		counted.stop();
+	} );
+
+	it( 'draws nothing without a layout to draw in', () => {
+		document.querySelectorAll( 'template' ).forEach( ( template ) => template.remove() );
+		panel.draw( board() );
+		expect( root().className ).toBe( '' );
+		expect( root().children ).toHaveLength( 0 );
+		expect( panel.state().layout ).toBeNull();
+	} );
+
+	it( 'sets every colour of the panel', () => {
+		panel.draw( board() );
+		expect( root().style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '#000000' );
+		expect( root().style.getPropertyValue( '--wc-p-bg' ) ).toBe( '#0f1720' );
+	} );
+
+	it( 'paints a call only with both its colours', () => {
+		const call = () => q( '[data-waitcast-panel="call"]' );
+		panel.draw( board( { current: { ...board().current, color: '#1d4ed8', ink: 'nope' } } ) );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+		expect( call().style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '' );
+		expect( call().classList.contains( 'has-color' ) ).toBe( false );
+	} );
+
+	it( 'starts the orbit over from a stored count below zero', async () => {
+		window.localStorage.setItem( ORBIT_KEY, '-3' );
+		const fresh = createPanel( { window, config: CONFIG, device } );
+		expect( fresh.state().orbit ).toBe( 0 );
+		fresh.stop();
+	} );
+
+	it( 'names the site in the logo\'s place, and nothing when it has no name', () => {
+		panel.draw( board() );
+		expect( q( '[data-waitcast-panel="logo"]' ).textContent ).toBe( 'Escola' );
+		panel.stop();
+
+		document.body.innerHTML = MARKUP;
+		const nameless = createPanel( { window, config: { ...CONFIG, site: '' }, device } );
+		nameless.draw( board() );
+		expect( q( '[data-waitcast-panel="logo"]' ).textContent ).toBe( '' );
+		nameless.stop();
+
+		document.body.innerHTML = MARKUP;
+		const pictured = createPanel( { window, config: { ...CONFIG, site: '', logo: 'https://example.org/logo.png' }, device } );
+		pictured.draw( board() );
+		expect( q( '[data-waitcast-panel="logo"] img' ).getAttribute( 'alt' ) ).toBe( '' );
+		expect( q( '[data-waitcast-panel="logo"]' ).childNodes ).toHaveLength( 1 );
+		pictured.stop();
+	} );
+
+	it( 'draws a layout without a logo, and darkens a screen without a dark clock', async () => {
+		document.body.innerHTML = '<section data-wc-panel="root" hidden></section><section data-wc-panel="dark" hidden></section>' +
+			'<template data-waitcast-layout="d"><div class="bare">' + STAGE + QUEUE + '</div></template>';
+		const bare = createPanel( { window, config: CONFIG, device } );
+		device.answers.push( ok( board( { current: null, phase: 'closed', waiting: { total: 0, general: 0, priority: 0 } } ) ) );
+		await bare.start();
+		expect( q( '.bare' ) ).not.toBeNull();
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP );
+		expect( bare.state().dark ).toBe( true );
+		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
+		bare.stop();
+	} );
+
+	it( 'darkens the panel without a dark screen to show', async () => {
+		document.querySelector( '[data-wc-panel="dark"]' ).remove();
+		device.answers.push( ok( board( { current: null, phase: 'closed', waiting: { total: 0, general: 0, priority: 0 } } ) ) );
+		await panel.start();
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP );
+		expect( panel.state().dark ).toBe( true );
+		expect( root().classList.contains( 'is-dark' ) ).toBe( true );
+	} );
+
+	it( 'lists the next tickets alone, each with its own mark', () => {
+		panel.draw( board( { next: [ { code: 'A024', service: 'Matrícula', priority: true } ], more: 0 } ) );
+		const list = q( '[data-waitcast-list]' );
+		expect( list.childNodes ).toHaveLength( 1 );
+		const mark = list.querySelector( '.pm' );
+		expect( mark.getAttribute( 'aria-label' ) ).toBe( 'Priority', 'No level: the template\'s name.' );
+		expect( mark.querySelector( '.px' ).hidden ).toBe( true, 'No level mark: the icon.' );
+		expect( mark.querySelector( '.pi' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( true, 'Nobody more.' );
+		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( false, 'A next ticket shows the region.' );
+	} );
+
+	it( 'hands the stage again on any change of what it names', () => {
+		const heard = vi.fn();
+		const hear = ( event ) => heard( event.detail );
+		document.addEventListener( 'waitcast:stage', hear );
+		const last = () => heard.mock.calls[ heard.mock.calls.length - 1 ][ 0 ];
+		const playlist = () => q( '[data-waitcast-panel="playlist"]' );
+		try {
+			panel.draw( board() );
+			expect( heard ).toHaveBeenCalledTimes( 1 );
+			expect( last().track ).toEqual( { title: true, artist: true, album: false, lead: false } );
+			expect( last().dots ).toEqual( { media: true, posts: true } );
+
+			panel.draw( board( { config: options( { dots_media: false } ) } ) );
+			expect( heard ).toHaveBeenCalledTimes( 2 );
+			expect( last().dots ).toEqual( { media: false, posts: true } );
+
+			panel.draw( board() );
+			expect( heard ).toHaveBeenCalledTimes( 3 );
+
+			panel.draw( board( { config: options( { track_title: false } ) } ) );
+			expect( heard ).toHaveBeenCalledTimes( 4 );
+			expect( last().track.title ).toBe( false );
+			expect( last().playlist ).toBe( playlist(), 'The artist alone keeps the playlist.' );
+
+			panel.draw( board() );
+			panel.draw( board( { config: options( { track_artist: false } ) } ) );
+			expect( heard ).toHaveBeenCalledTimes( 6 );
+			expect( last().track ).toMatchObject( { title: true, artist: false } );
+			expect( last().playlist ).toBe( playlist(), 'The title alone keeps the playlist.' );
+
+			panel.draw( board( { config: options( { track_artist: false, track_album: true } ) } ) );
+			expect( heard ).toHaveBeenCalledTimes( 7 );
+			expect( last().track.album ).toBe( true );
+		} finally {
+			document.removeEventListener( 'waitcast:stage', hear );
+		}
+	} );
+
+	it( 'shows an alert uncoloured, with the last call under it as the last', () => {
+		const A = { key: '1-10', code: 'A001', counter: 'Guichê 1', kind: 'General', service: 'Matrícula', name: null, color: '#1d4ed8', ink: '#ffffff' };
+		const call = () => q( '[data-waitcast-panel="call"]' );
+		const previous = () => q( '[data-waitcast-panel="previous"]' );
+		panel.draw( board( { current: A, calls: [ A ], wake: null } ) );
+		vi.advanceTimersByTime( AFTER_SOUND );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#1d4ed8' );
+
+		panel.draw( board( { current: A, calls: [ A ], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+		expect( previous().hidden ).toBe( false );
+		expect( previous().querySelector( '[data-waitcast-if="last"]' ).hidden ).toBe( false );
+		expect( previous().querySelector( '[data-waitcast-unless="last"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows an alert with nobody called and no last call', () => {
+		const previous = () => q( '[data-waitcast-panel="previous"]' );
+		panel.draw( board( { current: null, calls: [], wake: null } ) );
+		panel.draw( board( { current: null, calls: [], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+		expect( previous().hidden ).toBe( true );
+	} );
+} );
+
+describe( 'the panel\'s call queue, rest, messages and notices (#802)', () => {
+	const lit = highlightFor( options() );
+	const X = { key: '1-1', code: 'X001', counter: 'Guichê 1', kind: 'General', service: 'Matrícula', name: null };
+	const A = { key: '2-2', code: 'A002', counter: 'Guichê 2', kind: 'General', service: 'Matrícula', name: null };
+	const B = { key: '3-3', code: 'B003', counter: 'Guichê 3', kind: 'General', service: 'Matrícula', name: null };
+	const P = { key: '9-9', code: 'P009', counter: 'Guichê 9', service: 'Matrícula', name: null };
+	const quiet = { total: 0, general: 0, priority: 0 };
+	let device;
+	let panel;
+	let called;
+	let notices;
+	const call = () => q( '[data-waitcast-panel="call"]' );
+	const previous = () => q( '[data-waitcast-panel="previous"]' );
+	const hearCall = ( event ) => called.push( event.detail.code );
+	const hearNotice = ( event ) => notices.push( event.detail );
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+		device = fakeDevice();
+		panel = createPanel( { window, config: CONFIG, device } );
+		called = [];
+		notices = [];
+		document.addEventListener( 'waitcast:call', hearCall );
+		document.addEventListener( 'waitcast:emergency', hearNotice );
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		document.removeEventListener( 'waitcast:call', hearCall );
+		document.removeEventListener( 'waitcast:emergency', hearNotice );
+		vi.useRealTimers();
+	} );
+
+	it( 'reads the board\'s previous ticket under a call it shows on time', () => {
+		panel.draw( board( { current: X, previous: null } ) );
+		panel.draw( board( { current: A, previous: P } ) );
+		expect( panel.state().showing ).toBe( A.key );
+		expect( previous().querySelector( '.t' ).textContent ).toBe( 'P009' );
+	} );
+
+	it( 'reads the ticket shown before under a call the board has passed', () => {
+		panel.draw( board( { current: X, previous: null } ) );
+		panel.draw( board( { current: B, previous: P, calls: [ A, B ] } ) );
+		expect( panel.state().showing ).toBe( A.key );
+		expect( previous().querySelector( '.t' ).textContent ).toBe( 'X001' );
+	} );
+
+	it( 'rests the call, keeps it resting through the voice, and lights it again after an alert', () => {
+		panel.draw( board( { current: A, calls: [ A ] } ) );
+		vi.advanceTimersByTime( lit );
+		expect( panel.state().resting ).toBe( true );
+		expect( call().querySelector( '.wr' ).hidden ).toBe( false, 'Wait for your call.' );
+		expect( previous().querySelector( '[data-waitcast-if="last"]' ).hidden ).toBe( false, 'The call reads as the last one.' );
+		expect( previous().querySelector( '.t' ).textContent ).toBe( 'A002' );
+
+		panel.speaking( true );
+		panel.speaking( false );
+		expect( panel.state().resting ).toBe( true, 'The voice ending does not light a resting call.' );
+
+		panel.draw( board( { current: A, calls: [ A ], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+		vi.advanceTimersByTime( AFTER_SOUND );
+		expect( panel.state().showing ).toBeNull();
+		expect( panel.state().resting ).toBe( false );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( false, 'The call is lit again, and drawn so.' );
+		expect( call().querySelector( '.t' ).hidden ).toBe( false );
+	} );
+
+	it( 'rests a call a highlight after it was shown, not after its sound', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: A, calls: [ X, A ] } ) );
+		vi.advanceTimersByTime( lit - 1 );
+		expect( panel.state().resting ).toBe( false );
+		vi.advanceTimersByTime( 1 );
+		expect( panel.state().resting ).toBe( true );
+	} );
+
+	it( 'lights a new call for a whole highlight of its own', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		vi.advanceTimersByTime( lit / 2 );
+		panel.draw( board( { current: A, calls: [ X, A ] } ) );
+		vi.advanceTimersByTime( lit / 2 + 1000 );
+		expect( panel.state().resting ).toBe( false, 'The last call\'s timer went with it.' );
+		vi.advanceTimersByTime( lit / 2 );
+		expect( panel.state().resting ).toBe( true );
+	} );
+
+	it( 'never rests with nobody called', () => {
+		panel.draw( board( { current: null, calls: [] } ) );
+		vi.advanceTimersByTime( lit );
+		expect( panel.state().resting ).toBe( false );
+		panel.speaking( true );
+		panel.speaking( false );
+		vi.advanceTimersByTime( lit );
+		expect( panel.state().resting ).toBe( false );
+
+		panel.draw( board( { current: null, calls: [], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+		panel.speaking( true );
+		panel.speaking( false );
+		vi.advanceTimersByTime( AFTER_SOUND + lit );
+		expect( panel.state().showing ).toBeNull();
+		expect( panel.state().resting ).toBe( false );
+	} );
+
+	it( 'reads the panel\'s own idle texts, and the template\'s without them', () => {
+		const idle = { current: null, previous: null, next: [], more: 0, waiting: quiet };
+		panel.draw( board( { ...idle, config: options( { idle_title: 'Welcome', idle_text: 'Take one here' } ) } ) );
+		expect( call().querySelector( '.wi' ).textContent ).toBe( 'Welcome' );
+		expect( call().querySelector( '.xi' ).textContent ).toBe( 'Take one here' );
+		expect( call().querySelector( '.xd' ).hidden ).toBe( true );
+
+		panel.draw( board( idle ) );
+		expect( call().querySelector( '.wd' ).hidden ).toBe( false );
+		expect( call().querySelector( '.wi' ).hidden ).toBe( true );
+		expect( call().querySelector( '.xd' ).hidden ).toBe( false );
+		expect( call().querySelector( '.xi' ).hidden ).toBe( true );
+	} );
+
+	it( 'announces only the recent calls that are calls', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		expect( () => panel.draw( board( { current: A, calls: [ null, { code: 'Z009' }, X, A ] } ) ) ).not.toThrow();
+		vi.advanceTimersByTime( AFTER_SOUND * 3 );
+		expect( called ).toEqual( [ 'A002' ] );
+	} );
+
+	it( 'announces tickets whose numbers start alike', () => {
+		const seven = { ...A, key: '7-1', code: 'A007' };
+		const seventy = { ...A, key: '70-1', code: 'A070' };
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: seventy, calls: [ X, seven, seventy ] } ) );
+		vi.advanceTimersByTime( AFTER_SOUND * 3 );
+		expect( called ).toEqual( [ 'A007', 'A070' ] );
+	} );
+
+	it( 'announces tickets whose numbers start alike, the longer first', () => {
+		const seven = { ...A, key: '7-1', code: 'A007' };
+		const seventy = { ...A, key: '70-1', code: 'A070' };
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: seven, calls: [ X, seventy, seven ] } ) );
+		vi.advanceTimersByTime( AFTER_SOUND * 3 );
+		expect( called ).toEqual( [ 'A070', 'A007' ] );
+	} );
+
+	it( 'takes no alert without an id, and an alert without a text as silent', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: X, calls: [ X ], wake: { text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBeNull();
+		panel.draw( board( { current: X, calls: [ X ], wake: { id: 'w1' } } ) );
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+		expect( q( '.wt' ).textContent ).toBe( '' );
+	} );
+
+	it( 'keeps an alert behind a message through other boards, and shows it as the message ends', () => {
+		const note = { id: '0123456789abcdef', title: 'Note', body: '', seconds: WAKE_STALE / 1000 };
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: X, calls: [ X ], message: note, wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( panel.state().showing ).toBeNull();
+		vi.advanceTimersByTime( 1000 );
+		panel.draw( board( { current: X, calls: [ X ], message: note, wake: { id: 'w1', text: 'New ticket.' } } ) );
+		vi.advanceTimersByTime( WAKE_STALE - 1000 );
+		expect( panel.state().message ).toBe( '' );
+		expect( panel.state().showing ).toBe( 'wake:w1', 'Exactly WAKE_STALE old: not stale yet.' );
+	} );
+
+	it( 'shows a call at once over a message', () => {
+		const note = { id: '0123456789abcdef', title: 'Note', body: '', seconds: 60 };
+		panel.draw( board( { current: X, calls: [ X ], message: note } ) );
+		panel.draw( board( { current: A, calls: [ X, A ], message: note } ) );
+		expect( panel.state().showing ).toBe( A.key );
+	} );
+
+	it( 'draws the board again when a call leaves and only a held alert waits', () => {
+		const note = { id: '0123456789abcdef', title: 'Note', body: '', seconds: 60 };
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: A, calls: [ X, A ] } ) );
+		panel.draw( board( { current: null, calls: [ X, A ], message: note, wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( call().querySelector( '.t' ).textContent ).toBe( 'A002' );
+		vi.advanceTimersByTime( AFTER_SOUND );
+		expect( panel.state().showing ).toBeNull();
+		expect( call().classList.contains( 'is-idle' ) ).toBe( true );
+		expect( call().querySelector( '.t' ).hidden ).toBe( true );
+	} );
+
+	it( 'keeps the last call shown under the calls after an alert', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: X, calls: [ X ], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		vi.advanceTimersByTime( AFTER_SOUND );
+		panel.draw( board( { current: B, previous: P, calls: [ A, B ] } ) );
+		expect( panel.state().showing ).toBe( A.key );
+		expect( previous().querySelector( '.t' ).textContent ).toBe( 'X001' );
+	} );
+
+	it( 'shows an alert on a layout without a call', () => {
+		panel.draw( board( { config: options( { layout: 'd' } ), current: X, calls: [ X ] } ) );
+		expect( () => panel.draw( board( { config: options( { layout: 'd' } ), current: X, calls: [ X ], wake: { id: 'w1', text: 'New ticket.' } } ) ) ).not.toThrow();
+		expect( panel.state().showing ).toBe( 'wake:w1' );
+	} );
+
+	it( 'keeps the orbit still while an alert is on the screen', async () => {
+		device.answers.push( ok( board( { current: null, calls: [] } ) ) );
+		await panel.start();
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
+		expect( panel.state().orbit ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( ORBIT_MIN + 1000 );
+		panel.draw( board( { current: null, calls: [], wake: { id: 'w1', text: 'New ticket.' } } ) );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+		panel.changed();
+		expect( panel.state().orbit ).toBe( 1 );
+	} );
+
+	it( 'holds a new call\'s bar for its own CALL_HOLD', () => {
+		panel.draw( board( { current: X, calls: [ X ] } ) );
+		panel.draw( board( { current: A, calls: [ X, A ] } ) );
+		vi.advanceTimersByTime( CALL_HOLD / 2 );
+		panel.draw( board( { current: B, calls: [ X, A, B ] } ) );
+		vi.advanceTimersByTime( CALL_HOLD / 2 + 1 );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+		vi.advanceTimersByTime( CALL_HOLD / 2 );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
+	} );
+
+	it( 'gives a message its own time, and lets a call queued behind a call wait for it', () => {
+		const one = { id: '0123456789abcdef', title: 'One', body: '', seconds: 10 };
+		const two = { id: 'fedcba9876543210', title: 'Two', body: '', seconds: 30 };
+		panel.draw( board( { current: X, calls: [ X ], message: one } ) );
+		vi.advanceTimersByTime( 5000 );
+		panel.draw( board( { current: X, calls: [ X ], message: two } ) );
+		vi.advanceTimersByTime( 6000 );
+		expect( panel.state().message ).toBe( two.id );
+
+		panel.draw( board( { current: B, calls: [ X, A, B ], message: two } ) );
+		panel.speaking( true );
+		expect( panel.state().showing ).toBe( A.key );
+		vi.advanceTimersByTime( 30 * 1000 - 6000 );
+		expect( panel.state().message ).toBe( '' );
+		expect( panel.state().showing ).toBe( A.key, 'The end of a message does not cut a call short.' );
+	} );
+
+	it( 'darkens a closed screen as its message, and its emergency, end', async () => {
+		const closed = { current: null, calls: [], phase: 'closed', waiting: quiet };
+		device.answers.push( ok( board( closed ) ) );
+		await panel.start();
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP );
+		expect( panel.state().dark ).toBe( true );
+		// The clock ticks every 15 s from the start, and shades the screen
+		// too: both ends fall between its ticks.
+		panel.draw( board( { ...closed, message: { id: '0123456789abcdef', title: 'Note', body: '', seconds: 5 } } ) );
+		expect( panel.state().dark ).toBe( false );
+		vi.advanceTimersByTime( 5000 );
+		expect( panel.state().dark ).toBe( true );
+
+		panel.draw( board( { ...closed, emergency: { id: 'fedcba9876543210', title: 'Drill', body: '', seconds: 3, level: 'red', label: 'Red' } } ) );
+		expect( panel.state().dark ).toBe( false );
+		vi.advanceTimersByTime( 3000 );
+		expect( panel.state().dark ).toBe( true );
+	} );
+
+	it( 'lights a closed screen as a queued call takes the place', async () => {
+		const closed = { phase: 'closed', waiting: quiet };
+		device.answers.push( ok( board( { ...closed, current: X, calls: [ X ] } ) ) );
+		await panel.start();
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP );
+		panel.draw( board( { ...closed, current: B, calls: [ X, A, B ] } ) );
+		panel.speaking( true );
+		vi.advanceTimersByTime( CALL_HOLD );
+		expect( panel.state().dark ).toBe( true, 'The bar is over: the call is still on, the screen dark.' );
+		panel.speaking( false );
+		vi.advanceTimersByTime( AFTER_SOUND );
+		expect( panel.state().showing ).toBe( B.key );
+		expect( panel.state().dark ).toBe( false );
+	} );
+
+	it( 'counts a message without a title under no title', () => {
+		const counting = require( '../../assets/js/panel-plays.js' );
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const counted = createPanel( { window, config: CONFIG, device, plays } );
+		counted.draw( board( { message: { id: '0123456789abcdef', body: '', seconds: 600 } } ) );
+		expect( plays.report().plays[ 0 ].title ).toBe( '' );
+		counted.stop();
+	} );
+
+	it( 'names no sound test kind it was not given', () => {
+		const heard = [];
+		const hear = ( event ) => heard.push( event.detail );
+		document.addEventListener( 'waitcast:sound-test', hear );
+		panel.draw( board( { sound_test: { id: 's1' } } ) );
+		document.removeEventListener( 'waitcast:sound-test', hear );
+		expect( heard ).toEqual( [ { id: 's1', what: '', chime: 0, content: 0 } ] );
+	} );
+
+	it( 'shows an emergency with time left once, and ends it at its own time', () => {
+		const alarm = { id: 'fedcba9876543210', title: 'Drill', body: '', seconds: 10, level: 'red', label: 'Red' };
+		const screen = () => q( '[data-wc-panel="emergency"]' );
+		screen().classList.add( 'wc-own' );
+		panel.draw( board() );
+		expect( notices ).toEqual( [], 'Nothing to take off.' );
+		panel.draw( board( { emergency: { ...alarm, seconds: 0 } } ) );
+		expect( screen().hidden ).toBe( true, 'No time left: not shown.' );
+
+		panel.draw( board( { emergency: alarm } ) );
+		panel.draw( board( { emergency: alarm } ) );
+		expect( notices ).toHaveLength( 1 );
+		expect( screen().classList.contains( 'is-level-red' ) ).toBe( true );
+		expect( screen().classList.contains( 'wc-own' ) ).toBe( true );
+
+		vi.advanceTimersByTime( 5000 );
+		panel.draw( board( { emergency: { ...alarm, id: '0123456789abcdef', seconds: 30, label: '' } } ) );
+		expect( q( '[data-wc-emergency="label"]' ).textContent ).toBe( '' );
+		vi.advanceTimersByTime( 6000 );
+		expect( panel.state().emergency ).toBe( '0123456789abcdef' );
+		expect( screen().classList.contains( 'wc-own' ) ).toBe( true, 'Only the level\'s class goes.' );
+
+		panel.draw( board( { emergency: null } ) );
+		expect( q( '[data-wc-emergency="label"]' ).textContent ).toBe( '' );
+		expect( screen().hidden ).toBe( true );
+	} );
+
+	it( 'shows an emergency on a page without its screen, or without a label', () => {
+		const alarm = { id: 'fedcba9876543210', title: 'Drill', body: '', seconds: 10, level: 'red', label: 'Red' };
+		q( '[data-wc-emergency="label"]' ).remove();
+		panel.draw( board( { emergency: alarm } ) );
+		expect( q( '[data-wc-emergency="title"]' ).textContent ).toBe( 'Drill' );
+		panel.stop();
+
+		q( '[data-wc-panel="emergency"]' ).remove();
+		const bare = createPanel( { window, config: CONFIG, device } );
+		expect( () => bare.draw( board( { emergency: alarm } ) ) ).not.toThrow();
+		expect( root().classList.contains( 'has-emergency' ) ).toBe( true );
+		bare.stop();
+	} );
+} );
+
+describe( 'the panel\'s answers, loading screen and notice screen (#802)', () => {
+	const LOADING = '<section data-wc-panel="loading" hidden data-wc-loading-text="Loading" data-wc-connecting-text="Connecting">' +
+		'<span data-wc-loading="mark"></span><img data-wc-loading="logo" alt="" hidden><p data-wc-loading="text"></p></section>';
+	const SIGNAL = 'https://example.org/wp-content/uploads/waitcast-signal/abc.txt';
+	const screen = () => q( '[data-wc-panel="loading"]' );
+	const text = () => q( '[data-wc-loading="text"]' ).textContent;
+	let device;
+	let panel;
+
+	function signalled( answer ) {
+		const values = { ETag: '"v1"', 'X-WaitCast-Signal': SIGNAL, 'X-WaitCast-Heartbeat': '30' };
+		return Object.assign( answer, { headers: { get: ( name ) => ( undefined === values[ name ] ? null : values[ name ] ) } } );
+	}
+
+	function make( config ) {
+		device = fakeDevice();
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, config || {} ), device } );
+	}
+
+	/**
+	 * Let the answers' promises settle, and no timer run.
+	 */
+	async function settle() {
+		for ( let i = 0; i < 10; i++ ) {
+			await Promise.resolve();
+		}
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP + LOADING;
+		make();
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
+
+	it( 'stops being a panel on a 403', async () => {
+		device.answers.push( { ok: false, status: 403, data: null, headers: headers( null ) } );
+		await panel.start();
+		expect( panel.state().running ).toBe( false );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 3 );
+		expect( device.calls ).toHaveLength( 1 );
+	} );
+
+	it( 'reads the signal from an answer or a 304, never from an error', async () => {
+		device.answers.push( signalled( { ok: false, status: 500, data: null } ) );
+		await panel.start();
+		expect( panel.state().signal ).toBeNull();
+		panel.stop();
+
+		make();
+		device.answers.push( signalled( { ok: false, status: 304, data: null } ) );
+		await panel.start();
+		expect( panel.state().signal ).toBe( SIGNAL );
+	} );
+
+	it( 'leaves the loading screen on a first 304, and never comes back to it', async () => {
+		device.request = () => Promise.resolve( { ok: false, status: 304, data: null, headers: headers( '"v1"' ) } );
+		await panel.start();
+		expect( panel.state().loading ).toBe( false );
+		expect( screen().hidden ).toBe( true );
+		await vi.advanceTimersByTimeAsync( CONNECTING_AT );
+		expect( text() ).toBe( 'Loading', 'Connecting was called off with the screen.' );
+		const said = [];
+		const hear = ( event ) => said.push( event.detail );
+		document.addEventListener( 'waitcast:offline', hear );
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP );
+		document.removeEventListener( 'waitcast:offline', hear );
+		expect( said ).toEqual( [], 'Nor does the give-up come.' );
+	} );
+
+	it( 'asks an outdated app to update on the stage after a 304', async () => {
+		device.outdated = () => true;
+		device.update = vi.fn( () => true );
+		device.answers.push( ok( board( { current: null, waiting: { total: 0, general: 0, priority: 0 } } ) ) );
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( '"v1"' ) } );
+		await panel.start();
+		expect( device.update ).toHaveBeenLastCalledWith( { sound: true, waiting: [ 'stage' ] } );
+		device.update.mockClear();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.update ).toHaveBeenLastCalledWith( { sound: true, waiting: [ 'stage' ] } );
+	} );
+
+	it( 'asks an outdated app to wait while a call is lit, not while it rests', async () => {
+		device.outdated = () => true;
+		device.update = vi.fn( () => true );
+		device.answers.push( ok( board( { waiting: { total: 0, general: 0, priority: 0 } } ) ) );
+		await panel.start();
+		expect( device.update ).toHaveBeenLastCalledWith( { sound: true, waiting: [ 'calling' ] } );
+		vi.advanceTimersByTime( highlightFor( options() ) );
+		panel.changed();
+		expect( device.update ).toHaveBeenLastCalledWith( { sound: true, waiting: [] } );
+	} );
+
+	it( 'counts an error answer with a body as the site\'s, and draws nothing of it', async () => {
+		device.answers.push( { ok: false, status: 500, data: board(), headers: headers( '"v1"' ) } );
+		await panel.start();
+		expect( panel.state().board ).toBeNull();
+		expect( panel.state().refused ).toBe( 1 );
+	} );
+
+	it( 'keeps no ETag from an answer without one', async () => {
+		device.answers.push( { ok: true, status: 200, data: board(), headers: headers( null ) } );
+		await panel.start();
+		expect( panel.state().etag ).toBe( '' );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls[ 1 ].opts.headers ).toEqual( {} );
+	} );
+
+	it( 'says it is offline once, however many polls fail', async () => {
+		const said = [];
+		const hear = ( event ) => said.push( event.detail );
+		document.addEventListener( 'waitcast:offline', hear );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * ( OFFLINE_AFTER + 3 ) + POLL_OFFLINE * 3 );
+		document.removeEventListener( 'waitcast:offline', hear );
+		expect( said ).toEqual( [ true ] );
+	} );
+
+	it( 'says it is offline when it starts without a network', async () => {
+		vi.spyOn( window.navigator, 'onLine', 'get' ).mockReturnValue( false );
+		await panel.start();
+		expect( root().classList.contains( 'is-offline' ) ).toBe( true );
+	} );
+
+	it( 'keeps the loading screen LOADING_MIN from its start, and no longer', async () => {
+		let answer;
+		device.request = () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} );
+		panel.start();
+		vi.advanceTimersByTime( 1000 );
+		answer( ok( board() ) );
+		await settle();
+		expect( panel.state().loading ).toBe( true );
+		vi.advanceTimersByTime( LOADING_MIN - 1000 - 1 );
+		expect( panel.state().loading ).toBe( true );
+		vi.advanceTimersByTime( 1 );
+		expect( panel.state().loading ).toBe( false );
+	} );
+
+	it( 'leaves the loading screen at once for a board that took LOADING_MIN', async () => {
+		let answer;
+		device.request = () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} );
+		panel.start();
+		vi.advanceTimersByTime( LOADING_MIN );
+		answer( ok( board() ) );
+		await settle();
+		expect( panel.state().loading ).toBe( false );
+	} );
+
+	it( 'reads the day of the stored board on the site\'s clock', async () => {
+		vi.setSystemTime( new Date( '2026-12-07T01:00:00Z' ) );
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023', 'Still the 6th in São Paulo.' );
+	} );
+
+	it( 'reads the day on the device\'s clock where the site\'s zone is unknown', async () => {
+		make( { timezone: 'Mars/Olympus_Mons' } );
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+	} );
+
+	it( 'shows the panel\'s logo on the loading screen only when told to', () => {
+		make( { logo: 'https://example.org/logo.png', loading: false } );
+		panel.start();
+		expect( q( '[data-wc-loading="logo"]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-loading="logo"]' ).getAttribute( 'src' ) ).toBeNull();
+		expect( q( '[data-wc-loading="mark"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'draws a loading screen with nothing in it', async () => {
+		screen().replaceChildren();
+		screen().removeAttribute( 'data-wc-connecting-text' );
+		expect( () => panel.start() ).not.toThrow();
+		await vi.advanceTimersByTimeAsync( CONNECTING_AT );
+		expect( screen().hidden ).toBe( false );
+
+		panel.stop();
+		screen().innerHTML = '<p data-wc-loading="text">Loading</p>';
+		make();
+		panel.start();
+		await vi.advanceTimersByTimeAsync( CONNECTING_AT );
+		expect( text() ).toBe( '', 'No connecting text: nothing.' );
+	} );
+
+	it( 'starts once, however often it is started', async () => {
+		device.answers.push( ok( board() ), ok( board() ) );
+		await panel.start();
+		await panel.start();
+		expect( device.calls ).toHaveLength( 2 );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( 3 );
+	} );
+
+	it( 'stops everything it started, and its loading screen', async () => {
+		device.answers.push( new Promise( () => {} ) );
+		panel.start();
+		panel.stop();
+		expect( panel.state().loading ).toBe( false );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( false );
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP + POLL_EVERY );
+		expect( device.calls ).toHaveLength( 1 );
+		expect( root().classList.contains( 'is-offline' ) ).toBe( false );
+	} );
+
+	it( 'takes a level only as a plain word, and draws a notice without a title or a body', () => {
+		const alarm = { id: 'fedcba9876543210', title: 'Drill', body: 'Leave now', seconds: 600, label: 'Red' };
+		const notice = () => q( '[data-wc-panel="emergency"]' );
+		panel.draw( board( { emergency: { ...alarm, level: 'Red' } } ) );
+		expect( notice().className ).toBe( '' );
+		panel.draw( board( { emergency: { ...alarm, id: '0123456789abcdef', level: 'red!' } } ) );
+		expect( notice().className ).toBe( '' );
+
+		panel.draw( board( { emergency: { ...alarm, id: '1123456789abcdef', title: '', body: '' } } ) );
+		expect( q( '[data-wc-emergency="title"]' ).textContent ).toBe( '' );
+		expect( q( '[data-wc-emergency="body"]' ).textContent ).toBe( '' );
+		panel.draw( board( { emergency: { ...alarm, id: '2123456789abcdef' } } ) );
+		panel.draw( board( { emergency: null } ) );
+		expect( q( '[data-wc-emergency="title"]' ).textContent ).toBe( '' );
+		expect( q( '[data-wc-emergency="body"]' ).textContent ).toBe( '' );
+
+		q( '[data-wc-emergency="title"]' ).remove();
+		q( '[data-wc-emergency="body"]' ).remove();
+		expect( () => panel.draw( board( { emergency: alarm } ) ) ).not.toThrow();
+		expect( notice().hidden ).toBe( false );
+	} );
+} );
+
+describe( 'the panel on the device page, before and after it starts (#802)', () => {
+	let errors;
+	const hearError = ( event ) => {
+		errors.push( event.error || event.message );
+		event.preventDefault();
+	};
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+		errors = [];
+		window.addEventListener( 'error', hearError );
+	} );
+
+	afterEach( () => {
+		window.removeEventListener( 'error', hearError );
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		vi.useRealTimers();
+		vi.resetModules();
+	} );
+
+	async function load( device, plays ) {
+		window.WaitCast = { lastHour, device, signal: Signals, fit: Fit, color: require( '../../assets/js/color.js' ), plays };
+		const { readFileSync } = await import( 'node:fs' );
+		const { runInThisContext } = await import( 'node:vm' );
+		const file = require.resolve( '../../assets/js/panel.js' );
+		runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+	}
+
+	it( 'keeps what the page said before it starts, and follows it after', async () => {
+		const device = fakeDevice();
+		let current = { kind: 'issuer' };
+		device.device = () => current;
+		const plays = { panel: vi.fn( () => null ) };
+		const call = () => q( '[data-waitcast-panel="call"]' );
+		await load( device, plays );
+
+		// Said before there is a panel: kept, and nothing breaks.
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: true } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:playing', { detail: true } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:shown' ) );
+		expect( errors ).toEqual( [] );
+
+		device.answers.push( ok( board( { phase: 'closed', current: { ...board().current, key: '1-1' }, waiting: { total: 0, general: 0, priority: 0 } } ) ) );
+		current = { kind: 'panel' };
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: current } ) );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( plays.panel ).toHaveBeenCalledWith( device, {}, window );
+		expect( root().classList.contains( 'is-dark' ) ).toBe( false, 'Something plays: the closed screen stays lit.' );
+		await vi.advanceTimersByTimeAsync( highlightFor( options() ) );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( false, 'The voice speaks: the call stays lit.' );
+
+		document.dispatchEvent( new CustomEvent( 'waitcast:playing', { detail: false } ) );
+		expect( root().classList.contains( 'is-dark' ) ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
+		await vi.advanceTimersByTimeAsync( highlightFor( options() ) );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( true );
+	} );
+
+	it( 'starts at once on a page that is already a panel\'s, with the voice silent', async () => {
+		const device = fakeDevice();
+		device.device = () => ( { kind: 'panel' } );
+		device.answers.push( ok( board() ) );
+		window.waitcastPanel = CONFIG;
+		await load( device );
+		expect( device.calls ).toHaveLength( 1, 'Asked at once, as the script loads.' );
+		await vi.advanceTimersByTimeAsync( highlightFor( options() ) );
+		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-resting' ) ).toBe( true );
+	} );
+} );
