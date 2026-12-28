@@ -996,3 +996,442 @@ describe( 'follow page push alert (#746)', () => {
 		expect( part( 'alert' ).hidden ).toBe( true );
 	} );
 } );
+
+describe( 'the follow page\'s survey and alert, as a phone uses them (#802)', () => {
+	const SUBSCRIPTION = { endpoint: 'https://fcm.googleapis.com/fcm/send/fake-2', p256dh: 'fake-key', auth: 'fake-auth' };
+	const ALERT = 'https://example.org/wp-json/waitcast/v1/follow/alert';
+	let win;
+	let answers;
+
+	function setup( { subscribe, permission, header = 'X-WaitCast-Ticket' } = {} ) {
+		answers = [];
+		win = {
+			location: { hash: '#' + TOKEN },
+			navigator: { vibrate: vi.fn( () => true ), serviceWorker: {} },
+			PushManager: function () {},
+			Notification: { permission: permission || 'default' },
+			SitePwa: subscribe ? { push: { subscribe } } : undefined,
+			addEventListener: vi.fn(),
+			fetch: vi.fn( () => {
+				const next = answers.shift();
+				return next instanceof Error ? Promise.reject( next ) : Promise.resolve( next );
+			} ),
+		};
+		return createFollow( { document, window: win, config: { rest: 'https://example.org/wp-json/waitcast/v1/follow', rating: 'https://example.org/wp-json/waitcast/v1/follow/rating', alert: ALERT, push: '1', header } } );
+	}
+
+	const flush = async () => {
+		for ( let i = 0; i < 10; i++ ) {
+			await Promise.resolve();
+		}
+	};
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'sends the survey on its form\'s submit, as JSON, uncached, with the button locked while it goes', async () => {
+		const follow = setup();
+		answers.push( reply( 200, state( { status: 'done', survey: 'open' } ), '"v1"' ) );
+		await follow.start();
+		const form = part( 'survey' );
+		form.querySelector( 'input[value="5"]' ).checked = true;
+		let release;
+		answers.push( new Promise( ( done ) => {
+			release = done;
+		} ) );
+		win.fetch.mockImplementationOnce( () => answers.shift() );
+		const event = new Event( 'submit', { cancelable: true } );
+		form.dispatchEvent( event );
+		expect( event.defaultPrevented ).toBe( true );
+		const [ , init ] = win.fetch.mock.calls[ 1 ];
+		expect( init.headers[ 'Content-Type' ] ).toBe( 'application/json' );
+		expect( init.cache ).toBe( 'no-store' );
+		expect( form.querySelector( 'button' ).disabled ).toBe( true );
+		await follow.rate( { preventDefault: () => {} } );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		release( reply( 201, {} ) );
+		await flush();
+		expect( form.querySelector( 'button' ).disabled ).toBe( false );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
+	} );
+
+	it( 'offers the alert by a tap on its button, locks it while subscribing, and turns it off by a tap', async () => {
+		let release;
+		const subscribe = vi.fn( () => new Promise( ( done ) => {
+			release = done;
+		} ) );
+		const follow = setup( { subscribe } );
+		answers.push( reply( 200, state( { alert: false } ), '"v1"' ) );
+		await follow.start();
+		const on = part( 'alert-on' );
+		on.click();
+		expect( subscribe ).toHaveBeenCalledTimes( 1 );
+		expect( on.disabled ).toBe( true );
+		await follow.alertStart();
+		await follow.alertStop();
+		expect( subscribe ).toHaveBeenCalledTimes( 1, 'A second tap while subscribing asks nothing.' );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1, 'Nor does Turn off.' );
+		follow.draw( state( { alert: false } ) );
+		expect( part( 'alert-set' ).hidden ).toBe( true, 'A redraw while subscribing keeps what the tap drew.' );
+		answers.push( reply( 201, {} ) );
+		release( SUBSCRIPTION );
+		await flush();
+		const [ , init ] = win.fetch.mock.calls[ 1 ];
+		expect( init.headers[ 'Content-Type' ] ).toBe( 'application/json' );
+		expect( init.credentials ).toBe( 'omit' );
+		expect( init.cache ).toBe( 'no-store' );
+		expect( on.disabled ).toBe( false );
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+
+		answers.push( reply( 200, {} ) );
+		part( 'alert-off' ).click();
+		await flush();
+		const [ url, off ] = win.fetch.mock.calls[ 2 ];
+		expect( url ).toBe( ALERT );
+		expect( off.method ).toBe( 'DELETE' );
+		expect( off.credentials ).toBe( 'omit' );
+		expect( off.cache ).toBe( 'no-store' );
+		expect( part( 'alert-on' ).hidden ).toBe( false );
+	} );
+
+	it( 'clears an earlier error when the alert is tried again, and says "failed" when it is not blocked', async () => {
+		const subscribe = vi.fn( () => Promise.resolve( null ) );
+		const follow = setup( { subscribe } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( part( 'alert-error' ).textContent ).toBe( 'Could not', 'Permission not denied: the subscription failed.' );
+		subscribe.mockImplementationOnce( () => Promise.resolve( SUBSCRIPTION ) );
+		answers.push( reply( 201, {} ) );
+		await follow.alertStart();
+		expect( part( 'alert-error' ).hidden ).toBe( true );
+		expect( part( 'alert-error' ).textContent ).toBe( '' );
+
+		delete win.Notification;
+		subscribe.mockImplementationOnce( () => Promise.resolve( null ) );
+		await follow.alertStart();
+		expect( part( 'alert-error' ).textContent ).toBe( 'Could not', 'A browser without Notification is not "blocked".' );
+	} );
+
+	it( 'says "failed" when subscribing throws, and frees the button', async () => {
+		const follow = setup( { subscribe: vi.fn( () => Promise.reject( new Error( 'no' ) ) ) } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( part( 'alert-error' ).textContent ).toBe( 'Could not' );
+		expect( part( 'alert-error' ).hidden ).toBe( false );
+		expect( part( 'alert-on' ).disabled ).toBe( false );
+		await follow.alertStart();
+		expect( part( 'alert-error' ).textContent ).toBe( 'Could not', 'Not busy any more: the second tap tries again.' );
+		expect( win.SitePwa.push.subscribe ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'says the ticket is gone when the site no longer knows it at subscription', async () => {
+		const follow = setup( { subscribe: vi.fn( () => Promise.resolve( SUBSCRIPTION ) ) } );
+		answers.push( reply( 200, state(), '"v1"' ), reply( 404, {} ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( part( 'gone' ).hidden ).toBe( false );
+		expect( part( 'ticket' ).hidden ).toBe( true );
+		expect( part( 'alert-error' ).hidden ).toBe( true );
+	} );
+
+	it( 'keeps the alert on when turning it off is refused or fails, and can try again', async () => {
+		const follow = setup( { subscribe: vi.fn() } );
+		answers.push( reply( 200, state( { alert: true } ), '"v1"' ), reply( 500, {} ), new Error( 'offline' ), reply( 200, {} ) );
+		await follow.start();
+		await follow.alertStop();
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+		await follow.alertStop();
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+		await follow.alertStop();
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+	} );
+
+	it( 'is not offered when Site PWA has no subscribe, and a tap then does nothing', async () => {
+		const follow = setup( { subscribe: vi.fn() } );
+		win.SitePwa.push.subscribe = 'no';
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( true );
+		await follow.alertStart();
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'leaves the alert as drawn when the box is hidden, and words the default distance', async () => {
+		const follow = setup( { subscribe: vi.fn() } );
+		answers.push( reply( 200, state( { alert: true } ), '"v1"' ) );
+		await follow.start();
+		expect( part( 'alert-note' ).textContent ).toBe( 'Notify at 3 ahead' );
+		follow.draw( state( { status: 'called', alert: false, counter: 'Desk 1', key: '1-1' } ) );
+		expect( part( 'alert-set' ).hidden ).toBe( false, 'A hidden box is not redrawn.' );
+	} );
+
+	it( 'sends the alert and the survey with the default header when none is configured', async () => {
+		const follow = setup( { subscribe: vi.fn( () => Promise.resolve( SUBSCRIPTION ) ), header: '' } );
+		answers.push( reply( 200, state(), '"v1"' ), reply( 201, {} ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( win.fetch.mock.calls[ 1 ][ 1 ].headers ).toEqual( { 'Content-Type': 'application/json', 'X-WaitCast-Ticket': TOKEN } );
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		part( 'survey' ).querySelector( 'input[value="1"]' ).checked = true;
+		answers.push( reply( 201, {} ) );
+		await follow.rate( { preventDefault: () => {} } );
+		expect( win.fetch.mock.calls[ 2 ][ 1 ].headers ).toEqual( { 'Content-Type': 'application/json', 'X-WaitCast-Ticket': TOKEN } );
+	} );
+
+	it( 'keeps the alert drawn off when the first answer lands while subscribing', async () => {
+		let release;
+		const follow = setup( { subscribe: vi.fn( () => new Promise( ( done ) => {
+			release = done;
+		} ) ) } );
+		follow.alertStart();
+		follow.draw( state( { alert: true } ) );
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+		release( null );
+		await flush();
+	} );
+
+	it( 'turns the alert off once at a time, and clears an earlier error first', async () => {
+		const follow = setup( { subscribe: vi.fn( () => Promise.resolve( null ) ) } );
+		answers.push( reply( 200, state( { alert: true } ), '"v1"' ) );
+		await follow.start();
+		await follow.alertStart();
+		expect( part( 'alert-error' ).hidden ).toBe( false );
+		let release;
+		win.fetch.mockImplementationOnce( () => new Promise( ( done ) => {
+			release = done;
+		} ) );
+		follow.alertStop();
+		expect( part( 'alert-error' ).hidden ).toBe( true );
+		follow.alertStop();
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		release( reply( 200, {} ) );
+		await flush();
+		expect( part( 'alert-set' ).hidden ).toBe( true );
+	} );
+
+	it( 'works on a page without the alert\'s button, note or error', async () => {
+		[ 'alert-on', 'alert-note', 'alert-error' ].forEach( ( name ) => part( name ).remove() );
+		const follow = setup( { subscribe: vi.fn( () => Promise.resolve( null ) ) } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		document.title = 'Your ticket';
+		await follow.start();
+		expect( part( 'alert' ).hidden ).toBe( false );
+		expect( document.title ).toBe( 'A023 · Your ticket', 'The draw went on past the alert.' );
+		await expect( follow.alertStart() ).resolves.toBeUndefined();
+		win.SitePwa.push.subscribe = vi.fn( () => Promise.resolve( SUBSCRIPTION ) );
+		answers.push( reply( 201, {} ) );
+		await expect( follow.alertStart() ).resolves.toBeUndefined();
+		expect( part( 'alert-set' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'the follow page\'s token, drawing and asking, at their edges (#802)', () => {
+	let win;
+	let answers;
+	const listeners = {};
+
+	function setup( extra, config ) {
+		answers = [];
+		win = Object.assign( {
+			location: { hash: '#' + TOKEN },
+			navigator: { vibrate: vi.fn( () => true ), onLine: true },
+			addEventListener: ( name, fn ) => {
+				listeners[ name ] = fn;
+			},
+			fetch: vi.fn( () => {
+				const next = answers.shift();
+				if ( undefined === next ) {
+					return new Promise( () => {} );
+				}
+				return next instanceof Error ? Promise.reject( next ) : Promise.resolve( next );
+			} ),
+		}, extra || {} );
+		return createFollow( { document, window: win, config: Object.assign( { rest: 'https://example.org/wp-json/waitcast/v1/follow', header: 'X-WaitCast-Ticket' }, config || {} ) } );
+	}
+
+	const routes = () => win.fetch.mock.calls.length;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+		document.title = 'Your ticket';
+		Object.defineProperty( document, 'visibilityState', { configurable: true, get: () => 'visible' } );
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
+
+	it( 'reads a percent-encoded token, and refuses one with anything before or after it', () => {
+		expect( tokenOf( '#%61' + TOKEN.slice( 1 ) ) ).toBe( TOKEN );
+		expect( tokenOf( '#x' + TOKEN ) ).toBe( '' );
+		expect( tokenOf( '#' + TOKEN + 'x' ) ).toBe( '' );
+		expect( tokenOf( TOKEN.slice( 0, 20 ) + '#' + TOKEN.slice( 20 ) ) ).toBe( '', 'Only a leading # is the fragment\'s.' );
+	} );
+
+	it( 'fits the ticket\'s code on the page it draws', () => {
+		const watch = vi.spyOn( Fit, 'watch' ).mockImplementation( () => {} );
+		setup();
+		expect( watch ).toHaveBeenCalledWith( part( 'root' ), '.wc-follow-code', win );
+	} );
+
+	it( 'names every tier\'s colour on the level', () => {
+		const follow = setup();
+		[ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ].forEach( ( tier ) => {
+			follow.draw( state( { type: 'priority', level: 'L', level_color: tier, level_mark: 'L' } ) );
+			expect( part( 'level' ).className ).toBe( 'wc-follow-level is-tier-' + tier );
+		} );
+	} );
+
+	it( 'paints the accent only when both its colours are valid, ink included', async () => {
+		let follow = setup( {}, { accent: '#8a5a00', accent_ink: '#ffffff' } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head-ink' ) ).toBe( '#ffffff' );
+		follow = setup( {}, { accent: '#8a5a00', accent_ink: 'nope' } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head' ) ).toBe( '' );
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head-ink' ) ).toBe( '' );
+	} );
+
+	it( 'vibrates with the call\'s pattern, through the phone when Site PWA cannot, and survives no navigator', () => {
+		let follow = setup( { SitePwa: {} } );
+		follow.draw( state( { status: 'called', key: '1-1', counter: 'Desk 1' } ) );
+		expect( win.navigator.vibrate ).toHaveBeenCalledWith( [ 300, 150, 300, 150, 600 ] );
+		follow = setup( { navigator: undefined } );
+		expect( () => follow.draw( state( { status: 'called', key: '1-2', counter: 'Desk 1' } ) ) ).not.toThrow();
+	} );
+
+	it( 'hides everything but "gone" on a 404, a call list and a stale notice included, and a later draw undoes it', async () => {
+		const follow = setup();
+		answers.push( reply( 200, state( { calling: [ { code: 'B001', counter: 'Desk 1', queue: 'Q' } ] } ), '"v1"' ) );
+		await follow.start();
+		win.navigator.onLine = false;
+		listeners.offline();
+		expect( part( 'calling' ).hidden ).toBe( false );
+		expect( part( 'offline' ).hidden ).toBe( false );
+		answers.push( reply( 404, null ) );
+		await follow.poll();
+		[ 'ticket', 'calling', 'offline', 'unreachable', 'stale', 'boot' ].forEach( ( name ) => {
+			expect( part( name ).hidden ).toBe( true, name );
+		} );
+		expect( part( 'gone' ).hidden ).toBe( false );
+		follow.draw( state() );
+		expect( part( 'gone' ).hidden ).toBe( true );
+
+		document.body.innerHTML = MARKUP;
+		const other = setup();
+		answers.push( new Error( 'x' ), new Error( 'x' ), new Error( 'x' ), reply( 404, null ) );
+		for ( let i = 0; i < OFFLINE_AFTER; i++ ) {
+			await other.poll();
+		}
+		expect( part( 'unreachable' ).hidden ).toBe( false );
+		await other.poll();
+		expect( part( 'unreachable' ).hidden ).toBe( true );
+	} );
+
+	it( 'draws an answer with its optional values missing as empty, not as a placeholder', () => {
+		const follow = setup();
+		follow.draw( { status: 'waiting', ahead: 2 } );
+		expect( part( 'location' ).textContent ).toBe( '' );
+		expect( part( 'code' ).textContent ).toBe( '' );
+		expect( part( 'estimate' ).textContent ).toBe( 'There is no estimate yet.' );
+		expect( part( 'sector' ).textContent ).toBe( '' );
+		expect( part( 'place' ).textContent ).toBe( '' );
+		expect( part( 'forwarded-to' ).textContent ).toBe( '' );
+		expect( part( 'forwarded-place' ).textContent ).toBe( '' );
+		expect( part( 'calls' ).textContent ).toBe( '' );
+	} );
+
+	it( 'words a carry to tomorrow without an opening time as such', () => {
+		const follow = setup();
+		follow.draw( state( { carried: true, day: '2026-12-29', tomorrow: true } ) );
+		expect( part( 'carried-note' ).textContent ).toBe( 'Today\'s service ended before your turn. It moved to tomorrow: called from .' );
+	} );
+
+	it( 'skips the carry note, the forward lines and the call list on a page that lacks one of their parts', () => {
+		[ 'carried-day', 'carried-note', 'carried-pause', 'forwarded-to', 'call' ].forEach( ( name ) => {
+			document.body.innerHTML = MARKUP;
+			part( name ).remove();
+			const follow = setup();
+			expect( () => follow.draw( state( { carried: true, day: '2026-12-29', tomorrow: true, opens: '08:00', resume: 1, from: 'Desk', sector: 'Hall', calling: [ { code: 'B1', counter: 'D', queue: 'Q' } ] } ) ) ).not.toThrow();
+			expect( part( 'carried' ).hidden ).toBe( name.startsWith( 'carried' ), name );
+		} );
+	} );
+
+	it( 'hides the offline notice once the ticket is finished', () => {
+		const follow = setup();
+		win.navigator.onLine = false;
+		follow.draw( state() );
+		listeners.offline = null;
+		follow.start();
+		expect( part( 'offline' ).hidden ).toBe( false, 'Said at once, before the first answer.' );
+		follow.draw( state( { status: 'done' } ) );
+		expect( part( 'offline' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( true );
+	} );
+
+	it( 'asks uncached, keeps no ETag the answer did not give, and recovers on a full answer too', async () => {
+		const follow = setup();
+		answers.push( new Error( 'x' ), new Error( 'x' ), new Error( 'x' ), reply( 200, state(), '' ) );
+		await follow.poll();
+		await follow.poll();
+		await follow.poll();
+		expect( part( 'unreachable' ).hidden ).toBe( false );
+		await follow.poll();
+		expect( part( 'unreachable' ).hidden ).toBe( true );
+		answers.push( reply( 304, null ) );
+		await follow.poll();
+		const init = win.fetch.mock.calls[ 4 ][ 1 ];
+		expect( init.cache ).toBe( 'no-store' );
+		expect( init.headers ).toEqual( { 'X-WaitCast-Ticket': TOKEN } );
+	} );
+
+	it( 'reads the signal a 304 names, so the next beat reads it before the route', async () => {
+		const signal = { [ SIGNAL_HEADER ]: 'https://example.org/signal/x.txt', [ HEARTBEAT_HEADER ]: '300' };
+		const follow = setup();
+		answers.push( reply( 200, state(), '"v1"' ), reply( 304, null, '', signal ) );
+		await follow.poll();
+		await follow.poll();
+		answers.push( { ok: true, status: 200, text: () => Promise.resolve( '100' ) } );
+		follow.beat();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch.mock.calls[ 2 ][ 0 ] ).toMatch( /^https:\/\/example\.org\/signal\/x\.txt/ );
+	} );
+
+	it( 'keeps one timer: a poll, a return to sight or coming online drops the one already set', async () => {
+		const follow = setup();
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+		answers.push( reply( 304, null ) );
+		await follow.poll();
+		answers.push( reply( 304, null ), reply( 304, null ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( routes() ).toBe( 3, 'One beat, not two.' );
+
+		document.dispatchEvent( new Event( 'visibilitychange' ) );
+		expect( routes() ).toBe( 4 );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( routes() ).toBe( 4, 'The answer is still pending: the old timer asked nothing.' );
+
+		answers.length = 0;
+		document.body.innerHTML = MARKUP;
+		const other = setup();
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await other.start();
+		listeners.online();
+		expect( routes() ).toBe( 2 );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( routes() ).toBe( 2 );
+	} );
+} );
