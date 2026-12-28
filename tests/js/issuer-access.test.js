@@ -361,6 +361,7 @@ describe( 'an entry at an access issuer (#377)', () => {
 		expect( el( 'entry-send' ).disabled ).toBe( true );
 
 		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
+		expect( el( 'back' ).hidden ).toBe( true, 'The entry is made: nothing to go back to.' );
 		expect( device.calls[ 1 ] ).toEqual( {
 			path: 'issuer/access',
 			options: { method: 'POST', body: { name: 'Ana Souza', email: '', document: '5181780', photo: PHOTO, mismatch: false } },
