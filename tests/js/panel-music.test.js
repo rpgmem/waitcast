@@ -87,7 +87,7 @@ function mount( state ) {
 		canLevel: () => true,
 		counted: vi.fn(),
 		soundButton: vi.fn(),
-		keyOf: ( entry ) => 'k' + entry.id,
+		keyOf: ( entry ) => ( s.keyOf ? s.keyOf( entry ) : 'k' + entry.id ),
 		draw: vi.fn( ( list, round ) => ( { entry: list[ list.length - 1 ], round: round.concat( [ list[ list.length - 1 ] ] ) } ) ),
 		byRule: ( list ) => list,
 	};
@@ -293,5 +293,359 @@ describe( 'a new volume (#1015)', () => {
 		expect( env.setLevel ).toHaveBeenLastCalledWith( s.players[ 0 ], 0.3 );
 		music.volume( 0.5 );
 		expect( env.setLevel ).toHaveBeenLastCalledWith( s.players[ 0 ], 0.5 );
+	} );
+} );
+
+describe( 'the music at its edges (#802)', () => {
+	it( 'makes a player that loads ahead, and plays nothing after a stop', async () => {
+		const { music, s } = mount();
+		music.music();
+		await settle();
+		expect( s.players[ 0 ].preload ).toBe( 'auto' );
+		music.stop();
+		music.play();
+		expect( s.players[ 0 ].paused ).toBe( true );
+	} );
+
+	it( 'reads a manifest without music as nothing to play, and waits', () => {
+		const { music, s, env } = mount( { manifest: {} } );
+		music.music();
+		expect( s.players ).toEqual( [] );
+		expect( env.clear ).toHaveBeenCalledWith( 'music' );
+		expect( env.timers.music ).not.toBeNull();
+	} );
+
+	it( 'stops the track playing when nothing is left to play', async () => {
+		const { music, s, env, strip } = mount();
+		music.music();
+		await settle();
+		s.manifest = { music: [] };
+		s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( strip().textContent ).toBe( '' );
+		expect( env.revoke ).toHaveBeenCalledWith( 'blob:1' );
+		expect( music.track() ).toBeNull();
+	} );
+
+	it( 'starts each shuffle afresh after playing in order', async () => {
+		const { music, env, s } = mount( { manifest: { music_order: 'random', music: [ track( 1 ), track( 2 ) ] } } );
+		music.music();
+		await settle();
+		s.manifest = { music: [ track( 1 ), track( 2 ) ] };
+		s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		s.manifest = { music_order: 'random', music: [ track( 1 ), track( 2 ) ] };
+		s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		const call = env.draw.mock.calls[ 1 ];
+		expect( call[ 1 ] ).toEqual( [], 'Played in order: the round starts again.' );
+		expect( call[ 2 ] ).toEqual( track( 2 ), 'The last of the shuffle is still the last drawn.' );
+	} );
+
+	it( 'keeps only the file of the last track asked for', async () => {
+		const { music, s, env } = mount();
+		const answers = [];
+		env.source.mockImplementation( ( entry ) => new Promise( ( resolve ) => answers.push( () => resolve( 'blob:' + entry.id ) ) ) );
+		music.music();
+		music.music();
+		answers[ 1 ]();
+		await settle();
+		answers[ 0 ]();
+		await settle();
+		expect( s.players[ 0 ].src ).toBe( 'blob:2', 'The second ask, for the track after the first.' );
+		expect( env.revoke ).toHaveBeenCalledWith( 'blob:1' );
+		expect( s.players ).toHaveLength( 1 );
+	} );
+
+	it( 'needs no promise from play, and asks for a touch again where a later play is blocked', async () => {
+		const { music, s, env } = mount();
+		s.players.length = 0;
+		music.music();
+		await settle();
+		s.players[ 0 ].play = () => undefined;
+		expect( () => music.play() ).not.toThrow();
+		s.players[ 0 ].play = () => ( { catch: 'no' } );
+		expect( () => music.play() ).not.toThrow();
+		delete s.players[ 0 ].play;
+		s.blocked = true;
+		music.play();
+		await settle();
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		await settle();
+		expect( env.soundButton.mock.calls ).toEqual( [ [ true ], [ false ], [ true ] ], 'Blocked again after the touch: asked again.' );
+		s.blocked = false;
+		s.may = false;
+		s.players[ 0 ].pause();
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( s.players[ 0 ].paused ).toBe( true, 'Touched while the music may not play: nothing plays.' );
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( env.soundButton ).toHaveBeenCalledTimes( 4 );
+	} );
+} );
+
+describe( 'whether a player\'s volume can be set (#802)', () => {
+	function element( settable, volume ) {
+		let level = volume;
+		return {
+			get volume() {
+				return level;
+			},
+			set volume( value ) {
+				if ( settable ) {
+					level = value;
+				}
+			},
+		};
+	}
+
+	it( 'asks the first element only, and puts back the volume it had', () => {
+		const { music } = mount();
+		const first = element( true, 0.3 );
+		expect( music.volumeSettable( first ) ).toBe( true );
+		expect( first.volume ).toBe( 0.3 );
+		const second = element( false, 0.7 );
+		expect( music.volumeSettable( second ) ).toBe( true );
+		expect( second.volume ).toBe( 0.7 );
+	} );
+
+	it( 'puts back a volume in range, and full volume for anything else', () => {
+		[ [ 0, 0 ], [ 1, 1 ], [ -0.1, 1 ], [ 1.1, 1 ], [ '0.5', 1 ], [ undefined, 1 ] ].forEach( ( [ was, back ] ) => {
+			const { music } = mount();
+			const el = element( true, was );
+			music.volumeSettable( el );
+			expect( el.volume ).toBe( back, String( was ) );
+		} );
+	} );
+
+	it( 'says no where the element keeps its volume', () => {
+		const { music } = mount();
+		expect( music.volumeSettable( element( false, 1 ) ) ).toBe( false );
+	} );
+} );
+
+describe( 'the next track and the crossfade (#802)', () => {
+	/** A minute-long first track, at `at` seconds. */
+	async function playing( state ) {
+		const mounted = mount( state );
+		mounted.music.music();
+		await settle();
+		return mounted;
+	}
+
+	async function at( mounted, seconds, duration = 60, player = mounted.s.players[ 0 ] ) {
+		player.duration = duration;
+		player.currentTime = seconds;
+		player.dispatchEvent( new Event( 'timeupdate' ) );
+		await settle();
+	}
+
+	it( 'loads the next track 30 seconds before the end, once', async () => {
+		const m = await playing();
+		m.env.source.mockClear();
+		await at( m, 29 );
+		expect( m.env.source ).not.toHaveBeenCalled();
+		await at( m, 30 );
+		await at( m, 31 );
+		expect( m.env.source ).toHaveBeenCalledTimes( 1 );
+		expect( m.env.source ).toHaveBeenCalledWith( track( 2 ) );
+		expect( m.music.state().prepared ).toBe( 2 );
+		expect( m.s.players[ 1 ].src ).toBe( 'blob:2' );
+		expect( m.env.amplify ).toHaveBeenCalledWith( m.s.players[ 1 ], 'blob:2' );
+	} );
+
+	it( 'asks for the next file once while the first answer is on its way', async () => {
+		const m = await playing();
+		m.env.source.mockClear();
+		m.env.source.mockImplementation( () => new Promise( () => {} ) );
+		await at( m, 40 );
+		await at( m, 41 );
+		expect( m.env.source ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'loads nothing for a track of no length, or with nothing left to play', async () => {
+		const m = await playing();
+		m.env.source.mockClear();
+		await at( m, 0, 0 );
+		expect( m.env.source ).not.toHaveBeenCalled();
+		m.s.manifest = { music: [] };
+		await at( m, 50 );
+		expect( m.env.source ).not.toHaveBeenCalled();
+	} );
+
+	it( 'lets go of a next file that came after the track stopped, or that did not come', async () => {
+		const m = await playing();
+		let answer;
+		m.env.source.mockImplementation( () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} ) );
+		await at( m, 40 );
+		m.music.stop();
+		answer( 'blob:late' );
+		await settle();
+		expect( m.env.revoke ).toHaveBeenCalledWith( 'blob:late' );
+		expect( m.music.state().prepared ).toBeNull();
+	} );
+
+	it( 'crossfades into the next track over its last seconds, and lets the old one go', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		const [ old, next ] = m.s.players;
+		await at( m, 56 );
+		expect( m.music.state().fading ).toBe( false, 'Four seconds left: more than the three-second fade.' );
+		await at( m, 57 );
+		expect( m.music.state() ).toMatchObject( { fading: true, prepared: null } );
+		expect( m.music.track().id ).toBe( 2 );
+		expect( m.env.setLevel ).toHaveBeenCalledWith( next, 0 );
+		expect( next.paused ).toBe( false );
+		m.env.setLevel.mockClear();
+		vi.advanceTimersByTime( 1500 );
+		const levels = m.env.setLevel.mock.calls.filter( ( call ) => call[ 0 ] === next ).map( ( call ) => call[ 1 ] );
+		expect( levels.length ).toBeGreaterThan( 5 );
+		expect( levels[ levels.length - 1 ] ).toBeCloseTo( 0.8 * Math.sin( 0.5 * Math.PI / 2 ), 1 );
+		// Events of the player on its way out are not the music's.
+		old.dispatchEvent( new Event( 'playing' ) );
+		old.dispatchEvent( new Event( 'pause' ) );
+		expect( m.env.counted ).not.toHaveBeenCalled();
+		expect( m.plays.stop ).not.toHaveBeenCalled();
+		vi.advanceTimersByTime( 1500 );
+		expect( m.music.state().fading ).toBe( false );
+		expect( old.paused ).toBe( true );
+		expect( old.src ).toBeUndefined();
+		expect( m.env.revoke ).toHaveBeenCalledWith( 'blob:1' );
+		expect( m.env.setLevel ).toHaveBeenCalledWith( old, 0.8 );
+		expect( m.env.setLevel ).toHaveBeenLastCalledWith( next, 0.8 );
+		expect( m.env.timers.fade ).toBeNull();
+	} );
+
+	it( 'does not fade a short track, or a track the music may not sound', async () => {
+		const m = await playing();
+		await at( m, 0, 10 );
+		await at( m, 10, 10 );
+		expect( m.music.state().fading ).toBe( false );
+		expect( m.music.state().prepared ).toBe( 2 );
+	} );
+
+	it( 'loads nothing more during a crossfade, and ends it when the new track ends or stops', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		await at( m, 58 );
+		const [ old, next ] = m.s.players;
+		m.env.source.mockClear();
+		await at( m, 59, 60, next );
+		expect( m.env.source ).not.toHaveBeenCalled();
+		next.dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( old.paused ).toBe( true, 'The fade was finished before the next track.' );
+		expect( old.src ).toBeUndefined();
+
+		const n = await playing();
+		await at( n, 40 );
+		await at( n, 58 );
+		n.music.stop();
+		expect( n.s.players[ 0 ].src ).toBeUndefined();
+		expect( n.env.timers.fade ).toBeNull();
+	} );
+
+	it( 'switches to the loaded track at the end without a fade, at the volume, playing only where it may', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		const next = m.s.players[ 1 ];
+		m.s.may = false;
+		m.s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( m.music.track().id ).toBe( 2 );
+		expect( m.env.setLevel ).toHaveBeenLastCalledWith( next, 0.8 );
+		expect( next.paused ).toBe( true );
+	} );
+
+	it( 'keeps a shuffle\'s round across a crossfade', async () => {
+		const m = await playing( { manifest: { music_order: 'random', music: [ track( 1 ), track( 2 ), track( 3 ) ] } } );
+		await at( m, 40 );
+		await at( m, 58 );
+		m.s.players[ 1 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( m.env.draw.mock.calls[ 2 ][ 1 ] ).toEqual( [ track( 3 ), track( 3 ) ] );
+	} );
+
+	it( 'drops a loaded track that is no longer in the list, by its id or its file', async () => {
+		const keyOf = ( entry ) => entry.file || 'k' + entry.id;
+		const m = await playing( { keyOf } );
+		await at( m, 40 );
+		m.s.manifest = { music: [ track( 1 ), Object.assign( track( 2 ), { file: 'new' } ), track( 3 ) ] };
+		await at( m, 58 );
+		expect( m.music.state() ).toMatchObject( { fading: false, prepared: null } );
+		expect( m.env.revoke ).toHaveBeenCalledWith( 'blob:2' );
+
+		const n = await playing( { keyOf } );
+		await at( n, 40 );
+		n.s.manifest = { music: [ track( 1 ), Object.assign( track( 9 ), { file: 'k2' } ) ] };
+		await at( n, 58 );
+		expect( n.music.state().prepared ).toBeNull();
+		expect( n.music.track().id ).toBe( 1, 'Another track with the same file is not the one loaded.' );
+	} );
+
+	it( 'loads ahead for the track after one whose loaded next was dropped', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		m.s.manifest = { music: [ track( 1 ), track( 3 ) ] };
+		m.s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( m.music.track().id ).toBe( 3 );
+		m.env.source.mockClear();
+		await at( m, 40 );
+		expect( m.env.source ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'lets go of a next file that came after the track moved on', async () => {
+		const m = await playing();
+		let answer;
+		m.env.source.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} ) );
+		await at( m, 40 );
+		m.s.players[ 0 ].dispatchEvent( new Event( 'ended' ) );
+		await settle();
+		expect( m.music.track().id ).toBe( 2 );
+		answer( 'blob:late' );
+		await settle();
+		expect( m.env.revoke ).toHaveBeenCalledWith( 'blob:late' );
+		expect( m.music.state().prepared ).toBeNull();
+	} );
+
+	it( 'drops a loaded track its player cannot play, and lets it go on a stop', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		m.s.players[ 1 ].dispatchEvent( new Event( 'error' ) );
+		expect( m.music.state().prepared ).toBeNull();
+		expect( m.env.revoke ).toHaveBeenCalledWith( 'blob:2' );
+
+		const n = await playing();
+		await at( n, 40 );
+		n.music.stop();
+		expect( n.env.revoke ).toHaveBeenCalledWith( 'blob:2' );
+		expect( n.s.players[ 1 ].src ).toBeUndefined();
+	} );
+
+	it( 'counts each crossfaded track as new', async () => {
+		const m = await playing();
+		await at( m, 40 );
+		await at( m, 58 );
+		vi.advanceTimersByTime( 3000 );
+		const second = m.s.players[ 1 ];
+		second.dispatchEvent( new Event( 'playing' ) );
+		await at( m, 40, 60, second );
+		await at( m, 58, 60, second );
+		vi.advanceTimersByTime( 3000 );
+		m.s.players[ 0 ].dispatchEvent( new Event( 'playing' ) );
+		expect( m.env.counted.mock.calls.map( ( call ) => [ call[ 0 ].id, call[ 2 ] ] ) ).toEqual( [ [ 2, false ], [ 3, false ] ] );
+	} );
+} );
+
+describe( 'in a browser without window (#802)', () => {
+	it( 'is published on the global object', () => {
+		const file = path.resolve( __dirname, '../../assets/js/panel-music.js' );
+		const sandbox = {};
+		vm.runInNewContext( readFileSync( file, 'utf8' ), sandbox, { filename: file } );
+		expect( typeof sandbox.WaitCast.music.create ).toBe( 'function' );
 	} );
 } );
