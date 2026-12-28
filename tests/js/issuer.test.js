@@ -2171,6 +2171,116 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
 		expect( document.querySelector( '[data-wc-slot] .wc-issuer-service-wait' ).textContent ).toBe( 'Last place' );
 	} );
+
+	/*
+	 * The month grid and the two keypads (#802).
+	 */
+	async function toEmail( issuer ) {
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		click( '[data-wc-slot="0"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'souza' );
+		submit( 'name-form' );
+		expect( screen() ).toBe( 'email' );
+		return issuer;
+	}
+
+	it( 'opens on the earliest month whatever the order of the days, and redraws it whole', async () => {
+		await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2027-01-05', free: 2 }, { day: '2026-12-10', free: 3 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'month' ).hidden ).toBe( false ) );
+		const expected = new Intl.DateTimeFormat( 'pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' } ).format( new Date( '2026-12-01T12:00:00Z' ) );
+		expect( el( 'month-title' ).textContent ).toBe( expected );
+		const count = el( 'days' ).childNodes.length;
+		click( '[data-wc-month="1"]' );
+		click( '[data-wc-month="-1"]' );
+		expect( el( 'month-title' ).textContent ).toBe( expected );
+		expect( el( 'days' ).childNodes ).toHaveLength( count );		expect( el( 'days' ).firstChild.className ).toBe( 'wc-issuer-month-head' );
+
+		// The arrow before the first month moves nowhere.
+		click( '[data-wc-month="-1"]' );
+		expect( el( 'month' ).hidden ).toBe( false );
+		expect( el( 'month-title' ).textContent ).toBe( expected );
+	} );
+
+	it( 'heads the week with the narrow day names, hidden from a reader, and labels each open day in full', async () => {
+		await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 3 } ] ) ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'month' ).hidden ).toBe( false ) );
+		const narrow = new Intl.DateTimeFormat( 'pt-BR', { timeZone: 'UTC', weekday: 'narrow' } );
+		const heads = Array.from( el( 'days' ).querySelectorAll( '.wc-issuer-month-head' ) );
+		expect( heads.map( ( h ) => h.textContent ) ).toEqual( [ 1, 2, 3, 4, 5, 6, 7 ].map( ( d ) => narrow.format( new Date( `2026-11-0${ d }T12:00:00Z` ) ) ) );
+		expect( heads.every( ( h ) => 'true' === h.getAttribute( 'aria-hidden' ) ) ).toBe( true );
+		const open = document.querySelector( '[data-wc-day="2026-12-10"]' );
+		expect( open.type ).toBe( 'button' );
+		expect( open.className ).toBe( 'wc-issuer-month-day is-open' );
+		const full = new Intl.DateTimeFormat( 'pt-BR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } ).format( new Date( '2026-12-10T12:00:00Z' ) );
+		expect( open.getAttribute( 'aria-label' ) ).toBe( full + ', 3 free' );
+		expect( open.firstChild.nodeValue ).toBe( '10' );
+		expect( open.querySelector( '.wc-issuer-month-dot' ).getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( el( 'days' ).querySelectorAll( '.is-today' ) ).toHaveLength( 1 );
+	} );
+
+	it( 'reads today off the browser clock where the device gives none, on the site\'s calendar', async () => {
+		vi.setSystemTime( new Date( '2026-12-01T15:00:00Z' ) );
+		const us = Object.assign( {}, BOOK_CONFIG, { locale: 'en-US' } );
+		const device = fakeDevice( [ answer( 200, { ...OPEN, mode: 'both' } ), answer( 200, [ CALENDAR ] ), answer( 200, [ { day: '2026-12-01', free: 9 }, { day: '2026-12-03', free: 2 } ] ) ] );
+		await createIssuer( { window, config: us, device, keyboard } ).start();
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'month' ).hidden ).toBe( false ) );
+		expect( document.querySelector( '[data-wc-day="2026-12-01"]' ) ).toBeNull();
+		expect( document.querySelector( '.is-today' ).textContent ).toBe( '1' );
+	} );
+
+	it( 'types the e-mail in lower case, one at sign, up to its longest, and clears its error', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		await toEmail( issuer );
+		issuer.press( 'AB' );
+		issuer.press( '@' );
+		issuer.press( '@' );
+		expect( el( 'email' ).value ).toBe( 'ab@' );
+		issuer.press( 'backspace' );
+		expect( issuer.state().email ).toBe( 'ab' );
+		el( 'email-error' ).textContent = 'Bad e-mail.';
+		issuer.press( 'clear' );
+		expect( issuer.state().email ).toBe( '' );
+		expect( el( 'email' ).value ).toBe( '' );
+		expect( el( 'email-error' ).textContent ).toBe( '' );
+
+		issuer.press( 'a'.repeat( 250 ) );
+		issuer.press( 'bcdef' );
+		expect( issuer.state().email ).toHaveLength( 250 );
+		issuer.press( 'bcde' );
+		expect( issuer.state().email ).toHaveLength( 254 );
+	} );
+
+	it( 'types the document one digit at a time, at most eleven, and clears its error', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		await toEmail( issuer );
+		Array.from( 'ana@x.com' ).forEach( ( k ) => issuer.press( k ) );
+		submit( 'email-form' );
+		expect( screen() ).toBe( 'document' );
+		issuer.press( '12' );
+		issuer.press( 'x' );
+		issuer.press( 'x1' );
+		issuer.press( '1x' );
+		expect( issuer.state().document ).toBe( '' );
+		'123456789012'.split( '' ).forEach( ( d ) => issuer.press( d ) );
+		expect( issuer.state().document ).toBe( '12345678901' );
+		issuer.press( 'backspace' );
+		expect( issuer.state().document ).toBe( '1234567890' );
+		el( 'document-error' ).textContent = 'Bad document.';
+		issuer.press( 'clear' );
+		expect( issuer.state().document ).toBe( '' );
+		expect( el( 'document' ).textContent ).toBe( '' );
+		expect( el( 'document-error' ).textContent ).toBe( '' );
+	} );
 } );
 
 describe( 'the change signal (#520)', () => {
