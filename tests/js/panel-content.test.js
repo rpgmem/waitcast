@@ -5105,3 +5105,140 @@ describe( 'each kind on the stage (#802)', () => {
 		content.stop();
 	} );
 } );
+
+describe( 'where the sequence stands (#802)', () => {
+	const counting = require( '../../assets/js/panel-plays.js' );
+
+	it( 'names the step it stopped on: no stage, no manifest, then idle with nothing to play', async () => {
+		const env = win( null );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music: [] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn() } );
+		content.advance();
+		expect( content.state().step.name ).toBe( 'stopped' );
+		device.request.mockImplementation( () => new Promise( () => {} ) );
+		const started = content.start();
+		content.advance();
+		expect( content.state().step.name ).toBe( 'no-stage' );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		content.advance();
+		expect( content.state().step.name ).toBe( 'no-manifest' );
+		content.stop();
+		expect( started ).toBeTruthy();
+
+		const empty = setup( { caches: false, request: () => answer( manifest( { items: [], music: [] } ), 200, '"e1"' ) } );
+		await empty.content.start();
+		await flush();
+		expect( empty.content.state().step.name ).toBe( 'idle' );
+		empty.content.stop();
+	} );
+
+	it( 'counts a kind the manifest names no count for as plays, with an empty title when it has none', async () => {
+		const plays = counting.create( { storage: null, now: () => Date.now(), day: counting.dayIn( 'America/Sao_Paulo' ) } );
+		const start = vi.spyOn( plays, 'start' );
+		const { content } = setup( { caches: false, plays, request: () => answer( manifest( { items: [ entry( 1, 'image', { title: '' } ), entry( 2, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( start ).toHaveBeenCalledWith( { kind: 'image', ref: '1', title: '', counts: 'plays' }, 'screen', undefined );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( start ).toHaveBeenCalledWith( { kind: 'image', ref: '2', title: 'Item 2', counts: 'plays' }, 'screen', undefined );
+		content.stop();
+	} );
+
+	it( 'never revokes an address that is not an object URL', async () => {
+		const { content, env } = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 10000 );
+		await flush();
+		expect( content.state().shown.id ).toBe( 2 );
+		env.URL.revokeObjectURL.mock.calls.forEach( ( [ url ] ) => expect( url.startsWith( 'blob:' ) ).toBe( true ) );
+		content.stop();
+	} );
+
+	it( 'says the media\'s state once while it stays the same', async () => {
+		const said = [];
+		const listen = ( event ) => said.push( event.detail );
+		document.addEventListener( 'waitcast:media', listen );
+		const { content } = setup();
+		await content.start();
+		await content.sync();
+		const count = said.length;
+		await content.sync();
+		await content.poll();
+		await flush();
+		document.removeEventListener( 'waitcast:media', listen );
+		expect( count ).toBeGreaterThan( 0 );
+		expect( said.length ).toBe( count );
+		content.stop();
+	} );
+
+	it( 'plays on a browser that cannot make events', async () => {
+		const { content, env } = setup( { caches: false } );
+		env.CustomEvent = undefined;
+		await content.start();
+		await flush();
+		expect( content.state().shown ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'draws a panels-only countdown without its image when nothing is cached', async () => {
+		document.body.innerHTML = COUNTDOWN_TEMPLATE;
+		const bg = entry( 9, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', auth: true, countdown: { target: Math.floor( NOW.getTime() / 1000 ) + 7200, show: 'd', text: '' } } );
+		const { content, media, fetch } = setup( { caches: false, request: () => answer( manifest( { items: [ bg ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-countdown' ) ).not.toBe( null );
+		expect( fetch ).not.toHaveBeenCalledWith( bg.url, expect.anything() );
+		content.stop();
+		document.body.innerHTML = '';
+	} );
+
+} );
+
+describe( 'the turns of more-often items and of a group (#802)', () => {
+	const page = ( id, frequency ) => entry( id, 'page', { url: 'https://news.test/' + id, bytes: 0, seconds: 15, frequency } );
+	const dots = ( media ) => Array.from( media.querySelectorAll( '.wc-content-dots li' ) ).map( ( li ) => li.className );
+
+	async function run( items, count, extra ) {
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( Object.assign( { items, music: [] }, extra || {} ) ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const seen = [];
+		for ( let i = 0; i < count; i++ ) {
+			const shown = content.state().shown;
+			seen.push( [ shown.id + ( shown.post ? ':' + shown.post : '' ), dots( media ) ] );
+			await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		}
+		content.stop();
+		return seen;
+	}
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'gives a more-often item its own dot after the others', async () => {
+		const seen = await run( [ page( 1 ), page( 2 ), page( 9, { mode: 'more', every: 2 } ) ], 3 );
+		expect( seen ).toEqual( [
+			[ '1', [ 'is-current', '', '' ] ],
+			[ '2', [ '', 'is-current', '' ] ],
+			[ '9', [ '', '', 'is-current' ] ],
+		] );
+	} );
+
+	it( 'takes a more-often posts item\'s posts in turn', async () => {
+		document.body.innerHTML = POST_TEMPLATE;
+		const more = { mode: 'more', every: 1 };
+		const items = [ page( 1 ), postEntry( 9, 90, null, { frequency: more } ), postEntry( 9, 91, null, { frequency: more } ) ];
+		const seen = ( await run( items, 9 ) ).map( ( one ) => one[ 0 ] ).filter( ( id ) => '1' !== id );
+		expect( seen ).toEqual( [ '9:90', '9:91', '9:90' ] );
+	} );
+
+	it( 'gives the turn to the more-often item longest past its count, never the one on screen', async () => {
+		const items = [ page( 1 ), page( 2 ), page( 3 ), page( 8, { mode: 'more', every: 1 } ), page( 9, { mode: 'more', every: 3 } ) ];
+		const seen = ( await run( items, 10 ) ).map( ( one ) => one[ 0 ] );
+		seen.forEach( ( id, at ) => at > 0 && expect( id ).not.toBe( seen[ at - 1 ] ) );
+		expect( seen.filter( ( id ) => '8' === id ).length ).toBeGreaterThan( seen.filter( ( id ) => '9' === id ).length );
+		expect( seen ).toContain( '9' );
+	} );
+} );
