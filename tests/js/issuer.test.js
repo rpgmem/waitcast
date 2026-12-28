@@ -1016,6 +1016,21 @@ describe( 'priority levels at the issuer (#503)', () => {
 		expect( el( 'priority-level' ).textContent ).toBe( 'Priority' );
 	} );
 
+	it( 'keeps only the last level while a booking is read across a new state (#802)', async () => {
+		const { issuer } = await started( [
+			answer( 200, LEVELS ),
+			answer( 200, { name: 'José S.', service: 3, services: [] } ),
+			answer( 200, LEVELS ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		el( 'booking-code' ).value = CODE;
+		el( 'booking-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		await issuer.refresh();
+		expect( cards().map( ( c ) => c.hidden ) ).toEqual( [ true, false ] );
+		issuer.stop();
+	} );
+
 	it( 'offers only the last level while a booking is read, and sends no level with it', async () => {
 		const { device } = await started( [
 			answer( 200, LEVELS ),
@@ -1905,6 +1920,168 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		await vi.waitFor( () => expect( el( 'consent-error' ).textContent ).toBe( 'Could not book.' ) );
 	} );
 
+	/*
+	 * Sending the booking (#802).
+	 */
+	const DAYS = () => answer( 200, [ { day: '2026-12-10', free: 3 } ] );
+	const SLOTS = () => answer( 200, [ SLOT ] );
+	const MADE = { status: 'confirmed', code: 'tok', day: '2026-12-10', start: '09:00', end: '09:30', label: '' };
+
+	function bookCalls( device ) {
+		return device.calls.filter( ( made ) => 'issuer/book' === made.path && made.options && 'POST' === made.options.method );
+	}
+
+	it( 'sums the booking up on the confirmation, with the box clear every time', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS() ] );
+		await toConsent( issuer );
+		expect( el( 'summary' ).textContent ).toBe( 'Visits · quinta-feira, 10 de dezembro · 09:00–09:30' );
+		el( 'consent' ).checked = true;
+		click( '[data-wc-issuer="back"]' );
+		submit( 'document-form' );
+		expect( screen() ).toBe( 'consent' );
+		expect( el( 'consent' ).checked ).toBe( false );
+	} );
+
+	it( 'asks for the consent even where the page has no box for it', async () => {
+		el( 'consent' ).remove();
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS() ] );
+		await toConsent( issuer );
+		expect( screen() ).toBe( 'consent' );
+		await expect( issuer.book() ).resolves.toBe( false );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Tick the box.' );
+		expect( bookCalls( device ) ).toHaveLength( 0 );
+	} );
+
+	it( 'books nothing outside a booking or before a time is chosen', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS() ] );
+		el( 'consent' ).checked = true;
+		await expect( issuer.book() ).resolves.toBe( false );
+		expect( el( 'consent-error' ).textContent ).toBe( '' );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		el( 'consent' ).checked = true;
+		await expect( issuer.book() ).resolves.toBe( false );
+		expect( el( 'consent-error' ).textContent ).toBe( '' );
+		expect( bookCalls( device ) ).toHaveLength( 0 );
+	} );
+
+	it( 'sends one booking at a time, saying so with its button off', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS() ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		let release;
+		device.request.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			release = () => resolve( { ok: true, status: 201, data: MADE } );
+		} ) );
+		const sent = issuer.book();
+		expect( el( 'book' ).disabled ).toBe( true );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Booking…' );
+		await expect( issuer.book() ).resolves.toBe( false );
+		expect( device.request.mock.calls.filter( ( made ) => 'issuer/book' === made[ 0 ] && made[ 1 ] && 'POST' === made[ 1 ].method ) ).toHaveLength( 1 );
+		release();
+		await expect( sent ).resolves.toBe( true );
+		expect( el( 'book' ).disabled ).toBe( false );
+	} );
+
+	it( 'opens the step a refusal names, and keeps any other on the confirmation', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS() ] );
+		await toConsent( issuer );
+		const refuse = ( status, data ) => device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status, data } ) );
+		const again = async ( step ) => {
+			while ( 'consent' !== screen() ) {
+				submit( `${ step }-form` );
+				step = { name: 'email', email: 'document', document: 'consent' }[ step ];
+			}
+			el( 'consent' ).checked = true;
+		};
+		for ( const field of [ 'name', 'document' ] ) {
+			el( 'consent' ).checked = true;
+			refuse( 400, { message: `Check the ${ field }.`, data: { field } } );
+			await expect( issuer.book() ).resolves.toBe( false );
+			expect( screen() ).toBe( field );
+			expect( el( `${ field }-error` ).textContent ).toBe( `Check the ${ field }.` );
+			await again( field );
+		}
+		refuse( 400, { data: { field: 'document' } } );
+		await issuer.book();
+		expect( el( 'document-error' ).textContent ).toBe( '' );
+		await again( 'document' );
+		refuse( 400, { message: 'Tick it.', data: { field: 'consent' } } );
+		await issuer.book();
+		expect( screen() ).toBe( 'consent' );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Tick it.' );
+		el( 'consent' ).checked = true;
+		refuse( 403, { message: 'Not you.', data: { field: 'name' } } );
+		await issuer.book();
+		expect( screen() ).toBe( 'consent' );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Not you.' );
+		refuse( 400, { message: 'Not that.', data: { field: 'calendar' } } );
+		await issuer.book();
+		expect( screen() ).toBe( 'consent' );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Not that.' );
+		refuse( 500, { message: 'Internal.' } );
+		await issuer.book();
+		expect( el( 'consent-error' ).textContent ).toBe( 'Could not book.' );
+		device.request.mockImplementationOnce( () => Promise.reject( new Error( 'offline' ) ) );
+		await expect( issuer.book() ).resolves.toBe( false );
+		expect( el( 'book' ).disabled ).toBe( false );
+	} );
+
+	it( 'books where the page has no button of its own', async () => {
+		el( 'book' ).remove();
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS(), answer( 201, MADE ) ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		await expect( issuer.book() ).resolves.toBe( true );
+		expect( screen() ).toBe( 'receipt' );
+	} );
+
+	it( 'drops a refusal that comes after the person left', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS() ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		let release;
+		device.request.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			release = () => resolve( { ok: false, status: 400, data: { message: 'Check the e-mail.', data: { field: 'email' } } } );
+		} ) );
+		const sent = issuer.book();
+		issuer.go( 'type' );
+		release();
+		await expect( sent ).resolves.toBe( false );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'reloads the times with no reason when the site gives none', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS(), answer( 409, {} ), SLOTS() ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		await issuer.book();
+		expect( screen() ).toBe( 'slot' );
+		await vi.waitFor( () => expect( device.calls ).toHaveLength( 6 ) );
+		expect( el( 'slot-error' ).textContent ).toBe( '' );
+	} );
+
+	it( 'says a waiting-list or plain booking, with its day, and counts down a second at a time', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS(), answer( 201, { ...MADE, status: 'waitlist' } ) ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		await issuer.book();
+		expect( el( 'receipt-head' ).textContent ).toBe( 'Waiting list' );
+		expect( el( 'receipt-note' ).textContent ).toBe( 'Told by e-mail.' );
+		expect( el( 'receipt-day' ).textContent ).toBe( 'quinta-feira, 10 de dezembro de 2026' );
+		expect( el( 'receipt-countdown' ).textContent ).toBe( `Back in ${ IDLE_RECEIPT } s.` );
+		vi.advanceTimersByTime( 1000 );
+		expect( screen() ).toBe( 'receipt' );
+		expect( el( 'receipt-countdown' ).textContent ).toBe( `Back in ${ IDLE_RECEIPT - 1 } s.` );
+
+		document.body.innerHTML = BOOK_MARKUP;
+		const plain = await booking( 'both', [ CALENDAR ], [ DAYS(), SLOTS(), answer( 201, { ...MADE, status: undefined } ) ] );
+		await toConsent( plain.issuer );
+		el( 'consent' ).checked = true;
+		await plain.issuer.book();
+		expect( el( 'receipt-head' ).textContent ).toBe( 'Confirmed' );
+	} );
+
 	it( 'says a pending or waiting-list booking as such', async () => {
 		const { issuer } = await booking( 'both', [ { ...CALENDAR, approval: true } ], [
 			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
@@ -2420,6 +2597,21 @@ describe( 'the change signal (#520)', () => {
 		issuer.stop();
 	} );
 
+	it( 'asks at changes_at to the millisecond, on the device clock where the site gives none (#802)', async () => {
+		vi.setSystemTime( Math.ceil( Date.now() / 1000 ) * 1000 );
+		const at = Date.now() / 1000 + 20;
+		const device = fakeDevice( [] );
+		device.request.mockImplementation( () => Promise.resolve( { ok: true, status: 200, data: { ...OPEN, signal: SIGNAL, changes_at: at } } ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		// The beat at 20 s is the moment itself.
+		await vi.advanceTimersByTimeAsync( 3 * SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
 	it( 'reads nothing while a request to the route is out', async () => {
 		const { device, issuer } = await signalled();
 		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
@@ -2859,5 +3051,174 @@ describe( 'what a step clears and names (#802)', () => {
 		await started( [ levels ] );
 		click( '[data-wc-type="priority"]' );
 		expect( screen() ).toBe( 'service' );
+	} );
+} );
+
+describe( 'what the state shows and keeps (#802)', () => {
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	const state = ( data ) => () => ( { status: 200, data } );
+
+	it( 'shows a service\'s wait line only when there is a wait to say', async () => {
+		await started();
+		click( '[data-wc-type="general"]' );
+		const line = ( id ) => document.querySelector( `[data-wc-service="${ id }"] [data-wc-field="wait"]` );
+		expect( line( 3 ).hidden ).toBe( false );
+		expect( line( 5 ).hidden ).toBe( true );
+	} );
+
+	it( 'draws the sectors once, with the shortest wait whatever the order, and no place where none is given', async () => {
+		const sectors = {
+			...OPEN,
+			services: [
+				{ id: 3, name: 'A', queue: 10, waits: { general: { ahead: 1, minutes: 8 } } },
+				{ id: 4, name: 'B', queue: 10, waits: { general: { ahead: 4, minutes: 15 } } },
+			],
+			sectors: [ { id: 10, name: 'RH', place: '', services: 2, open: true, opens: '' } ],
+		};
+		const { issuer } = await started( [ state( sectors ), state( sectors ) ] );
+		expect( screen() ).toBe( 'sector' );
+		const card = document.querySelector( '[data-wc-sector="10"]' );
+		expect( card.querySelector( '[data-wc-field="note"]' ).textContent ).toBe( '2 services · wait about 8 min' );
+		expect( card.querySelector( '[data-wc-field="place"]' ).textContent ).toBe( '' );
+		await issuer.refresh();
+		expect( el( 'sectors' ).childNodes ).toHaveLength( 1 );
+	} );
+
+	it( 'starts without the sector or closed parts the page left out', async () => {
+		document.querySelector( '[data-wc-issuer="sector-template"]' ).remove();
+		await started( [ state( { ...OPEN, sectors: [ { id: 10, name: 'RH', place: '', services: 2, open: true, opens: '' } ] } ) ] );
+		expect( screen() ).toBe( 'sector' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 4' );
+
+		document.body.innerHTML = MARKUP;
+		el( 'closed-title' ).remove();
+		await started( [ state( { ...OPEN, issuing: false } ) ] );
+		expect( screen() ).toBe( 'closed' );
+		expect( el( 'closed-text' ).textContent ).toBe( 'Not issuing now.' );
+		expect( el( 'back' ).hidden ).toBe( true );
+	} );
+
+	it( 'opens nothing without a location, whatever else the state says', async () => {
+		await started( [ state( { ...OPEN, location: null, access: { fields: {} }, purpose: 'access' } ) ] );
+		expect( screen() ).toBe( 'closed' );
+		expect( el( 'location' ).textContent ).toBe( '' );
+
+		document.body.innerHTML = MARKUP;
+		await started( [ state( { ...OPEN, location: null } ) ] );
+		expect( screen() ).toBe( 'closed' );
+	} );
+
+	it( 'lists the services, says when there are none, and skips a list the page left out', async () => {
+		await started( [ state( { ...OPEN, services: [] } ) ] );
+		click( '[data-wc-type="general"]' );
+		const empty = el( 'services' ).querySelector( 'p' );
+		expect( empty.textContent ).toBe( 'No service now.' );
+		expect( empty.className ).toBe( 'wc-muted' );
+
+		document.body.innerHTML = MARKUP;
+		document.querySelector( '[data-wc-issuer="service-template"]' ).remove();
+		await started();
+		click( '[data-wc-type="general"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 2 of 3' );
+	} );
+
+	it( 'notes the estimates unless the issuer hides them', async () => {
+		const { issuer } = await started( [ state( OPEN ), state( { ...OPEN, display: { estimate: true } } ) ] );
+		expect( el( 'wait-note' ).hidden ).toBe( false );
+		await issuer.refresh();
+		expect( el( 'wait-note' ).hidden ).toBe( false );
+	} );
+
+	it( 'closes from the start or the bookings\' choice when the issuer closes', async () => {
+		const closed = { ...OPEN, issuing: false };
+		const both = { ...OPEN, bookings: true, mode: 'both' };
+		const { issuer } = await started( [ state( OPEN ), state( closed ) ] );
+		expect( screen() ).toBe( 'type' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'closed' );
+		issuer.stop();
+
+		document.body.innerHTML = MARKUP;
+		const calendars = [ { calendar: 'ffc:7', service: 3, name: 'Visits', consent: '', approval: false } ];
+		const run = await started( [ state( both ), state( calendars ), state( both ), state( calendars ), state( { ...closed, mode: 'tickets' } ) ] );
+		run.issuer.go( 'schedule' );
+		await run.issuer.refresh();
+		expect( screen() ).toBe( 'schedule' );
+		await run.issuer.refresh();
+		expect( screen() ).toBe( 'closed' );
+		run.issuer.stop();
+	} );
+
+	it( 'keeps a recalled state as it was, and ignores one that opens this very moment', async () => {
+		const now = Date.now();
+		const kept = JSON.stringify( { at: now - 1000, state: { ...OPEN, issuing: false } } );
+		window.localStorage.setItem( CACHE_KEY, kept );
+		const device = fakeDevice( [] );
+		device.request.mockImplementationOnce( () => new Promise( () => {} ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		issuer.start();
+		expect( screen() ).toBe( 'closed' );
+		expect( window.localStorage.getItem( CACHE_KEY ) ).toBe( kept );
+		issuer.stop();
+
+		// Exactly CACHE_MAX_AGE old still holds.
+		window.localStorage.setItem( CACHE_KEY, JSON.stringify( { at: now - CACHE_MAX_AGE, state: { ...OPEN, issuing: false } } ) );
+		const aged = fakeDevice( [] );
+		aged.request.mockImplementationOnce( () => new Promise( () => {} ) );
+		const old = createIssuer( { window, config: CONFIG, device: aged, keyboard } );
+		old.start();
+		expect( screen() ).toBe( 'closed' );
+		old.stop();
+
+		window.localStorage.setItem( CACHE_KEY, JSON.stringify( { at: now, state: { ...OPEN, issuing: false, next_opening: 2000 } } ) );
+		const late = fakeDevice( [] );
+		late.request.mockImplementationOnce( () => new Promise( () => {} ) );
+		late.now = () => 2000 * 1000;
+		const again = createIssuer( { window, config: CONFIG, device: late, keyboard } );
+		again.start();
+		expect( screen() ).toBe( 'loading' );
+		again.stop();
+	} );
+
+	it( 'keeps the last state when the site answers an error with a body', async () => {
+		const { issuer } = await started( [ state( OPEN ), () => ( { status: 500, data: { message: 'Internal.' } } ) ] );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'location' ).textContent ).toBe( 'Centro' );
+	} );
+
+	it( 'counts each error the site answered, apart from a refused token', async () => {
+		const device = fakeDevice( [ state( OPEN ), () => ( { status: 503, data: null } ), () => ( { status: 503, data: null } ), () => ( { status: 401, data: null } ) ] );
+		let reporter = null;
+		device.report = ( fn ) => {
+			reporter = fn;
+		};
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		await issuer.refresh();
+		await issuer.refresh();
+		await issuer.refresh();
+		expect( reporter().site_errors ).toBe( 2 );
+		issuer.stop();
+	} );
+
+	it( 'stops asking once the device is unpaired', async () => {
+		const { device, issuer } = await started();
+		device.unpair();
+		await issuer.refresh();
+		const asked = device.calls.length;
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 3 );
+		expect( device.calls ).toHaveLength( asked );
 	} );
 } );
