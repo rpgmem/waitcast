@@ -82,6 +82,8 @@ final class DevicesPage {
 		wp_enqueue_script( Toggle::SCRIPT );
 		// An issuer's queues are a transfer list (#799).
 		TransferList::enqueue();
+		// A panel's Volumes card is drawn and wired as the Sound card (#1021).
+		SettingsPage::enqueueSound();
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 		// An issuer's Print test asks and then reads its outcome (#605).
 		AdminRest::registerScript();

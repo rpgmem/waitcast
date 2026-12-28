@@ -46,18 +46,32 @@ $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_id   = (int) $device['id'];
 // What the device's location calls its queues (#583).
 $waitcast_term    = static fn( string $key ): string => QueueTerm::text( QueueTerm::ofLocation( (int) $device['location_id'] ), $key );
+$waitcast_chime   = '' !== $values['chime_volume'] ? (int) $values['chime_volume'] : Settings::chimeVolume();
+$waitcast_top     = Settings::contentCap( $waitcast_chime );
 $waitcast_volumes = array(
 	'chime_volume'   => array(
 		'label' => __( 'Chime volume', 'waitcast' ),
 		'site'  => Settings::chimeVolume(),
+		'shown' => Settings::chimeVolume(),
+		'hook'  => 'data-wc-sound-chime',
+		'show'  => 'chime',
+		'test'  => 'chime',
 	),
 	'content_volume' => array(
 		'label' => __( 'Content volume (music and videos with sound)', 'waitcast' ),
 		'site'  => Settings::contentVolume(),
+		'shown' => min( $waitcast_top, Settings::contentVolume() ),
+		'hook'  => 'data-wc-sound-content',
+		'show'  => 'content',
+		'test'  => 'content',
 	),
 	'stream_volume'  => array(
 		'label' => __( 'Streams and embedded videos volume (YouTube, Vimeo, HLS)', 'waitcast' ),
 		'site'  => Settings::streamVolume(),
+		'shown' => min( $waitcast_top, Settings::streamVolume() ),
+		'hook'  => 'data-wc-sound-stream',
+		'show'  => 'stream',
+		'test'  => '',
 	),
 );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-' . $key . '-error"' : '';
@@ -344,35 +358,61 @@ $waitcast_shows   = array(
 				</div>
 			</section>
 
-			<section class="wc-admin-card" aria-labelledby="waitcast-panel-volumes-title">
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-volumes-title" data-wc-sound data-wc-sound-gap="<?php echo esc_attr( (string) Settings::CONTENT_GAP ); ?>">
 				<h2 id="waitcast-panel-volumes-title">
 					<?php echo $waitcast_icon( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Volumes', 'waitcast' ); ?></span>
 				</h2>
-				<p id="waitcast-panel-volumes-help" class="description">
+				<p class="description">
 					<?php
 					/* translators: %d: how many points the content stays below the chime. */
-					echo esc_html( sprintf( __( 'This panel\'s own volumes, in percent. Leave a field empty to follow Devices → Panel defaults → Sound, whose value it shows. The content and the streams stay at least %d points below the chime. The panel takes a change within seconds.', 'waitcast' ), Settings::CONTENT_GAP ) );
+					echo esc_html( sprintf( __( 'Off, a volume follows Devices → Panel defaults → Sound, whose value its slider shows; on, this panel plays at its own. The content and the streams stay at least %d points below the chime. The panel takes a change within seconds, and each Test plays its sound on this panel at the level its row shows now, saved or not.', 'waitcast' ), Settings::CONTENT_GAP ) );
 					?>
 				</p>
-				<div class="wc-panel-numbers">
+				<input type="hidden" data-wc-sound-target value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+				<p class="wc-sound-status" data-wc-sound-status role="status" aria-live="polite" hidden
+					data-sent="<?php esc_attr_e( 'Sent. The panel plays it at its next request; if it shows its sound button, tap the screen once.', 'waitcast' ); ?>"
+					data-failed="<?php esc_attr_e( 'The test could not be sent. Reload the page and try again.', 'waitcast' ); ?>"></p>
+				<?php
+				foreach ( $waitcast_volumes as $waitcast_key => $waitcast_volume ) :
+					$waitcast_own = '' !== $values[ $waitcast_key ];
+					$waitcast_at  = $waitcast_own ? (int) $values[ $waitcast_key ] : $waitcast_volume['shown'];
+					?>
 					<div class="wc-admin-field">
-						<label for="waitcast-panel-chime_volume"><?php echo esc_html( $waitcast_volumes['chime_volume']['label'] ); ?></label>
-						<input id="waitcast-panel-chime_volume" class="small-text" type="number" name="chime_volume" min="<?php echo esc_attr( (string) Config::VOLUMES['chime_volume'][0] ); ?>" max="<?php echo esc_attr( (string) Config::VOLUMES['chime_volume'][1] ); ?>" placeholder="<?php echo esc_attr( (string) $waitcast_volumes['chime_volume']['site'] ); ?>" value="<?php echo esc_attr( $values['chime_volume'] ); ?>" <?php echo isset( $errors['chime_volume'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-volumes-help waitcast-panel-chime_volume-error"' : 'aria-describedby="waitcast-panel-volumes-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
-						<?php $waitcast_reason( 'chime_volume' ); ?>
+						<span class="wc-sound-label" id="waitcast-panel-<?php echo esc_attr( $waitcast_key ); ?>-label"><?php echo esc_html( $waitcast_volume['label'] ); ?></span>
+						<label class="wc-toggle">
+							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>_own" value="1" data-wc-sound-own="<?php echo esc_attr( $waitcast_key ); ?>" <?php checked( $waitcast_own ); ?>>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'This panel\'s own volume', 'waitcast' ); ?></span>
+						</label>
+						<input id="waitcast-panel-<?php echo esc_attr( $waitcast_key ); ?>" class="wc-sound-range" type="range" name="<?php echo esc_attr( $waitcast_key ); ?>" <?php echo $waitcast_volume['hook']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute name. ?> value="<?php echo esc_attr( (string) $waitcast_at ); ?>" min="<?php echo esc_attr( (string) Config::VOLUMES[ $waitcast_key ][0] ); ?>" max="<?php echo esc_attr( (string) Config::VOLUMES[ $waitcast_key ][1] ); ?>" step="1" data-wc-sound-site="<?php echo esc_attr( (string) $waitcast_volume['site'] ); ?>" aria-labelledby="waitcast-panel-<?php echo esc_attr( $waitcast_key ); ?>-label" <?php disabled( ! $waitcast_own ); ?> <?php echo $waitcast_invalid( $waitcast_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<output class="wc-sound-value" for="waitcast-panel-<?php echo esc_attr( $waitcast_key ); ?>" data-wc-sound-show="<?php echo esc_attr( $waitcast_volume['show'] ); ?>"><?php echo esc_html( $waitcast_at . '%' ); ?></output>
+						<?php if ( '' !== $waitcast_volume['test'] ) : ?>
+							<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test" data-wc-sound-test="<?php echo esc_attr( $waitcast_volume['test'] ); ?>">
+								<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Test', 'waitcast' ); ?></span>
+							</button>
+						<?php endif; ?>
+						<p class="description">
+							<?php
+							if ( 'chime_volume' === $waitcast_key ) {
+								/* translators: 1: lowest value, 2: highest value, both in percent. */
+								echo esc_html( sprintf( __( 'From %1$d%% to %2$d%%.', 'waitcast' ), Config::VOLUMES[ $waitcast_key ][0], Config::VOLUMES[ $waitcast_key ][1] ) );
+							} else {
+								/* translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content. */
+								$waitcast_cap = __( 'From %1$d%% up to %2$s%% now: the chime volume minus %3$d.', 'waitcast' );
+								echo wp_kses(
+									sprintf( esc_html( $waitcast_cap ), Config::VOLUMES[ $waitcast_key ][0], '<span data-wc-sound-show="cap">' . esc_html( (string) $waitcast_top ) . '</span>', Settings::CONTENT_GAP ),
+									array( 'span' => array( 'data-wc-sound-show' => true ) )
+								);
+							}
+							?>
+						</p>
+						<?php $waitcast_reason( $waitcast_key ); ?>
 					</div>
-					<div class="wc-admin-field">
-						<label for="waitcast-panel-content_volume"><?php echo esc_html( $waitcast_volumes['content_volume']['label'] ); ?></label>
-						<input id="waitcast-panel-content_volume" class="small-text" type="number" name="content_volume" min="<?php echo esc_attr( (string) Config::VOLUMES['content_volume'][0] ); ?>" max="<?php echo esc_attr( (string) Config::VOLUMES['content_volume'][1] ); ?>" placeholder="<?php echo esc_attr( (string) $waitcast_volumes['content_volume']['site'] ); ?>" value="<?php echo esc_attr( $values['content_volume'] ); ?>" <?php echo isset( $errors['content_volume'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-volumes-help waitcast-panel-content_volume-error"' : 'aria-describedby="waitcast-panel-volumes-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
-						<?php $waitcast_reason( 'content_volume' ); ?>
-					</div>
-					<div class="wc-admin-field">
-						<label for="waitcast-panel-stream_volume"><?php echo esc_html( $waitcast_volumes['stream_volume']['label'] ); ?></label>
-						<input id="waitcast-panel-stream_volume" class="small-text" type="number" name="stream_volume" min="<?php echo esc_attr( (string) Config::VOLUMES['stream_volume'][0] ); ?>" max="<?php echo esc_attr( (string) Config::VOLUMES['stream_volume'][1] ); ?>" placeholder="<?php echo esc_attr( (string) $waitcast_volumes['stream_volume']['site'] ); ?>" value="<?php echo esc_attr( $values['stream_volume'] ); ?>" <?php echo isset( $errors['stream_volume'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-volumes-help waitcast-panel-stream_volume-error"' : 'aria-describedby="waitcast-panel-volumes-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
-						<?php $waitcast_reason( 'stream_volume' ); ?>
-					</div>
-				</div>
+				<?php endforeach; ?>
 			</section>
+
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-diagnostic-title">
 				<h2 id="waitcast-panel-diagnostic-title">
 					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

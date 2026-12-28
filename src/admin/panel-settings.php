@@ -216,7 +216,7 @@ final class PanelSettings {
 	/**
 	 * The posted form as {@see Config::save()} takes it. A checkbox left
 	 * unticked posts nothing, which here means off; no queue ticked means
-	 * every queue.
+	 * every queue, and a volume whose toggle is off follows the site.
 	 *
 	 * @param array<string, mixed> $post The post.
 	 * @return array<string, mixed>
@@ -230,8 +230,13 @@ final class PanelSettings {
 		if ( isset( $post['theme'] ) ) {
 			$input['theme'] = LocationsPage::text( $post['theme'] );
 		}
-		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'chime_volume', 'content_volume', 'stream_volume' ) as $key ) {
+		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
+		}
+		// A volume whose toggle is off follows the site (#1021): its slider,
+		// which always has a value, counts only while the toggle is on.
+		foreach ( array_keys( Config::VOLUMES ) as $key ) {
+			$input[ $key ] = '1' === ( $post[ $key . '_own' ] ?? '' ) ? LocationsPage::text( $post[ $key ] ?? '' ) : '';
 		}
 		foreach ( self::SWITCHES as $key ) {
 			$input[ $key ] = '1' === ( $post[ $key ] ?? '' );
