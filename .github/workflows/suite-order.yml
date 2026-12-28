@@ -72,9 +72,12 @@ jobs:
       # A PDF item is converted with Imagick and Ghostscript (#650), and
       # Ubuntu's ImageMagick policy forbids reading PDF by default.
       - name: Install the PDF reader
+        # A slow mirror once held this step for 13 minutes (#982): the
+        # runner image may already carry Ghostscript, nothing else is
+        # pulled in, and the step gives up rather than hold the job.
+        timeout-minutes: 5
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q ghostscript
+          command -v gs > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends -o Acquire::Retries=3 ghostscript; }
           for policy in /etc/ImageMagick-*/policy.xml; do
             [ -f "$policy" ] && sudo sed -i '/pattern="PDF"/d' "$policy"
           done
