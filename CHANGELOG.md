@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The issuer's step bookkeeping is tested** (#802). What a step clears (the choice, the sector, the countdown, the receipt's code, the error lines), what the chip names, the level cards, a ticket's colour without its ink and the camera on an older device library are each seen to fail under a mutation.
 - **The issuer's booking reads and booking steps are tested** (#802). A read refused off its screen or while another is out, a booking read after the person left, every answer the site can give, the booking's header, lists and what it forgets are each seen to fail under a mutation.
+- **The issuer's month grid, keypads and lookup are tested** (#802). The earliest month whatever the order, the week's heads, each open day's label, today off the browser clock, the e-mail and CPF or RF keys and their limits, one lookup at a time and a queue issuer that keeps an access setting are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 
