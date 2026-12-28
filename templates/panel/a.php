@@ -19,9 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<header class="wc-panel-head"><?php require WaitCast\Panel\Layouts::partial( 'head', __DIR__ ); ?></header>
 		<?php
 		require WaitCast\Panel\Layouts::partial( 'call', __DIR__ );
-		require WaitCast\Panel\Layouts::partial( 'previous', __DIR__ );
-		require WaitCast\Panel\Layouts::partial( 'next', __DIR__ );
-		require WaitCast\Panel\Layouts::partial( 'offline', __DIR__ );
 		?>
+		<div class="wc-panel-lists">
+			<?php
+			require WaitCast\Panel\Layouts::partial( 'previous', __DIR__ );
+			require WaitCast\Panel\Layouts::partial( 'next', __DIR__ );
+			?>
+		</div>
+		<?php require WaitCast\Panel\Layouts::partial( 'offline', __DIR__ ); ?>
 	</aside>
 </div>

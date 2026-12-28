@@ -289,6 +289,43 @@
 	}
 
 	/**
+	 * Show as many of a list's items as its box holds, in order, and the
+	 * ellipsis after them when any ticket is left out, here or by the board
+	 * (#1030). The list's box is what the layout gives it, with its overflow
+	 * hidden, so a list that would run past it, down or across, loses its
+	 * last items until it fits; the first always stays.
+	 *
+	 * @param {Element}  list The list.
+	 * @param {?Element} more The ellipsis.
+	 * @param {boolean}  past Whether the board already left tickets out.
+	 * @return {number} How many items were left out here.
+	 */
+	function trimList( list, more, past ) {
+		var items = Array.prototype.filter.call( list.children, function ( el ) {
+			return el.hasAttribute( 'data-waitcast-item' );
+		} );
+		items.forEach( function ( el ) {
+			el.hidden = false;
+		} );
+		if ( more ) {
+			more.hidden = ! past;
+		}
+		var over = function () {
+			return list.scrollHeight > list.clientHeight + 1 || list.scrollWidth > list.clientWidth + 1;
+		};
+		var cut = 0;
+		for ( var i = items.length - 1; i > 0 && over(); i-- ) {
+			items[ i ].hidden = true;
+			cut++;
+			// Shown now, it takes its own room, which the loop then measures.
+			if ( more ) {
+				more.hidden = false;
+			}
+		}
+		return cut;
+	}
+
+	/**
 	 * A call's tokens.
 	 *
 	 * @param {?Object} call The call, or null.
@@ -355,7 +392,29 @@
 		// length (#759): the call's and the next tickets'. So do the site's
 		// name and the line beside it, which share one row (#816).
 		if ( rootEl ) {
-			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-next-ticket, .wc-panel-logo > span, .wc-panel-now', win );
+			Fit.watch( rootEl, '.wc-panel-ticket, .wc-panel-previous-ticket, .wc-panel-next-ticket, .wc-panel-logo > span, .wc-panel-now', win );
+		}
+		// The next tickets are trimmed to their box again when it changes
+		// size, and when a web font changes theirs (#1030).
+		var trimPending = false;
+		var trimSoon = function () {
+			if ( trimPending ) {
+				return;
+			}
+			trimPending = true;
+			( win.requestAnimationFrame || function ( fn ) {
+				return win.setTimeout( fn, 16 );
+			} ).call( win, function () {
+				trimPending = false;
+				trimNext();
+			} );
+		};
+		var sizes = win.ResizeObserver ? new win.ResizeObserver( trimSoon ) : null;
+		if ( 'function' === typeof win.addEventListener ) {
+			win.addEventListener( 'resize', trimSoon );
+		}
+		if ( doc.fonts && doc.fonts.addEventListener ) {
+			doc.fonts.addEventListener( 'loadingdone', trimSoon );
 		}
 		var layout = null;
 		// The tokens the current theme set on the root (#777).
@@ -798,11 +857,26 @@
 					}
 				} );
 			}
-			var more = entry.el.querySelector( '[data-waitcast-panel="more"]' );
-			if ( more ) {
-				more.hidden = ! ( data.more > 0 );
-			}
 			entry.el.hidden = 0 === data.next.length && ! ( data.more > 0 );
+			if ( sizes ) {
+				sizes.disconnect();
+				if ( list ) {
+					sizes.observe( list );
+				}
+			}
+			trimNext();
+		}
+
+		/**
+		 * Fit the next tickets to the list's box (#1030).
+		 */
+		function trimNext() {
+			var entry = regions.next;
+			var list = entry ? entry.el.querySelector( '[data-waitcast-list]' ) : null;
+			if ( ! list || ! board ) {
+				return;
+			}
+			trimList( list, entry.el.querySelector( '[data-waitcast-panel="more"]' ), board.more > 0 );
 		}
 
 		/**
@@ -843,6 +917,9 @@
 			var closed = ! queued && false === data.issuing;
 			fill( 'call', rests ? { resting: 1 } : Object.assign( callValues( current ), {
 				queued: queued,
+				// How many wait, in the form for one or for more (#1030).
+				queued_one: 1 === queued ? 1 : 0,
+				queued_many: queued > 1 ? queued : 0,
 				// 1 or 0: `present()` counts false as a value.
 				closed: closed ? 1 : 0,
 				open: ! queued && ! closed ? 1 : 0,
@@ -1655,6 +1732,7 @@
 		createPanel: createPanel,
 		fillText: fillText,
 		fillRegion: fillRegion,
+		trimList: trimList,
 		present: present,
 		POLL_EVERY: POLL_EVERY,
 		POLL_OFFLINE: POLL_OFFLINE,

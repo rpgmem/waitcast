@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The loudness measurement is tested where mutation found it unchecked** (#802). The K-weighting against BS.1770's published coefficients, both gates, the block step, the true peak against brute-force oversampling, the stored-value ranges, the makeup rendered through the compressor, and the browser boot.
 - **The panel's stream player is tested where mutation found it unchecked** (#802). The http origin, a turn only on a playlist, the first video and the playlist's size before aiming, each video's time across moves, early ends, play and restart, the kicks of a stopped player, the timers it drops, the HLS element and play promise, and the browser boot.
 - **The panel's music is tested where mutation found it unchecked** (#802). Loading the next track ahead, the crossfade and what it lets go, a loaded track dropped from the list, late or stale files, the shuffle's round across both orders, whether a volume can be set, the touch asked again, and the browser boot.
+- The panel's queue fits its screen whatever waits (#1030): between calls the block says how many people wait, Previous and Next sit side by side in layout A, the next tickets show as many as fit and end in "…", every code shrinks to its box, and the call keeps the block's size in every layout.
 
 ### Fixed
 
