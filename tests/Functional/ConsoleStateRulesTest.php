@@ -124,7 +124,9 @@ final class ConsoleStateRulesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A location closed all day today.
+	 * A location closed all day today: it opens only at noon three days
+	 * on (#993). Hours of a minute after midnight today read as open
+	 * around midnight, inside the desks' margin, so the test failed there.
 	 *
 	 * @param string $name The name.
 	 */
@@ -133,10 +135,10 @@ final class ConsoleStateRulesTest extends WP_UnitTestCase {
 		OpeningHours::insert(
 			array(
 				'location_id' => $location,
-				'weekday'     => (int) wp_date( 'w', time() ),
-				'opens'       => '00:00',
-				'closes'      => '00:01',
-				'last_issue'  => '00:01',
+				'weekday'     => ( (int) wp_date( 'w', time() ) + 3 ) % 7,
+				'opens'       => '12:00',
+				'closes'      => '12:01',
+				'last_issue'  => '12:01',
 			)
 		);
 		return $location;
