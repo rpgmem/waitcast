@@ -47,6 +47,7 @@
 		}
 		var chime = card.querySelector( '[data-wc-sound-chime]' );
 		var content = card.querySelector( '[data-wc-sound-content]' );
+		var stream = card.querySelector( '[data-wc-sound-stream]' );
 		var lowered = card.querySelector( '[data-wc-sound-lowered]' );
 		var gap = Number( card.getAttribute( 'data-wc-sound-gap' ) ) || 20;
 		if ( ! chime || ! content ) {
@@ -79,8 +80,13 @@
 					lowered.hidden = true;
 				}
 			}
+			// The streams' volume (#1015) keeps the same distance from the chime.
+			if ( stream && Number( stream.value ) > top ) {
+				stream.value = String( top );
+			}
 			show( 'chime', chime.value + '%' );
 			show( 'content', content.value + '%' );
+			show( 'stream', stream ? stream.value + '%' : '' );
 			show( 'content-plain', content.value );
 			show( 'cap', String( top ) );
 		}
@@ -173,6 +179,11 @@
 		content.addEventListener( 'input', function () {
 			sync( false );
 		} );
+		if ( stream ) {
+			stream.addEventListener( 'input', function () {
+				sync( false );
+			} );
+		}
 		card.addEventListener( 'click', function ( event ) {
 			var el = event.target && event.target.closest ? event.target.closest( '[data-wc-sound-test]' ) : null;
 			if ( el ) {

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A volume of its own for the streams and embedded videos** (#1015). YouTube, Vimeo and HLS play at the new **Streams and embedded videos volume** on the Sound card (15–80%, 45% by default, under the same chime cap as the content): their audio escapes the site's loudness gain, and YouTube plays about 4 dB above the site's files.
+
 ### Changed
 
 - **The issuer's step bookkeeping is tested** (#802). What a step clears (the choice, the sector, the countdown, the receipt's code, the error lines), what the chip names, the level cards, a ticket's colour without its ink and the camera on an older device library are each seen to fail under a mutation.
@@ -21,6 +25,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel's sync group, a video drawn and drawn again, and its online videos' turns are tested** (#802). Items outside their hours, a group with nothing ready, the card's time in a slot, a lone video coming again, a new video's attributes and a playlist's turns are each seen to fail under a mutation.
 - **The panel's controller is tested where mutation found it unchecked** (#802). The call queue and its rest, alerts held behind a message, the loading screen, answers the site gives, the notice screen and the page's events before the panel starts are each seen to fail under a mutation.
 - **The operator's console is tested where mutation found it unchecked** (#802). The requests and their pages, the alert's notes, the work screen drawn from each answer, the Return and reclassify holds, the tabs, every action's route and the page's own start are each seen to fail under a mutation.
+
+### Fixed
+
+- **A volume change reaches a running panel, and a YouTube or Vimeo video follows its volume** (#1015). The board carries the chime, content and streams volumes, so a panel applies a change within seconds, without reloading; an embedded player was unmuted at its maximum whatever the setting.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 

@@ -106,6 +106,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
 				'call_volume'     => Settings::CHIME_VOLUME_DEFAULT,
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
+				'stream_volume'   => Settings::STREAM_VOLUME_DEFAULT,
 				'loading_logo'    => false,
 				'follow_accent'   => Settings::FOLLOW_ACCENT_DEFAULT,
 				'console_wake'    => false,
@@ -307,13 +308,43 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( array( 30, 30, 75, 80 ), array( Settings::contentCap( 40 ), Settings::contentCap( 50 ), Settings::contentCap( 95 ), Settings::contentCap( 110 ) ) );
 	}
 
+	public function test_the_streams_volume_keeps_its_range_and_the_content_s_distance_from_the_chime(): void {
+		self::assertSame( 45, Settings::sanitize( array() )['stream_volume'], 'About 4 dB under the content\'s default (#1015).' );
+		$cases = array(
+			// chime, streams posted => streams kept.
+			array( 90, 45, 45 ),
+			array( 90, 15, 15 ),
+			array( 90, 14, 15 ),
+			array( 90, 70, 70 ),
+			array( 90, 71, 70 ),
+			array( 100, 80, 80 ),
+			array( 100, 81, 80 ),
+			array( 60, 60, 40 ),
+			array( 50, 80, 30 ),
+			array( 90, 'loud', 45 ),
+		);
+		foreach ( $cases as [ $call, $stream, $kept ] ) {
+			$clean = Settings::sanitize(
+				array(
+					'call_volume'   => $call,
+					'stream_volume' => $stream,
+				)
+			);
+			self::assertSame( $kept, $clean['stream_volume'], var_export( array( $call, $stream ), true ) );
+		}
+		Settings::update( array( 'stream_volume' => 30 ) );
+		self::assertSame( 30, Settings::streamVolume() );
+	}
+
 	public function test_the_panels_tab_prints_the_sound_card(): void {
-		Settings::update( array( 'call_volume' => 80, 'content_volume' => 45 ) );
+		Settings::update( array( 'call_volume' => 80, 'content_volume' => 45, 'stream_volume' => 35 ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$html = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'data-wc-sound data-wc-sound-gap="20"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[call_volume]" value="80" min="50" max="100"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[content_volume]" value="45" min="30" max="80"', $html );
+		self::assertStringContainsString( 'data-wc-sound-stream name="waitcast_settings[stream_volume]" value="35" min="15" max="80"', $html );
+		self::assertStringContainsString( 'Streams and embedded videos volume', $html );
 		self::assertStringContainsString( 'Chime volume', $html );
 		self::assertMatchesRegularExpression( '#<span class="wc-sound-label">Voice</span>\s*<strong class="wc-sound-value">100%</strong>#', $html, 'The voice shows as the fixed reference (#320).' );
 		self::assertStringContainsString( '<span data-wc-sound-show="cap">60</span>', $html );

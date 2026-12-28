@@ -608,3 +608,62 @@ describe( 'an HLS stream', () => {
 		expect( document.head.querySelectorAll( 'script' ) ).toHaveLength( 3 );
 	} );
 } );
+
+describe( 'a stream\'s volume (#1015)', () => {
+	const commands = ( sent ) => sent.map( ( item ) => item.data.func + ( item.data.args.length ? ':' + item.data.args[ 0 ] : '' ) );
+
+	it( 'unmutes YouTube at the volume it was opened with, and follows a new one', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { volume: 0.45 } );
+		made.level( 0.3 );
+		expect( sent ).toEqual( [], 'A volume asked for before the player answers waits for it.' );
+		from( '{"event":"initialDelivery","info":{}}' );
+		made.mute( false );
+		expect( commands( sent ).slice( -3 ) ).toEqual( [ 'unMute', 'setVolume:30', 'playVideo' ] );
+		const at = sent.length;
+		made.level( 0.456 );
+		expect( commands( sent.slice( at ) ) ).toEqual( [ 'unMute', 'setVolume:46' ] );
+		const muted = sent.length;
+		made.mute( true );
+		made.level( 0.6 );
+		expect( commands( sent.slice( muted ) ) ).toEqual( [ 'mute', 'playVideo', 'mute' ] );
+		made.close();
+	} );
+
+	it( 'sets Vimeo\'s volume on its own scale, and only once unmuted', () => {
+		const { made, sent, from } = player( 'vimeo', VIMEO, { volume: 0.45 } );
+		from( { event: 'ready' }, 'https://player.vimeo.com' );
+		made.mute( false );
+		expect( sent.slice( -2 ).map( ( item ) => item.data ) ).toEqual( [ { method: 'setVolume', value: 0.45 }, { method: 'play' } ] );
+		const at = sent.length;
+		made.level( 0.2 );
+		expect( sent.slice( at ).map( ( item ) => item.data ) ).toEqual( [ { method: 'setMuted', value: false }, { method: 'setVolume', value: 0.2 } ] );
+		made.close();
+	} );
+
+	it( 'plays at full scale where it is given no volume, or one that is not', () => {
+		[ undefined, 'loud', -0.1, 1.5 ].forEach( ( volume ) => {
+			const { made, sent, from } = player( 'vimeo', VIMEO, { volume } );
+			from( { event: 'ready' }, 'https://player.vimeo.com' );
+			made.mute( false );
+			expect( sent.slice( -2 )[ 0 ].data ).toEqual( { method: 'setVolume', value: 1 } );
+			made.close();
+		} );
+		const { made, sent, from } = player( 'vimeo', VIMEO, { volume: 0 } );
+		from( { event: 'ready' }, 'https://player.vimeo.com' );
+		made.mute( false );
+		expect( sent.slice( -2 )[ 0 ].data ).toEqual( { method: 'setVolume', value: 0 } );
+		made.close();
+	} );
+
+	it( 'sets an HLS stream\'s element to its volume', () => {
+		vi.spyOn( HTMLMediaElement.prototype, 'canPlayType' ).mockReturnValue( 'maybe' );
+		vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockReturnValue( Promise.resolve() );
+		const { made } = player( 'hls', PLAYLIST, { volume: 0.45 } );
+		expect( made.element.volume ).toBeCloseTo( 0.45 );
+		made.level( 0.7 );
+		expect( made.element.volume ).toBeCloseTo( 0.7 );
+		made.level( 'loud' );
+		expect( made.element.volume ).toBe( 1 );
+		made.close();
+	} );
+} );

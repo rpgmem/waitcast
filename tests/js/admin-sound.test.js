@@ -162,3 +162,37 @@ describe( 'the Sound card (#283)', () => {
 		await expect( controls.test( 'voice' ) ).resolves.toBeUndefined();
 	} );
 } );
+
+describe( 'the streams\' volume on the Sound card (#1015)', () => {
+	function withStream( chime, content, stream ) {
+		card( chime, content );
+		q( '[data-wc-sound-content]' ).insertAdjacentHTML( 'afterend', `<input type="range" data-wc-sound-stream min="15" max="80" value="${ stream }"><output data-wc-sound-show="stream"></output>` );
+		delete window.WaitCast;
+	}
+
+	it( 'shows it, holds it under the same cap as the content, and corrects it on load', () => {
+		withStream( 90, 70, 45 );
+		init( window );
+		const stream = q( '[data-wc-sound-stream]' );
+		expect( shown( 'stream' ) ).toBe( '45%' );
+		move( q( '[data-wc-sound-chime]' ), 55 );
+		expect( stream.value ).toBe( '35' );
+		expect( shown( 'stream' ) ).toBe( '35%' );
+		move( stream, 70 );
+		expect( stream.value ).toBe( '35' );
+		move( stream, 20 );
+		expect( shown( 'stream' ) ).toBe( '20%' );
+		expect( q( '[data-wc-sound-content]' ).value ).toBe( '35', 'The content keeps its own value.' );
+
+		withStream( 60, 30, 60 );
+		init( window );
+		expect( q( '[data-wc-sound-stream]' ).value ).toBe( '40' );
+	} );
+
+	it( 'leaves a card without it as it was', () => {
+		card();
+		init( window );
+		expect( () => move( q( '[data-wc-sound-chime]' ), 70 ) ).not.toThrow();
+		expect( q( '[data-wc-sound-content]' ).value ).toBe( '50' );
+	} );
+} );

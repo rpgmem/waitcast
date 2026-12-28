@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, forward_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, forward_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, stream_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -134,6 +134,17 @@ final class Settings {
 	public const CONTENT_GAP            = 20;
 
 	/**
+	 * The volume of the streams and embedded videos (YouTube, Vimeo, HLS),
+	 * in percent (#1015); never above the chime's minus CONTENT_GAP points.
+	 * A stream plays outside the loudness gain and the compressor, and
+	 * YouTube brings its own audio to about -14 LUFS, some 4 dB above the
+	 * content's target, so its default is 4 dB under the content's.
+	 */
+	public const STREAM_VOLUME_MIN     = 15;
+	public const STREAM_VOLUME_MAX     = 80;
+	public const STREAM_VOLUME_DEFAULT = 45;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
@@ -160,6 +171,7 @@ final class Settings {
 			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
 			'call_volume'     => self::CHIME_VOLUME_DEFAULT,
 			'content_volume'  => self::CONTENT_VOLUME_DEFAULT,
+			'stream_volume'   => self::STREAM_VOLUME_DEFAULT,
 			'loading_logo'    => false,
 			'follow_accent'   => self::FOLLOW_ACCENT_DEFAULT,
 			'console_wake'    => false,
@@ -246,6 +258,7 @@ final class Settings {
 			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
 			'call_volume'     => $chime,
 			'content_volume'  => min( self::contentCap( $chime ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
+			'stream_volume'   => min( self::contentCap( $chime ), self::clamp( $values['stream_volume'] ?? null, self::STREAM_VOLUME_MIN, self::STREAM_VOLUME_MAX, $defaults['stream_volume'] ) ),
 			'loading_logo'    => isset( $values['loading_logo'] ) ? in_array( $values['loading_logo'], array( true, 1, '1', 'on' ), true ) : $defaults['loading_logo'],
 			'follow_accent'   => Color::hex( $values['follow_accent'] ?? null ) ?? $defaults['follow_accent'],
 			'console_wake'    => isset( $values['console_wake'] ) ? in_array( $values['console_wake'], array( true, 1, '1', 'on' ), true ) : $defaults['console_wake'],
@@ -476,6 +489,13 @@ final class Settings {
 	 */
 	public static function contentVolume(): int {
 		return self::all()['content_volume'];
+	}
+
+	/**
+	 * The volume of the streams and embedded videos, in percent (#1015).
+	 */
+	public static function streamVolume(): int {
+		return self::all()['stream_volume'];
 	}
 
 	/**

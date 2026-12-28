@@ -191,6 +191,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( 'en-US', $config['locale'] );
 		self::assertSame( '', $config['logo'] );
 		self::assertSame( 'Escola Municipal', $config['site'] );
+		self::assertSame( array( '0.7', '0.45' ), array( $config['volume'], $config['stream'] ), 'The content\'s and the streams\' volumes, 0–1, as text: wp_localize_script() sends every value so (#283, #1015).' );
 		self::assertSame( '', $config['loading'], 'Without a logo the loading screen shows WaitCast\'s mark.' );
 		self::assertSame( Plugin::url() . 'libs/js/hls-light-' . Streams::HLS_VERSION . '.min.js', $config['hls'], 'A panel loads hls.js from this site (#652).' );
 		self::assertFileExists( dirname( __DIR__, 2 ) . '/libs/js/hls-light-' . Streams::HLS_VERSION . '.min.js' );

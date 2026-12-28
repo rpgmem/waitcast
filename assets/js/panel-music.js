@@ -560,6 +560,14 @@
 			name: name,
 			label: label,
 			volumeSettable: volumeSettable,
+			// A new volume for the music (#1015): a crossfade under way
+			// reads it on its next step, a track playing takes it now.
+			volume: function ( value ) {
+				MUSIC_VOLUME = value;
+				if ( audio && ! fading ) {
+					setLevel( audio, value );
+				}
+			},
 			track: function () {
 				return track;
 			},

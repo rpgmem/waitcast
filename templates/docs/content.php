@@ -387,6 +387,7 @@ DocMarkup::subheading( __( 'Volume', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Devices → Panel defaults → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
+		__( 'A YouTube or Vimeo video and an HLS stream play at the **Streams and embedded videos volume (YouTube, Vimeo, HLS)**, on the same screen, also at least 20 points below the chime.', 'waitcast' ),
 		__( 'iPhones and iPads do not let a page change the volume: there the content plays at the device\'s volume and tracks change without the fade, still without a pause.', 'waitcast' ),
 	)
 );

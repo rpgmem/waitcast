@@ -142,13 +142,26 @@
 	var loading = null;
 
 	/**
+	 * A player's volume, 0–1 (#1015): the one given, or full scale when it
+	 * is not one.
+	 *
+	 * @param {*} value The volume asked for.
+	 * @return {number} The volume.
+	 */
+	function levelOf( value ) {
+		var level = Number( value );
+		return isFinite( level ) && level >= 0 && level <= 1 ? level : 1;
+	}
+
+	/**
 	 * Open an entry's player.
 	 *
 	 * @param {Object} entry The manifest entry, with `url` and `stream`.
 	 * @param {Object} env   `window`, `document`, `hls` (hls.js's address),
+	 *                       `volume` (0–1, the level once unmuted, #1015),
 	 *                       `loop` (start again at the end instead of ending),
 	 *                       and the callbacks `onStart`, `onEnd`, `onFail`.
-	 * @return {{element: Element, ended: boolean, started: boolean, mute: Function, pause: Function, play: Function, restart: Function, close: Function}} The controller.
+	 * @return {{element: Element, ended: boolean, started: boolean, mute: Function, level: Function, pause: Function, play: Function, restart: Function, close: Function}} The controller.
 	 */
 	function open( entry, env ) {
 		var provider = entry.stream && entry.stream.provider ? String( entry.stream.provider ) : '';
@@ -237,6 +250,7 @@
 		var ready = false;
 		var muted = true;
 		var paused = false;
+		var volume = levelOf( env.volume );
 		var listen = null;
 		// A YouTube playlist (#728): its size and the video playing, as the
 		// player reports them, so the item ends with the last video only.
@@ -279,16 +293,24 @@
 			if ( ! ready ) {
 				return;
 			}
+			sound();
+			command( paused ? ( vimeo ? 'pause' : 'pauseVideo' ) : ( vimeo ? 'play' : 'playVideo' ) );
+		}
+
+		/**
+		 * Tell the player whether it is muted and, unmuted, its volume (#1015):
+		 * Vimeo takes 0–1, YouTube 0–100.
+		 */
+		function sound() {
 			if ( vimeo ) {
 				command( 'setMuted', muted );
-				command( 'setVolume', muted ? 0 : 1 );
-			} else {
-				command( muted ? 'mute' : 'unMute' );
-				if ( ! muted ) {
-					command( 'setVolume', 100 );
-				}
+				command( 'setVolume', muted ? 0 : volume );
+				return;
 			}
-			command( paused ? ( vimeo ? 'pause' : 'pauseVideo' ) : ( vimeo ? 'play' : 'playVideo' ) );
+			command( muted ? 'mute' : 'unMute' );
+			if ( ! muted ) {
+				command( 'setVolume', Math.round( volume * 100 ) );
+			}
 		}
 
 		function started() {
@@ -508,6 +530,12 @@
 				muted = !! on;
 				apply();
 			},
+			level: function ( value ) {
+				volume = levelOf( value );
+				if ( ready ) {
+					sound();
+				}
+			},
 			pause: function () {
 				paused = true;
 				win.clearTimeout( clock );
@@ -560,6 +588,7 @@
 		var video = doc.createElement( 'video' );
 		var engine = null;
 		video.className = 'wc-panel-stream';
+		video.volume = levelOf( env.volume );
 		video.muted = true;
 		video.setAttribute( 'muted', '' );
 		video.autoplay = true;
@@ -612,6 +641,9 @@
 			mute: function ( on ) {
 				video.muted = !! on;
 			},
+			level: function ( value ) {
+				video.volume = levelOf( value );
+			},
 			pause: function () {
 				video.pause();
 			},
@@ -651,6 +683,7 @@
 		var api = {
 			element: el,
 			mute: parts.mute,
+			level: parts.level,
 			pause: parts.pause,
 			play: parts.play,
 			restart: parts.restart,

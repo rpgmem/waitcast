@@ -810,13 +810,30 @@
 			doc.addEventListener( 'waitcast:sound-test', function ( event ) {
 				test( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:volumes', function ( event ) {
+				volumes( event.detail );
+			} );
 			var el = button();
 			if ( el ) {
 				el.addEventListener( 'click', unlock );
 			}
 		}
 
+		/**
+		 * Take the chime's volume from a board (#1015), for the calls after
+		 * it; a value that is not a volume keeps the one in use.
+		 *
+		 * @param {?Object} levels `{ chime }`, 0–1.
+		 */
+		function volumes( levels ) {
+			var chimeAt = Number( levels && levels.chime );
+			if ( isFinite( chimeAt ) && chimeAt > 0 && chimeAt <= 1 ) {
+				level = chimeAt;
+			}
+		}
+
 		return {
+			volumes: volumes,
 			start: start,
 			announce: announce,
 			notice: notice,
