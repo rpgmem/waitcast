@@ -1272,7 +1272,7 @@ describe( 'the follow page\'s token, drawing and asking, at their edges (#802)',
 	} );
 
 	it( 'reads a percent-encoded token, and refuses one with anything before or after it', () => {
-		expect( tokenOf( '#' + TOKEN.replace( 'a', '%61' ) ) ).toBe( TOKEN );
+		expect( tokenOf( '#%61' + TOKEN.slice( 1 ) ) ).toBe( TOKEN );
 		expect( tokenOf( '#x' + TOKEN ) ).toBe( '' );
 		expect( tokenOf( '#' + TOKEN + 'x' ) ).toBe( '' );
 		expect( tokenOf( TOKEN.slice( 0, 20 ) + '#' + TOKEN.slice( 20 ) ) ).toBe( '', 'Only a leading # is the fragment\'s.' );
