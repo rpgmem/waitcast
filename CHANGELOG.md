@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel's screen key, a whole video's room, subtitles, captions and the board's numbers are tested** (#802). What keeps an item on screen or draws it again, the room above or beside a video and the blurred copy past BLUR_MATCH, the subtitles' end and box, a middle caption and the figures the board sends are each seen to fail under a mutation.
 - **How the panel starts a video is tested** (#802). A sync member joining before, during or after an opening card, the card's timer, a voiced video held by a call, the drawn frame's canvas and every refused or promise-less play are each seen to fail under a mutation.
 - **The panel's sound test, a call's release, a message's pause and the page's events are tested** (#802). The reference tone's level and wiring, the sampled track, a release with no call, a second call, the stage's size, a PDF of two pages, starting and stopping, and every page event before and after the player are each seen to fail under a mutation.
+- **The panel's sync group, a video drawn and drawn again, and its online videos' turns are tested** (#802). Items outside their hours, a group with nothing ready, the card's time in a slot, a lone video coming again, a new video's attributes and a playlist's turns are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 
