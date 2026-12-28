@@ -282,3 +282,16 @@ describe( 'in the browser (#748)', () => {
 		expect( Object.keys( sandbox.window.WaitCast.music ) ).toEqual( [ 'create', 'fadeFor', 'PREPARE_AHEAD', 'MUSIC_FADE_STEP' ] );
 	} );
 } );
+
+describe( 'a new volume (#1015)', () => {
+	it( 'sets the track playing to it, and the next track plays at it', async () => {
+		const { music, s, env } = mount();
+		music.volume( 0.3 );
+		expect( env.setLevel ).not.toHaveBeenCalled();
+		music.music();
+		await settle();
+		expect( env.setLevel ).toHaveBeenLastCalledWith( s.players[ 0 ], 0.3 );
+		music.volume( 0.5 );
+		expect( env.setLevel ).toHaveBeenLastCalledWith( s.players[ 0 ], 0.5 );
+	} );
+} );

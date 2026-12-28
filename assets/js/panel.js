@@ -1298,6 +1298,9 @@
 			emergency( data.emergency || null );
 			diagnostic( data.diagnostic || null );
 			soundTest( data.sound_test || null );
+			// The site's volumes (#1015), so a change in the Sound card
+			// reaches the players on this board, not on the next load.
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:volumes', { detail: data.volumes || null } ) );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			announce( data, options.repeat );

@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, stream_volume: int, loading_logo: bool, follow_accent: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  * @var list<array{location: string, panels: array<int, string>}> $panels
  */
@@ -373,6 +373,21 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						$waitcast_lowered = __( 'The content was lowered to %1$s%% to stay %2$d points below the chime.', 'waitcast' );
 						echo wp_kses(
 							sprintf( esc_html( $waitcast_lowered ), '<span data-wc-sound-show="content-plain"></span>', Settings::CONTENT_GAP ),
+							array( 'span' => array( 'data-wc-sound-show' => true ) )
+						);
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-stream-volume"><?php esc_html_e( 'Streams and embedded videos volume (YouTube, Vimeo, HLS)', 'waitcast' ); ?></label>
+					<input id="waitcast-stream-volume" class="wc-sound-range" type="range" data-wc-sound-stream name="<?php echo esc_attr( $waitcast_name ); ?>[stream_volume]" value="<?php echo esc_attr( (string) $settings['stream_volume'] ); ?>" min="<?php echo esc_attr( (string) Settings::STREAM_VOLUME_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::STREAM_VOLUME_MAX ); ?>" step="1">
+					<output class="wc-sound-value" for="waitcast-stream-volume" data-wc-sound-show="stream"><?php echo esc_html( $settings['stream_volume'] . '%' ); ?></output>
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content. */
+						$waitcast_stream_cap = __( 'From %1$d%% up to %2$s%% now: the chime volume minus %3$d. A stream plays its own audio, which the site cannot measure, and YouTube plays louder than the site\'s files, so it has a volume of its own.', 'waitcast' );
+						echo wp_kses(
+							sprintf( esc_html( $waitcast_stream_cap ), Settings::STREAM_VOLUME_MIN, '<span data-wc-sound-show="cap">' . esc_html( (string) Settings::contentCap( $settings['call_volume'] ) ) . '</span>', Settings::CONTENT_GAP ),
 							array( 'span' => array( 'data-wc-sound-show' => true ) )
 						);
 						?>

@@ -308,8 +308,11 @@ final class DevicePage {
 				'logo'     => esc_url_raw( self::logo() ),
 				'site'     => get_bloginfo( 'name' ),
 				// The content's volume, 0–1, for the music and the videos
-				// with sound (#283); read when the page loads, as the voice's.
+				// with sound (#283), until the first board brings the live one.
 				'volume'   => Settings::contentVolume() / 100,
+				// The streams' and embedded videos' volume, 0–1 (#1015); both
+				// follow the board's `volumes` once it arrives.
+				'stream'   => Settings::streamVolume() / 100,
 				// The loading screen's mark (#307): the logo above, or
 				// WaitCast's own, which the template prints.
 				'loading'  => Settings::loadingLogo() && '' !== self::logo(),

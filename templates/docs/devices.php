@@ -402,7 +402,7 @@ DocMarkup::options(
 );
 
 DocMarkup::heading( 'devices', 'volumes', 'music', $waitcast_sections['volumes'] );
-DocMarkup::para( __( 'The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen\'s order. The content pauses during each call and goes on after it. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ) );
+DocMarkup::para( __( 'The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen\'s order. The content pauses during each call and goes on after it. A panel takes a change on its next request, within a few seconds, without reloading.', 'waitcast' ) );
 DocMarkup::table(
 	array( __( 'Sound', 'waitcast' ), __( 'Volume', 'waitcast' ) ),
 	array(
@@ -410,6 +410,7 @@ DocMarkup::table(
 		array( __( 'Voice', 'waitcast' ), __( 'Always 100%: it is the device\'s own and can only be lowered. It is the reference, so set the panel\'s TV or speaker by ear on it.', 'waitcast' ) ),
 		array( __( '**Chime volume**', 'waitcast' ), __( 'From 50% to 100%, 90% by default.', 'waitcast' ) ),
 		array( __( '**Content volume (music and videos with sound)**', 'waitcast' ), __( 'From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so.', 'waitcast' ) ),
+		array( __( '**Streams and embedded videos volume (YouTube, Vimeo, HLS)**', 'waitcast' ), __( 'From 15% to 80%, 45% by default, and never above the chime volume minus 20 points. A stream plays its own audio, which the site cannot measure or even out, and YouTube plays louder than the site\'s files, so it has a volume of its own; it has no test button, since there is no stream to test it with.', 'waitcast' ) ),
 	)
 );
 DocMarkup::subheading( __( 'Testing the sound', 'waitcast' ) );

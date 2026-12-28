@@ -235,7 +235,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume, hls: opts.hls }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays, stream: opts.stream } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume, stream: opts.streamVolume, hls: opts.hls }, device, fetch, qr: opts.qr, random: opts.random, plays: opts.plays, stream: opts.stream } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -6133,6 +6133,7 @@ describe( 'the page\'s events, before the player and after (#802)', () => {
 		send( 'waitcast:sound-test', { what: 'content', content: 50 } );
 		send( 'waitcast:speaking', false );
 		send( 'waitcast:figures', null );
+		send( 'waitcast:volumes', { content: 0.5 } );
 		send( 'waitcast:status', null );
 		send( 'waitcast:message', null );
 		send( 'waitcast:emergency', null );
@@ -6147,6 +6148,17 @@ describe( 'the page\'s events, before the player and after (#802)', () => {
 		expect( waitcast.content.state().running ).toBe( true );
 		waitcast.content.state();
 		expect( errors ).toEqual( [] );
+	} );
+
+	it( 'hands a player the volumes of every board, the one before it and the ones after', async () => {
+		load( null );
+		send( 'waitcast:volumes', { content: 0.5 } );
+		send( 'waitcast:device', { kind: 'panel' } );
+		await flush();
+		await flush();
+		expect( FakeAudio.last.volume ).toBe( 0.5 );
+		send( 'waitcast:volumes', { content: 0.6 } );
+		expect( FakeAudio.last.volume ).toBe( 0.6 );
 	} );
 
 	it( 'hands a late player the figures and the message the page already had', async () => {
@@ -6368,6 +6380,74 @@ describe( 'a video drawn, and drawn again (#802)', () => {
 		expect( env.URL.revokeObjectURL.mock.calls.length ).toBeGreaterThan( 0 );
 		expect( media.querySelectorAll( 'video, img' ) ).toHaveLength( 1 );
 		expect( shownId ).toBeDefined();
+		content.stop();
+	} );
+} );
+
+describe( 'the volumes a board brings (#1015)', () => {
+	function fakeStream() {
+		const opened = [];
+		return {
+			opened,
+			open( item, env ) {
+				const made = { element: document.createElement( 'iframe' ), env, levels: [], mute: () => {}, pause: () => {}, play: () => {}, restart: () => {}, close: () => {}, level: ( value ) => made.levels.push( value ) };
+				made.element.className = 'wc-panel-stream';
+				opened.push( made );
+				return made;
+			},
+		};
+	}
+
+	it( 'opens a stream at the page\'s streams volume, full scale where it names none, and changes it live', async () => {
+		const stream = entry( 1, 'stream', { url: 'https://www.youtube-nocookie.com/embed/v1', bytes: 0, seconds: 300, sound: true, stream: { provider: 'youtube', ends: 'video', live: false } } );
+		const streams = fakeStream();
+		const { content } = setup( { stream: streams, streamVolume: 0.45, request: () => answer( manifest( { items: [ stream ], music: [] } ) ) } );
+		await content.start();
+		const player = streams.opened[ 0 ];
+		expect( player.env.volume ).toBe( 0.45 );
+		content.volumes( { content: 0.7, stream: 0.3 } );
+		expect( player.levels ).toEqual( [ 0.3 ] );
+		content.volumes( { stream: 0.3 } );
+		content.volumes( { stream: 0 } );
+		content.volumes( { stream: 2 } );
+		content.volumes( { stream: 'loud' } );
+		content.volumes( null );
+		expect( player.levels ).toEqual( [ 0.3 ], 'The same volume, or one that is not, sends nothing.' );
+		content.stop();
+
+		const bare = fakeStream();
+		const plain = setup( { stream: bare, request: () => answer( manifest( { items: [ stream ], music: [] } ) ) } );
+		await plain.content.start();
+		expect( bare.opened[ 0 ].env.volume ).toBe( 1 );
+		plain.content.stop();
+	} );
+
+	it( 'sets a playing video and the music to a new content volume, and keeps one that is not', async () => {
+		const { content, media } = setup( {
+			caches: false,
+			volume: 0.4,
+			request: () => answer( manifest( { items: [ entry( 2, 'video', { sound: true } ), entry( 1, 'image' ) ], music: [ entry( 4, 'music' ) ] } ) ),
+		} );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video' );
+		expect( video.volume ).toBe( 0.4 );
+		content.volumes( { content: 0.6 } );
+		expect( video.volume ).toBe( 0.6 );
+		expect( FakeAudio.last.volume ).toBe( 0.6 );
+		[ 0, 1.2, 'loud', undefined ].forEach( ( value ) => content.volumes( { content: value } ) );
+		expect( video.volume ).toBe( 0.6 );
+		expect( FakeAudio.last.volume ).toBe( 0.6 );
+		content.stop();
+	} );
+
+	it( 'takes the volumes of a board that came before the player', async () => {
+		const streams = fakeStream();
+		const stream = entry( 1, 'stream', { url: 'https://www.youtube-nocookie.com/embed/v1', bytes: 0, seconds: 300, sound: true, stream: { provider: 'youtube', ends: 'video', live: false } } );
+		const { content } = setup( { stream: streams, request: () => answer( manifest( { items: [ stream ], music: [] } ) ) } );
+		content.volumes( { stream: 0.25 } );
+		await content.start();
+		expect( streams.opened[ 0 ].env.volume ).toBe( 0.25 );
 		content.stop();
 	} );
 } );

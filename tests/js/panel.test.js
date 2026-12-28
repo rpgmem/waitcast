@@ -354,6 +354,17 @@ describe( 'the panel', () => {
 		expect( said ).toEqual( [ 'status', 'stage' ] );
 	} );
 
+	it( 'hands each board\'s volumes to the players (#1015)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:volumes', hear );
+		device.answers.push( ok( board( { volumes: { chime: 0.9, content: 0.7, stream: 0.45 } } ) ) );
+		await panel.start();
+		panel.draw( board() );
+		document.removeEventListener( 'waitcast:volumes', hear );
+		expect( seen ).toEqual( [ { chime: 0.9, content: 0.7, stream: 0.45 }, null ] );
+	} );
+
 	it( 'hands each board\'s figures to the content player (#186)', async () => {
 		const seen = [];
 		const hear = ( event ) => seen.push( event.detail );

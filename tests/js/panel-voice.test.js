@@ -957,3 +957,28 @@ describe( 'the new-ticket alert (#546)', () => {
 		expect( site.speak ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'the chime volume a board brings (#1015)', () => {
+	const peaks = async ( voice, ctx ) => {
+		ctx.peaks.length = 0;
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		return ctx.peaks.filter( ( value ) => value > 0.01 );
+	};
+
+	it( 'chimes the next call at the new volume, and keeps it for one that is not a volume', async () => {
+		const { voice, ctx } = setup( { config: { volume: 0.6 } } );
+		voice.volumes( { chime: 0.8 } );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.8, CHIME_PEAK * 0.8 ] );
+		[ null, {}, { chime: 0 }, { chime: 1.5 }, { chime: 'loud' } ].forEach( ( levels ) => voice.volumes( levels ) );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.8, CHIME_PEAK * 0.8 ] );
+	} );
+
+	it( 'hears the board\'s volumes once started', async () => {
+		const { voice, ctx } = setup( { config: { volume: 0.6 } } );
+		voice.start();
+		document.dispatchEvent( new CustomEvent( 'waitcast:volumes', { detail: { chime: 0.9 } } ) );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.9, CHIME_PEAK * 0.9 ] );
+	} );
+} );
