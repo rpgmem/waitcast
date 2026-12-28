@@ -3682,6 +3682,14 @@ describe( 'a PDF\'s pages (#650)', () => {
 		return made;
 	};
 
+	it( 'says the page of a PDF of two (#802)', async () => {
+		const { content, media } = ready( { caches: false, request: () => answer( manifest( { items: pdf( 9, 2 ), music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( label( media ) ).toBe( '1 of 2' );
+		content.stop();
+	} );
+
 	it( 'plays the pages in a row, under one dot, saying which page is on screen', async () => {
 		const items = [ ...pdf( 9, 3 ), entry( 1, 'image' ) ];
 		const { content, media } = ready( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
@@ -5729,5 +5737,405 @@ describe( 'starting a video\'s play (#802)', () => {
 		await flush();
 		expect( media.querySelector( 'img' ) ).not.toBe( null );
 		content.stop();
+	} );
+} );
+
+describe( 'the sound test, a call and a message (#802)', () => {
+	/** A Web Audio context that records the reference tone's wiring. */
+	function toneContext( state, resume ) {
+		const wired = [];
+		const context = {
+			state,
+			currentTime: 0,
+			destination: { name: 'destination' },
+			createOscillator: () => ( { frequency: {}, connect: ( to ) => wired.push( [ 'oscillator', to.name ] ), start: () => {}, stop: () => {} } ),
+			createGain: () => {
+				const node = { name: 'gain', gain: { value: 0 }, connect: ( to ) => wired.push( [ 'gain', to.name ] ) };
+				wired.node = node;
+				return node;
+			},
+		};
+		if ( resume ) {
+			context.resume = vi.fn( () => Promise.resolve() );
+		}
+		return { context, wired };
+	}
+
+	async function toned( state, resume ) {
+		const { context, wired } = toneContext( state, resume );
+		const made = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		made.env.AudioContext = function () {
+			return context;
+		};
+		await made.content.start();
+		await flush();
+		return { made, context, wired };
+	}
+
+	it( 'plays the reference tone at the level asked, wired to the speakers, for its whole length', async () => {
+		const { made, context, wired } = await toned( 'running', true );
+		let done = false;
+		made.content.sample( 0.5 ).then( () => {
+			done = true;
+		} );
+		expect( context.resume ).not.toHaveBeenCalled();
+		expect( wired.node.gain.value ).toBeCloseTo( REFERENCE_PEAK * contentVolume( 0.5 ), 6 );
+		expect( wired.slice() ).toEqual( [ [ 'oscillator', 'gain' ], [ 'gain', 'destination' ] ] );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 - 1 );
+		expect( done ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( done ).toBe( true );
+		made.content.stop();
+	} );
+
+	it( 'plays the tone on a suspended context that cannot be resumed', async () => {
+		const { made, wired } = await toned( 'suspended', false );
+		const played = made.content.sample( 0.5 );
+		expect( wired.slice() ).toHaveLength( 2 );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
+		await played;
+		made.content.stop();
+	} );
+
+	it( 'samples any track where there is no cache, and the first downloaded one where there is', async () => {
+		const tracks = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		let made = setup( { caches: false, request: () => answer( manifest( { items: [], music: tracks } ), 200, '"e1"' ) } );
+		await made.content.start();
+		await flush();
+		const music = FakeAudio.last;
+		made.content.sample( 0.5 );
+		await flush();
+		expect( FakeAudio.last ).not.toBe( music );
+		expect( FakeAudio.last.preload ).toBe( 'auto' );
+		made.content.stop();
+
+		window.localStorage.clear();
+		made = setup( {
+			request: () => answer( manifest( { items: [], music: tracks } ), 200, '"e1"' ),
+			fetch: async ( url ) => ( /\/4\./.test( url ) ? new Response( '', { status: 404 } ) : served( url ) ),
+		} );
+		await made.content.start();
+		await flush();
+		const player = FakeAudio.last;
+		made.content.sample( 0.5 );
+		await flush();
+		expect( FakeAudio.last ).not.toBe( player, 'Track 5 is sampled, not the tone for a track never downloaded.' );
+		expect( FakeAudio.last.src ).toMatch( /^blob:wc-/ );
+		made.content.stop();
+	} );
+
+	it( 'samples with the same player each time, lets its file go once, and takes a play with no promise', async () => {
+		const { content, env } = setup();
+		await content.start();
+		await flush();
+		let played = content.sample( 0.5 );
+		await flush();
+		const sampler = FakeAudio.last;
+		const url = sampler.src;
+		sampler.onerror();
+		sampler.onerror();
+		await played;
+		expect( env.URL.revokeObjectURL.mock.calls.filter( ( call ) => call[ 0 ] === url ) ).toHaveLength( 1 );
+
+		played = content.sample( 0.5 );
+		await flush();
+		expect( FakeAudio.last ).toBe( sampler );
+		sampler.play = () => undefined;
+		sampler.duration = 100;
+		expect( () => sampler.onloadedmetadata() ).not.toThrow();
+		sampler.play = () => ( {} );
+		expect( () => sampler.onloadedmetadata() ).not.toThrow();
+		await vi.advanceTimersByTimeAsync( SAMPLE_SECONDS * 1000 );
+		await played;
+		content.stop();
+	} );
+
+	it( 'falls back to the tone when the list carries no music', async () => {
+		const made = setup( { caches: false, request: () => answer( { day: '2026-12-07', items: [] }, 200, '"e1"' ) } );
+		await made.content.start();
+		await flush();
+		const before = FakeAudio.last;
+		const played = made.content.sample( 0.5 );
+		await flush();
+		expect( FakeAudio.last ).toBe( before, 'No track to sample.' );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
+		await expect( played ).resolves.toBeUndefined();
+		made.content.stop();
+	} );
+} );
+
+describe( 'a call over a video, and a message over the panel (#802)', () => {
+	let caught;
+	let answer2;
+
+	beforeEach( () => {
+		caught = vi.fn();
+		answer2 = null;
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			return answer2 ? answer2() : Promise.resolve();
+		} );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	async function voicedVideo() {
+		window.localStorage.clear();
+		const items = [ entry( 2, 'video', { sound: true, seconds: 60 } ), entry( 1, 'image' ) ];
+		const made = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await made.content.start();
+		await flush();
+		return made;
+	}
+
+	it( 'resumes a held voiced video, catching its play, and takes one that answers nothing', async () => {
+		let made = await voicedVideo();
+		made.content.hold();
+		answer2 = () => ( { catch: caught } );
+		made.content.release();
+		expect( caught ).toHaveBeenCalledTimes( 1 );
+		made.content.stop();
+		made = await voicedVideo();
+		made.content.hold();
+		answer2 = () => undefined;
+		expect( () => made.content.release() ).not.toThrow();
+		made.content.hold();
+		answer2 = () => ( {} );
+		expect( () => made.content.release() ).not.toThrow();
+		made.content.stop();
+	} );
+
+	it( 'does nothing on a release with no call', async () => {
+		const made = await voicedVideo();
+		const play = window.HTMLMediaElement.prototype.play;
+		const before = play.mock.calls.length;
+		made.content.release();
+		expect( play.mock.calls.length ).toBe( before );
+		made.content.stop();
+	} );
+
+	it( 'counts a second call from its own start', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		content.hold();
+		await vi.advanceTimersByTimeAsync( MUSIC_HOLD / 2 );
+		content.hold();
+		await vi.advanceTimersByTimeAsync( MUSIC_HOLD / 2 + 10 );
+		expect( content.state().held ).toBe( true );
+		await vi.advanceTimersByTimeAsync( MUSIC_HOLD / 2 );
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'holds the item, its watch and its page reload while a message shows', async () => {
+		const items = [ entry( 1, 'page', { url: 'https://news.test/', bytes: 0, seconds: 10, reload: 5 } ), entry( 3, 'image' ) ];
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const frame = media.querySelector( 'iframe' );
+		const src = frame.getAttribute( 'src' );
+		content.quiet( true );
+		frame.setAttribute( 'src', 'about:blank' );
+		await vi.advanceTimersByTimeAsync( STALL_AFTER + 30000 );
+		expect( content.state().shown.id ).toBe( 1 );
+		expect( frame.getAttribute( 'src' ) ).toBe( 'about:blank', 'No reload under a message.' );
+		content.quiet( false );
+		await flush();
+		expect( src ).toContain( 'news.test' );
+		content.stop();
+	} );
+} );
+
+describe( 'the content area\'s size (#802)', () => {
+	it( 'measures the window for a stage with no size, and takes a missing density as one', async () => {
+		const image = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
+		let made = setup( { request: () => answer( manifest( { items: [ image ], music: [] } ), 200, '"e1"' ) } );
+		made.env.devicePixelRatio = 1;
+		made.env.innerWidth = 1280;
+		made.env.innerHeight = 720;
+		made.content.attach( { media: sized( document.createElement( 'div' ), 0, 0 ), playlist: null } );
+		await made.content.start();
+		await flush();
+		expect( made.fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 1 ].url ] );
+		made.content.stop();
+
+		window.localStorage.clear();
+		made = setup( { request: () => answer( manifest( { items: [ image ], music: [] } ), 200, '"e1"' ) } );
+		made.env.devicePixelRatio = 0;
+		made.content.attach( { media: sized( document.createElement( 'div' ), 1280, 720 ), playlist: null } );
+		await made.content.start();
+		await flush();
+		expect( made.fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 1 ].url ] );
+		made.content.stop();
+	} );
+} );
+
+describe( 'the page\'s events, before the player and after (#802)', () => {
+	let errors;
+	const caught = ( event ) => errors.push( event.error || event.message );
+
+	beforeEach( () => {
+		errors = [];
+		window.addEventListener( 'error', caught );
+	} );
+
+	afterEach( () => {
+		window.removeEventListener( 'error', caught );
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		delete window.Audio;
+	} );
+
+	/** The script loaded on a page whose device is `kind` from the start. */
+	function load( kind, items ) {
+		window.Audio = FakeAudio;
+		window.fetch = vi.fn( async ( url ) => served( url ) );
+		window.WaitCast = {
+			lastHour,
+			signal: Signals,
+			ticker: Ticker,
+			cards: Cards,
+			music: Music,
+			plan: Plan,
+			device: {
+				device: () => ( kind ? { kind } : null ),
+				request: vi.fn( () => answer( manifest( { items: items || [ entry( 1, 'image' ) ], music: [ entry( 4, 'music' ) ] } ), 200, '"w"' ) ),
+			},
+		};
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		return window.WaitCast;
+	}
+	const send = ( name, detail ) => document.dispatchEvent( new CustomEvent( name, { detail } ) );
+
+	it( 'takes every event quietly while there is no player yet', () => {
+		load( null );
+		send( 'waitcast:stage', null );
+		send( 'waitcast:offline', true );
+		send( 'waitcast:offline', false );
+		send( 'waitcast:call', {} );
+		document.dispatchEvent( new CustomEvent( 'waitcast:sound-test' ) );
+		send( 'waitcast:sound-test', { what: 'content', content: 50 } );
+		send( 'waitcast:speaking', false );
+		send( 'waitcast:figures', null );
+		send( 'waitcast:status', null );
+		send( 'waitcast:message', null );
+		send( 'waitcast:emergency', null );
+		expect( errors ).toEqual( [] );
+		expect( window.WaitCast.content ).toBe( undefined );
+	} );
+
+	it( 'starts at once for a page that is a panel already, without a configuration', async () => {
+		const waitcast = load( 'panel' );
+		await flush();
+		expect( waitcast.device.request ).toHaveBeenCalled();
+		expect( waitcast.content.state().running ).toBe( true );
+		waitcast.content.state();
+		expect( errors ).toEqual( [] );
+	} );
+
+	it( 'hands a late player the figures and the message the page already had', async () => {
+		load( null );
+		send( 'waitcast:figures', { served: 7, wait: 3 } );
+		send( 'waitcast:emergency', { id: 'e1' } );
+		send( 'waitcast:device', { kind: 'panel' } );
+		await flush();
+		const state = window.WaitCast.content.state();
+		expect( state.figures ).toEqual( { served: 7, wait: 3 } );
+		expect( state.quiet ).toBe( true );
+		send( 'waitcast:figures', { served: 8, wait: null } );
+		expect( window.WaitCast.content.state().figures ).toEqual( { served: 8, wait: null } );
+		send( 'waitcast:figures', null );
+		expect( window.WaitCast.content.state().figures ).toBe( null );
+	} );
+
+	it( 'plays the content\'s own sound test at the level asked, and holds for any other', async () => {
+		load( 'panel' );
+		await flush();
+		const music = FakeAudio.last;
+		send( 'waitcast:sound-test', { what: 'content', content: 30 } );
+		await flush();
+		const sampler = FakeAudio.last;
+		expect( sampler ).not.toBe( music );
+		expect( sampler.volume ).toBeCloseTo( contentVolume( 0.3 ), 6 );
+		sampler.onerror();
+		await flush();
+		sampler.src = 'fake-sampled';
+		document.dispatchEvent( new CustomEvent( 'waitcast:sound-test' ) );
+		send( 'waitcast:sound-test', { what: 'voice', content: 30 } );
+		await flush();
+		expect( window.WaitCast.content.state().held ).toBe( true );
+		expect( sampler.src ).toBe( 'fake-sampled', 'Another sound\'s test samples nothing.' );
+		expect( errors ).toEqual( [] );
+	} );
+} );
+
+describe( 'starting, stopping and the stage (#802)', () => {
+	it( 'asks once for a second start, and once more after a stop before the answer', async () => {
+		const { content, device } = setup();
+		await Promise.all( [ content.start(), content.start() ] );
+		await flush();
+		const asked = device.request.mock.calls.length;
+		content.stop();
+		await vi.advanceTimersByTimeAsync( 24 * 3600 * 1000 );
+		expect( device.request.mock.calls.length ).toBe( asked );
+
+		const late = setup();
+		const started = late.content.start();
+		late.content.stop();
+		await started;
+		const once = late.device.request.mock.calls.length;
+		await vi.advanceTimersByTimeAsync( 24 * 3600 * 1000 );
+		expect( late.device.request.mock.calls.length ).toBe( once );
+	} );
+
+	it( 'lets go of a call and a voice on a stop', async () => {
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		onTestFinished( () => vi.restoreAllMocks() );
+		const { content } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { sound: true, seconds: 60 } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( content.state().voiced ).toBe( true );
+		content.hold();
+		content.stop();
+		expect( content.state().held ).toBe( false );
+		expect( content.state().voiced ).toBe( false );
+	} );
+
+	it( 'keeps what is on screen when the same stage comes again', async () => {
+		const { content, media } = setup();
+		await content.start();
+		await flush();
+		const before = content.state().shown;
+		expect( before ).not.toBe( null );
+		content.attach( { media, playlist: null } );
+		expect( content.state().shown ).toBe( before );
+		content.stop();
+	} );
+
+	it( 'keeps the item on screen across a lost and a found connection, and a live one comes back', async () => {
+		let made = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image', { seconds: 60 } ) ], music: [] } ) ) } );
+		await made.content.start();
+		await flush();
+		const before = made.content.state().shown;
+		made.content.offline( true );
+		expect( made.content.state().shown ).toBe( before );
+		made.content.offline( false );
+		expect( made.content.state().shown ).toBe( before );
+		made.content.stop();
+
+		window.localStorage.clear();
+		made = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 60 } ) ], music: [] } ), 200, '"e1"' ) } );
+		await made.content.start();
+		await flush();
+		made.content.offline( true );
+		expect( made.content.state().shown ).toBe( null );
+		made.content.offline( false );
+		await flush();
+		expect( made.media.querySelector( 'iframe' ) ).not.toBe( null );
+		made.content.stop();
 	} );
 } );
