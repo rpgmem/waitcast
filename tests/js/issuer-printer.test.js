@@ -143,6 +143,14 @@ describe( 'paper', () => {
 		expect( paperTest( ON, NOW, CONFIG, escpos ) ).toBeNull();
 		expect( paperTest( { sample: { prefix: 'A' } }, NOW, { strings: {}, timezone: 'America/Sao_Paulo' }, escpos ) ).toMatchObject( { banner: [], header: [], code: 'A432', sector: '', length: 0 } );
 	} );
+
+	it( 'leaves every missing field empty, a general ticket without a level, and a priority one without its string', () => {
+		expect( paperTicket( {}, {}, NOW, CONFIG ) ).toMatchObject( { level: '', code: '', sector: '', place: '', service: '', follow: '' } );
+		expect( paperTicket( { type: 'general' }, ON, NOW, CONFIG ).level ).toBe( '' );
+		expect( paperTicket( { type: 'priority' }, ON, NOW, { strings: {} } ).level ).toBe( '' );
+		expect( paperTest( { sample: { prefix: 'A', service: 'X' } }, NOW, CONFIG, escpos ) ).toMatchObject( { sector: '', place: '', service: 'X', followNote: '', panelNote: '' } );
+		expect( paperTest( { sample: { prefix: 'A' } }, NOW, CONFIG, escpos ).service ).toBe( '' );
+	} );
 } );
 
 describe( 'the printer panel', () => {
@@ -345,6 +353,142 @@ describe( 'the printer panel', () => {
 		expect( part( 'panel' ).hidden ).toBe( true );
 		state( null );
 		expect( printer.state().printing ).toBeNull();
+	} );
+
+	it( 'starts empty, opens clean and says so, and shows the code or the printer step alone', async () => {
+		expect( printer.state().digits ).toBe( '' );
+		state( ON );
+		part( 'error' ).textContent = 'old';
+		expect( printer.open() ).toBe( true );
+		expect( part( 'error' ).textContent ).toBe( '' );
+		type( '123' );
+		expect( part( 'digits' ).querySelectorAll( '.is-filled' ) ).toHaveLength( 3 );
+		printer.open();
+		expect( digits() ).toBe( '', 'Opened again: the boxes are drawn empty.' );
+		expect( part( 'digits' ).querySelectorAll( '.is-filled' ) ).toHaveLength( 0 );
+		type( '123456' );
+		device.request.mockResolvedValueOnce( { ok: true } );
+		expect( await printer.confirm() ).toBe( true );
+		expect( part( 'error' ).textContent ).toBe( '' );
+		expect( part( 'printer' ).hidden ).toBe( false );
+		expect( part( 'code' ).hidden ).toBe( true );
+		printer.open();
+		expect( part( 'printer' ).hidden ).toBe( true );
+		part( 'error' ).textContent = 'old';
+		printer.close();
+		expect( part( 'error' ).textContent ).toBe( '' );
+	} );
+
+	it( 'closes a minute after it opened untouched, and every key, confirm or connect keeps it open', async () => {
+		state( ON );
+		printer.open();
+		vi.advanceTimersByTime( IDLE );
+		expect( part( 'panel' ).hidden ).toBe( true );
+		printer.open();
+		vi.advanceTimersByTime( IDLE - 1 );
+		printer.press( '1' );
+		vi.advanceTimersByTime( IDLE - 1 );
+		expect( part( 'panel' ).hidden ).toBe( false, 'A key re-arms the minute.' );
+		type( '23456' );
+		device.request.mockReturnValueOnce( new Promise( () => {} ) );
+		vi.advanceTimersByTime( IDLE - 1 );
+		printer.confirm();
+		vi.advanceTimersByTime( IDLE - 1 );
+		expect( part( 'panel' ).hidden ).toBe( false, 'Confirm re-arms the minute.' );
+	} );
+
+	it( 'takes no key while it checks a code, and only a single digit', () => {
+		state( ON );
+		printer.open();
+		printer.press( '12' );
+		printer.press( 'a1' );
+		printer.press( '1a' );
+		expect( digits() ).toBe( '' );
+		type( '123456' );
+		device.request.mockReturnValueOnce( new Promise( () => {} ) );
+		printer.confirm();
+		printer.press( 'erase' );
+		expect( printer.state().digits ).toBe( '123456' );
+	} );
+
+	it( 'reads the time from a device without a clock of its own', () => {
+		const bare = createPrinter( { window, config: CONFIG, device: { request: vi.fn() }, keyboard } );
+		bare.bind();
+		bare.update( { ...ON, setup_until: Math.floor( Date.now() / 1000 ) + 600 } );
+		expect( bare.state().shown ).toBe( 'code' );
+	} );
+
+	it( 'reads a state that is not an object as none, and lets a hold go when printing stops', () => {
+		state( 'yes' );
+		expect( printer.state().printing ).toBeNull();
+		state( ON );
+		pointer( document.querySelector( '[data-wc-issuer="logo"]' ), 'pointerdown' );
+		expect( printer.state().holding ).toBe( true );
+		state( { ...ON, print: false } );
+		expect( printer.state().holding ).toBe( false );
+	} );
+
+	it( 'opens for a setup code only while it is ahead of the clock, never over the printer step, and once per code', async () => {
+		const until = Math.floor( NOW / 1000 );
+		state( { ...ON, setup_until: until } );
+		expect( printer.state().shown ).toBeNull( 'Ending now is ended.' );
+		state( { ...ON, setup_until: String( until + 600 ) } );
+		expect( printer.state().shown ).toBeNull( 'Not a number.' );
+		state( { ...ON, setup_until: until + 600 } );
+		expect( printer.state().shown ).toBe( 'code' );
+		printer.close();
+		state( { ...ON, setup_until: until + 600 } );
+		state( { ...ON, setup_until: until + 600 } );
+		expect( printer.state().shown ).toBeNull();
+		printer.open();
+		type( '123456' );
+		device.request.mockResolvedValueOnce( { ok: true } );
+		await printer.confirm();
+		state( { ...ON, setup_until: until + 900 } );
+		expect( printer.state().shown ).toBe( 'printer', 'A new code does not take the printer step away.' );
+	} );
+
+	it( 'lets the ring go with the hold, holds once at a time, and never while the panel is open', () => {
+		state( ON );
+		const logo = document.querySelector( '[data-wc-issuer="logo"]' );
+		pointer( logo, 'pointerdown' );
+		pointer( logo, 'pointerup' );
+		vi.advanceTimersByTime( HOLD );
+		expect( logo.classList.contains( 'is-holding' ) ).toBe( false );
+		pointer( logo, 'pointerdown' );
+		pointer( logo, 'pointerdown' );
+		pointer( logo, 'pointerup' );
+		vi.advanceTimersByTime( HOLD );
+		expect( part( 'panel' ).hidden ).toBe( true, 'The first hold was dropped by the second.' );
+		printer.open();
+		type( '12' );
+		pointer( logo, 'pointerdown' );
+		vi.advanceTimersByTime( HOLD );
+		expect( digits() ).toBe( '12' );
+	} );
+
+	it( 'works on a page without the printer step, a connect button, the test button or the keys', async () => {
+		const reach = async ( page ) => {
+			page.update( ON );
+			page.open();
+			'123456'.split( '' ).forEach( ( key ) => page.press( key ) );
+			device.request.mockResolvedValueOnce( { ok: true } );
+			return page.confirm();
+		};
+		for ( const name of [ 'printer', 'test', 'keys' ] ) {
+			document.body.innerHTML = MARKUP;
+			part( name ).remove();
+			const page = createPrinter( { window, config: CONFIG, device, keyboard } );
+			expect( () => page.bind() ).not.toThrow();
+			expect( await reach( page ) ).toBe( true, name );
+		}
+		document.body.innerHTML = MARKUP;
+		part( 'usb' ).remove();
+		part( 'bluetooth' ).querySelector( 'button' ).remove();
+		const page = createPrinter( { window, config: CONFIG, device } );
+		expect( () => page.bind() ).not.toThrow();
+		expect( await reach( page ) ).toBe( true );
+		expect( part( 'bluetooth-state' ).textContent ).toBe( 'Not available here', 'The printer step was drawn.' );
 	} );
 
 	it( 'reads the time from Date.now() without a device clock, and needs a panel to show', async () => {
@@ -645,6 +789,74 @@ describe( 'connecting and printing', () => {
 		expect( printer.state().paper ).toBeNull();
 	} );
 
+	it( 'enables a connect button only where the browser reaches it and there is a link', async () => {
+		start();
+		delete window.navigator.bluetooth;
+		state( ON );
+		printer.open();
+		'123456'.split( '' ).forEach( ( key ) => printer.press( key ) );
+		device.request.mockResolvedValueOnce( { ok: true } );
+		await printer.confirm();
+		const button = ( kind ) => part( kind ).querySelector( 'button' );
+		expect( button( 'usb' ).disabled ).toBe( false );
+		expect( button( 'bluetooth' ).disabled ).toBe( true );
+		start( { noLink: true } );
+		state( ON );
+		printer.open();
+		'123456'.split( '' ).forEach( ( key ) => printer.press( key ) );
+		device.request.mockResolvedValueOnce( { ok: true } );
+		await printer.confirm();
+		expect( button( 'usb' ).disabled ).toBe( true );
+	} );
+
+	it( 'keeps the panel open on a connect or a test, and checks the paper after a print', async () => {
+		start( { paperAnswer: 'no_paper' } );
+		state( SAMPLE );
+		printer.open();
+		vi.advanceTimersByTime( IDLE - 1 );
+		printer.connect( 'usb' );
+		await flush();
+		vi.advanceTimersByTime( IDLE - 1 );
+		expect( part( 'panel' ).hidden ).toBe( false );
+		printer.printTest();
+		await flush();
+		vi.advanceTimersByTime( IDLE - 1 );
+		expect( part( 'panel' ).hidden ).toBe( false );
+		link.paper.mockClear();
+		await printer.printTicket( { code: 'A001', type: 'general' } );
+		await flush();
+		expect( link.paper ).toHaveBeenCalled();
+	} );
+
+	it( 'prints no test before printing is on', async () => {
+		start();
+		expect( await printer.printTest() ).toBe( false );
+		expect( part( 'state' ).textContent ).toBe( 'Nothing to print' );
+		expect( link.write ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reopens no bridge kept here once the issuer prints by USB or Bluetooth, and draws a reopened printer', async () => {
+		start( { stored: 'bridge' } );
+		state( ON );
+		await flush();
+		expect( link.restore ).not.toHaveBeenCalled();
+		start( { stored: 'bluetooth', paperAnswer: null } );
+		state( ON );
+		await flush();
+		expect( part( 'state' ).textContent ).toBe( 'Printer ready' );
+	} );
+
+	it( 'redraws when the link says the printer changed', async () => {
+		start();
+		state( ON );
+		await printer.connect( 'usb' );
+		await flush();
+		expect( part( 'state' ).textContent ).toBe( 'Printer ready' );
+		link.open = null;
+		link.change();
+		expect( part( 'state' ).textContent ).toBe( 'Disconnected' );
+	} );
+
 	it( 'works without storage', async () => {
 		start();
 		const getItem = vi.spyOn( window.Storage.prototype, 'getItem' ).mockImplementation( () => {
@@ -752,6 +964,20 @@ describe( 'a test asked from Devices', () => {
 		printer.update( SAMPLE );
 		expect( await printer.answerTest( { id: 'c6', until: UNTIL } ) ).toBe( 'failed' );
 		expect( told().map( ( body ) => body.result ) ).toEqual( [ 'failed' ] );
+	} );
+
+	it( 'answers "no sample" without the encoder, and prints without any device', async () => {
+		start( { stored: 'bluetooth' } );
+		const bare = createPrinter( { window, config: CONFIG, device, link } );
+		bare.update( SAMPLE );
+		await vi.waitFor( () => expect( link.current() ).not.toBeNull() );
+		expect( await bare.answerTest( { id: 'fake-t1', until: UNTIL } ) ).toBe( 'no_sample' );
+		const mute = createPrinter( { window, config: CONFIG, device: { now: () => NOW }, escpos, link } );
+		mute.update( SAMPLE );
+		expect( await mute.answerTest( { id: 'fake-t3', until: UNTIL } ) ).toBe( 'printed', 'A device that cannot ask the site.' );
+		const alone = createPrinter( { window, config: CONFIG, escpos, link } );
+		alone.update( SAMPLE );
+		expect( await alone.answerTest( { id: 'fake-t2', until: Math.floor( Date.now() / 1000 ) + 600 } ) ).toBe( 'printed', 'Its own clock, and no device to tell.' );
 	} );
 
 	it( 'keeps its result when the site cannot be told, and needs no device to print', async () => {
@@ -1032,6 +1258,108 @@ describe( 'printing through the local bridge', () => {
 		expect( reporter() ).toMatchObject( { printer: 'ready' } );
 	} );
 
+	it( 'draws each option as a button with its mark, name and kind, the kept one chosen and marked', async () => {
+		start( { selected: 'HP LaserJet' } );
+		state( VIA );
+		await openPanel();
+		const chosen = option( 'HP LaserJet' );
+		expect( chosen.type ).toBe( 'button' );
+		expect( chosen.className ).toBe( 'wc-printer-option is-chosen' );
+		expect( chosen.getAttribute( 'aria-pressed' ) ).toBe( 'true' );
+		expect( chosen.querySelector( '.wc-printer-pick' ).getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( chosen.querySelector( '.wc-printer-name' ).textContent ).toBe( 'HP LaserJet' );
+		expect( option( 'EPSON TM-T20X Receipt' ).classList.contains( 'is-chosen' ) ).toBe( false );
+		expect( option( 'EPSON TM-T20X Receipt' ).querySelector( '.wc-printer-kind' ).className ).toBe( 'wc-printer-kind is-receipt' );
+		expect( part( 'bridge-list' ).childNodes ).toHaveLength( 2 );
+		expect( part( 'bridge-state' ).classList.contains( 'is-missing' ) ).toBe( false );
+		expect( part( 'test' ).hidden ).toBe( false, 'The kept printer reopened and drew the test.' );
+	} );
+
+	it( 'names a kind without the port strings, a receipt printer with no port alone, and "Show all printers" with nothing hidden', async () => {
+		const strings = Object.assign( {}, BRIDGE_STRINGS );
+		delete strings.ports;
+		start( { virtual: [], printers: [ { name: 'R', port_kind: 'odd', receipt: true, physical: true }, { name: 'N', port_kind: 'odd', receipt: false, physical: true } ] }, Object.assign( {}, CONFIG, { strings, bridge: DOWNLOADS } ) );
+		state( VIA );
+		await openPanel();
+		expect( option( 'R' ).querySelector( '.wc-printer-kind' ).textContent ).toBe( 'Receipt' );
+		expect( option( 'N' ).querySelector( '.wc-printer-kind' ).textContent ).toBe( '' );
+		expect( part( 'bridge-all' ).textContent ).toBe( 'Show all printers' );
+	} );
+
+	it( 'lists nothing and says nothing of printers where no bridge answers', async () => {
+		start( { down: true } );
+		state( VIA );
+		await openPanel();
+		expect( part( 'bridge-list' ).childNodes ).toHaveLength( 0 );
+		expect( part( 'bridge-empty' ).textContent ).toBe( '' );
+	} );
+
+	it( 'works on a bridge screen without its list, its state, its found or missing parts, or its toggle', async () => {
+		for ( const name of [ 'bridge-list', 'bridge-state', 'bridge-found', 'bridge-missing', 'bridge-empty', 'bridge-all' ] ) {
+			start();
+			part( name ).remove();
+			state( VIA );
+			await openPanel();
+			expect( part( 'bridge' ).hidden ).toBe( false, name );
+		}
+	} );
+
+	it( 'looks for the bridge only on an issuer that prints through it, and only on Search again', async () => {
+		start();
+		state( Object.assign( {}, VIA, { connection: 'usb' } ) );
+		await openPanel();
+		expect( bridge.calls ).toHaveLength( 0 );
+		start();
+		state( VIA );
+		await openPanel();
+		const asked = bridge.calls.length;
+		part( 'panel' ).insertAdjacentHTML( 'beforeend', '<button data-wc-printer-action="other">Other</button>' );
+		part( 'panel' ).querySelector( '[data-wc-printer-action="other"]' ).click();
+		await flush();
+		expect( bridge.calls ).toHaveLength( asked );
+	} );
+
+	it( 'keeps the panel open on a choice, takes one before any list, says so, and frees the list after a refusal', async () => {
+		start();
+		state( VIA );
+		await flush();
+		expect( await printer.choose( 'HP LaserJet' ) ).toBe( true, 'No list drawn yet: the choice still counts.' );
+		await flush();
+		expect( bridge.calls.some( ( call ) => '/v1/status' === call.path ) ).toBe( true, 'The paper is read after the choice.' );
+		await openPanel();
+		vi.advanceTimersByTime( IDLE - 1 );
+		printer.choose( 'EPSON TM-T20X Receipt' );
+		await flush();
+		vi.advanceTimersByTime( IDLE - 1 );
+		expect( part( 'panel' ).hidden ).toBe( false );
+		expect( await printer.choose( 'Nobody' ) ).toBe( false );
+		expect( option( 'HP LaserJet' ).disabled ).toBe( false );
+		expect( part( 'test' ).disabled ).toBe( false );
+	} );
+
+	it( 'reports through the bridge without a link, and before the bridge was looked for', () => {
+		start();
+		const bare = createPrinter( { window, config: CONFIG } );
+		bare.update( VIA );
+		expect( () => bare.health() ).not.toThrow();
+		const link = createLink( { window, navigator: {}, fetch: vi.fn( () => new Promise( () => {} ) ) } );
+		const early = createPrinter( { window, config: CONFIG, link } );
+		early.update( VIA );
+		expect( () => early.health() ).not.toThrow();
+	} );
+
+	it( 'reads no list when one of the two lists fails, and reopens the kept printer through the bridge', async () => {
+		start( { selected: 'HP LaserJet' } );
+		const link = createLink( { window, navigator: {}, fetch: bridge.fetch } );
+		const restore = vi.spyOn( link, 'restore' );
+		const all = link.bridge.printers;
+		link.bridge.printers = ( every ) => ( every ? Promise.resolve( null ) : all( every ) );
+		const page = createPrinter( { window, config: Object.assign( {}, CONFIG, { strings: BRIDGE_STRINGS, bridge: DOWNLOADS } ), device, keyboard, escpos, link } );
+		await page.findBridge();
+		expect( page.state().bridge ).toBeNull();
+		expect( restore ).toHaveBeenCalledWith( 'bridge' );
+	} );
+
 	it( 'does nothing of the bridge without a link', () => {
 		document.body.innerHTML = BRIDGE_MARKUP;
 		const lone = createPrinter( { window, config: CONFIG, device: { request: vi.fn() }, keyboard, escpos, link: null } );
@@ -1040,5 +1368,40 @@ describe( 'printing through the local bridge', () => {
 		return Promise.all( [ lone.findBridge(), lone.choose( 'X' ) ] ).then( ( answers ) => {
 			expect( answers[ 1 ] ).toBe( false );
 		} );
+	} );
+} );
+
+describe( 'the printer panel\'s browser boot (#802)', () => {
+	const file = require.resolve( '../../assets/js/issuer-printer.js' );
+	const run = () => vm.runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+
+	afterEach( () => {
+		delete window.WaitCast;
+		delete window.waitcastPrinter;
+	} );
+
+	it( 'binds itself with the page\'s configuration, the device and a link, and publishes its api', () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+		const made = [];
+		const device = { request: vi.fn( () => new Promise( () => {} ) ), now: () => NOW, report: vi.fn() };
+		window.WaitCast = { device, keyboard, escpos, printerLink: { createLink: ( options ) => {
+			made.push( options );
+			return fakeLink();
+		} } };
+		window.waitcastPrinter = CONFIG;
+		run();
+		expect( typeof window.WaitCast.printer.createPrinter ).toBe( 'function' );
+		expect( made[ 0 ].window ).toBe( window );
+		expect( made[ 0 ].navigator ).toBe( window.navigator );
+		expect( device.report ).toHaveBeenCalled();
+		document.dispatchEvent( new window.CustomEvent( 'waitcast:issuer-state', { detail: ON } ) );
+		pointer( document.querySelector( '[data-wc-issuer="logo"]' ), 'pointerdown' );
+		vi.advanceTimersByTime( HOLD );
+		expect( part( 'panel' ).hidden ).toBe( false );
+		'123456'.split( '' ).forEach( ( key ) => document.querySelector( '[data-wc-key="' + key + '"]' ).click() );
+		part( 'confirm' ).click();
+		expect( part( 'error' ).textContent ).toBe( 'Checking…', 'The page\'s strings.' );
+		vi.useRealTimers();
 	} );
 } );
