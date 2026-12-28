@@ -1231,6 +1231,100 @@ describe( 'the typed fields and the photo of an entry (#802)', () => {
 	} );
 } );
 
+describe( 'sending an entry (#802)', () => {
+	const LIGHT = { ...ACCESS, access: { fields: { document: 'optional', email: 'off', photo: 'off' }, notice: '' } };
+
+	beforeEach( () => {
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		document.body.innerHTML = '';
+	} );
+
+	async function toEntry( answers, state ) {
+		const run = await started( state || LIGHT, answers );
+		tap( 'access-start' );
+		submit( 'document-form' );
+		typeName( 'Ana Souza' );
+		submit( 'name-form' );
+		expect( screen() ).toBe( 'entry' );
+		return run;
+	}
+
+	it( 'sends one entry at a time', async () => {
+		const { device, issuer } = await toEntry();
+		let release;
+		device.request.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			release = () => resolve( { ok: true, status: 201, data: { recorded: true } } );
+		} ) );
+		tap( 'entry-send' );
+		tap( 'entry-send' );
+		expect( device.request.mock.calls.filter( ( made ) => 'issuer/access' === made[ 0 ] ) ).toHaveLength( 1 );
+		release();
+		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
+		issuer.stop();
+	} );
+
+	it( 'opens only a field the refusal names with a 400, and frees the button', async () => {
+		const { device, issuer } = await toEntry( [
+			answer( 403, { message: 'Refused.', data: { status: 403, field: 'document' } } ),
+			answer( 400, { data: { status: 400, field: 'document' } } ),
+			answer( 201, { recorded: true } ),
+		] );
+		tap( 'entry-send' );
+		await vi.waitFor( () => expect( el( 'entry-error' ).textContent ).toBe( 'Refused.' ) );
+		expect( screen() ).toBe( 'entry' );
+		tap( 'entry-send' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'document' ) );
+		expect( el( 'document-error' ).textContent ).toBe( '' );
+		submit( 'document-form' );
+		submit( 'name-form' );
+		expect( screen() ).toBe( 'entry' );
+		expect( el( 'entry-send' ).disabled ).toBe( false );
+		tap( 'entry-send' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
+		expect( device.calls.filter( ( made ) => 'issuer/access' === made.path ) ).toHaveLength( 3 );
+		issuer.stop();
+	} );
+
+	it( 'counts down to the start a second at a time', async () => {
+		const { issuer } = await toEntry( [ answer( 201, { recorded: true } ) ] );
+		tap( 'entry-send' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'entered' ) );
+		vi.advanceTimersByTime( 1000 );
+		expect( screen() ).toBe( 'entered' );
+		expect( el( 'entered-countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED - 1 } s.` );
+		vi.advanceTimersByTime( ( IDLE_ISSUED - 1 ) * 1000 );
+		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
+	it( 'begins an entry only at an access issuer with its fields, and from a clean start', async () => {
+		const both = await started( BOTH );
+		both.issuer.startEntry();
+		expect( both.issuer.state().flow ).toBe( 'ticket' );
+		both.issuer.stop();
+
+		document.body.innerHTML = MARKUP;
+		const bare = await started( { ...ACCESS, access: null } );
+		bare.issuer.startEntry();
+		expect( bare.issuer.state().flow ).toBe( 'ticket' );
+		bare.issuer.stop();
+
+		document.body.innerHTML = MARKUP;
+		const { issuer } = await toEntry();
+		issuer.startEntry();
+		expect( issuer.state().name ).toBe( '' );
+		expect( screen() ).toBe( 'document' );
+		issuer.stop();
+	} );
+} );
+
 describe( 'a queue issuer that keeps an access setting (#802)', () => {
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
