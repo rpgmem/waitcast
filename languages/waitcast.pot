@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.12.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-28 16:43+0000\n"
+"POT-Creation-Date: 2026-12-28 17:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7887,65 +7887,65 @@ msgstr ""
 msgid "This panel's own volumes, in percent. Leave a field empty to follow Devices → Panel defaults → Sound, whose value it shows. The content and the streams stay at least %d points below the chime. The panel takes a change within seconds."
 msgstr ""
 
-#: templates/admin/panel.php:371 templates/device.php:120
+#: templates/admin/panel.php:379 templates/device.php:120
 msgid "Diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:373
+#: templates/admin/panel.php:381
 msgid "Shows a card in a corner of the panel with what it knows about itself: its clock, its connection, its media and its sound. It never covers a call, a message or an emergency notice."
 msgstr ""
 
 #. translators: %d: minutes left.
-#: templates/admin/panel.php:378
+#: templates/admin/panel.php:386
 #, php-format
 msgid "Showing, for about %d more minute."
 msgid_plural "Showing, for about %d more minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/panel.php:383
+#: templates/admin/panel.php:391
 msgid "Hide diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:387
+#: templates/admin/panel.php:395
 msgid "For how long"
 msgstr ""
 
 #. translators: %d: minutes.
-#: templates/admin/panel.php:393
+#: templates/admin/panel.php:401
 #, php-format
 msgid "%d minute"
 msgid_plural "%d minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/panel.php:401
+#: templates/admin/panel.php:409
 msgid "Show diagnostics"
 msgstr ""
 
-#: templates/admin/panel.php:408
+#: templates/admin/panel.php:416
 msgid "Apply to other panels"
 msgstr ""
 
-#: templates/admin/panel.php:410
+#: templates/admin/panel.php:418
 msgid "Copies this panel's saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets, the texts when nobody waits and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel's location; the others keep theirs. Save this panel first if you changed something above."
 msgstr ""
 
-#: templates/admin/panel.php:412
+#: templates/admin/panel.php:420
 msgid "There is no other active panel yet."
 msgstr ""
 
 #. translators: %s: a location's name.
-#: templates/admin/panel.php:421
+#: templates/admin/panel.php:429
 #, php-format
 msgid "%s (this panel's location, queues included)"
 msgstr ""
 
-#: templates/admin/panel.php:437
+#: templates/admin/panel.php:445
 msgid "Apply to the ticked panels"
 msgstr ""
 
-#: templates/admin/panel.php:447
+#: templates/admin/panel.php:455
 msgid "Save panel"
 msgstr ""
 
