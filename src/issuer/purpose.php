@@ -142,7 +142,7 @@ final class Purpose {
 		$settings            = is_string( $device['settings'] ) ? json_decode( $device['settings'], true ) : null;
 		$settings            = is_array( $settings ) ? $settings : array();
 		$settings['purpose'] = $purpose;
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $settings ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $settings ) ) );
 	}
 
 	/**

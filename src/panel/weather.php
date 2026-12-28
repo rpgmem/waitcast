@@ -148,7 +148,17 @@ final class Weather {
 	 * pair, and drop the pairs no location uses any more. Runs from WP-Cron.
 	 */
 	public static function refresh(): void {
-		$now     = time();
+		self::refreshAt( time() );
+	}
+
+	/**
+	 * The job, at a moment the caller reads once (#981): a test that builds
+	 * a boundary from its own clock probes the same second the job compares
+	 * against, instead of racing the clock between two `time()` calls.
+	 *
+	 * @param int $now Unix UTC timestamp (seconds since epoch).
+	 */
+	public static function refreshAt( int $now ): void {
 		$entries = self::entries();
 		$kept    = array();
 		foreach ( Locations::where() as $location ) {

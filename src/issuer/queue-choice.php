@@ -89,7 +89,7 @@ final class QueueChoice {
 		$stored              = is_string( $device['settings'] ) ? json_decode( $device['settings'], true ) : null;
 		$stored              = is_array( $stored ) ? $stored : array();
 		$stored[ self::KEY ] = array_values( array_unique( $queues ) );
-		return Devices::update( $id, array( 'settings' => (string) wp_json_encode( $stored ) ) );
+		return Devices::update( $id, array( 'settings' => Devices::encodeSettings( $stored ) ) );
 	}
 
 	/**

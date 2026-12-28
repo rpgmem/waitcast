@@ -318,14 +318,14 @@ final class WeatherTest extends WP_UnitTestCase {
 		self::assertNotNull( Weather::forLocation( $this->location, $now ), 'Exactly the stale time old is still shown.' );
 
 		$asked = count( $this->asked );
-		$keep( time() - Weather::fresh(), 0 );
-		Weather::refresh();
+		$keep( $now - Weather::fresh(), 0 );
+		Weather::refreshAt( $now );
 		self::assertCount( $asked, $this->asked, 'The job leaves a forecast exactly the kept time old.' );
-		$keep( 0, time() - Weather::RETRY );
-		Weather::refresh();
+		$keep( 0, $now - Weather::RETRY );
+		Weather::refreshAt( $now );
 		self::assertCount( $asked, $this->asked, 'The job waits on a pair tried exactly the retry time ago.' );
 		$keep( 0, 0 );
-		Weather::refresh();
+		Weather::refreshAt( $now );
 		self::assertCount( $asked + 1, $this->asked );
 	}
 
