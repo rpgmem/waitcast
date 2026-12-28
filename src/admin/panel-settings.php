@@ -230,7 +230,7 @@ final class PanelSettings {
 		if ( isset( $post['theme'] ) ) {
 			$input['theme'] = LocationsPage::text( $post['theme'] );
 		}
-		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text' ) as $key ) {
+		foreach ( array( 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'chime_volume', 'content_volume', 'stream_volume' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
 		foreach ( self::SWITCHES as $key ) {
@@ -247,7 +247,7 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>, location: int}
+	 * @return array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, chime_volume: string, content_volume: string, stream_volume: string, queues: list<int>, location: int}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
@@ -279,6 +279,10 @@ final class PanelSettings {
 			'wake_idle'      => (string) $values['wake_idle'],
 			'idle_title'     => $values['idle_title'],
 			'idle_text'      => $values['idle_text'],
+			// Empty follows the site's volume (#1019).
+			'chime_volume'   => null === $values['chime_volume'] ? '' : (string) $values['chime_volume'],
+			'content_volume' => null === $values['content_volume'] ? '' : (string) $values['content_volume'],
+			'stream_volume'  => null === $values['stream_volume'] ? '' : (string) $values['stream_volume'],
 			'queues'         => $values['queues'],
 			'location'       => (int) $device['location_id'],
 		);
@@ -287,7 +291,7 @@ final class PanelSettings {
 		}
 		$shown['location'] = isset( $old['location'] ) ? LocationsPage::int( $old['location'] ) : $shown['location'];
 		$posted            = self::input( $old );
-		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'names' ) as $key ) {
+		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'wake_idle', 'idle_title', 'idle_text', 'chime_volume', 'content_volume', 'stream_volume', 'names' ) as $key ) {
 			$shown[ $key ] = (string) $posted[ $key ];
 		}
 		$shown['theme'] = (string) ( $posted['theme'] ?? $shown['theme'] );
@@ -361,6 +365,8 @@ final class PanelSettings {
 			'wake_idle'   => sprintf( __( 'Use whole minutes from %1$d to %2$d, in steps of %3$d.', 'waitcast' ), Config::WAKE_IDLE_MIN, Config::WAKE_IDLE_MAX, Config::WAKE_IDLE_STEP ),
 			/* translators: %d: the most characters. */
 			'idle_title', 'idle_text' => sprintf( __( 'Use at most %d characters.', 'waitcast' ), Config::TEXTS[ $key ] ),
+			/* translators: 1: the lowest volume, 2: the highest volume. */
+			'chime_volume', 'content_volume', 'stream_volume' => sprintf( __( 'Use a whole number from %1$d to %2$d, or leave it empty. The content and the streams stay below the chime.', 'waitcast' ), Config::VOLUMES[ $key ][0], Config::VOLUMES[ $key ][1] ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
 			'layout', 'theme', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'show_service', 'show_place', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),

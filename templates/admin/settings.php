@@ -295,7 +295,7 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				<p class="description">
 					<?php
 					/* translators: %d: how many points the content stays below the chime. */
-					echo esc_html( sprintf( __( 'For every panel. The voice is the reference: set the panel\'s TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel reads these when it loads its page.', 'waitcast' ), Settings::CONTENT_GAP ) );
+					echo esc_html( sprintf( __( 'For every panel. The voice is the reference: set the panel\'s TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel takes a change within seconds, and a panel given volumes of its own on its screen plays at those.', 'waitcast' ), Settings::CONTENT_GAP ) );
 					?>
 				</p>
 				<div class="wc-admin-field" data-wc-sound-where>

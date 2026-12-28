@@ -22,7 +22,8 @@ use WP_Error;
  * playlist names (#121), whether the position dots show on media
  * and on posts (#119), which queues of its location, and how many more times
  * a call is spoken (#30), how long a call stays highlighted and whether
- * the screen goes dark while the location is closed (#239).
+ * the screen goes dark while the location is closed (#239), and its own
+ * chime, content and stream volumes (#1019), each null to follow the site's.
  *
  * Stored as JSON in the device's `settings` column. Reading is lenient (a
  * value that no longer fits falls back to its default, so a panel always
@@ -31,7 +32,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: int, idle_title: string, idle_text: string, queues: list<int>}
+ * @phpstan-type Values array{layout: string, theme: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: int, idle_title: string, idle_text: string, chime_volume: ?int, content_volume: ?int, stream_volume: ?int, queues: list<int>}
  */
 final class Config {
 
@@ -94,6 +95,18 @@ final class Config {
 
 	public const WAKE_IDLE_STEP = 5;
 
+	/**
+	 * The panel's own volumes (#1019), in percent, each with the bounds of
+	 * the site's on Settings → Sound. Null follows the site's.
+	 *
+	 * @var array<string, array{int, int}>
+	 */
+	public const VOLUMES = array(
+		'chime_volume'   => array( Settings::CHIME_VOLUME_MIN, Settings::CHIME_VOLUME_MAX ),
+		'content_volume' => array( Settings::CONTENT_VOLUME_MIN, Settings::CONTENT_VOLUME_MAX ),
+		'stream_volume'  => array( Settings::STREAM_VOLUME_MIN, Settings::STREAM_VOLUME_MAX ),
+	);
+
 	public const ACCENT_DEFAULT = '#f5b942';
 
 	public const BACKGROUND_DEFAULT = '#0f1720';
@@ -147,6 +160,10 @@ final class Config {
 			// panel's own translated text.
 			'idle_title'     => '',
 			'idle_text'      => '',
+			// The site's volumes (#1019), until the panel is given its own.
+			'chime_volume'   => null,
+			'content_volume' => null,
+			'stream_volume'  => null,
 			'queues'         => array(),
 		);
 	}
@@ -197,6 +214,11 @@ final class Config {
 		foreach ( self::TEXTS as $key => $max ) {
 			if ( is_string( $stored[ $key ] ?? null ) ) {
 				$values[ $key ] = mb_substr( self::text( $stored[ $key ] ), 0, $max );
+			}
+		}
+		foreach ( self::VOLUMES as $key => $bounds ) {
+			if ( is_int( $stored[ $key ] ?? null ) ) {
+				$values[ $key ] = min( $bounds[1], max( $bounds[0], $stored[ $key ] ) );
 			}
 		}
 		$values['queues'] = self::ids( $stored['queues'] ?? array() );
@@ -268,6 +290,22 @@ final class Config {
 			}
 			$texts[ $key ] = self::text( $values[ $key ] );
 		}
+		$volumes = array();
+		foreach ( self::VOLUMES as $key => $bounds ) {
+			$volume = self::volume( $values[ $key ], $bounds );
+			if ( false === $volume ) {
+				return self::invalid( $key );
+			}
+			$volumes[ $key ] = $volume;
+		}
+		// The content and the streams stay below the chime, as on the site:
+		// a value saved above the panel's cap is refused, not lowered.
+		$cap = Settings::contentCap( $volumes['chime_volume'] ?? Settings::chimeVolume() );
+		foreach ( array( 'content_volume', 'stream_volume' ) as $key ) {
+			if ( null !== $volumes[ $key ] && $volumes[ $key ] > $cap ) {
+				return self::invalid( $key );
+			}
+		}
 		$queues = is_array( $values['queues'] ) ? self::ids( $values['queues'] ) : null;
 		if ( null === $queues || count( $queues ) !== count( (array) $values['queues'] ) ) {
 			return self::invalid( 'queues' );
@@ -307,6 +345,9 @@ final class Config {
 			'wake_idle'      => (int) $values['wake_idle'],
 			'idle_title'     => $texts['idle_title'],
 			'idle_text'      => $texts['idle_text'],
+			'chime_volume'   => $volumes['chime_volume'],
+			'content_volume' => $volumes['content_volume'],
+			'stream_volume'  => $volumes['stream_volume'],
 			'queues'         => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => Devices::encodeSettings( $clean ) ) );
@@ -315,6 +356,44 @@ final class Config {
 		}
 		Signal::mark( $row['location_id'] );
 		return $clean;
+	}
+
+	/**
+	 * The volumes a panel plays at (#1019), in percent: its own, or the
+	 * site's where it has none. The content and the streams are held to the
+	 * cap of the chime it plays, so a panel whose chime is lowered lowers
+	 * the site's content with it rather than playing music over its calls.
+	 *
+	 * @param array<string, mixed> $values The configuration.
+	 * @phpstan-param Values $values
+	 * @return array{chime: int, content: int, stream: int}
+	 */
+	public static function volumes( array $values ): array {
+		$chime = $values['chime_volume'] ?? Settings::chimeVolume();
+		$cap   = Settings::contentCap( $chime );
+		return array(
+			'chime'   => $chime,
+			'content' => min( $cap, $values['content_volume'] ?? Settings::contentVolume() ),
+			'stream'  => min( $cap, $values['stream_volume'] ?? Settings::streamVolume() ),
+		);
+	}
+
+	/**
+	 * A volume as saved: null for none (an empty field), a whole number
+	 * within its bounds, or false when it is neither.
+	 *
+	 * @param mixed           $value  The value.
+	 * @param array{int, int} $bounds The fewest and the most.
+	 */
+	private static function volume( mixed $value, array $bounds ): int|false|null {
+		if ( null === $value || '' === $value ) {
+			return null;
+		}
+		if ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) {
+			$volume = (int) $value;
+			return $volume >= $bounds[0] && $volume <= $bounds[1] ? $volume : false;
+		}
+		return false;
 	}
 
 	/**

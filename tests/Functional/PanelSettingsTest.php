@@ -337,6 +337,33 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'value="' . str_repeat( 'z', 41 ) . '"', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused text keeps what was typed.' );
 	}
 
+	public function test_the_volumes_follow_the_site_when_empty_save_their_own_and_say_their_range(): void {
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value=""/', $html, 'Empty, the site\'s volume shows as the placeholder (#1019).' );
+		self::assertMatchesRegularExpression( '/name="content_volume" min="30" max="80" placeholder="70" value=""/', $html );
+		self::assertMatchesRegularExpression( '/name="stream_volume" min="15" max="80" placeholder="45" value=""/', $html );
+		self::assertStringNotContainsString( 'name="chime_volume" min="50" max="100" placeholder="90" value="" required', $html, 'Empty is a value: the field is not required.' );
+
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'chime_volume' => '70', 'content_volume' => '40', 'stream_volume' => '' ) ) ) );
+		self::assertSame( 70, $this->stored()['chime_volume'] );
+		self::assertSame( 40, $this->stored()['content_volume'] );
+		self::assertNull( $this->stored()['stream_volume'], 'An empty field follows the site.' );
+		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value="70"/', $this->render( array( 'panel' => (string) $this->panel ) ) );
+
+		self::assertNull( DevicesPage::process( $this->post( array( 'chime_volume' => '70', 'content_volume' => '60' ) ) ), 'The content stays 20 points below the chime.' );
+		self::assertSame( 40, $this->stored()['content_volume'], 'A refused value changes nothing.' );
+		$refused = Config::save( $this->panel, array( 'stream_volume' => 10 ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'stream_volume', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Use a whole number from 15 to 80, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'stream_volume', $refused ) );
+		self::assertSame( 'Use a whole number from 50 to 100, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'chime_volume', $refused ) );
+		self::assertSame( 'Use a whole number from 30 to 80, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'content_volume', $refused ) );
+
+		$this->resetState();
+		self::assertNull( DevicesPage::process( $this->post( array( 'chime_volume' => '120' ) ) ) );
+		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value="120" aria-invalid="true"/', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused volume keeps what was typed, and is marked.' );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
