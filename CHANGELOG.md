@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The follow page is tested where mutation found it unchecked** (#802). The survey and the alert as a phone taps them, their headers and locked buttons, the token's edges, the tiers, the vibration, the page going gone or stale, and one timer at a time.
 - **The device page is tested where mutation found it unchecked** (#802). Its browser boot, the stored key names, the site clock's sampling, the request's defaults, pairing and its messages, the boot's retry reasons, Site PWA's voice and kiosk, and the reload guard at its edge.
 - **The issuer's printer panel is tested where mutation found it unchecked** (#802). Its browser boot, the paper's empty fields, the code and printer steps, the idle minute each action re-arms, the hold, setup codes at the clock's edge, the connect buttons, the bridge's list and search, and a test answered without a device.
+- **The loudness measurement is tested where mutation found it unchecked** (#802). The K-weighting against BS.1770's published coefficients, both gates, the block step, the true peak against brute-force oversampling, the stored-value ranges, the makeup rendered through the compressor, and the browser boot.
 
 ### Fixed
 
