@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The operator's console is tested where mutation found it unchecked** (#802). The requests and their pages, the alert's notes, the work screen drawn from each answer, the Return and reclassify holds, the tabs, every action's route and the page's own start are each seen to fail under a mutation.
 - **The content screen is tested where mutation found it unchecked** (#802). The helpers and lists, an item's rules form, the pickers, captures, adds and moves, the posts, drafts and menu, the copy to other locations, the play orders and the start.
 - **The panel's voice is tested where mutation found it unchecked** (#802). The chime and wake tones as drawn, the chime file's fetch, decoding and fallbacks, the tap, a call cut mid-sentence, the emergency's intervals and the sound tests.
+- **The follow page is tested where mutation found it unchecked** (#802). The survey and the alert as a phone taps them, their headers and locked buttons, the token's edges, the tiers, the vibration, the page going gone or stale, and one timer at a time.
 
 ### Fixed
 
