@@ -26,7 +26,6 @@ use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Color;
-use WaitCast\Settings;
 
 /**
  * A panel's whole answer (#26): its configuration, the call, the previous
@@ -86,8 +85,9 @@ final class Board {
 	public const CALLS_MAX = 5;
 
 	/**
-	 * The panel's answer. It carries the site's volumes, 0–1 (#1015), so a
-	 * change in the Sound card reaches a panel on its next board instead of
+	 * The panel's answer. It carries the volumes it plays at, 0–1: the
+	 * site's (#1015) or the panel's own (#1019), so a change in the Sound
+	 * card or on the panel's screen reaches it on its next board instead of
 	 * its next load.
 	 *
 	 * @param array<string, mixed> $device The panel.
@@ -127,10 +127,9 @@ final class Board {
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),
-			'volumes'    => array(
-				'chime'   => Settings::chimeVolume() / 100,
-				'content' => Settings::contentVolume() / 100,
-				'stream'  => Settings::streamVolume() / 100,
+			'volumes'    => array_map(
+				static fn ( int $volume ): float => $volume / 100,
+				Config::volumes( $config )
 			),
 			'sync'       => null,
 		);

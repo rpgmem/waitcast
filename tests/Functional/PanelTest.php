@@ -229,6 +229,9 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 'chime' => 0.9, 'content' => 0.7, 'stream' => 0.45 ), $view['volumes'], 'The site\'s volumes, 0–1, so a change reaches a panel on its next board (#1015).' );
 		Settings::update( array( 'call_volume' => 80, 'content_volume' => 50, 'stream_volume' => 30 ) );
 		self::assertSame( array( 'chime' => 0.8, 'content' => 0.5, 'stream' => 0.3 ), Board::view( (array) Devices::find( $this->panel ), $day )['volumes'] );
+		Config::save( $this->panel, array( 'chime_volume' => 60, 'stream_volume' => 15 ) );
+		self::assertSame( array( 'chime' => 0.6, 'content' => 0.4, 'stream' => 0.15 ), Board::view( (array) Devices::find( $this->panel ), $day )['volumes'], 'The panel\'s own volumes (#1019), the site\'s content held to its chime\'s cap.' );
+		Config::save( $this->panel, array( 'chime_volume' => null, 'stream_volume' => null ) );
 		self::assertNull( $view['current'] );
 		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '', 'level_mark' => '' ) ), $view['next'] );
 		self::assertSame( 3, $view['more'] );

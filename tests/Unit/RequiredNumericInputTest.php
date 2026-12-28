@@ -43,6 +43,9 @@ final class RequiredNumericInputTest extends TestCase {
 	private const KNOWN_OPTIONAL = array(
 		'templates/admin/issuer.php::print_codepage_number' => 'empty is the usual table for the code page; IssuerSettings reads "" as not supplied',
 		'templates/admin/content.php::duration'             => 'empty is the kind\'s own time (or the file\'s length); the REST controller reads "" as null',
+		'templates/admin/panel.php::chime_volume'           => 'empty follows the site\'s chime volume (#1019); Config::save() reads "" as null',
+		'templates/admin/panel.php::content_volume'         => 'empty follows the site\'s content volume (#1019); Config::save() reads "" as null',
+		'templates/admin/panel.php::stream_volume'          => 'empty follows the site\'s streams volume (#1019); Config::save() reads "" as null',
 		'templates/admin/alerts.php::minutes_custom'        => 'admin-alerts.js sets required while "Other…" is picked and disables the field otherwise, so a hidden block never blocks the form',
 	);
 
