@@ -413,7 +413,7 @@ DocMarkup::table(
 		array( __( '**Streams and embedded videos volume (YouTube, Vimeo, HLS)**', 'waitcast' ), __( 'From 15% to 80%, 45% by default, and never above the chime volume minus 20 points. A stream plays its own audio, which the site cannot measure or even out, and YouTube plays louder than the site\'s files, so it has a volume of its own; it has no test button, since there is no stream to test it with.', 'waitcast' ) ),
 	)
 );
-DocMarkup::para( __( 'A panel can have volumes of its own, in the **Volumes** card of its screen in Devices, for a smaller room or a louder hall. A field left empty follows the Sound card, whose value it shows as a hint. The same bounds apply, and the content and the streams stay at least 20 points below the chime the panel plays. A change reaches the panel within a few seconds.', 'waitcast' ) );
+DocMarkup::para( __( 'A panel can have volumes of its own, in the **Volumes** card of its screen in Devices, for a smaller room or a louder hall. The card is drawn as the Sound card, with a toggle beside each slider: off, the volume follows the Sound card, whose value the slider shows; on, the panel plays at its own. The same bounds apply, the content and the streams stay at least 20 points below the chime the panel plays, and **Test** plays the chime or the content on that panel. A change reaches the panel within a few seconds.', 'waitcast' ) );
 DocMarkup::subheading( __( 'Testing the sound', 'waitcast' ) );
 DocMarkup::items(
 	array(

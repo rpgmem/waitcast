@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A volume of its own for the streams and embedded videos** (#1015). YouTube, Vimeo and HLS play at the new **Streams and embedded videos volume** on the Sound card (15–80%, 45% by default, under the same chime cap as the content): their audio escapes the site's loudness gain, and YouTube plays about 4 dB above the site's files.
 - **Each panel can have volumes of its own** (#1019). A Volumes card on the panel's screen sets its chime, content and streams volumes in percent; an empty field follows the Sound card, the same bounds and the 20-point gap below the chime apply, and a change reaches the panel within seconds.
+- **A panel's volumes are drawn as the Sound card** (#1021). Each is a slider with its value, the cap that follows the chime and a toggle to follow the site; Test plays the chime or the content on that panel.
 
 ### Changed
 

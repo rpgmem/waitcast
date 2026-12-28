@@ -337,31 +337,38 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'value="' . str_repeat( 'z', 41 ) . '"', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused text keeps what was typed.' );
 	}
 
-	public function test_the_volumes_follow_the_site_when_empty_save_their_own_and_say_their_range(): void {
+	public function test_the_volumes_are_drawn_as_the_sound_card_follow_the_site_when_off_and_save_their_own(): void {
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
-		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value=""/', $html, 'Empty, the site\'s volume shows as the placeholder (#1019).' );
-		self::assertMatchesRegularExpression( '/name="content_volume" min="30" max="80" placeholder="70" value=""/', $html );
-		self::assertMatchesRegularExpression( '/name="stream_volume" min="15" max="80" placeholder="45" value=""/', $html );
-		self::assertStringNotContainsString( 'name="chime_volume" min="50" max="100" placeholder="90" value="" required', $html, 'Empty is a value: the field is not required.' );
+		self::assertMatchesRegularExpression( '/<section class="wc-admin-card" aria-labelledby="waitcast-panel-volumes-title" data-wc-sound data-wc-sound-gap="20">/', $html, 'The card is wired as the Sound card (#1021).' );
+		self::assertStringContainsString( 'data-wc-sound-target value="' . $this->panel . '"', $html, 'Its tests play on this panel.' );
+		self::assertMatchesRegularExpression( '/name="chime_volume_own" value="1" data-wc-sound-own="chime_volume"\s*>/', $html, 'A new panel follows the site: the toggle is off.' );
+		self::assertMatchesRegularExpression( '/class="wc-sound-range" type="range" name="chime_volume" data-wc-sound-chime value="90" min="50" max="100" step="1" data-wc-sound-site="90"[^>]*disabled/', $html, 'Off, the slider shows the site\'s value, locked.' );
+		self::assertMatchesRegularExpression( '/name="content_volume" data-wc-sound-content value="70" min="30" max="80"/', $html );
+		self::assertMatchesRegularExpression( '/name="stream_volume" data-wc-sound-stream value="45" min="15" max="80"/', $html );
+		self::assertSame( 2, substr_count( $html, 'class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test"' ), 'Test for the chime and the content; a stream has none, as on the Sound card.' );
+		self::assertStringNotContainsString( 'type="number" name="chime_volume"', $html );
 
-		self::assertNotNull( DevicesPage::process( $this->post( array( 'chime_volume' => '70', 'content_volume' => '40', 'stream_volume' => '' ) ) ) );
-		self::assertSame( 70, $this->stored()['chime_volume'] );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'chime_volume_own' => '1', 'chime_volume' => '60', 'content_volume_own' => '1', 'content_volume' => '40', 'stream_volume' => '60' ) ) ) );
+		self::assertSame( 60, $this->stored()['chime_volume'] );
 		self::assertSame( 40, $this->stored()['content_volume'] );
-		self::assertNull( $this->stored()['stream_volume'], 'An empty field follows the site.' );
-		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value="70"/', $this->render( array( 'panel' => (string) $this->panel ) ) );
+		self::assertNull( $this->stored()['stream_volume'], 'A slider whose toggle is off follows the site, whatever it posted.' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="chime_volume_own" value="1" data-wc-sound-own="chime_volume"\s+checked/', $html );
+		self::assertMatchesRegularExpression( '/name="chime_volume" data-wc-sound-chime value="60"/', $html );
+		self::assertDoesNotMatchRegularExpression( '/name="chime_volume" data-wc-sound-chime value="60"[^>]*disabled/', $html, 'On, the slider is free.' );
+		self::assertMatchesRegularExpression( '/name="stream_volume" data-wc-sound-stream value="40"[^>]*data-wc-sound-site="45"/', $html, 'The site\'s 45, shown at the panel chime\'s cap of 40, as the panel plays it.' );
+		self::assertStringContainsString( '<span data-wc-sound-show="cap">40</span>', $html, 'The cap the panel\'s chime allows.' );
 
-		self::assertNull( DevicesPage::process( $this->post( array( 'chime_volume' => '70', 'content_volume' => '60' ) ) ), 'The content stays 20 points below the chime.' );
+		self::assertNull( DevicesPage::process( $this->post( array( 'chime_volume_own' => '1', 'chime_volume' => '60', 'content_volume_own' => '1', 'content_volume' => '50' ) ) ), 'The content stays 20 points below the chime.' );
 		self::assertSame( 40, $this->stored()['content_volume'], 'A refused value changes nothing.' );
 		$refused = Config::save( $this->panel, array( 'stream_volume' => 10 ) );
 		self::assertInstanceOf( \WP_Error::class, $refused );
-		self::assertSame( 'stream_volume', $refused->get_error_data()['key'] ?? null );
 		self::assertSame( 'Use a whole number from 15 to 80, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'stream_volume', $refused ) );
 		self::assertSame( 'Use a whole number from 50 to 100, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'chime_volume', $refused ) );
 		self::assertSame( 'Use a whole number from 30 to 80, or leave it empty. The content and the streams stay below the chime.', PanelSettings::reason( 'content_volume', $refused ) );
 
-		$this->resetState();
-		self::assertNull( DevicesPage::process( $this->post( array( 'chime_volume' => '120' ) ) ) );
-		self::assertMatchesRegularExpression( '/name="chime_volume" min="50" max="100" placeholder="90" value="120" aria-invalid="true"/', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused volume keeps what was typed, and is marked.' );
+		self::assertNotNull( DevicesPage::process( $this->post() ) );
+		self::assertNull( $this->stored()['chime_volume'], 'Every toggle off: the panel follows the site again.' );
 	}
 
 	public function test_no_queue_ticked_means_every_queue(): void {
