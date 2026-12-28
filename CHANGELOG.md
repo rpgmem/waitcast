@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The issuer's entry lookup and photo step are tested** (#802). The CPF or RF lookup and its late or refused answers, the found visitor's photo, an empty optional field, a camera that opens late or without a picture, the 2D canvas and what each step answers are each seen to fail under a mutation.
 - **The issuer's sends, receipt and state are tested** (#802). One entry or booking at a time, a refusal that names a field, a late answer, the countdowns, the receipt's wording, the services and sectors lists, what a new state closes or keeps, the kept closed state and the site's errors are each seen to fail under a mutation.
 - **The issuer's ticket screen, keys and start are tested** (#802). The reload check while nobody is busy, the dead keys, the issued ticket and its event, a ticket with an entry, the physical keyboard, the booking field's focus, a second start and the page starting on its own are each seen to fail under a mutation.
+- **The panel's content kinds, downloads and audio routing are tested** (#802). What each kind takes, sizes and plays live, the type and length checks, the limit, the cache names, what the cache keeps, the makeup gain, the dots and silence of each kind on the stage, and the route of a video's sound are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 

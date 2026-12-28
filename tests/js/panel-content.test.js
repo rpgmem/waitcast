@@ -3297,6 +3297,93 @@ describe( 'loudness normalisation (#284, #324)', () => {
 		expect( route.disconnect ).toHaveBeenCalled();
 		content.stop();
 	} );
+
+	it( 'turns the route to the next track\'s own gain (#802)', async () => {
+		const { content, Context } = playing( 1.5, 'running' );
+		await content.start();
+		await flush();
+		const node = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		const first = FakeAudio.last.src;
+		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		content.stop();
+
+		const caches = fakeCaches();
+		const Twice = listener( 'running' );
+		let made = 0;
+		const Counted = class extends Twice {
+			constructor() {
+				super();
+				made++;
+			}
+		};
+		Counted.routed = Twice.routed;
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		music.forEach( ( item, at ) => {
+			caches.store.set( keyOf( item ), { headers: new Headers( { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: String( [ 1.5, 0.5 ][ at ] ) } ) } );
+		} );
+		const env = Object.assign( win( caches ), { AudioContext: Counted } );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const both = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		both.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await both.start();
+		await flush();
+		const audio = FakeAudio.last;
+		const level = Counted.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		const gainNow = level.gain.value;
+		audio.emit( 'ended' );
+		await flush();
+		expect( audio.src ).not.toBe( first );
+		expect( level.gain.value ).not.toBeCloseTo( gainNow );
+		expect( made ).toBe( 1, 'One context for every route.' );
+		both.stop();
+	} );
+
+	it( 'plays on a context that cannot resume, and routes without a compressor (#802)', async () => {
+		const stuck = playing( 1.5, 'suspended' );
+		stuck.Context.prototype.resume = undefined;
+		const Original = stuck.Context;
+		await stuck.content.start();
+		await flush();
+		expect( FakeAudio.last.paused ).toBe( false );
+		expect( Original.routed ).toHaveLength( 0 );
+		stuck.content.stop();
+
+		const caches = fakeCaches();
+		const Context = listener( 'running' );
+		const music = [ entry( 4, 'music' ) ];
+		caches.store.set( keyOf( music[ 0 ] ), { headers: new Headers( { 'Content-Type': 'audio/mpeg', 'Content-Length': '100', [ GAIN_HEADER ]: '1.5' } ) } );
+		const env = Object.assign( win( caches ), { AudioContext: Context } );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const loud = Object.assign( {}, normal, { compressor: undefined } );
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, loudness: loud, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await flush();
+		expect( Context.routed ).toHaveLength( 1 );
+		expect( Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ].gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		content.stop();
+	} );
+
+	it( 'lets go of a video\'s route when the next item takes the stage, and keeps the music\'s (#802)', async () => {
+		const video = entry( 6, 'video', { sound: true } );
+		const { content, Context } = playing( 1.5, 'running', [ video, entry( 1, 'image' ) ] );
+		await content.start();
+		await flush();
+		const routeOf = ( tag ) => Context.routed.find( ( input ) => tag === input.el.tagName );
+		const placed = content.state().shown;
+		expect( placed.id ).toBe( 6 );
+		const routed = routeOf( 'VIDEO' );
+		const music = Context.routed.find( ( input ) => input.el instanceof FakeAudio );
+		expect( routed ).toBeTruthy();
+		await vi.advanceTimersByTimeAsync( ( video.seconds * 1000 ) + VIDEO_SLACK );
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		expect( routed.disconnect ).toHaveBeenCalled();
+		if ( music ) {
+			expect( music.disconnect ).not.toHaveBeenCalled();
+		}
+		content.stop();
+	} );
 } );
 
 const TEXT_TEMPLATE = '<template data-waitcast-text><article class="wc-text">'
@@ -4873,6 +4960,148 @@ describe( 'an online video (#652)', () => {
 		content.offline( true );
 		await flush();
 		expect( streams.opened[ 0 ].closed ).toBe( true );
+		content.stop();
+	} );
+} );
+
+describe( 'a player just made (#802)', () => {
+	it( 'reports no cache until a sync has read it', () => {
+		const { content } = setup();
+		expect( content.report() ).not.toHaveProperty( 'cache_bytes' );
+	} );
+
+	it( 'starts with no video sound holding the music', () => {
+		const { content } = setup( { caches: false } );
+		expect( content.state().voiced ).toBe( false );
+	} );
+
+	it( 'shuffles with the browser\'s own chance when it is given none', async () => {
+		const list = [ entry( 1, 'image' ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+		const { content } = setup( { caches: false, request: () => answer( manifest( { order: 'random', items: list, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( [ 1, 2, 3 ] ).toContain( content.state().shown.id );
+		content.stop();
+	} );
+
+	it( 'plays at a volume of 1 when the page asks for it', () => {
+		expect( contentVolume( 1 ) ).toBe( 1 );
+		expect( contentVolume( 1.01 ) ).toBe( CONTENT_VOLUME );
+	} );
+
+	it( 'mutes a group\'s items without a list of its own', () => {
+		expect( syncSound( { sync: { sound: false } } ).items ).toEqual( [] );
+	} );
+} );
+
+describe( 'what the cache keeps (#802)', () => {
+	/**
+	 * A download whose body a Response can read.
+	 */
+	function readable( url, extra ) {
+		const response = served( url, extra );
+		response.blob = async () => new NodeBlob( [ 'x'.repeat( SIZES.get( url ) || 100 ) ] );
+		response.readable = true;
+		return response;
+	}
+
+	/**
+	 * A player that measures with `measured`, on music `track`.
+	 */
+	async function measuring( measured, extra ) {
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: function () {} } );
+		const track = entry( 4, 'music' );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music: [ track ] } ), 200, '"e1"' ) ), token: () => 't' };
+		const loud = Object.assign( {}, normal, { measure: async () => measured } );
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, loudness: loud, fetch: vi.fn( async ( url ) => readable( url, extra ) ) } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		content.stop();
+		return caches.store.get( keyOf( track ) );
+	}
+
+	it( 'drops from the cache a file the limit leaves out', async () => {
+		const big = entry( 8, 'image', { bytes: 2000 } );
+		const { content, caches } = setup( { request: () => answer( manifest( { items: [ big ], music: [] } ), 200, '"e1"' ) } );
+		caches.store.set( keyOf( big ), { headers: new Headers( { 'Content-Type': 'image/jpeg', 'Content-Length': '2000' } ) } );
+		await content.start();
+		await content.sync();
+		expect( caches.store.has( keyOf( big ) ) ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'stores nothing from a download the server refused', async () => {
+		const { content, caches } = setup( { fetch: async ( url ) => served( url, { ok: false, status: 404 } ) } );
+		await content.start();
+		await content.sync();
+		expect( caches.store.size ).toBe( 0 );
+		content.stop();
+	} );
+
+	it( 'keeps the makeup gain a measurement found', async () => {
+		const stored = await measuring( { gain: 0.5, makeup: 0.8 } );
+		expect( stored.headers.get( GAIN_HEADER ) ).toBe( '0.5' );
+		expect( stored.headers.get( MAKEUP_HEADER ) ).toBe( '0.8' );
+	} );
+
+	it( 'drops a makeup gain the measurement did not find, even one the server sent', async () => {
+		const stored = await measuring( { gain: 0.5, makeup: null }, { headers: { [ MAKEUP_HEADER ]: '0.9' } } );
+		expect( stored.headers.get( GAIN_HEADER ) ).toBe( '0.5' );
+		expect( stored.headers.get( MAKEUP_HEADER ) ).toBe( null );
+	} );
+
+	it( 'stores a file it could not measure, with no gain', async () => {
+		const stored = await measuring( null );
+		expect( stored ).toBeTruthy();
+		expect( stored.headers.get( GAIN_HEADER ) ).toBe( null );
+	} );
+} );
+
+describe( 'each kind on the stage (#802)', () => {
+	const card = { url: '', bytes: 0, seconds: 15, title: 'Card' };
+	const KINDS = {
+		image: () => entry( 11, 'image' ),
+		pdf: () => entry( 11, 'pdf', { page: { index: 1, of: 1 } } ),
+		video: () => entry( 11, 'video' ),
+		figures: () => entry( 11, 'figures', card ),
+		text: () => entry( 11, 'text', Object.assign( { text: 'Closed on Friday' }, card ) ),
+		agenda: () => entry( 11, 'agenda', Object.assign( { agenda: { subtitle: '', count: 5, days: { '2026-12-07': 'Today' }, events: [ { id: 1, title: 'Event', day: '2026-12-07', all_day: false, spans: { '2026-12-07': [ '14:00', '16:00' ] }, last: '2026-12-07', time: '14:00', until: 'until 16:00', strip: 'Today', strip_now: 'Now', several: false, space: '', audiences: [], more: '' } ] } }, card ) ),
+		countdown: () => entry( 11, 'countdown', Object.assign( { countdown: { target: Math.floor( NOW.getTime() / 1000 ) + 7200, show: 'd', text: '' } }, card ) ),
+		'countdown with an image': () => entry( 11, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Card', countdown: { target: Math.floor( NOW.getTime() / 1000 ) + 7200, show: 'd', text: '' } } ),
+		'post with an image': () => entry( 11, 'post', { title: 'Card', text: 'Body' } ),
+	};
+
+	beforeEach( () => {
+		document.body.innerHTML = POST_TEMPLATE + FIGURES_TEMPLATE + COUNTDOWN_TEMPLATE + TEXT_TEMPLATE + AGENDA_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	for ( const [ name, make ] of Object.entries( KINDS ) ) {
+		it( `plays a ${ name } silent, holding no music`, async () => {
+			const shown = make();
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ shown, entry( 12, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+			content.figures( { served: 4, wait: null } );
+			await content.start();
+			await flush();
+			expect( content.state().shown.id ).toBe( 11 );
+			expect( content.state().voiced ).toBe( false );
+			if ( ! name.startsWith( 'post' ) ) {
+				expect( media.querySelector( '.wc-content-dots' ), 'Its dots are the stage\'s.' ).not.toBe( null );
+			}
+			content.stop();
+		} );
+	}
+
+	it( 'draws a countdown with an image as its card, around the image', async () => {
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ KINDS[ 'countdown with an image' ]() ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-countdown' ) ).not.toBe( null );
 		content.stop();
 	} );
 } );
