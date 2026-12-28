@@ -116,5 +116,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.11.0 =
-As senhas impressas escolhem o tamanho do QR code e trazem duas linhas abaixo dele. Endereços do YouTube são conferidos ao colar, playlists tocam inteiras ou um vídeo por vez, e um player parado é mandado tocar de novo. Detalhes no CHANGELOG.md.
+= 1.12.0 =
+Os relatórios mostram a mediana e o p90 da espera, uma senha encaminhada pode levar um motivo, um local pode ser copiado por arquivo e a página de acompanhamento pode notificar quem espera. Um dispositivo muda de local pelas configurações, e um emissor escolhe suas filas. Detalhes no CHANGELOG.md.
