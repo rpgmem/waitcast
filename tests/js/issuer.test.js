@@ -2028,6 +2028,149 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( issuer.state().plan ).toMatchObject( { calendar: CALENDAR, day: null, month: null, slot: null } );
 		expect( issuer.state().plan.slots ).toEqual( [] );
 	} );
+
+	it( 'opens nothing from a hidden bookings card in the tickets mode', async () => {
+		const { issuer } = await booking( 'tickets', [ CALENDAR ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().flow ).toBe( 'ticket' );
+	} );
+
+	it( 'labels the name step for a ticket as the last step, and for a booking as one more', async () => {
+		el( 'root' ).insertAdjacentHTML( 'beforeend', '<p data-wc-issuer="document-book" hidden></p><p data-wc-issuer="document-access"></p>' );
+		await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		expect( el( 'issue-label' ).hidden ).toBe( false );
+		expect( el( 'next-label' ).hidden ).toBe( true );
+		expect( el( 'name-privacy' ).hidden ).toBe( false );
+		expect( el( 'document-book' ).hidden ).toBe( false );
+		expect( el( 'document-access' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows what was typed again on the way back to the e-mail and the document', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		await toConsent( issuer );
+		expect( screen() ).toBe( 'consent' );
+		el( 'document' ).textContent = 'stale';
+		el( 'email' ).value = 'stale';
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'document' );
+		expect( el( 'document' ).textContent ).toBe( '•••••••••••' );
+		submit( 'document-form' );
+		issuer.go( 'email' );
+		expect( el( 'email' ).value ).toBe( 'ana@x.com' );
+	} );
+
+	it( 'draws each choice as a button, with its detail only where there is one', async () => {
+		const OTHER = { ...CALENDAR, calendar: 'ffc:8', name: 'Clinic' };
+		await booking( 'both', [ CALENDAR, OTHER ], [
+			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
+			answer( 200, [ SLOT, { ...SLOT, id: '10:00', start: '10:00', end: '10:30', free: 1, label: 'Room 2' } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		const calendar = document.querySelector( '[data-wc-calendar="1"]' );
+		expect( calendar.type ).toBe( 'button' );
+		expect( calendar.className ).toBe( 'wc-issuer-service' );
+		expect( calendar.querySelector( '.wc-issuer-service-name' ).textContent ).toBe( 'Clinic' );
+		expect( calendar.children ).toHaveLength( 1 );
+		click( '[data-wc-calendar="0"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		const slots = Array.from( document.querySelectorAll( '[data-wc-slot]' ) );
+		expect( slots.map( ( b ) => b.querySelector( '.wc-issuer-service-wait' ).textContent ) ).toEqual( [ '2 free', '1 free' ] );
+		expect( slots[ 0 ].querySelector( '.wc-issuer-service-wait' ).className ).toBe( 'wc-issuer-service-wait wc-muted' );
+		expect( slots[ 1 ].querySelector( '.wc-issuer-service-name' ).textContent ).toBe( '10:00–10:30 · Room 2' );
+	} );
+
+	it( 'names the day as written, whatever the site\'s zone', async () => {
+		const far = Object.assign( {}, BOOK_CONFIG, { timezone: 'Pacific/Kiritimati', locale: 'en-US' } );
+		const device = fakeDevice( [ answer( 200, { ...OPEN, mode: 'both' } ), answer( 200, [ CALENDAR ] ), answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		device.now = () => Date.parse( '2026-12-01T15:00:00Z' );
+		await createIssuer( { window, config: far, device, keyboard } ).start();
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		expect( el( 'slot-day' ).textContent ).toBe( 'Thursday, December 10' );
+
+		document.body.innerHTML = BOOK_MARKUP;
+		const west = Object.assign( {}, BOOK_CONFIG, { timezone: 'Pacific/Pago_Pago', locale: 'en-US' } );
+		const other = fakeDevice( [ answer( 200, { ...OPEN, mode: 'both' } ), answer( 200, [ CALENDAR ] ), answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		other.now = () => Date.parse( '2026-12-01T15:00:00Z' );
+		await createIssuer( { window, config: west, device: other, keyboard } ).start();
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		expect( el( 'slot-day' ).textContent ).toBe( 'Thursday, December 10' );
+	} );
+
+	it( 'empties the list and says it is loading while a list is asked', async () => {
+		let release;
+		const { device } = await booking( 'both', [ CALENDAR ] );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return new Promise( ( resolve ) => {
+				release = () => resolve( { ok: true, status: 200, data: [ { day: '2026-12-10', free: 1 } ] } );
+			} );
+		} );
+		el( 'days' ).innerHTML = '<button>old</button>';
+		el( 'month' ).hidden = false;
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( el( 'days' ).textContent ).toBe( '' );
+		expect( el( 'month' ).hidden ).toBe( true );
+		expect( el( 'day-error' ).textContent ).toBe( 'Loading…' );
+		release();
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( '' ) );
+		expect( el( 'month' ).hidden ).toBe( false );
+	} );
+
+	it( 'draws nothing a list answers after the person left the step', async () => {
+		let release;
+		const { device, issuer } = await booking( 'both', [ CALENDAR ] );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return new Promise( ( resolve ) => {
+				release = () => resolve( { ok: true, status: 200, data: [ { day: '2026-12-10', free: 1 } ] } );
+			} );
+		} );
+		click( '[data-wc-issuer="schedule-card"]' );
+		issuer.go( 'type' );
+		release();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( document.querySelector( '[data-wc-day]' ) ).toBeNull();
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it.each( [
+		[ 'a body that is no list', answer( 200, { days: [] } ), 'Could not load.' ],
+		[ 'a refusal with its message', answer( 400, { message: 'Calendar closed.' } ), 'Calendar closed.' ],
+		[ 'a server error that carries a message', answer( 500, { message: 'Internal detail.' } ), 'Could not load.' ],
+		[ 'an empty list', answer( 200, [] ), 'No day free.' ],
+	] )( 'says why on %s', async ( _, reply, said ) => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ reply ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( said ) );
+		expect( issuer.state().plan.days ).toEqual( [] );
+	} );
+
+	it( 'draws the calendars afresh each time, and says one free place in its own words', async () => {
+		const OTHER = { ...CALENDAR, calendar: 'ffc:8', name: 'Clinic' };
+		const words = Object.assign( {}, BOOK_CONFIG, { strings: Object.assign( {}, BOOK_STRINGS, { freeOne: 'Last place' } ) } );
+		const device = fakeDevice( [ answer( 200, { ...OPEN, mode: 'both' } ), answer( 200, [ CALENDAR, OTHER ] ), answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ { ...SLOT, free: 1 } ] ) ] );
+		device.now = () => Date.parse( '2026-12-01T15:00:00Z' );
+		const issuer = createIssuer( { window, config: words, device, keyboard } );
+		await issuer.start();
+		click( '[data-wc-issuer="schedule-card"]' );
+		issuer.go( 'calendar' );
+		expect( el( 'calendars' ).childNodes ).toHaveLength( 2 );
+		click( '[data-wc-calendar="0"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		expect( document.querySelector( '[data-wc-slot] .wc-issuer-service-wait' ).textContent ).toBe( 'Last place' );
+	} );
 } );
 
 describe( 'the change signal (#520)', () => {
