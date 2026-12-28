@@ -4743,6 +4743,61 @@ describe( 'a sync group (#651)', () => {
 			made.content.stop();
 		} );
 
+		it( 'leaves out what is outside its hours, and idles with nothing to play (#802)', async () => {
+			vi.setSystemTime( at( 1000 ) );
+			const night = { from: '00:00', to: '00:01' };
+			const items = [ entry( 1, 'image', night ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+			const made = setup( { caches: false, request: () => answer( manifest( { items, music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await made.content.start();
+			await flush();
+			const seen = [];
+			for ( let turn = 0; turn < 4; turn++ ) {
+				seen.push( made.content.state().shown.id );
+				await vi.advanceTimersByTimeAsync( 10000 );
+				await flush();
+			}
+			// The group's slots are items 2 and 3 alone, not a slot of 1 filled by the next.
+			expect( seen ).toEqual( [ 2, 3, 2, 3 ] );
+			made.content.stop();
+
+			window.localStorage.clear();
+			const none = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 1, 'image', night ) ], music: [], sync: sync( 0 ) } ), 200, '"e1"' ) } );
+			await none.content.start();
+			await flush();
+			expect( none.content.state().shown ).toBe( null );
+			expect( none.media.hidden ).toBe( true );
+			none.content.stop();
+		} );
+
+		it( 'idles when no slot\'s file is ready (#802)', async () => {
+			vi.setSystemTime( at( 1000 ) );
+			const made = setup( {
+				request: () => answer( manifest( { items: images( 2 ), music: [], sync: sync( 0 ) } ), 200, '"e1"' ),
+				fetch: async () => new Response( '', { status: 404 } ),
+			} );
+			await made.content.start();
+			await flush();
+			expect( made.content.state().shown ).toBe( null );
+			made.content.stop();
+		} );
+
+		it( 'adds the card\'s time only to a video\'s opening card with words (#802)', async () => {
+			const cases = [
+				entry( 1, 'image', { seconds: 10, caption: { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'card' } } ),
+				entry( 1, 'video', { seconds: 10, caption: { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'always' } } ),
+				entry( 1, 'video', { seconds: 10, caption: { title: '', text: '', place: 'bottom', ground: 'band', show: 'card' } } ),
+			];
+			for ( const first of cases ) {
+				window.localStorage.clear();
+				vi.setSystemTime( at( 10500 ) );
+				const made = setup( { caches: false, request: () => answer( manifest( { items: [ first, entry( 2, 'image' ) ], music: [], sync: sync( 1 ) } ), 200, '"e1"' ) } );
+				await made.content.start();
+				await flush();
+				expect( made.content.state().shown.id ).toBe( 2, first.kind + ' ' + first.caption.show );
+				made.content.stop();
+			}
+		} );
+
 		describe( 'a video with an opening card (#802)', () => {
 			const card = { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' };
 			// The card's 5 s come before the video's 10 s in the slot.
@@ -4988,6 +5043,64 @@ describe( 'an online video (#652)', () => {
 		await vi.advanceTimersByTimeAsync( 1 );
 		expect( streams.opened[ 0 ].closed ).toBe( true );
 		content.stop();
+	} );
+
+	it( 'plays by turns only a playlist with a turn it knows, and starts each turn anew (#802)', async () => {
+		const list = ( stream ) => video( 1, { seconds: 60, stream: Object.assign( { provider: 'youtube', ends: 'video', live: false }, stream ) } );
+		for ( const stream of [ { playlist: false, turn: 'whole' }, { playlist: true, turn: 'all' } ] ) {
+			window.localStorage.clear();
+			const made = run( [ list( stream ), PAGE() ] );
+			await made.content.start();
+			expect( made.streams.opened[ 0 ].env.turn ).toBe( '' );
+			made.content.stop();
+		}
+		window.localStorage.clear();
+		const lone = run( [ list( { playlist: true, turn: 'whole' } ) ] );
+		await lone.content.start();
+		lone.streams.opened[ 0 ].env.onEnd();
+		await flush();
+		expect( lone.streams.opened ).toHaveLength( 2, 'Each turn opens the playlist anew.' );
+		expect( lone.streams.opened[ 0 ].closed ).toBe( true );
+		lone.content.stop();
+	} );
+
+	it( 'keeps only the video a turn by one played while it is on the stage (#802)', async () => {
+		const list = ( turn ) => video( 1, { seconds: 60, stream: { provider: 'youtube', ends: 'video', live: false, playlist: true, turn } } );
+		const whole = run( [ list( 'whole' ), PAGE() ] );
+		await whole.content.start();
+		whole.streams.opened[ 0 ].env.onVideo( 4, 6 );
+		whole.content.stop();
+		// Each run reads its own list, not the one the last run kept.
+		window.localStorage.removeItem( MANIFEST_KEY );
+		let next = run( [ list( 'one' ), PAGE() ] );
+		await next.content.start();
+		const player = next.streams.opened.at( -1 );
+		expect( player.env.first ).toBe( 0, 'A whole turn keeps no place.' );
+		player.env.onVideo( 2, 6 );
+		player.env.onEnd();
+		await flush();
+		player.env.onVideo( 5, 6 );
+		next.content.stop();
+		window.localStorage.removeItem( MANIFEST_KEY );
+		next = run( [ list( 'one' ), PAGE() ] );
+		await next.content.start();
+		expect( next.streams.opened.at( -1 ).env.first ).toBe( 3, 'A closed player\'s word is not kept.' );
+		next.content.stop();
+	} );
+
+	it( 'gives the player no HLS library when the panel names none, and leaves a replayed video unstuck (#802)', async () => {
+		const streams = fakeStream();
+		const made = setup( { stream: streams, request: () => answer( manifest( { items: [ video( 1, { seconds: 600 } ) ], music: [] } ) ) } );
+		await made.content.start();
+		expect( streams.opened[ 0 ].env.hls ).toBe( '' );
+		streams.opened[ 0 ].ended = true;
+		streams.opened[ 0 ].env.onEnd();
+		await flush();
+		expect( streams.opened ).toHaveLength( 1 );
+		expect( streams.opened[ 0 ].calls ).toContain( 'restart' );
+		await vi.advanceTimersByTimeAsync( STALL_AFTER + 1000 );
+		expect( made.content.state().stuck ).toEqual( {} );
+		made.content.stop();
 	} );
 
 	it( 'plays a playlist in a sync group for the group\'s slot, as before (#732)', async () => {
@@ -6137,5 +6250,124 @@ describe( 'starting, stopping and the stage (#802)', () => {
 		await flush();
 		expect( made.media.querySelector( 'iframe' ) ).not.toBe( null );
 		made.content.stop();
+	} );
+} );
+
+describe( 'a video drawn, and drawn again (#802)', () => {
+	let answers;
+	let played;
+	let errors;
+	const caught = ( event ) => errors.push( event.error || event.message );
+
+	beforeEach( () => {
+		answers = [];
+		played = [];
+		errors = [];
+		window.addEventListener( 'error', caught );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			played.push( this );
+			return answers.length ? answers.shift()() : Promise.resolve();
+		} );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		window.removeEventListener( 'error', caught );
+		vi.restoreAllMocks();
+	} );
+
+	async function lone( extra ) {
+		window.localStorage.clear();
+		const made = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', Object.assign( { seconds: 60 }, extra ) ) ], music: [] } ) ) } );
+		await made.content.start();
+		await flush();
+		return made;
+	}
+
+	it( 'draws a muted video to play by itself, inline, from the start', async () => {
+		const { content, media } = await lone( {} );
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video.autoplay ).toBe( true );
+		expect( video.playsInline ).toBe( true );
+		expect( video.getAttribute( 'muted' ) ).toBe( '' );
+		expect( video.getAttribute( 'playsinline' ) ).toBe( '' );
+		expect( video.preload ).toBe( 'auto' );
+		content.stop();
+	} );
+
+	it( 'draws a voiced video to wait for its start, and with no muted attribute', async () => {
+		const { content, media } = await lone( { sound: true } );
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video.autoplay ).toBe( false );
+		expect( video.hasAttribute( 'muted' ) ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'holds the first frame only for a card with words', async () => {
+		for ( const caption of [ { title: '', text: '', place: 'bottom', ground: 'band', show: 'card' }, { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'always' } ] ) {
+			const { content, media } = await lone( { caption } );
+			expect( media.querySelector( 'video.wc-panel-video' ).autoplay ).toBe( true, caption.show );
+			content.stop();
+		}
+	} );
+
+	it( 'plays a lone muted video again, catching its play, and takes one that answers nothing', async () => {
+		const spy = vi.fn();
+		for ( const again of [ () => ( { catch: spy } ), () => undefined, () => ( {} ) ] ) {
+			const { content, media } = await lone( {} );
+			const video = media.querySelector( 'video.wc-panel-video' );
+			answers.push( again );
+			video.dispatchEvent( new Event( 'ended' ) );
+			await flush();
+			expect( media.querySelector( 'video.wc-panel-video' ) ).toBe( video );
+			content.stop();
+		}
+		expect( spy ).toHaveBeenCalledTimes( 1 );
+		expect( errors ).toEqual( [] );
+	} );
+
+	it( 'leaves a lone voiced video, or one under its card, to its own start when it comes again', async () => {
+		let made = await lone( { sound: true } );
+		let video = made.media.querySelector( 'video.wc-panel-video' );
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( played.filter( ( one ) => one === video ) ).toHaveLength( 2, 'Once each turn, with its sound.' );
+		made.content.stop();
+
+		made = await lone( { caption: { title: 'Hello', text: '', place: 'bottom', ground: 'band', show: 'card' } } );
+		video = made.media.querySelector( 'video.wc-panel-video' );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		const before = played.length;
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( played.length ).toBe( before, 'The card holds it again.' );
+		made.content.stop();
+	} );
+
+	it( 'is not stuck when a lone video comes again', async () => {
+		const { content, media } = await lone( { seconds: 600 } );
+		media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		await vi.advanceTimersByTimeAsync( STALL_AFTER + 1000 );
+		expect( content.state().stuck ).toEqual( {} );
+		content.stop();
+	} );
+
+	it( 'lets go of a file that arrives after its item left', async () => {
+		window.localStorage.clear();
+		const items = [ entry( 2, 'video' ), entry( 1, 'image' ) ];
+		const { content, media, env } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		content.advance();
+		content.advance();
+		await flush();
+		const shownId = content.state().shown.id;
+		const made = env.URL.createObjectURL.mock.calls.length;
+		expect( made ).toBeGreaterThan( 0 );
+		expect( env.URL.revokeObjectURL.mock.calls.length ).toBeGreaterThan( 0 );
+		expect( media.querySelectorAll( 'video, img' ) ).toHaveLength( 1 );
+		expect( shownId ).toBeDefined();
+		content.stop();
 	} );
 } );
