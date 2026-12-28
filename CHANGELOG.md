@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **The issuer's step bookkeeping is tested** (#802). What a step clears (the choice, the sector, the countdown, the receipt's code, the error lines), what the chip names, the level cards, a ticket's colour without its ink and the camera on an older device library are each seen to fail under a mutation.
+- **The issuer's booking reads and booking steps are tested** (#802). A read refused off its screen or while another is out, a booking read after the person left, every answer the site can give, the booking's header, lists and what it forgets are each seen to fail under a mutation.
 
 ## [1.12.0] (2026-12-28) — `56770f9`
 
