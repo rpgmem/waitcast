@@ -14,6 +14,13 @@
  * on a panel it posts `devices/<id>/sound-test` (`waitcastSound`: the REST
  * root and nonce), which the panel plays at its next request. The content
  * is tested on a panel only. The strings live in the card.
+ *
+ * A panel's own Volumes card (#1021) is drawn the same way and wired by the
+ * same code. There each volume carries a toggle (`data-wc-sound-own`):
+ * off, its slider is locked on the site's value (`data-wc-sound-site`), held
+ * to the cap of the chime the panel plays, and nothing of it is posted, which
+ * `PanelSettings::input()` reads as following the site; the card's target is
+ * the panel itself, so a Test plays there.
  */
 ( function ( root ) {
 	'use strict';
@@ -47,6 +54,7 @@
 		}
 		var chime = card.querySelector( '[data-wc-sound-chime]' );
 		var content = card.querySelector( '[data-wc-sound-content]' );
+		var stream = card.querySelector( '[data-wc-sound-stream]' );
 		var lowered = card.querySelector( '[data-wc-sound-lowered]' );
 		var gap = Number( card.getAttribute( 'data-wc-sound-gap' ) ) || 20;
 		if ( ! chime || ! content ) {
@@ -54,6 +62,25 @@
 		}
 		var min = Number( content.min ) || 0;
 		var max = Number( content.max ) || 100;
+
+		/**
+		 * Lock a slider whose toggle is off on the site's value, which the cap
+		 * then holds as it holds any other, and free it when the toggle is on
+		 * (#1021). A slider without a toggle, as on the Sound card, is left
+		 * alone.
+		 *
+		 * @param {Element|null} range The slider.
+		 */
+		function follow( range ) {
+			var own = range ? card.querySelector( '[data-wc-sound-own="' + range.name + '"]' ) : null;
+			if ( ! own ) {
+				return;
+			}
+			range.disabled = ! own.checked;
+			if ( ! own.checked ) {
+				range.value = range.getAttribute( 'data-wc-sound-site' ) || range.value;
+			}
+		}
 
 		function show( name, text ) {
 			card.querySelectorAll( '[data-wc-sound-show="' + name + '"]' ).forEach( function ( el ) {
@@ -67,6 +94,9 @@
 		 * @param {boolean} fromChime Whether the chime moved, which may lower the content.
 		 */
 		function sync( fromChime ) {
+			follow( chime );
+			follow( content );
+			follow( stream );
 			var top = cap( Number( chime.value ), gap, min, max );
 			var was = Number( content.value );
 			if ( was > top ) {
@@ -79,8 +109,13 @@
 					lowered.hidden = true;
 				}
 			}
+			// The streams' volume (#1015) keeps the same distance from the chime.
+			if ( stream && Number( stream.value ) > top ) {
+				stream.value = String( top );
+			}
 			show( 'chime', chime.value + '%' );
 			show( 'content', content.value + '%' );
+			show( 'stream', stream ? stream.value + '%' : '' );
 			show( 'content-plain', content.value );
 			show( 'cap', String( top ) );
 		}
@@ -172,6 +207,16 @@
 		} );
 		content.addEventListener( 'input', function () {
 			sync( false );
+		} );
+		if ( stream ) {
+			stream.addEventListener( 'input', function () {
+				sync( false );
+			} );
+		}
+		card.addEventListener( 'change', function ( event ) {
+			if ( event.target && event.target.hasAttribute && event.target.hasAttribute( 'data-wc-sound-own' ) ) {
+				sync( 'chime_volume' === event.target.getAttribute( 'data-wc-sound-own' ) );
+			}
 		} );
 		card.addEventListener( 'click', function ( event ) {
 			var el = event.target && event.target.closest ? event.target.closest( '[data-wc-sound-test]' ) : null;

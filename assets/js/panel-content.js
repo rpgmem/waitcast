@@ -427,11 +427,26 @@
 		return isFinite( level ) && level > 0 && level <= 1 ? level : CONTENT_VOLUME;
 	}
 
+	/**
+	 * A stream's volume, 0–1 (#1015): the page's, or full scale when it
+	 * names none.
+	 *
+	 * @param {*} value The page's value.
+	 * @return {number} The volume.
+	 */
+	function streamVolume( value ) {
+		var level = Number( value );
+		return isFinite( level ) && level > 0 && level <= 1 ? level : 1;
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
 		var config = env.config || {};
 		var MUSIC_VOLUME = contentVolume( config.volume );
+		// The streams' and embedded videos' volume (#1015), full scale on a
+		// page that names none, as they played before it.
+		var STREAM_VOLUME = streamVolume( config.stream );
 		// The shared measurement (#318); without it nothing is normalised.
 		var normal = env.loudness || ( win.WaitCast && win.WaitCast.loudness ) || null;
 		var measurable = null !== normal && 'function' === typeof ( win.OfflineAudioContext || win.webkitOfflineAudioContext );
@@ -1860,6 +1875,7 @@
 				window: win,
 				document: doc,
 				hls: config.hls || '',
+				volume: STREAM_VOLUME,
 				loop: ! turn && ( 'video' !== entry.stream.ends || true === entry.stream.live || !! entry.sync ),
 				turn: turn,
 				each: turn ? seconds : 0,
@@ -2662,6 +2678,38 @@
 		}
 
 		/**
+		 * Take the site's volumes from a board (#1015): the music and the
+		 * videos of the site at the content's, the stream on the stage at
+		 * the streams'. A value that is not a volume keeps the one in use;
+		 * the stream hears only a change, since each command is a message
+		 * to its frame.
+		 *
+		 * @param {?Object} levels `{ content, stream }`, each 0–1.
+		 */
+		function volumes( levels ) {
+			if ( ! levels ) {
+				return;
+			}
+			var content = Number( levels.content );
+			if ( isFinite( content ) && content > 0 && content <= 1 ) {
+				MUSIC_VOLUME = content;
+				tunes.volume( content );
+				if ( media ) {
+					media.querySelectorAll( 'video.wc-panel-video' ).forEach( function ( video ) {
+						setLevel( video, content );
+					} );
+				}
+			}
+			var streamed = Number( levels.stream );
+			if ( isFinite( streamed ) && streamed > 0 && streamed <= 1 && streamed !== STREAM_VOLUME ) {
+				STREAM_VOLUME = streamed;
+				if ( stream && 'function' === typeof stream.level ) {
+					stream.level( streamed );
+				}
+			}
+		}
+
+		/**
 		 * Play the Sound card's content test (#321): the music and any video
 		 * hold, then SAMPLE_SECONDS from the middle of the first track that
 		 * can play (cached, or any where there is no cache) at `level`,
@@ -2986,6 +3034,7 @@
 			hold: hold,
 			release: release,
 			sample: sample,
+			volumes: volumes,
 			quiet: setQuiet,
 			state: function () {
 				return {
@@ -3097,6 +3146,7 @@
 		content.status( standing );
 		content.quiet( messaging || alarming );
 		content.figures( numbers );
+		content.volumes( levels );
 		if ( stage ) {
 			content.attach( stage );
 		}
@@ -3135,6 +3185,14 @@
 	doc.addEventListener( 'waitcast:speaking', function ( event ) {
 		if ( content && ! event.detail ) {
 			content.release();
+		}
+	} );
+	// Kept, so a player made after the board arrived plays at its volumes (#1015).
+	var levels = null;
+	doc.addEventListener( 'waitcast:volumes', function ( event ) {
+		levels = event.detail || null;
+		if ( content ) {
+			content.volumes( levels );
 		}
 	} );
 	// Kept, so a player made after the board arrived has its figures (#186).

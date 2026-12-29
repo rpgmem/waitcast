@@ -5,7 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.12.0] (2026-12-28)
+## [1.13.0] (2026-12-29)
+
+### Added
+
+#### Volumes for the streams and for each panel
+
+- **Streams and embedded videos have a volume of their own** (#1015). YouTube, Vimeo and HLS play at the new Streams and embedded videos volume on the Sound card (15–80%, 45% by default, under the chime cap), since their audio escapes the site's loudness gain.
+- **Each panel can override the site's volumes** (#1019, #1021). A Volumes card on the panel's screen sets its chime, content and streams volumes with sliders drawn as the Sound card's; a volume left to follow the site keeps the Sound card's value, and Test plays the chime or the content on that panel.
+
+### Changed
+
+- **The panel's queue fits its screen whatever waits** (#1030). Between calls the block says how many people wait, Previous and Next sit side by side in layout A, the next tickets show as many as fit and end in "…", and every code shrinks to its box.
+- **Mutation testing covers the scripts that had the most survivors** (#802). The issuer, the panel with its content, voice, music and stream player, the console, the content screen, the follow and device pages, the printer panel and the loudness measurement are tested where a mutation went unseen. No behaviour changes.
+
+### Fixed
+
+- **A volume change reaches a running panel, and a YouTube or Vimeo video follows its volume** (#1015). The board carries the chime, content and streams volumes, so a panel applies a change within seconds, without reloading; an embedded player was unmuted at its maximum whatever the setting.
+- **The private media modal's test no longer depends on the order the suite runs in** (#1028). It starts from an empty asset queue, so a test that enqueued the modal for an administrator before it no longer makes it pass for the wrong reason or fail.
+
+
+## [1.12.0] (2026-12-28) — `56770f9`
 
 ### Added
 

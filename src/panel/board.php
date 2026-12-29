@@ -68,7 +68,7 @@ use WaitCast\Color;
  * @phpstan-import-type View from Weather as WeatherView
  * @phpstan-type CallView array{key: string, code: string, voiced: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, place: string, sector: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}, sync: array{phase: string, waiting: int, dark: bool}|null}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, volumes: array{chime: float, content: float, stream: float}, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}, sync: array{phase: string, waiting: int, dark: bool}|null}
  */
 final class Board {
 
@@ -85,7 +85,10 @@ final class Board {
 	public const CALLS_MAX = 5;
 
 	/**
-	 * The panel's answer.
+	 * The panel's answer. It carries the volumes it plays at, 0–1: the
+	 * site's (#1015) or the panel's own (#1019), so a change in the Sound
+	 * card or on the panel's screen reaches it on its next board instead of
+	 * its next load.
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -124,6 +127,10 @@ final class Board {
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),
+			'volumes'    => array_map(
+				static fn ( int $volume ): float => $volume / 100,
+				Config::volumes( $config )
+			),
 			'sync'       => null,
 		);
 		$queues          = self::queues( $config, (int) $device['location_id'] );

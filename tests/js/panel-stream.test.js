@@ -608,3 +608,491 @@ describe( 'an HLS stream', () => {
 		expect( document.head.querySelectorAll( 'script' ) ).toHaveLength( 3 );
 	} );
 } );
+
+describe( 'a stream\'s volume (#1015)', () => {
+	const commands = ( sent ) => sent.map( ( item ) => item.data.func + ( item.data.args.length ? ':' + item.data.args[ 0 ] : '' ) );
+
+	it( 'unmutes YouTube at the volume it was opened with, and follows a new one', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { volume: 0.45 } );
+		made.level( 0.3 );
+		expect( sent ).toEqual( [], 'A volume asked for before the player answers waits for it.' );
+		from( '{"event":"initialDelivery","info":{}}' );
+		made.mute( false );
+		expect( commands( sent ).slice( -3 ) ).toEqual( [ 'unMute', 'setVolume:30', 'playVideo' ] );
+		const at = sent.length;
+		made.level( 0.456 );
+		expect( commands( sent.slice( at ) ) ).toEqual( [ 'unMute', 'setVolume:46' ] );
+		const muted = sent.length;
+		made.mute( true );
+		made.level( 0.6 );
+		expect( commands( sent.slice( muted ) ) ).toEqual( [ 'mute', 'playVideo', 'mute' ] );
+		made.close();
+	} );
+
+	it( 'sets Vimeo\'s volume on its own scale, and only once unmuted', () => {
+		const { made, sent, from } = player( 'vimeo', VIMEO, { volume: 0.45 } );
+		from( { event: 'ready' }, 'https://player.vimeo.com' );
+		made.mute( false );
+		expect( sent.slice( -2 ).map( ( item ) => item.data ) ).toEqual( [ { method: 'setVolume', value: 0.45 }, { method: 'play' } ] );
+		const at = sent.length;
+		made.level( 0.2 );
+		expect( sent.slice( at ).map( ( item ) => item.data ) ).toEqual( [ { method: 'setMuted', value: false }, { method: 'setVolume', value: 0.2 } ] );
+		made.close();
+	} );
+
+	it( 'plays at full scale where it is given no volume, or one that is not', () => {
+		[ undefined, 'loud', -0.1, 1.5 ].forEach( ( volume ) => {
+			const { made, sent, from } = player( 'vimeo', VIMEO, { volume } );
+			from( { event: 'ready' }, 'https://player.vimeo.com' );
+			made.mute( false );
+			expect( sent.slice( -2 )[ 0 ].data ).toEqual( { method: 'setVolume', value: 1 } );
+			made.close();
+		} );
+		const { made, sent, from } = player( 'vimeo', VIMEO, { volume: 0 } );
+		from( { event: 'ready' }, 'https://player.vimeo.com' );
+		made.mute( false );
+		expect( sent.slice( -2 )[ 0 ].data ).toEqual( { method: 'setVolume', value: 0 } );
+		made.close();
+	} );
+
+	it( 'sets an HLS stream\'s element to its volume', () => {
+		vi.spyOn( HTMLMediaElement.prototype, 'canPlayType' ).mockReturnValue( 'maybe' );
+		vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockReturnValue( Promise.resolve() );
+		const { made } = player( 'hls', PLAYLIST, { volume: 0.45 } );
+		expect( made.element.volume ).toBeCloseTo( 0.45 );
+		made.level( 0.7 );
+		expect( made.element.volume ).toBeCloseTo( 0.7 );
+		made.level( 'loud' );
+		expect( made.element.volume ).toBe( 1 );
+		made.close();
+	} );
+} );
+
+describe( 'the helpers at their edges (#802)', () => {
+	it( 'takes an http origin, only at the start of the address', () => {
+		expect( originOf( 'http://cdn.test/live.m3u8' ) ).toBe( 'http://cdn.test' );
+		expect( originOf( 'see https://cdn.test/x' ) ).toBe( '' );
+	} );
+
+	it( 'reads a state only from the events that carry one', () => {
+		expect( youtubeState( { event: 'onReady', info: { playerState: 1 } } ) ).toBe( null );
+		expect( youtubeState( { event: 'onReady', info: null } ) ).toBe( null );
+	} );
+
+	it( 'opens an entry without a stream as a frame', () => {
+		const made = open( { url: YOUTUBE }, { window: page(), document } );
+		expect( made.element.tagName ).toBe( 'IFRAME' );
+		expect( made.element.getAttribute( 'tabindex' ) ).toBe( '-1' );
+		expect( made.element.getAttribute( 'title' ) ).toBe( '' );
+		made.close();
+	} );
+} );
+
+describe( 'a YouTube player at its edges (#802)', () => {
+	const asked = ( sent, name ) => sent.filter( ( item ) => name === item.data.func ).map( ( item ) => item.data.args[ 0 ] );
+	const plays = ( sent ) => asked( sent, 'playVideo' ).length;
+
+	it( 'sends its commands as YouTube\'s command event', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"initialDelivery","info":{}}' );
+		expect( sent.filter( ( item ) => item.data.func ).every( ( item ) => 'command' === item.data.event ) ).toBe( true );
+		made.close();
+	} );
+
+	it( 'runs without the content player\'s callbacks', () => {
+		const win = page();
+		const made = open( { url: YOUTUBE, stream: { provider: 'youtube' } }, { window: win, document } );
+		document.body.appendChild( made.element );
+		made.element.contentWindow.postMessage = () => {};
+		const say = ( data ) => win.say( { source: made.element.contentWindow, origin: originOf( YOUTUBE ), data } );
+		expect( () => {
+			say( '{"event":"onStateChange","info":1}' );
+			say( '{"event":"onStateChange","info":0}' );
+			say( '{"event":"onError","info":150}' );
+		} ).not.toThrow();
+		expect( made.ended ).toBe( true );
+		made.close();
+		const hls = open( { url: PLAYLIST, stream: { provider: 'hls' } }, { window: page(), document } );
+		expect( () => {
+			hls.element.dispatchEvent( new Event( 'playing' ) );
+			hls.element.dispatchEvent( new Event( 'ended' ) );
+			hls.element.dispatchEvent( new Event( 'error' ) );
+		} ).not.toThrow();
+		hls.close();
+	} );
+
+	it( 'reads a message without info, and a state from no other event', () => {
+		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true } );
+		expect( () => from( '{"event":"onReady"}' ) ).not.toThrow();
+		from( '{"event":"initialDelivery","info":{"playlist":["a","b","c"],"playlistIndex":0}}' );
+		from( '{"event":"onStateChange","info":1}' );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( calls.end ).toBe( 1, 'Its size was never delivered, so its first end is its last.' );
+		made.close();
+	} );
+
+	it( 'kicks a player that answered but never said a state, and not one it reopened before it answered', () => {
+		const ready = player( 'youtube', YOUTUBE );
+		ready.from( '{"event":"initialDelivery","info":{}}' );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays( ready.sent ) ).toBe( 2 );
+		ready.made.close();
+
+		const early = player( 'youtube', YOUTUBE, { playlist: true } );
+		early.made.restart();
+		expect( plays( early.sent ) ).toBe( 1 );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays( early.sent ) ).toBe( 1, 'Not ready: no kick.' );
+		early.made.close();
+	} );
+
+	it( 'kicks no playing player, and only on a stop, never while it buffers', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"initialDelivery","info":{}}' );
+		from( '{"event":"onStateChange","info":1}' );
+		made.play();
+		const after = plays( sent );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays( sent ) ).toBe( after, 'Playing: the kick finds nothing to do.' );
+		made.close();
+		const buffering = player( 'youtube', YOUTUBE );
+		buffering.from( '{"event":"initialDelivery","info":{}}' );
+		buffering.from( '{"event":"onStateChange","info":1}' );
+		const before = plays( buffering.sent );
+		buffering.from( '{"event":"onStateChange","info":3}' );
+		vi.advanceTimersByTime( 10000 );
+		expect( plays( buffering.sent ) ).toBe( before, 'Buffering is not a stop.' );
+		buffering.made.close();
+	} );
+
+	it( 'keeps its kicks on time while a stop is said again', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE );
+		from( '{"event":"initialDelivery","info":{}}' );
+		vi.advanceTimersByTime( 1500 );
+		from( '{"event":"onStateChange","info":2}' );
+		vi.advanceTimersByTime( 600 );
+		expect( plays( sent ) ).toBe( 2 );
+		made.close();
+	} );
+
+	it( 'kicks again after moving a playlist back to its start', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { playlist: true } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":1}}' );
+		from( '{"event":"infoDelivery","info":{"playerState":3}}' );
+		made.restart();
+		const after = plays( sent );
+		vi.advanceTimersByTime( 2000 );
+		expect( plays( sent ) ).toBe( after + 1 );
+		made.close();
+	} );
+
+	it( 'takes turns only on a playlist with a turn it knows', () => {
+		const videos = [];
+		const single = player( 'youtube', YOUTUBE, { turn: 'whole', each: 1000, onVideo: ( index ) => videos.push( index ) } );
+		single.from( '{"event":"onStateChange","info":1}' );
+		vi.advanceTimersByTime( 5000 );
+		expect( single.calls.end ).toBe( 0 );
+		expect( videos ).toEqual( [] );
+		single.made.close();
+		const odd = player( 'youtube', YOUTUBE, { playlist: true, turn: 'some', each: 1000, onVideo: ( index ) => videos.push( index ) } );
+		odd.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 5000 );
+		expect( odd.calls.end ).toBe( 0 );
+		expect( asked( odd.sent, 'playVideoAt' ) ).toEqual( [] );
+		expect( videos ).toEqual( [] );
+		odd.made.close();
+	} );
+
+	it( 'starts from where the player is without a first video, and times a video only while it plays', () => {
+		const videos = [];
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000, first: 0, onVideo: ( index ) => videos.push( index ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":5,"playlist":["a","b","c"],"playlistIndex":1}}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [] );
+		expect( videos ).toEqual( [] );
+		from( '{"event":"onStateChange","info":1}' );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":1}}' );
+		expect( videos ).toEqual( [ 1 ], 'Said twice, timed once.' );
+		made.close();
+	} );
+
+	it( 'times every video after the first one asked for', () => {
+		const videos = [];
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000, first: 1, onVideo: ( index ) => videos.push( index ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":1}}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [], 'Already there.' );
+		vi.advanceTimersByTime( 30000 );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":2}}' );
+		expect( videos ).toEqual( [ 1, 2 ] );
+		made.close();
+	} );
+
+	it( 'waits for the first video past the last to be reached before timing one', () => {
+		const videos = [];
+		const { made, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 3, onVideo: ( index ) => videos.push( index ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":1}}' );
+		expect( videos ).toEqual( [] );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":0}}' );
+		expect( videos ).toEqual( [ 0 ] );
+		made.close();
+	} );
+
+	it( 'waits for the playlist\'s size before aiming, and plays a single video for its turn', () => {
+		const waiting = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 2 } );
+		waiting.from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":0}}' );
+		waiting.from( '{"event":"infoDelivery","info":{"playlist":["a","b","c"]}}' );
+		expect( asked( waiting.sent, 'playVideoAt' ) ).toEqual( [ 2 ] );
+		waiting.made.close();
+		const videos = [];
+		const single = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, first: 2, onVideo: ( index ) => videos.push( index ) } );
+		single.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a"],"playlistIndex":0}}' );
+		expect( videos ).toEqual( [ 0 ] );
+		single.made.close();
+	} );
+
+	it( 'keeps the index it knows when the player leaves it out', () => {
+		const { made, sent, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000 } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		from( '{"event":"infoDelivery","info":{"playlist":["a","b","c"]}}' );
+		from( '{"event":"onStateChange","info":0}' );
+		expect( asked( sent, 'playVideoAt' ) ).toEqual( [ 1 ] );
+		made.close();
+	} );
+
+	it( 'drops a video\'s time when it moves on, ends early, plays on, or the player closes', () => {
+		const moved = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000 } );
+		moved.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 10000 );
+		moved.from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":1}}' );
+		vi.advanceTimersByTime( 20000 );
+		expect( asked( moved.sent, 'playVideoAt' ) ).toEqual( [], 'The first video\'s time went with it.' );
+		moved.made.close();
+
+		const early = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000 } );
+		early.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 10000 );
+		early.from( '{"event":"onStateChange","info":0}' );
+		vi.advanceTimersByTime( 20000 );
+		expect( asked( early.sent, 'playVideoAt' ) ).toEqual( [ 1 ] );
+		early.made.close();
+
+		const again = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000 } );
+		again.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 10000 );
+		again.made.play();
+		vi.advanceTimersByTime( 20000 );
+		expect( asked( again.sent, 'playVideoAt' ) ).toEqual( [], 'Played on: its whole time again.' );
+		again.made.close();
+	} );
+
+	it( 'does not time a video with no time, nor one not yet playing when played on', () => {
+		const none = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 0 } );
+		none.from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b","c"],"playlistIndex":0}}' );
+		none.made.play();
+		vi.advanceTimersByTime( 1000 );
+		expect( asked( none.sent, 'playVideoAt' ) ).toEqual( [] );
+		none.made.close();
+
+		const waiting = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000 } );
+		waiting.made.play();
+		vi.advanceTimersByTime( 30000 );
+		expect( waiting.calls.end ).toBe( 0 );
+		waiting.made.close();
+
+		const plain = player( 'youtube', YOUTUBE );
+		plain.made.play();
+		vi.advanceTimersByTime( 100 );
+		expect( plain.calls.end ).toBe( 0 );
+		plain.made.close();
+	} );
+
+	it( 'times the first video afresh after a restart', () => {
+		const videos = [];
+		const { made, calls, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'one', each: 30000, onVideo: ( index ) => videos.push( index ) } );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		vi.advanceTimersByTime( 20000 );
+		made.restart();
+		vi.advanceTimersByTime( 10000 );
+		expect( calls.end ).toBe( 0, 'The old time went with the restart.' );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlistIndex":0}}' );
+		expect( calls.end ).toBe( 0 );
+		expect( videos ).toEqual( [ 0, 0 ] );
+		made.close();
+	} );
+
+	it( 'keeps no timer it no longer needs: no kick twice, none paused or before it answers, none once it plays, fails or closes', () => {
+		// The player's own timers: jsdom's navigation of a closed frame has its own.
+		const live = new Set();
+		const own = () => ( {
+			setTimeout: ( fn, ms ) => {
+				const id = setTimeout( () => {
+					live.delete( id );
+					fn();
+				}, ms );
+				live.add( id );
+				return id;
+			},
+			clearTimeout: ( id ) => {
+				live.delete( id );
+				clearTimeout( id );
+			},
+			setInterval: ( fn, ms ) => {
+				const id = setInterval( fn, ms );
+				live.add( id );
+				return id;
+			},
+			clearInterval: ( id ) => {
+				live.delete( id );
+				clearInterval( id );
+			},
+		} );
+		const timers = () => live.size;
+		const { made, from } = player( 'youtube', YOUTUBE, { playlist: true, turn: 'whole', each: 30000, window: own() } );
+		made.play();
+		expect( timers() ).toBe( 2, 'The start watch and the hello; no kick before the player answers.' );
+		from( '{"event":"initialDelivery","info":{}}' );
+		vi.advanceTimersByTime( 1000 );
+		expect( timers() ).toBe( 2, 'The start watch and the kick: the hello stopped once it answered.' );
+		made.play();
+		expect( timers() ).toBe( 2, 'Insisting again replaces the kick.' );
+		from( '{"event":"infoDelivery","info":{"playerState":1,"playlist":["a","b"],"playlistIndex":0}}' );
+		expect( timers() ).toBe( 1, 'Playing: only the video\'s time is left.' );
+		made.close();
+		expect( timers() ).toBe( 0 );
+
+		const kicking = player( 'youtube', YOUTUBE, { window: own() } );
+		kicking.from( '{"event":"initialDelivery","info":{}}' );
+		kicking.made.close();
+		expect( timers() ).toBe( 0, 'Closed while it said hello and insisted: neither goes on.' );
+
+		const paused = player( 'youtube', YOUTUBE, { window: own() } );
+		paused.made.pause();
+		paused.from( '{"event":"initialDelivery","info":{}}' );
+		vi.advanceTimersByTime( 1000 );
+		expect( timers() ).toBe( 1, 'Only the start watch: no kick for a paused player.' );
+		paused.from( '{"event":"onError","info":150}' );
+		expect( timers() ).toBe( 0, 'A failure stops the start watch.' );
+		paused.made.close();
+
+		const vimeo = player( 'vimeo', VIMEO, { window: own() } );
+		vimeo.from( { event: 'ready' }, 'https://player.vimeo.com' );
+		vimeo.made.play();
+		expect( timers() ).toBe( 1, 'Vimeo is never kicked.' );
+		vimeo.made.close();
+		expect( timers() ).toBe( 0 );
+	} );
+} );
+
+describe( 'a Vimeo player at its edges (#802)', () => {
+	it( 'says nothing until it is ready, ignores an event it does not know, and restarts with setCurrentTime', () => {
+		const { made, calls, sent, from } = player( 'vimeo', VIMEO );
+		made.element.dispatchEvent( new Event( 'load' ) );
+		vi.advanceTimersByTime( 3000 );
+		expect( sent ).toEqual( [] );
+		from( '{"event":"timeupdate"}' );
+		expect( calls.fail ).toEqual( [] );
+		made.restart();
+		expect( sent[ 0 ].data ).toEqual( { method: 'setCurrentTime', value: 0 } );
+		made.close();
+	} );
+} );
+
+describe( 'an HLS stream at its edges (#802)', () => {
+	function media( answer ) {
+		const calls = { play: 0, pause: 0 };
+		vi.spyOn( HTMLMediaElement.prototype, 'canPlayType' ).mockReturnValue( 'maybe' );
+		vi.spyOn( HTMLMediaElement.prototype, 'play' ).mockImplementation( () => {
+			calls.play++;
+			return answer;
+		} );
+		vi.spyOn( HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => calls.pause++ );
+		vi.spyOn( HTMLMediaElement.prototype, 'load' ).mockImplementation( () => {} );
+		return calls;
+	}
+
+	it( 'asks to play muted, by itself and inline', () => {
+		media( undefined );
+		const { made } = player( 'hls', PLAYLIST );
+		expect( made.element.getAttribute( 'muted' ) ).toBe( '' );
+		expect( made.element.autoplay ).toBe( true );
+		expect( made.element.playsInline ).toBe( true );
+		expect( made.element.getAttribute( 'playsinline' ) ).toBe( '' );
+		made.close();
+	} );
+
+	it( 'catches a refused play, and needs no promise from play', () => {
+		const going = { catch: vi.fn() };
+		media( going );
+		player( 'hls', PLAYLIST ).made.close();
+		expect( going.catch ).toHaveBeenCalledWith( expect.any( Function ) );
+		media( { catch: 'no' } );
+		expect( () => player( 'hls', PLAYLIST ).made.close() ).not.toThrow();
+	} );
+
+	it( 'plays through hls.js once attached, and fails on an hls.js that cannot say whether it runs', async () => {
+		const calls = media( undefined );
+		HTMLMediaElement.prototype.canPlayType.mockReturnValue( '' );
+		class Hls {
+			static isSupported() {
+				return true;
+			}
+
+			on() {}
+
+			loadSource() {}
+
+			attachMedia() {}
+
+			destroy() {}
+		}
+		Hls.Events = { ERROR: 'hlsError' };
+		const { made } = player( 'hls', PLAYLIST, { window: { Hls } } );
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( calls.play ).toBe( 1 );
+		made.close();
+		const odd = player( 'hls', PLAYLIST, { window: { Hls: {} } } );
+		await Promise.resolve();
+		await Promise.resolve();
+		expect( odd.calls.fail ).toEqual( [ 'unsupported' ] );
+		odd.made.close();
+	} );
+
+	it( 'restarts at no end and plays, closes once, pausing, and hears no end once closed', () => {
+		const calls = media( undefined );
+		const { made, calls: said } = player( 'hls', PLAYLIST );
+		made.element.dispatchEvent( new Event( 'ended' ) );
+		made.restart();
+		expect( made.ended ).toBe( false );
+		expect( calls.play ).toBe( 2 );
+		made.close();
+		made.close();
+		expect( calls.pause ).toBe( 1 );
+		made.element.dispatchEvent( new Event( 'ended' ) );
+		expect( said.end ).toBe( 1 );
+		expect( made.ended ).toBe( false );
+	} );
+
+	it( 'closes a video that cannot load', () => {
+		media( undefined );
+		const { made } = player( 'hls', PLAYLIST );
+		made.element.load = undefined;
+		expect( () => made.close() ).not.toThrow();
+	} );
+} );
+
+describe( 'the stream\'s browser boot (#802)', () => {
+	it( 'publishes itself on WaitCast, keeping what is already there', () => {
+		const file = require.resolve( '../../assets/js/panel-stream.js' );
+		const { readFileSync } = require( 'node:fs' );
+		const { runInThisContext } = require( 'node:vm' );
+		const device = {};
+		window.WaitCast = { device };
+		runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+		expect( window.WaitCast.device ).toBe( device );
+		expect( window.WaitCast.stream.START_WAIT ).toBe( START_WAIT );
+		delete window.WaitCast;
+		runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+		expect( typeof window.WaitCast.stream.open ).toBe( 'function' );
+		delete window.WaitCast;
+	} );
+} );

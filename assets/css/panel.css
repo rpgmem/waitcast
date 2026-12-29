@@ -1615,6 +1615,22 @@
 	opacity: 0.85;
 }
 
+/* How many wait, under "Please wait to be called" (#1030). */
+
+.wc-panel-idle-count {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+	color: var(--wc-p-accent);
+	font-size: calc(var(--wc-p-unit) * 3);
+	font-weight: 700;
+}
+
+.wc-panel-idle .wc-panel-idle-count svg {
+	width: 1.2em;
+	height: 1.2em;
+}
+
 /*
  * Between calls the block rests (#239): a dark outline with a discreet
  * "Wait for your call", since a still block of solid colour is what marks a
@@ -1671,74 +1687,95 @@
 	opacity: 1;
 }
 
-/* The previous ticket: muted, with a check. */
+/*
+ * The previous ticket: its label carries the check, and its code alone
+ * takes the box and shrinks to fit it (#1030), read at a distance like
+ * the next ones.
+ */
 
 .wc-panel-previous {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
+	min-width: 0;
 	gap: calc(var(--wc-p-unit) * 0.6) var(--wc-p-gap);
-	opacity: 0.75;
+}
+
+.wc-panel-previous .wc-panel-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+}
+
+.wc-panel-previous .wc-panel-label svg {
+	flex: none;
+	width: 1.3em;
+	height: 1.3em;
+	color: var(--wc-p-accent);
 }
 
 .wc-panel-previous-ticket {
-	display: inline-flex;
-	align-items: center;
-	gap: calc(var(--wc-p-unit) * 0.6);
+	max-width: 100%;
 	font-family: var(--wc-font-display);
-	font-size: calc(var(--wc-p-unit) * 3.5);
+	font-size: calc(var(--wc-p-unit) * 3.5 * var(--wc-fit, 1));
+	font-variant-numeric: tabular-nums;
 	font-weight: 700;
-}
-
-/* At rest the call is read here, so it is not muted (#239). */
-
-.wc-panel.is-resting .wc-panel-previous {
-	opacity: 1;
+	white-space: nowrap;
 }
 
 .wc-panel-previous .wc-panel-counter {
 	font-weight: 600;
 }
 
-/* The next tickets: outlined in a dashed box. */
+/*
+ * The next tickets: as many as their box holds, then an ellipsis when more
+ * wait (#1030). The list's box is the space the layout leaves it, with its
+ * overflow hidden, and the script drops the last tickets until the rest
+ * fit: a column in layout A, a row in B and C.
+ */
 
 .wc-panel-next {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(calc(var(--wc-p-unit) * 15.5), 1fr));
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
 	gap: calc(var(--wc-p-unit) * 0.8);
 }
 
-.wc-panel-next .wc-panel-label,
-.wc-panel-count {
-	grid-column: 1 / -1;
-}
-
 .wc-panel-next-list {
-	display: contents;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	gap: calc(var(--wc-p-unit) * 0.8);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 /*
- * Every box is the same size whatever its code (#512): the grid's columns
- * are equal and at least wide enough for a priority mark and five
- * characters, so the row reads as one set. A long service name ends in an
- * ellipsis instead of widening its box.
+ * Every box is the same size whatever its code (#512), and a solid one, so
+ * it reads as a ticket rather than a space to fill (#1030). A long service
+ * name ends in an ellipsis instead of widening its box.
  */
 .wc-panel-next-item {
 	display: flex;
+	flex: none;
 	flex-direction: column;
 	box-sizing: border-box;
 	min-width: 0;
 	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 0.8);
-	border: 2px dashed color-mix(in srgb, currentcolor 70%, transparent);
+	border: 2px solid color-mix(in srgb, currentcolor 70%, transparent);
 	border-radius: calc(var(--wc-p-unit) * 1);
+	background: color-mix(in srgb, currentcolor 6%, transparent);
 }
 
 .wc-panel-next-ticket {
 	display: flex;
 	align-items: center;
+	max-width: 100%;
 	white-space: nowrap;
 }
 
@@ -1758,20 +1795,12 @@
 	font-size: 0.75em;
 }
 
-.wc-panel-count {
-	font-size: 0.85em;
-	opacity: 0.85;
-}
-
 .wc-panel-more {
-	align-self: center;
-	justify-self: start;
-	white-space: nowrap;
-	padding: calc(var(--wc-p-unit) * 0.4) calc(var(--wc-p-unit) * 1);
-	border-radius: 999px;
-	background: var(--wc-p-accent);
-	color: var(--wc-p-accent-ink);
+	flex: none;
+	align-self: flex-start;
+	font-size: calc(var(--wc-p-unit) * 3);
 	font-weight: 800;
+	line-height: 0.6;
 }
 
 /* The notice over the queue area when the site does not answer. */
@@ -2038,14 +2067,47 @@
 }
 
 /*
+ * Previous and Next side by side under the call (#1030), each in its own
+ * box. The pair takes what it needs up to what the call leaves it, and
+ * the next tickets are trimmed to that.
+ */
+
+.wc-panel-lists {
+	display: grid;
+	flex: 0 1 auto;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	min-height: 0;
+	gap: var(--wc-p-gap);
+}
+
+.wc-panel-lists > .wc-panel-previous,
+.wc-panel-lists > .wc-panel-next {
+	display: flex;
+	box-sizing: border-box;
+	flex-direction: column;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	min-height: 0;
+	padding: calc(var(--wc-p-unit) * 1.2);
+	border-radius: calc(var(--wc-p-unit) * 1.2);
+	background: color-mix(in srgb, var(--wc-p-bg-ink) 6%, transparent);
+}
+
+.wc-panel-lists > .wc-panel-previous {
+	align-self: start;
+}
+
+/*
  * In landscape the strip is as tall as the screen: the call takes what the
  * head, the previous ticket and the next ones leave, and its type scales
  * with that height, so the strip never runs past the screen (#165). Where
  * there is room, each size stays what the unit gives.
  */
 
+/* The call keeps at least 40% of the strip, whatever waits (#1030): the
+   pair of lists below gives way first. */
 .is-landscape .wc-panel-a .wc-panel-call {
-	flex: 1 1 0;
+	flex: 1 0 40%;
 	min-height: 0;
 	overflow: hidden;
 	container: wc-call / size;
@@ -2077,7 +2139,11 @@
 }
 
 .is-landscape .wc-panel-a .wc-panel-idle-title {
-	font-size: min(calc(var(--wc-p-unit) * 5), 14cqh);
+	font-size: min(calc(var(--wc-p-unit) * 5), 14cqh, 11cqw);
+}
+
+.is-landscape .wc-panel-a .wc-panel-idle-count {
+	font-size: min(calc(var(--wc-p-unit) * 3), 9cqh, 7cqw);
 }
 
 .is-portrait .wc-panel-a {
@@ -2087,6 +2153,12 @@
 
 .is-portrait .wc-panel-a .wc-panel-call {
 	min-height: 28vh;
+}
+
+/* Standing, the strip's height is its content's: the pair is capped, so
+   a long queue never pushes the content off the screen (#1030). */
+.is-portrait .wc-panel-a .wc-panel-lists {
+	max-height: 26vh;
 }
 
 /*
@@ -2103,9 +2175,31 @@
 	grid-column: 1 / -1;
 }
 
+/*
+ * The call stacks its label, code and desk as the waiting block stacks its
+ * lines, and both keep one height, so calling a ticket never shrinks the
+ * block people were watching (#1030).
+ */
+.wc-panel-b > .wc-panel-call,
+.wc-panel-c .wc-panel-call {
+	box-sizing: border-box;
+	width: calc(var(--wc-p-unit) * 46);
+	max-width: 100%;
+	/* Room for the waiting text's two lines, which the call fills too. */
+	min-height: calc(var(--wc-p-unit) * 27);
+}
+
+/* Standing, the block takes the screen's width. */
+.is-portrait .wc-panel-b > .wc-panel-call,
+.is-portrait .wc-panel-c .wc-panel-call {
+	width: auto;
+}
+
+.is-portrait .wc-panel-c .wc-panel-call {
+	flex: 1 1 100%;
+}
+
 .wc-panel-b > .wc-panel-call {
-	flex-direction: row;
-	flex-wrap: wrap;
 	align-self: center;
 	margin: var(--wc-p-gap) 0 var(--wc-p-gap) var(--wc-p-gap);
 	gap: 0 var(--wc-p-gap);
@@ -2117,7 +2211,7 @@
 }
 
 .wc-panel-b .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 5 * var(--wc-fit, 1));
+	font-size: calc(var(--wc-p-unit) * 8 * var(--wc-fit, 1));
 }
 
 .wc-panel-b .wc-panel-call .wc-panel-counter {
@@ -2212,6 +2306,35 @@
 	}
 }
 
+/*
+ * In a bar (B) or a band (C) the next tickets are one row that takes the
+ * width the rest leaves, trimmed to it (#1030). Where that width holds
+ * fewer than two tickets, standing above all, the row wraps to a line of
+ * its own.
+ */
+
+.wc-panel-b .wc-panel-next,
+.wc-panel-c .wc-panel-next {
+	flex: 1 1 calc(var(--wc-p-unit) * 40);
+	flex-direction: row;
+	align-items: center;
+}
+
+.wc-panel-b .wc-panel-next-list,
+.wc-panel-c .wc-panel-next-list {
+	flex-direction: row;
+}
+
+.wc-panel-b .wc-panel-next-item,
+.wc-panel-c .wc-panel-next-item {
+	width: calc(var(--wc-p-unit) * 15.5);
+}
+
+.wc-panel-b .wc-panel-more,
+.wc-panel-c .wc-panel-more {
+	align-self: center;
+}
+
 /* Layout C: the call in a band over the bottom of the content. */
 
 .wc-panel-c {
@@ -2237,8 +2360,6 @@
 }
 
 .wc-panel-c .wc-panel-call {
-	flex-direction: row;
-	flex-wrap: wrap;
 	justify-content: center;
 	max-width: 100%;
 	min-width: 0;
@@ -2246,7 +2367,7 @@
 }
 
 .wc-panel-c .wc-panel-ticket {
-	font-size: calc(var(--wc-p-unit) * 7 * var(--wc-fit, 1));
+	font-size: calc(var(--wc-p-unit) * 8 * var(--wc-fit, 1));
 }
 
 /* Layout D: content only, with a footer bar. */

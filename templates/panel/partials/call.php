@@ -48,6 +48,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<span class="wc-panel-idle-state" data-waitcast-if="queued">
 			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span class="wc-panel-idle-title"><?php esc_html_e( 'Please wait to be called', 'waitcast' ); ?></span>
+			<?php // How many wait, the one count the panel shows (#1030); the script sets one of the two. ?>
+			<span class="wc-panel-idle-count" data-waitcast-if="queued_one">
+				<?php echo WaitCast\Icons::svg( 'users' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span>
+					<?php
+					/* translators: %s: how many tickets wait, as a token the panel fills; this form is for one. */
+					echo esc_html( sprintf( _n( '%s person waiting', '%s people waiting', 1, 'waitcast' ), '{{queued_one}}' ) );
+					?>
+				</span>
+			</span>
+			<span class="wc-panel-idle-count" data-waitcast-if="queued_many">
+				<?php echo WaitCast\Icons::svg( 'users' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span>
+					<?php
+					/* translators: %s: how many tickets wait, as a token the panel fills; this form is for more than one. */
+					echo esc_html( sprintf( _n( '%s person waiting', '%s people waiting', 2, 'waitcast' ), '{{queued_many}}' ) );
+					?>
+				</span>
+			</span>
 		</span>
 		<span class="wc-panel-idle-state" data-waitcast-if="closed">
 			<?php echo WaitCast\Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

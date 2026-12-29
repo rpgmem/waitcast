@@ -317,8 +317,8 @@ DocMarkup::subheading( __( 'What a panel shows on its own', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in **Panel defaults**, says how often the site asks for a forecast.', 'waitcast' ),
-		__( 'The kind of each call (priority or general), with its service where **Service name** is on, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
-		__( 'The next tickets in the order the location\'s call order will call them across the queues the panel shows, priority rule included. Where desks serve priority only or prefer a service, which desk calls next is not known, so the list is the best guess of the next calls, not a promise.', 'waitcast' ),
+		__( 'The kind of each call (priority or general), with its service where **Service name** is on. Between calls, the call\'s place says how many wait.', 'waitcast' ),
+		__( 'The next tickets in the order the location\'s call order will call them across the queues the panel shows, priority rule included. The list shows as many as fit its space, up to the panel\'s number, and ends in an ellipsis when more wait. Where desks serve priority only or prefer a service, which desk calls next is not known, so the list is the best guess of the next calls, not a promise.', 'waitcast' ),
 		__( 'When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back.', 'waitcast' ),
 		__( 'Calls made close together, even within the same second, are announced one after another in the order they were made: each stays on screen until two seconds after its voice ends, and **Previous** shows the call before it. A ticket called again while it still waits there is announced once.', 'waitcast' ),
 		__( 'It follows the opening hours by the issuer\'s rule. Outside them, a panel with nobody waiting says **Service closed** and when it reopens; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open.', 'waitcast' ),
@@ -402,7 +402,7 @@ DocMarkup::options(
 );
 
 DocMarkup::heading( 'devices', 'volumes', 'music', $waitcast_sections['volumes'] );
-DocMarkup::para( __( 'The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen\'s order. The content pauses during each call and goes on after it. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ) );
+DocMarkup::para( __( 'The volumes of every panel, on Devices → **Panel defaults** → **Sound**, in the screen\'s order. The content pauses during each call and goes on after it. A panel takes a change on its next request, within a few seconds, without reloading.', 'waitcast' ) );
 DocMarkup::table(
 	array( __( 'Sound', 'waitcast' ), __( 'Volume', 'waitcast' ) ),
 	array(
@@ -410,8 +410,10 @@ DocMarkup::table(
 		array( __( 'Voice', 'waitcast' ), __( 'Always 100%: it is the device\'s own and can only be lowered. It is the reference, so set the panel\'s TV or speaker by ear on it.', 'waitcast' ) ),
 		array( __( '**Chime volume**', 'waitcast' ), __( 'From 50% to 100%, 90% by default.', 'waitcast' ) ),
 		array( __( '**Content volume (music and videos with sound)**', 'waitcast' ), __( 'From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so.', 'waitcast' ) ),
+		array( __( '**Streams and embedded videos volume (YouTube, Vimeo, HLS)**', 'waitcast' ), __( 'From 15% to 80%, 45% by default, and never above the chime volume minus 20 points. A stream plays its own audio, which the site cannot measure or even out, and YouTube plays louder than the site\'s files, so it has a volume of its own; it has no test button, since there is no stream to test it with.', 'waitcast' ) ),
 	)
 );
+DocMarkup::para( __( 'A panel can have volumes of its own, in the **Volumes** card of its screen in Devices, for a smaller room or a louder hall. The card is drawn as the Sound card, with a toggle beside each slider: off, the volume follows the Sound card, whose value the slider shows; on, the panel plays at its own. The same bounds apply, the content and the streams stay at least 20 points below the chime the panel plays, and **Test** plays the chime or the content on that panel. A change reaches the panel within a few seconds.', 'waitcast' ) );
 DocMarkup::subheading( __( 'Testing the sound', 'waitcast' ) );
 DocMarkup::items(
 	array(

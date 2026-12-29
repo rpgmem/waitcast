@@ -106,7 +106,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
+	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, forward_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, stream_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -176,26 +176,7 @@ final class SettingsPage {
 			self::enqueueImageField();
 		}
 		if ( self::TAB_PANELS === Menu::current() ) {
-			// The Sound card (#283): the volumes' live rule and a test call,
-			// played through the panel's own voice; Site PWA's device library,
-			// where it is active, gives the test its spoken phrase.
-			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
-			// The test call normalises a chime file as a panel does (#318), and
-			// the emergency row's test on this computer plays the red tone
-			// (#321), through the panel's own voice.
-			Voice::registerScripts();
-			wp_enqueue_script( Voice::SCRIPT );
-			AdminRest::registerScript();
-			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( Voice::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
-			// A test on a panel goes through the REST route (#321).
-			wp_localize_script(
-				'waitcast-admin-sound',
-				'waitcastSound',
-				array(
-					'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
-					'nonce' => wp_create_nonce( 'wp_rest' ),
-				)
-			);
+			self::enqueueSound();
 		}
 		if ( self::TAB_GENERAL !== Menu::current() ) {
 			return;
@@ -335,6 +316,34 @@ final class SettingsPage {
 			'level'      => $level,
 			'title'      => $title,
 			'lines'      => $lines,
+		);
+	}
+
+	/**
+	 * The Sound card's script (#283), which a panel's own Volumes card on
+	 * Devices shares (#1021): the volumes' live rule and a test beside each
+	 * sound.
+	 */
+	public static function enqueueSound(): void {
+		// The Sound card (#283): the volumes' live rule and a test call,
+		// played through the panel's own voice; Site PWA's device library,
+		// where it is active, gives the test its spoken phrase.
+		do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
+		// The test call normalises a chime file as a panel does (#318), and
+		// the emergency row's test on this computer plays the red tone
+		// (#321), through the panel's own voice.
+		Voice::registerScripts();
+		wp_enqueue_script( Voice::SCRIPT );
+		AdminRest::registerScript();
+		wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( Voice::SCRIPT, AdminRest::SCRIPT ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+		// A test on a panel goes through the REST route (#321).
+		wp_localize_script(
+			'waitcast-admin-sound',
+			'waitcastSound',
+			array(
+				'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
+				'nonce' => wp_create_nonce( 'wp_rest' ),
+			)
 		);
 	}
 }

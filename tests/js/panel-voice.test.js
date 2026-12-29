@@ -957,3 +957,623 @@ describe( 'the new-ticket alert (#546)', () => {
 		expect( site.speak ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'the chime volume a board brings (#1015)', () => {
+	const peaks = async ( voice, ctx ) => {
+		ctx.peaks.length = 0;
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		return ctx.peaks.filter( ( value ) => value > 0.01 );
+	};
+
+	it( 'chimes the next call at the new volume, and keeps it for one that is not a volume', async () => {
+		const { voice, ctx } = setup( { config: { volume: 0.6 } } );
+		voice.volumes( { chime: 0.8 } );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.8, CHIME_PEAK * 0.8 ] );
+		[ null, {}, { chime: 0 }, { chime: 1.5 }, { chime: 'loud' } ].forEach( ( levels ) => voice.volumes( levels ) );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.8, CHIME_PEAK * 0.8 ] );
+	} );
+
+	it( 'hears the board\'s volumes once started', async () => {
+		const { voice, ctx } = setup( { config: { volume: 0.6 } } );
+		voice.start();
+		document.dispatchEvent( new CustomEvent( 'waitcast:volumes', { detail: { chime: 0.9 } } ) );
+		expect( await peaks( voice, ctx ) ).toEqual( [ CHIME_PEAK * 0.9, CHIME_PEAK * 0.9 ] );
+	} );
+} );
+
+describe( 'the voice\'s sounds and steps, where mutation found them unchecked (#802)', () => {
+	/** A Web Audio context that records every node, its envelope and its wiring. */
+	function graph( state ) {
+		const ctx = { state: state || 'running', currentTime: 10, destination: { name: 'out' }, oscillators: [], gains: [], resume: vi.fn( () => Promise.resolve() ) };
+		ctx.createOscillator = () => {
+			const node = { frequency: {}, to: null, connect: ( to ) => {
+				node.to = to;
+			}, start: ( at ) => {
+				node.started = at;
+			}, stop: ( at ) => {
+				node.stopped = at;
+			} };
+			ctx.oscillators.push( node );
+			return node;
+		};
+		ctx.createGain = () => {
+			const node = { events: [], to: null, gain: { value: 1 } };
+			node.gain.setValueAtTime = ( value, at ) => node.events.push( [ 'set', value, at ] );
+			node.gain.exponentialRampToValueAtTime = ( value, at ) => node.events.push( [ 'ramp', value, at ] );
+			node.connect = ( to ) => {
+				node.to = to;
+			};
+			ctx.gains.push( node );
+			return node;
+		};
+		return ctx;
+	}
+
+	const near = ( list ) => list.map( ( [ kind, value, at ] ) => [ kind, Number( value.toFixed( 6 ) ), Number( at.toFixed( 6 ) ) ] );
+
+	it( 'shapes each chime note from the context\'s clock, through its gain to the speakers', async () => {
+		const ctx = graph();
+		const { voice } = setup( { ctx, config: { volume: 0.5 } } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( ctx.oscillators.map( ( node ) => [ node.type, node.frequency.value, node.started, Number( node.stopped.toFixed( 6 ) ) ] ) ).toEqual( [ [ 'sine', 880, 10, 10.85 ], [ 'sine', 659.25, 10.3, 11.15 ] ] );
+		ctx.oscillators.forEach( ( node, i ) => expect( node.to ).toBe( ctx.gains[ i ] ) );
+		ctx.gains.forEach( ( node ) => expect( node.to ).toBe( ctx.destination ) );
+		expect( near( ctx.gains[ 1 ].events ) ).toEqual( [ [ 'set', 0.0001, 10.3 ], [ 'ramp', Number( ( CHIME_PEAK * 0.5 ).toFixed( 6 ) ), 10.32 ], [ 'ramp', 0.0001, 11.1 ] ] );
+		expect( ctx.resume ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shapes each wake note the same way, softer and longer', async () => {
+		const ctx = graph();
+		const { voice } = setup( { ctx, config: { volume: 0.5 } } );
+		const done = voice.wake( { id: 'w1', text: '' } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH * 2 );
+		await done;
+		const first = ctx.oscillators.slice( 0, 2 );
+		expect( first.map( ( node ) => [ node.type, node.frequency.value, node.started, Number( node.stopped.toFixed( 6 ) ) ] ) ).toEqual( [ [ 'sine', WAKE_NOTES[ 0 ].frequency, 10, 10.95 ], [ 'sine', WAKE_NOTES[ 1 ].frequency, 10.35, 11.3 ] ] );
+		first.forEach( ( node, i ) => expect( node.to ).toBe( ctx.gains[ i ] ) );
+		ctx.gains.forEach( ( node ) => expect( node.to ).toBe( ctx.destination ) );
+		expect( near( ctx.gains[ 1 ].events ) ).toEqual( [ [ 'set', 0.0001, 10.35 ], [ 'ramp', Number( ( WAKE_PEAK * 0.5 ).toFixed( 6 ) ), 10.43 ], [ 'ramp', 0.0001, 11.25 ] ] );
+	} );
+
+	it( 'plays once the audio resumes, and asks for a tap when it never answers', async () => {
+		const ctx = audioContext( 'suspended' );
+		ctx.unlockable = true;
+		const { voice, site } = setup( { ctx } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( ctx.tones ).toHaveLength( 2 );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const stuck = audioContext( 'suspended' );
+		stuck.resume = () => new Promise( () => {} );
+		const hung = setup( { ctx: stuck } );
+		const waited = hung.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await waited;
+		expect( stuck.tones ).toHaveLength( 0 );
+		expect( button().hidden ).toBe( false );
+	} );
+
+	it( 'says the wake text without Web Audio, and nothing when the alert has no text', async () => {
+		const bare = setup( { ctx: null } );
+		await bare.voice.wake( { id: 'w1', text: 'Hello' } );
+		expect( bare.site.speak ).toHaveBeenCalledWith( 'Hello', { interrupt: true, volume: 1 } );
+		const quiet = setup();
+		const done = quiet.voice.wake( { id: 'w2' } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH * 2 );
+		await done;
+		expect( quiet.site.speak ).not.toHaveBeenCalled();
+		expect( quiet.ctx.tones ).toHaveLength( 4 );
+	} );
+
+	it( 'says no wake text when the tones are blocked, nor plays them again after a refused voice or a new call', async () => {
+		const blocked = setup( { ctx: audioContext( 'suspended' ) } );
+		const done = blocked.voice.wake( { id: 'w1', text: 'Hello' } );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( blocked.site.speak ).not.toHaveBeenCalled();
+
+		const denied = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
+		const refused = denied.voice.wake( { id: 'w2', text: 'Hello' } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH * 2 );
+		await refused;
+		expect( denied.ctx.tones ).toHaveLength( 2 );
+
+		const cut = setup();
+		let answer;
+		cut.site.speak.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} ) );
+		const waking = cut.voice.wake( { id: 'w3', text: 'Hello' } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH );
+		cut.voice.announce( CALL );
+		answer( { ok: true } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH * 2 );
+		await waking;
+		expect( cut.ctx.tones.filter( ( hz ) => WAKE_NOTES[ 0 ].frequency === hz ) ).toHaveLength( 1 );
+	} );
+
+	it( 'takes a voice without Site PWA\'s first version or its speak as none, and a speech answer of nothing as spoken', async () => {
+		const old = setup( { site: { api: 0, speak: vi.fn() } } );
+		const woke = old.voice.wake( { id: 'w1', text: 'Hello' } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH * 2 );
+		await woke;
+		expect( old.site.speak ).not.toHaveBeenCalled();
+		expect( old.ctx.tones ).toHaveLength( 4 );
+		const mute = setup( { site: { api: 1 } } );
+		const done = mute.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( mute.ctx.tones ).toHaveLength( 2 );
+		const empty = setup( { site: { api: 1, speak: vi.fn( () => Promise.resolve( null ) ) } } );
+		const said = empty.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await said;
+		expect( empty.voice.health() ).toEqual( { voice_failures: 0 } );
+	} );
+} );
+
+describe( 'the chime file, the tap and the emergency, where mutation found them unchecked (#802)', () => {
+	const loudness = require( '../../assets/js/loudness.js' );
+	const decoded = { numberOfChannels: 1, sampleRate: loudness.MEASURE_RATE, getChannelData: () => new Float32Array( loudness.MEASURE_RATE ).fill( 0.1 ) };
+
+	/** A context that decodes as told and plays a buffer through a recorded graph. */
+	function decoder( decode, state ) {
+		const ctx = audioContext( state );
+		ctx.sources = [];
+		ctx.wires = [];
+		ctx.decodeAudioData = vi.fn( decode );
+		ctx.createGain = () => {
+			const node = { gain: { value: 1 }, connect: ( to ) => ctx.wires.push( [ 'gain', to ] ) };
+			return node;
+		};
+		ctx.createBufferSource = () => {
+			const source = { connect: ( to ) => ctx.wires.push( [ 'source', to ] ), start: vi.fn() };
+			ctx.sources.push( source );
+			return source;
+		};
+		return ctx;
+	}
+
+	function fileVoice( ctx, fetch, extra ) {
+		window.AudioContext = ctx ? function () {
+			return ctx;
+		} : undefined;
+		window.SitePwa = sitePwa();
+		const elements = [];
+		window.Audio = function ( url ) {
+			const sound = { url, listeners: {}, addEventListener: ( type, fn ) => {
+				sound.listeners[ type ] = fn;
+			}, play: () => Promise.resolve() };
+			elements.push( sound );
+			return sound;
+		};
+		const voice = createVoice( Object.assign( { window, loudness, fetch, config: { phrases: PHRASES, chime: '/chime.mp3', volume: 0.5 } }, extra || {} ) );
+		return { voice, elements, site: window.SitePwa };
+	}
+
+	const served = () => vi.fn( () => Promise.resolve( { ok: true, arrayBuffer: () => Promise.resolve( new ArrayBuffer( 8 ) ) } ) );
+
+	it( 'fetches the file as the site\'s own, and wires its source through the gain to the speakers', async () => {
+		const ctx = decoder( ( data, ok ) => ok( decoded ) );
+		const fetch = served();
+		const { voice, site } = fileVoice( ctx, fetch );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( fetch ).toHaveBeenCalledWith( '/chime.mp3', { credentials: 'same-origin' } );
+		expect( ctx.sources ).toHaveLength( 1 );
+		expect( ctx.wires.map( ( [ from ] ) => from ) ).toEqual( [ 'source', 'gain' ] );
+		expect( ctx.wires[ 1 ][ 1 ] ).toBe( ctx.destination );
+		expect( site.speak ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT - 1 );
+		expect( site.speak ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( 1 );
+		await done;
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'settles once when the file ends before its timeout', async () => {
+		const ctx = decoder( ( data, ok ) => ok( decoded ) );
+		const { voice, site } = fileVoice( ctx, served() );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		ctx.sources[ 0 ].onended();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		ctx.sources[ 0 ].onended();
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT );
+		await done;
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'decodes through the promise form of decodeAudioData too', async () => {
+		const ctx = decoder( () => Promise.resolve( decoded ) );
+		const { voice } = fileVoice( ctx, served() );
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( ctx.sources ).toHaveLength( 1 );
+		const failing = decoder( () => Promise.reject( new Error( 'bad' ) ) );
+		const broken = fileVoice( failing, served() );
+		broken.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( failing.sources ).toHaveLength( 0 );
+		expect( broken.elements ).toHaveLength( 1 );
+	} );
+
+	it( 'plays the file through an element when the page cannot fetch, decode or measure it', async () => {
+		const cases = [
+			[ 'no decoder', () => {
+				const ctx = audioContext();
+				return fileVoice( ctx, served() );
+			} ],
+			[ 'no loudness', () => fileVoice( decoder( ( d, ok ) => ok( decoded ) ), served(), { loudness: null } ) ],
+			[ 'no fetch', () => fileVoice( decoder( ( d, ok ) => ok( decoded ) ), undefined ) ],
+			[ 'no context', () => fileVoice( null, served() ) ],
+			[ 'no response', () => fileVoice( decoder( ( d, ok ) => ok( decoded ) ), vi.fn( () => Promise.resolve( null ) ) ) ],
+			[ 'a refused response', () => fileVoice( decoder( ( d, ok ) => ok( decoded ) ), vi.fn( () => Promise.resolve( { ok: false } ) ) ) ],
+		];
+		const real = window.fetch;
+		window.fetch = undefined;
+		for ( const [ name, make ] of cases ) {
+			const { voice, elements } = make();
+			voice.announce( CALL );
+			await vi.advanceTimersByTimeAsync( 0 );
+			expect( elements, name ).toHaveLength( 1 );
+			expect( elements[ 0 ].volume, name ).toBe( 0.5 );
+		}
+		window.fetch = real;
+		const fetch = served();
+		const undecoded = fileVoice( audioContext(), fetch );
+		undecoded.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( fetch, 'A context that cannot decode never fetches the file.' ).not.toHaveBeenCalled();
+	} );
+
+	it( 'fetches through the window\'s fetch where the page passes none', async () => {
+		const fetch = served();
+		const real = window.fetch;
+		window.fetch = fetch;
+		const ctx = decoder( ( d, ok ) => ok( decoded ) );
+		const { voice } = fileVoice( ctx, undefined );
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		window.fetch = real;
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( ctx.sources ).toHaveLength( 1 );
+	} );
+
+	it( 'settles an element once, on whichever comes first, and asks for a tap only when the browser refuses', async () => {
+		const { voice, elements, site } = fileVoice( null, undefined );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		elements[ 0 ].listeners.ended();
+		await vi.advanceTimersByTimeAsync( 0 );
+		elements[ 0 ].listeners.error();
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT );
+		await done;
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const other = fileVoice( null, undefined );
+		window.Audio = function () {
+			return { addEventListener: () => {}, play: () => Promise.reject( null ) };
+		};
+		await other.voice.announce( CALL );
+		expect( button().hidden ).toBe( true );
+		expect( other.site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const odd = fileVoice( null, undefined );
+		window.Audio = function () {
+			return { addEventListener: () => {}, play: () => Promise.reject( { name: 'AbortError' } ) };
+		};
+		await odd.voice.announce( CALL );
+		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'resumes a suspended context inside the tap, hides the button, and leaves a running one alone', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice } = setup( { ctx } );
+		button().hidden = false;
+		await voice.unlock();
+		expect( ctx.resume ).toHaveBeenCalledTimes( 1 );
+		expect( button().hidden ).toBe( true );
+		const running = audioContext();
+		const free = setup( { ctx: running } );
+		await free.voice.unlock();
+		expect( running.resume ).not.toHaveBeenCalled();
+		const bare = audioContext( 'suspended' );
+		delete bare.resume;
+		await expect( setup( { ctx: bare } ).voice.unlock() ).resolves.toBeUndefined();
+		document.body.innerHTML = '';
+		await expect( setup().voice.unlock() ).resolves.toBeUndefined();
+		await expect( setup( { ctx: null } ).voice.unlock() ).resolves.toBeUndefined();
+	} );
+
+	it( 'a tap with a call waiting says it, and not the alarm showing beside it', async () => {
+		const ctx = audioContext( 'suspended' );
+		const play = vi.fn( () => 100 );
+		const { voice, site } = setup( { ctx, tones: { play } } );
+		const blocked = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await blocked;
+		await voice.emergency( { id: 'e1', level: 'yellow', fresh: false } );
+		ctx.unlockable = true;
+		const tapped = voice.unlock();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await tapped;
+		expect( play ).not.toHaveBeenCalled();
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'a tap cuts the call being said before it says the waiting one', async () => {
+		const { voice, ctx, site } = setup();
+		let hang;
+		site.speak.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			hang = resolve;
+		} ) );
+		voice.announce( Object.assign( {}, CALL, { repeat: 1 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		const before = voice.state().generation;
+		voice.unlock();
+		expect( voice.state().generation ).toBe( before );
+		ctx.state = 'suspended';
+		const blocked = voice.announce( Object.assign( {}, CALL, { key: '7-2', code: 'B1' } ) );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await blocked;
+		ctx.state = 'running';
+		const gen = voice.state().generation;
+		voice.unlock();
+		expect( voice.state().generation ).toBe( gen + 1 );
+		hang( { ok: true } );
+	} );
+
+	it( 'says nothing more of a call cut while it was being said, and tells the end only for the last run', async () => {
+		const { voice, site } = setup();
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:speaking', heard );
+		let answer;
+		site.speak.mockImplementationOnce( () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} ) );
+		const first = voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		const second = voice.announce( Object.assign( {}, CALL, { key: '7-2', code: 'B1' } ) );
+		answer( { ok: false, error: 'denied' } );
+		await first;
+		expect( heard.mock.calls.map( ( [ event ] ) => event.detail ) ).toEqual( [ true, true ] );
+		expect( button().hidden ).toBe( true );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await second;
+		expect( heard.mock.calls.map( ( [ event ] ) => event.detail ) ).toEqual( [ true, true, false ] );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+		document.removeEventListener( 'waitcast:speaking', heard );
+	} );
+
+	it( 'drops a call whose chime ends after another call or after going offline', async () => {
+		const { voice, site } = setup();
+		voice.announce( CALL );
+		voice.offline( true );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).not.toHaveBeenCalled();
+		voice.offline( false );
+		const slow = audioContext();
+		let open;
+		slow.state = 'suspended';
+		slow.resume = () => new Promise( ( resolve ) => {
+			open = resolve;
+		} );
+		const other = setup( { ctx: slow } );
+		const call = other.voice.announce( CALL );
+		other.voice.offline( true );
+		slow.state = 'running';
+		open();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await call;
+		expect( other.site.speak ).not.toHaveBeenCalled();
+
+		const twice = setup();
+		twice.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 10 );
+		twice.voice.announce( Object.assign( {}, CALL, { key: '7-2', code: 'B1' } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH * 2 );
+		expect( twice.site.speak.mock.calls.map( ( [ text ] ) => text ) ).toEqual( [ 'Senha B 1, Guichê 2' ] );
+	} );
+
+	it( 'going offline cuts the call\'s timers, and coming back keeps them', async () => {
+		const { voice, site } = setup();
+		voice.announce( Object.assign( {}, CALL, { repeat: 1 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		const gen = voice.state().generation;
+		voice.offline( false );
+		expect( voice.state().generation ).toBe( gen );
+		await vi.advanceTimersByTimeAsync( REPEAT_GAP + CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+		voice.offline( true );
+		expect( voice.state().generation ).toBe( gen + 1 );
+	} );
+
+	it( 'a quiet alarm cuts the call being chimed; a loud one lets it finish', async () => {
+		const loud = setup();
+		loud.voice.announce( CALL );
+		await loud.voice.emergency( { id: 'e1', level: 'yellow', fresh: false } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( loud.site.speak ).toHaveBeenCalledTimes( 1 );
+		const quiet = setup();
+		quiet.voice.announce( CALL );
+		await quiet.voice.emergency( { id: 'e2', quiet: true, fresh: false } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( quiet.site.speak ).not.toHaveBeenCalled();
+		await quiet.voice.emergency( null );
+	} );
+
+	it( 'replaces a repeating alarm\'s interval, rings at the seconds it names, and not at zero', async () => {
+		const play = vi.fn( () => 10 );
+		const { voice } = setup( { tones: { play } } );
+		const clear = vi.spyOn( window, 'clearInterval' );
+		await voice.emergency( { id: 'e1', every: 5, fresh: false } );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( { id: 'e2', every: 0, repeat: false, fresh: false } );
+		expect( clear ).toHaveBeenCalledTimes( 1 );
+		expect( voice.state().urgent ).toBe( false );
+		await vi.advanceTimersByTimeAsync( EMERGENCY_EVERY * 2 );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( { id: 'e3', every: 0, repeat: true, fresh: false } );
+		await vi.advanceTimersByTimeAsync( EMERGENCY_EVERY );
+		expect( play ).toHaveBeenCalledTimes( 2 );
+		await voice.emergency( null );
+		clear.mockRestore();
+	} );
+
+	it( 'a ring with no alarm does nothing, and a spoken alarm whose voice is refused asks for a tap', async () => {
+		const play = vi.fn( () => 10 );
+		const { voice, site } = setup( { tones: { play }, site: sitePwa( { ok: false, error: 'denied' } ) } );
+		await voice.unlock();
+		expect( play ).not.toHaveBeenCalled();
+		const rung = voice.emergency( { id: 'e1', level: 'red', speak: true, label: 'Fire', title: 'Leave', fresh: true } );
+		await vi.advanceTimersByTimeAsync( 10 );
+		await rung;
+		expect( site.speak ).toHaveBeenCalledWith( 'Fire. Leave', { interrupt: true, volume: 1 } );
+		expect( button().hidden ).toBe( false );
+		button().hidden = true;
+		site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
+		const again = voice.unlock();
+		await vi.advanceTimersByTimeAsync( 10 );
+		await again;
+		expect( button().hidden ).toBe( true );
+		await voice.emergency( null );
+	} );
+
+	it( 'says the default test ticket where the page names none, and a test cuts the call being said', async () => {
+		const { voice, site } = setup();
+		voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		const gen = voice.state().generation;
+		await voice.test( { what: 'voice' } );
+		expect( voice.state().generation ).toBe( gen + 1 );
+		expect( site.speak ).toHaveBeenLastCalledWith( 'Senha A 0 1 2, 1', { interrupt: true, volume: 1 } );
+		await vi.advanceTimersByTimeAsync( REPEAT_GAP * 3 );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'hears a message from the page', async () => {
+		const { voice, ctx } = setup();
+		const listen = vi.spyOn( document, 'addEventListener' );
+		voice.start();
+		const heard = listen.mock.calls.find( ( call ) => 'waitcast:message' === call[ 0 ] );
+		listen.mockRestore();
+		heard[ 1 ]( new CustomEvent( 'waitcast:message', { detail: { id: 'm1', fresh: true } } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( ctx.tones ).toHaveLength( 2 );
+	} );
+
+	it( 'starts the page\'s voice from waitcastVoice when the page names one', () => {
+		window.waitcastVoice = { phrases: PHRASES };
+		const listen = vi.spyOn( document, 'addEventListener' );
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		expect( listen.mock.calls.map( ( call ) => call[ 0 ] ) ).toContain( 'waitcast:call' );
+		listen.mockRestore();
+		delete window.waitcastVoice;
+		delete window.WaitCast;
+	} );
+} );
+
+describe( 'the voice\'s phrase and fallbacks, where mutation found them unchecked (#802)', () => {
+	it( 'collapses the spaces a phrase is left with, and fills an absent value with nothing', () => {
+		expect( phrase( PHRASES, { code: 'A1', counter: 'Guichê   2' } ) ).toBe( 'Senha A 1, Guichê 2' );
+		expect( phrase( PHRASES, {} ) ).toBe( 'Senha' );
+		expect( phrase( { alone: 'Senha {{ticket}} {{service}}' }, { code: 'A1' } ) ).toBe( 'Senha A 1' );
+	} );
+
+	it( 'reads a sector the phrase places with no spaces in its braces', () => {
+		const call = { code: 'A1', sector: 'RH' };
+		expect( phrase( { alone: 'Senha {{ticket}} no {{sector}}' }, call ) ).toBe( 'Senha A 1 no RH' );
+	} );
+
+	it( 'finds the alert tones and the loudness on the page where it is not given them', async () => {
+		const play = vi.fn( () => 10 );
+		window.WaitCast = { alertTones: { play } };
+		const { voice } = setup();
+		const rung = voice.emergency( { id: 'e1', level: 'red', fresh: true } );
+		await vi.advanceTimersByTimeAsync( 10 );
+		await rung;
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( null );
+
+		const loudness = require( '../../assets/js/loudness.js' );
+		const ctx = audioContext();
+		ctx.decodeAudioData = ( data, ok ) => ok( { numberOfChannels: 1, sampleRate: loudness.MEASURE_RATE, getChannelData: () => new Float32Array( 8 ).fill( 0.1 ) } );
+		ctx.sources = [];
+		ctx.createBufferSource = () => {
+			const source = { connect: () => {}, start: () => {} };
+			ctx.sources.push( source );
+			return source;
+		};
+		window.WaitCast = { loudness };
+		window.AudioContext = function () {
+			return ctx;
+		};
+		window.SitePwa = sitePwa();
+		const fetch = vi.fn( () => Promise.resolve( { ok: true, arrayBuffer: () => Promise.resolve( new ArrayBuffer( 8 ) ) } ) );
+		createVoice( { window, fetch, config: { phrases: PHRASES, chime: '/chime.mp3' } } ).announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( ctx.sources ).toHaveLength( 1 );
+		delete window.WaitCast;
+	} );
+
+	it( 'makes one audio context and keeps it', async () => {
+		const ctx = audioContext();
+		const made = vi.fn( () => ctx );
+		window.AudioContext = function () {
+			return made();
+		};
+		window.SitePwa = sitePwa();
+		const voice = createVoice( { window, config: { phrases: PHRASES, chime: '' } } );
+		const a = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await a;
+		const b = voice.announce( Object.assign( {}, CALL, { key: '7-2' } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await b;
+		expect( made ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'goes on when a call is blocked on a page without the button', async () => {
+		document.body.innerHTML = '';
+		const { voice } = setup( { ctx: audioContext( 'suspended' ) } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await expect( done ).resolves.toBeUndefined();
+		expect( voice.state().waiting ).toBe( CALL );
+	} );
+
+	it( 'tries the wake tones once when they are blocked', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice } = setup( { ctx } );
+		const done = voice.wake( { id: 'w1', text: 'Hello' } );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT * 3 );
+		await done;
+		expect( ctx.resume ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'speaks as soon as a chime file fails to load, without waiting out its timeout', async () => {
+		window.SitePwa = sitePwa();
+		window.AudioContext = undefined;
+		const listeners = {};
+		window.Audio = function () {
+			return { addEventListener: ( type, fn ) => {
+				listeners[ type ] = fn;
+			}, play: () => new Promise( () => {} ) };
+		};
+		const voice = createVoice( { window, config: { phrases: PHRASES, chime: '/chime.mp3' } } );
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		listeners.error();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( window.SitePwa.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
