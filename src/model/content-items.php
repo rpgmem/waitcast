@@ -782,7 +782,7 @@ final class ContentItems extends TableRepository {
 			if ( (int) $other['id'] === (int) $item['id'] ) {
 				return false;
 			}
-			if ( self::KIND_TICKER === $other['kind'] && 0 === (int) $other['ticker_on'] ) {
+			if ( Kinds::LIST_TICKERS === Kinds::value( $other['kind'], 'list' ) && 0 === (int) $other['ticker_on'] ) {
 				return true;
 			}
 		}

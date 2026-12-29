@@ -699,7 +699,7 @@ final class ContentController {
 			'feeds_status'   => Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) ? TickerFeeds::status( $item ) : array(),
 			// Whether an earlier ticker that does not take turns keeps the
 			// strip from this one (#1038).
-			'ticker_behind'  => ContentItems::KIND_TICKER === $item['kind'] && ContentItems::tickerBehind( $item ),
+			'ticker_behind'  => Kinds::LIST_TICKERS === Kinds::value( $item['kind'], 'list' ) && ContentItems::tickerBehind( $item ),
 		);
 	}
 
