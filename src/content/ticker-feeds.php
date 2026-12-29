@@ -67,6 +67,12 @@ final class TickerFeeds {
 	public const KEEP = ContentItems::POST_COUNT_MAX + ContentItems::POST_OFFSET_MAX;
 
 	/**
+	 * Characters kept of an item's description when it stands in for a
+	 * missing title (#1035): a headline's length, not a summary's.
+	 */
+	public const SUMMARY_MAX = 160;
+
+	/**
 	 * Listen for the refresh. Default priority: nothing else runs on it.
 	 */
 	public static function register(): void {
@@ -286,6 +292,11 @@ final class TickerFeeds {
 			// so what decoding lays bare is stripped again.
 			$title = trim( wp_strip_all_tags( Posts::plain( (string) $entry->get_title() ) ) );
 			if ( '' === $title ) {
+				// RSS 2.0 makes the title optional when the description is
+				// there, and some feeds publish no title at all (#1035).
+				$title = self::summary( (string) $entry->get_description() );
+			}
+			if ( '' === $title ) {
 				// Kept out here and again on reading (`entries()`).
 				continue;
 			}
@@ -299,6 +310,22 @@ final class TickerFeeds {
 			'title' => Posts::plain( (string) $feed->get_title() ),
 			'items' => $items,
 		);
+	}
+
+	/**
+	 * An item's description as a headline (#1035): plain, on one line, cut
+	 * at a word within {@see self::SUMMARY_MAX} characters with an ellipsis.
+	 *
+	 * @param string $description The item's description, as the feed has it.
+	 */
+	public static function summary( string $description ): string {
+		$text = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( Posts::plain( $description ) ) ) );
+		if ( mb_strlen( $text ) <= self::SUMMARY_MAX ) {
+			return $text;
+		}
+		$cut   = mb_substr( $text, 0, self::SUMMARY_MAX - 1 );
+		$space = mb_strrpos( $cut, ' ' );
+		return rtrim( false === $space ? $cut : mb_substr( $cut, 0, $space ), " \t,;:.-" ) . '…';
 	}
 
 	/**

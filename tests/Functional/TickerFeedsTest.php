@@ -301,6 +301,25 @@ final class TickerFeedsTest extends WP_UnitTestCase {
 		self::assertNotSame( $shown['version'], $plain['version'] );
 	}
 
+	public function test_an_item_without_a_title_shows_its_description(): void {
+		$long  = str_repeat( 'Word ', 40 ) . 'end';
+		$items = '<item><description> Penalties were &lt;b&gt;reduced&lt;/b&gt;
+			by four years </description><pubDate>' . gmdate( DATE_RSS, time() - 60 ) . '</pubDate></item>'
+			. '<item><description>' . $long . '</description><pubDate>' . gmdate( DATE_RSS, time() - 120 ) . '</pubDate></item>'
+			. '<item><link>https://example.org/empty</link><pubDate>' . gmdate( DATE_RSS, time() - 180 ) . '</pubDate></item>';
+		$this->answers[ self::HEALTH ] = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>News</title><link>https://example.org/</link><description>d</description>' . $items . '</channel></rss>';
+		$this->ticker();
+		TickerFeeds::refresh();
+
+		$shown = $this->shown();
+		self::assertIsArray( $shown, 'A feed of title-less items still has headlines (#1035).' );
+		$lines = array_column( $shown['headlines'], 'text' );
+		self::assertCount( 2, $lines, 'An item with neither a title nor a description is skipped.' );
+		self::assertSame( 'Penalties were reduced by four years', $lines[0], 'The description, plain and on one line.' );
+		self::assertSame( str_repeat( 'Word ', 30 ) . 'Word…', $lines[1], 'Cut at a word within the limit, with an ellipsis.' );
+		self::assertLessThanOrEqual( TickerFeeds::SUMMARY_MAX, mb_strlen( $lines[1] ) );
+	}
+
 	public function test_the_posts_and_the_feeds_mix_newest_first(): void {
 		$this->answers[ self::HEALTH ] = $this->rss( 'Health', array( array( 'From the feed', 2 * HOUR_IN_SECONDS ) ) );
 		self::factory()->post->create(

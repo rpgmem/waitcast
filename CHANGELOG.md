@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A feed whose items have no title shows their descriptions** (#1035). RSS allows an item with only a description, as UOL's feed publishes; the ticker skipped every such item and showed nothing from the feed. It now takes the description, cut at a word to a headline's length.
+
 ## [1.13.0] (2026-12-29)
 
 ### Added
