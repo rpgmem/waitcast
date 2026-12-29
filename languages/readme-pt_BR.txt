@@ -116,5 +116,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.12.0 =
-Os relatórios mostram a mediana e o p90 da espera, uma senha encaminhada pode levar um motivo, um local pode ser copiado por arquivo e a página de acompanhamento pode notificar quem espera. Um dispositivo muda de local pelas configurações, e um emissor escolhe suas filas. Detalhes no CHANGELOG.md.
+= 1.13.0 =
+Transmissões e vídeos incorporados ganham um volume próprio, cada painel pode ter os seus volumes, uma mudança de volume chega ao painel em execução sem recarregar, e a fila do painel cabe na tela qualquer que seja a espera. Detalhes no CHANGELOG.md.
