@@ -320,6 +320,25 @@ final class TickerFeedsTest extends WP_UnitTestCase {
 		self::assertLessThanOrEqual( TickerFeeds::SUMMARY_MAX, mb_strlen( $lines[1] ) );
 	}
 
+	public function test_the_content_list_warns_on_a_ticker_an_earlier_one_keeps_off_the_strip(): void {
+		$first  = (int) $this->ticker( array( 'position' => 1 ) );
+		$second = (int) $this->ticker( array( 'position' => 2 ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$behind = function (): array {
+			$request = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/content' );
+			$request->set_param( 'location_id', $this->location );
+			$data = rest_get_server()->dispatch( $request )->get_data();
+			return array_column( $data['items'], 'ticker_behind', 'id' );
+		};
+		self::assertSame( array( $first => false, $second => true ), $behind(), 'The first ticker that does not take turns keeps the strip (#1038).' );
+
+		ContentItems::update( $first, array( 'ticker_on' => 2, 'ticker_off' => 1 ) );
+		self::assertSame( array( $first => false, $second => false ), $behind(), 'An earlier ticker that takes turns hands the strip over.' );
+
+		ContentItems::update( $first, array( 'ticker_on' => 0, 'ticker_off' => 0, 'position' => 3 ) );
+		self::assertSame( array( $second => false, $first => true ), $behind(), 'Play order decides which comes first.' );
+	}
+
 	public function test_the_posts_and_the_feeds_mix_newest_first(): void {
 		$this->answers[ self::HEALTH ] = $this->rss( 'Health', array( array( 'From the feed', 2 * HOUR_IN_SECONDS ) ) );
 		self::factory()->post->create(

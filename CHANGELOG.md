@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A ticker behind an earlier one that does not take turns says so** (#1038). The panel keeps the strip on the first such ticker, so a later one shows only when that one cannot; its rules form now warns and points to one ticker with every feed, or to Take turns with other tickers.
+
 ### Fixed
 
 - **A feed whose items have no title shows their descriptions** (#1035). RSS allows an item with only a description, as UOL's feed publishes; the ticker skipped every such item and showed nothing from the feed. It now takes the description, cut at a word to a headline's length.

@@ -36,6 +36,7 @@ const TICKER_FIELDS = `<input type="radio" name="ticker_source" value="posts" ch
 	<input type="radio" name="ticker_under" value="all" checked><input type="radio" name="ticker_under" value="kinds"><input type="radio" name="ticker_under" value="items">
 	<fieldset data-wc-ticker-under="kinds" hidden><input type="checkbox" name="ticker_kinds" value="image"><input type="checkbox" name="ticker_kinds" value="video"></fieldset>
 	<fieldset data-wc-ticker-under="items" hidden><ul data-wc-ticker-items></ul><p data-wc-ticker-items-empty hidden>Nothing</p></fieldset>
+	<div data-wc-ticker-behind hidden></div>
 	<input type="checkbox" name="ticker_cycle" value="1">
 	<div data-wc-ticker-cycle hidden><input type="number" name="ticker_on" value="2"><input type="number" name="ticker_off" value="1"></div>`;
 const FEED_ROW = `<template data-wc-feed-row><li><input type="url" name="ticker_feed_url"><input type="text" name="ticker_feed_name">
@@ -2122,6 +2123,14 @@ describe( 'a headlines ticker (#476)', () => {
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		await screen.submitDraft( form );
 		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'grouped', ticker_under: 'items', ticker_kinds: [], ticker_items: [ 2 ], ticker_on: 3, ticker_off: 2 } );
+	} );
+
+	it( 'warns on a ticker an earlier one keeps off the strip (#1038)', async () => {
+		const { screen } = setup( { list: [ TICKER( 7, { ticker_behind: false } ), TICKER( 8, { ticker_behind: true } ) ] } );
+		await startAt( screen );
+		const [ first, second ] = rows( 'ticker' ).map( ( row ) => row.querySelector( '[data-wc-rules] [data-wc-ticker-behind]' ) );
+		expect( first.hidden ).toBe( true );
+		expect( second.hidden ).toBe( false );
 	} );
 
 	it( 'says when nothing plays on screen to run under (#675)', async () => {
