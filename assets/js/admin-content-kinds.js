@@ -430,6 +430,8 @@
 			box.checked = kinds.indexOf( box.value ) >= 0;
 		} );
 		tickerItems( form, choices, String( item.ticker_items || '' ).split( ',' ).filter( Boolean ).map( Number ) );
+		// An earlier ticker that does not take turns keeps the strip (#1038).
+		form.querySelector( '[data-wc-ticker-behind]' ).hidden = ! item.ticker_behind;
 		var on = Number( item.ticker_on ) || 0;
 		form.querySelector( 'input[name="ticker_cycle"]' ).checked = on > 0;
 		if ( on > 0 ) {

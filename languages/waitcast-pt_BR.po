@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-29 12:01+0000\n"
+"POT-Creation-Date: 2026-12-29 12:44+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -399,7 +399,7 @@ msgstr "Todas as senhas aguardando, pela ordem de emissão. Sempre por último, 
 
 #. translators: 1: the names before the last, separated by commas, 2: the last name.
 #. translators: 1: the latest posts a ticker reads, 2: how many feeds it reads too.
-#: src/admin/call-order-page.php:341 src/rest/content-controller.php:720
+#: src/admin/call-order-page.php:341 src/rest/content-controller.php:723
 #, php-format
 msgid "%1$s and %2$s"
 msgstr "%1$s e %2$s"
@@ -2664,7 +2664,7 @@ msgstr "Posts"
 msgid "Link card"
 msgstr "Cartão de link"
 
-#: src/content/kinds.php:513 src/rest/content-controller.php:729
+#: src/content/kinds.php:513 src/rest/content-controller.php:732
 #: templates/admin/content.php:181 templates/docs/content.php:259
 msgid "Today's figures"
 msgstr "Números do dia"
@@ -2926,7 +2926,7 @@ msgstr[1] "Lido às %1$s: %2$d manchetes de %3$s."
 #: src/database/table-repository.php:166 src/devices/pairing.php:226
 #: src/model/desks.php:236 src/model/desks.php:470
 #: src/rest/alerts-controller.php:302 src/rest/content-controller.php:515
-#: src/rest/content-controller.php:826
+#: src/rest/content-controller.php:829
 #: src/rest/structure-order-controller.php:96
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
@@ -3626,7 +3626,7 @@ msgstr "Este emissor não dá senhas da fila."
 msgid "Choose only queues of this issuer's location."
 msgstr "Escolha só filas do local deste emissor."
 
-#: src/model/content-items.php:998
+#: src/model/content-items.php:1018
 msgid "This is a video address (YouTube, Vimeo or an HLS stream): add it as an Online video, which ends with the video, instead of a Web page."
 msgstr "Este é o endereço de um vídeo (YouTube, Vimeo ou transmissão HLS): adicione-o como Vídeo online, que termina junto com o vídeo, em vez de Página da web."
 
@@ -4859,7 +4859,7 @@ msgid "You cannot change this file."
 msgstr "Você não pode alterar este arquivo."
 
 #. translators: %d: how many outside feeds a ticker reads.
-#: src/rest/content-controller.php:718
+#: src/rest/content-controller.php:721
 #, php-format
 msgid "%d feed"
 msgid_plural "%d feeds"
@@ -4867,7 +4867,7 @@ msgstr[0] "%d feed"
 msgstr[1] "%d feeds"
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:754
+#: src/rest/content-controller.php:757
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -4875,7 +4875,7 @@ msgstr[0] "Post mais recente: %1$d, depois dos %2$d mais novos"
 msgstr[1] "Posts mais recentes: %1$d, depois dos %2$d mais novos"
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:757
+#: src/rest/content-controller.php:760
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -4883,7 +4883,7 @@ msgstr[0] "Post mais recente: %d"
 msgstr[1] "Posts mais recentes: %d"
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:763
+#: src/rest/content-controller.php:766
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -7164,7 +7164,7 @@ msgstr "Cor do painel, até salvar"
 #: templates/admin/location/new-service.php:62
 #: templates/admin/location/queues.php:239
 #: templates/admin/location/queues.php:306
-#: templates/admin/partials/content/ticker/fields.php:105
+#: templates/admin/partials/content/ticker/fields.php:109
 #: templates/admin/settings.php:78 templates/docs/locations.php:216
 msgid "On"
 msgstr "Ligado"
@@ -8541,19 +8541,23 @@ msgstr "Embaixo destes itens"
 msgid "An item deleted later leaves this list. When none is left, the ticker never shows and appears in Needs a look."
 msgstr "Um item excluído depois sai desta lista. Quando não sobra nenhum, a faixa nunca aparece e entra em Precisa de atenção."
 
-#: templates/admin/partials/content/ticker/fields.php:104
+#: templates/admin/partials/content/ticker/fields.php:105
+msgid "An earlier ticker of this location does not take turns, so this one shows only when that one cannot. To show their headlines together, put the feeds in one ticker, or turn on Take turns with other tickers on the earlier one."
+msgstr "Uma faixa anterior deste local não alterna com as outras, então esta só aparece quando aquela não pode aparecer. Para mostrar as manchetes juntas, coloque os feeds numa só faixa ou ligue Alternar com outras faixas na anterior."
+
+#: templates/admin/partials/content/ticker/fields.php:108
 msgid "Take turns with other tickers"
 msgstr "Alternar com outras faixas"
 
-#: templates/admin/partials/content/ticker/fields.php:108
+#: templates/admin/partials/content/ticker/fields.php:112
 msgid "Shown for (passes)"
 msgstr "Visível por (voltas)"
 
-#: templates/admin/partials/content/ticker/fields.php:112
+#: templates/admin/partials/content/ticker/fields.php:116
 msgid "Then out for (passes)"
 msgstr "Depois fora por (voltas)"
 
-#: templates/admin/partials/content/ticker/fields.php:116
+#: templates/admin/partials/content/ticker/fields.php:120
 msgid "A pass is one full run of the headlines across the screen. The switch waits for the pass to end, also when the item on screen changes."
 msgstr "Uma volta é uma passagem completa das manchetes pela tela. A troca espera a volta terminar, também quando o item da tela muda."
 

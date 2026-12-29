@@ -770,6 +770,26 @@ final class ContentItems extends TableRepository {
 	}
 
 	/**
+	 * Whether a ticker sits behind an earlier one that does not take turns
+	 * (#1038): the panel keeps the strip on the first such ticker in play
+	 * order (`nextTicker()` in panel-ticker.js), so this one shows only
+	 * when that one cannot, outside its hours, days, panels or items.
+	 *
+	 * @param array<string, mixed> $item The ticker.
+	 */
+	public static function tickerBehind( array $item ): bool {
+		foreach ( self::forLocation( (int) $item['location_id'] ) as $other ) {
+			if ( (int) $other['id'] === (int) $item['id'] ) {
+				return false;
+			}
+			if ( Kinds::LIST_TICKERS === Kinds::value( $other['kind'], 'list' ) && 0 === (int) $other['ticker_on'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * The panel ids an item is limited to; empty for every panel.
 	 *
 	 * @param array<string, mixed> $item The item.
