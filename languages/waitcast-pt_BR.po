@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-28 20:20+0000\n"
+"POT-Creation-Date: 2026-12-29 12:01+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -2897,18 +2897,18 @@ msgstr "Um arquivo de legenda pode ter até %s."
 msgid "This file holds no subtitles: each needs a line such as 00:00:01,000 --> 00:00:04,000 followed by its text."
 msgstr "Este arquivo não tem legendas: cada uma precisa de uma linha como 00:00:01,000 --> 00:00:04,000 seguida do seu texto."
 
-#: src/content/ticker-feeds.php:353
+#: src/content/ticker-feeds.php:380
 msgid "Not read yet: the site reads it in the next minutes."
 msgstr "Ainda não lido: o site o lê nos próximos minutos."
 
 #. translators: %s: a time.
-#: src/content/ticker-feeds.php:359
+#: src/content/ticker-feeds.php:386
 #, php-format
 msgid "Failing since %s; it has no headline to show yet."
 msgstr "Falhando desde %s; ainda não tem manchete para mostrar."
 
 #. translators: 1: a time, 2: how many titles stay on the panels.
-#: src/content/ticker-feeds.php:366
+#: src/content/ticker-feeds.php:393
 #, php-format
 msgid "Failing since %1$s; its last %2$d headline stays on the panels."
 msgid_plural "Failing since %1$s; its last %2$d headlines stay on the panels."
@@ -2916,7 +2916,7 @@ msgstr[0] "Falhando desde %1$s; a última manchete dele (%2$d) continua nos pain
 msgstr[1] "Falhando desde %1$s; as últimas %2$d manchetes dele continuam nos painéis."
 
 #. translators: 1: a time, 2: how many titles, 3: the feed's name.
-#: src/content/ticker-feeds.php:374
+#: src/content/ticker-feeds.php:401
 #, php-format
 msgid "Read at %1$s: %2$d headline from %3$s."
 msgid_plural "Read at %1$s: %2$d headlines from %3$s."

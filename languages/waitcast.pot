@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.13.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-29 00:34+0000\n"
+"POT-Creation-Date: 2026-12-29 12:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2899,18 +2899,18 @@ msgstr ""
 msgid "This file holds no subtitles: each needs a line such as 00:00:01,000 --> 00:00:04,000 followed by its text."
 msgstr ""
 
-#: src/content/ticker-feeds.php:353
+#: src/content/ticker-feeds.php:380
 msgid "Not read yet: the site reads it in the next minutes."
 msgstr ""
 
 #. translators: %s: a time.
-#: src/content/ticker-feeds.php:359
+#: src/content/ticker-feeds.php:386
 #, php-format
 msgid "Failing since %s; it has no headline to show yet."
 msgstr ""
 
 #. translators: 1: a time, 2: how many titles stay on the panels.
-#: src/content/ticker-feeds.php:366
+#: src/content/ticker-feeds.php:393
 #, php-format
 msgid "Failing since %1$s; its last %2$d headline stays on the panels."
 msgid_plural "Failing since %1$s; its last %2$d headlines stay on the panels."
@@ -2918,7 +2918,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a time, 2: how many titles, 3: the feed's name.
-#: src/content/ticker-feeds.php:374
+#: src/content/ticker-feeds.php:401
 #, php-format
 msgid "Read at %1$s: %2$d headline from %3$s."
 msgid_plural "Read at %1$s: %2$d headlines from %3$s."
