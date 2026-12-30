@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **Pause and Resume a content item** (#1040). A button beside Rules stops an item on every panel without removing it. Panels skip it at once in every list, but keep its file and count it toward their storage, so it plays again as soon as it is resumed; its rules, schedule and place stay as they are.
+- **Needs a look names a panel with nothing to show today** (#1042). An active panel whose content for the day holds no screen item, because every item is paused, out of its dates or weekdays, kept to other panels or empty, shows as "Location, Panel: nothing to show today" to whoever manages content.
 
 ### Changed
 
