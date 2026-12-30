@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
+use WaitCast\Content\PrivateMedia;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
@@ -41,6 +42,7 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		'POST /waitcast/v1/content/order',
 		'POST /waitcast/v1/content/play-order',
 		'POST /waitcast/v1/content/media/{id}/protect',
+		'POST /waitcast/v1/content/media/{id}/release',
 		'GET /waitcast/v1/devices',
 		'POST /waitcast/v1/pairings',
 		'GET /waitcast/v1/devices/{id}/panel',
@@ -141,7 +143,12 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		if ( str_contains( $path, '/messages/{id}' ) || str_contains( $path, '/emergencies/{id}' ) ) {
 			$id = $this->alert( str_contains( $path, '/messages/' ) );
 		} elseif ( str_contains( $path, '/content/media/' ) ) {
+			// Make public takes a panels-only file (#1041).
+			if ( str_ends_with( $path, '/release' ) ) {
+				PrivateMedia::divert();
+			}
 			$attachment = self::factory()->attachment->create_upload_object( dirname( __DIR__ ) . '/fixtures/media/h264.mp4' );
+			PrivateMedia::undivert();
 			wp_update_post(
 				array(
 					'ID'          => $attachment,

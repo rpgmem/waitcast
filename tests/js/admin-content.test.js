@@ -36,6 +36,7 @@ const TICKER_FIELDS = `<input type="radio" name="ticker_source" value="posts" ch
 	<input type="radio" name="ticker_under" value="all" checked><input type="radio" name="ticker_under" value="kinds"><input type="radio" name="ticker_under" value="items">
 	<fieldset data-wc-ticker-under="kinds" hidden><input type="checkbox" name="ticker_kinds" value="image"><input type="checkbox" name="ticker_kinds" value="video"></fieldset>
 	<fieldset data-wc-ticker-under="items" hidden><ul data-wc-ticker-items></ul><p data-wc-ticker-items-empty hidden>Nothing</p></fieldset>
+	<div data-wc-ticker-behind hidden></div>
 	<input type="checkbox" name="ticker_cycle" value="1">
 	<div data-wc-ticker-cycle hidden><input type="number" name="ticker_on" value="2"><input type="number" name="ticker_off" value="1"></div>`;
 const FEED_ROW = `<template data-wc-feed-row><li><input type="url" name="ticker_feed_url"><input type="text" name="ticker_feed_name">
@@ -75,6 +76,9 @@ const MARKUP = `
 	</div>
 	<span data-wc-status></span>
 	<span hidden data-wc-string="saved">Saved.</span>
+	<span hidden data-wc-string="paused">Paused.</span>
+	<span hidden data-wc-string="released">Public again.</span>
+	<span hidden data-wc-string="resumed">Resumed.</span>
 	<span hidden data-wc-string="framing">Saved, shown as a card.</span>
 	<span hidden data-wc-string="framing_here">Saved, refused here.</span>
 	<span hidden data-wc-string="embedded">Saved, embedded.</span>
@@ -132,12 +136,15 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
+		<span data-wc-paused hidden>Paused</span><span data-wc-day="soon" hidden><span data-wc-day-label></span></span><span data-wc-day="ended" hidden><span data-wc-day-label></span></span><span data-wc-day="off" hidden><span data-wc-day-label></span></span><span data-wc-day="hours" hidden><span data-wc-day-label></span></span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
-		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
+		<button type="button" data-wc-pause>Pause</button><button type="button" data-wc-resume hidden>Resume</button>
+		<button type="button" data-wc-protect hidden aria-expanded="false">Public: make panels only</button>
+		<button type="button" data-wc-release hidden aria-expanded="false">Panels only: make public</button>
 		<button type="button" data-wc-remove>Remove</button>
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
+		<div data-wc-release-ask hidden><button type="button" data-wc-release-yes>Make public</button><button type="button" data-wc-release-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-can="timed"><input type="number" name="duration"></label>
@@ -1177,19 +1184,15 @@ describe( 'an item', () => {
 		expect( kept.elements.namedItem( 'frequency_every' ).disabled ).toBe( true );
 	} );
 
-	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
+	it( 'shows a file\'s lock open or closed, and moves a public one after the warning', async () => {
 		const list = [ item( 1, 'image', { panels_only: true } ), item( 2, 'video', { panels_only: false } ), item( 3, 'page', { panels_only: null } ) ];
 		const { screen, fetch } = setup( { list } );
 		await startAt( screen );
 		const [ locked, open, page ] = rows( 'screen' );
-		expect( locked.querySelector( '[data-wc-private]' ).hidden ).toBe( false );
-		expect( locked.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
-		expect( locked.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
-		expect( open.querySelector( '[data-wc-public]' ).hidden ).toBe( false );
-		expect( open.querySelector( '[data-wc-protect]' ).hidden ).toBe( false );
-		expect( page.querySelector( '[data-wc-private]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
+		const shown = ( row ) => [ row.querySelector( '[data-wc-protect]' ).hidden, row.querySelector( '[data-wc-release]' ).hidden ];
+		expect( shown( locked ) ).toEqual( [ true, false ] );
+		expect( shown( open ) ).toEqual( [ false, true ] );
+		expect( shown( page ) ).toEqual( [ true, true ] );
 
 		const ask = open.querySelector( '[data-wc-protect-ask]' );
 		open.querySelector( '[data-wc-protect]' ).click();
@@ -1214,6 +1217,28 @@ describe( 'an item', () => {
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Exposed.' );
 	} );
 
+	it( 'makes a panels-only file public again after its own warning (#1041)', async () => {
+		const list = [ item( 1, 'image', { panels_only: true } ) ];
+		const { screen, fetch } = setup( { list } );
+		await startAt( screen );
+		const [ locked ] = rows( 'screen' );
+		const ask = locked.querySelector( '[data-wc-release-ask]' );
+		locked.querySelector( '[data-wc-release]' ).click();
+		expect( ask.hidden ).toBe( false );
+		expect( locked.querySelector( '[data-wc-protect-ask]' ).hidden ).toBe( true );
+		ask.querySelector( '[data-wc-release-no]' ).click();
+		expect( ask.hidden ).toBe( true );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+
+		locked.querySelector( '[data-wc-release]' ).click();
+		fetch.answers.push( () => ( { status: 200, body: { id: 101 } } ) );
+		ask.querySelector( '[data-wc-release-yes]' ).click();
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/101/release?_locale=user' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Public again.' );
+	} );
+
 	it( 'is removed, keeping the file, and a refusal says why', async () => {
 		const { screen, fetch } = setup();
 		await startAt( screen );
@@ -1228,6 +1253,73 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 404, body: { message: 'The record no longer exists.' } } ) );
 		await screen.remove( { id: 9 } );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'The record no longer exists.' );
+	} );
+} );
+
+describe( 'pause (#1040)', () => {
+	it( 'pauses and resumes an item with its state alone, and shows which it is', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		const row = rows( 'music' )[ 0 ];
+		expect( row.classList.contains( 'is-paused' ) ).toBe( false );
+		expect( row.querySelector( '[data-wc-paused]' ).hidden ).toBe( true );
+		expect( row.querySelector( '[data-wc-resume]' ).hidden ).toBe( true );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		row.querySelector( '[data-wc-pause]' ).click();
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
+		expect( JSON.parse( fetch.mock.calls[ 1 ][ 1 ].body ) ).toEqual( { paused: true } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Paused.' );
+
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.pause( { id: 4 }, false );
+		expect( JSON.parse( fetch.mock.calls[ fetch.mock.calls.length - 2 ][ 1 ].body ) ).toEqual( { paused: false } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Resumed.' );
+	} );
+
+	it( 'draws a paused item dimmed, with Resume in place of Pause', async () => {
+		const { screen } = setup( { list: [ item( 4, 'music', { paused: true } ) ] } );
+		await startAt( screen );
+		const row = rows( 'music' )[ 0 ];
+		expect( row.classList.contains( 'is-paused' ) ).toBe( true );
+		expect( row.querySelector( '[data-wc-paused]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-pause]' ).hidden ).toBe( true );
+		expect( row.querySelector( '[data-wc-resume]' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'today (#1046)', () => {
+	const shown = ( row ) => Array.from( row.querySelectorAll( '[data-wc-day]' ) ).filter( ( badge ) => ! badge.hidden ).map( ( badge ) => [ badge.getAttribute( 'data-wc-day' ), badge.textContent ] );
+
+	it( 'says what holds each item today, and dims a row its dates hold', async () => {
+		const list = [
+			item( 1, 'image', { today: { state: 'soon', label: 'Scheduled: starts on 10/03' } } ),
+			item( 2, 'image', { today: { state: 'ended', label: 'Ended on 28/02' } } ),
+			item( 3, 'image', { today: { state: 'off', label: 'Not today: only Mon' } } ),
+			item( 5, 'page', { today: { state: 'hours', label: 'Today from 14:00 to 16:00' } } ),
+			item( 6, 'image', { today: { state: '', label: '' } } ),
+		];
+		const { screen } = setup( { list } );
+		await startAt( screen );
+		const [ soon, ended, off, hours, plays ] = rows( 'screen' );
+		expect( shown( soon ) ).toEqual( [ [ 'soon', 'Scheduled: starts on 10/03' ] ] );
+		expect( shown( ended ) ).toEqual( [ [ 'ended', 'Ended on 28/02' ] ] );
+		expect( shown( off ) ).toEqual( [ [ 'off', 'Not today: only Mon' ] ] );
+		expect( shown( hours ) ).toEqual( [ [ 'hours', 'Today from 14:00 to 16:00' ] ] );
+		expect( shown( plays ) ).toEqual( [] );
+		expect( [ soon, ended, off, hours, plays ].map( ( row ) => [ 'is-soon', 'is-ended', 'is-off' ].filter( ( name ) => row.classList.contains( name ) ) ) )
+			.toEqual( [ [ 'is-soon' ], [ 'is-ended' ], [ 'is-off' ], [], [] ] );
+	} );
+
+	it( 'shows only Paused on a paused item, whatever its dates', async () => {
+		const { screen } = setup( { list: [ item( 1, 'image', { paused: true, today: { state: 'soon', label: 'Scheduled: starts on 10/03' } } ), item( 2, 'image' ) ] } );
+		await startAt( screen );
+		const [ paused, plain ] = rows( 'screen' );
+		expect( shown( paused ) ).toEqual( [] );
+		expect( paused.classList.contains( 'is-soon' ) ).toBe( false );
+		expect( paused.querySelector( '[data-wc-paused]' ).hidden ).toBe( false );
+		expect( shown( plain ) ).toEqual( [], 'An item the list sends without a state shows none.' );
 	} );
 } );
 
@@ -2124,6 +2216,14 @@ describe( 'a headlines ticker (#476)', () => {
 		expect( fetch.body( 1 ) ).toMatchObject( { ticker_order: 'grouped', ticker_under: 'items', ticker_kinds: [], ticker_items: [ 2 ], ticker_on: 3, ticker_off: 2 } );
 	} );
 
+	it( 'warns on a ticker an earlier one keeps off the strip (#1038)', async () => {
+		const { screen } = setup( { list: [ TICKER( 7, { ticker_behind: false } ), TICKER( 8, { ticker_behind: true } ) ] } );
+		await startAt( screen );
+		const [ first, second ] = rows( 'ticker' ).map( ( row ) => row.querySelector( '[data-wc-rules] [data-wc-ticker-behind]' ) );
+		expect( first.hidden ).toBe( true );
+		expect( second.hidden ).toBe( false );
+	} );
+
 	it( 'says when nothing plays on screen to run under (#675)', async () => {
 		const { screen } = setup( { list: [ item( 4, 'music' ) ] } );
 		await startAt( screen );
@@ -2528,8 +2628,8 @@ describe( 'the helpers and the lists, where mutation found them unchecked (#802)
 		expect( rows( 'music' )[ 0 ].querySelector( '[data-wc-title]' ).textContent ).toBe( 'Band' );
 		const page = rows( 'screen' )[ 0 ];
 		expect( page.querySelector( '[data-wc-size]' ).textContent ).toBe( '' );
-		expect( page.querySelector( '[data-wc-private]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-public]' ).hidden ).toBe( false );
+		expect( page.querySelector( '[data-wc-protect]' ).hidden ).toBe( false );
+		expect( page.querySelector( '[data-wc-release]' ).hidden ).toBe( true );
 		expect( page.querySelector( '[data-wc-only]' ).textContent ).toBe( '' );
 		expect( rows( 'music' )[ 0 ].querySelector( '[data-wc-size]' ).hidden ).toBe( false );
 	} );

@@ -138,11 +138,21 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see PageCapture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int, paused: bool}
  */
 final class ContentItems extends TableRepository {
 
 	protected const TABLE = Schema::CONTENT;
+
+	/**
+	 * What an item's dates and weekdays make of a day (#1046): it plays, its
+	 * start date has not come, its end date has passed, or the day is not
+	 * one of its weekdays.
+	 */
+	public const DAY_PLAYS = '';
+	public const DAY_SOON  = 'soon';
+	public const DAY_ENDED = 'ended';
+	public const DAY_OFF   = 'off';
 
 	public const KIND_IMAGE     = 'image';
 	public const KIND_VIDEO     = 'video';
@@ -611,6 +621,11 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::TICKER_PASSES[1] ),
 			'default' => 0,
 		),
+		// A paused item stays listed and downloaded, and no panel plays it (#1040).
+		'paused'           => array(
+			'type'    => 'bool',
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -767,6 +782,48 @@ final class ContentItems extends TableRepository {
 		 * @var list<Item> $items
 		 */
 		return $items;
+	}
+
+	/**
+	 * Whether a ticker sits behind an earlier one that does not take turns
+	 * (#1038): the panel keeps the strip on the first such ticker in play
+	 * order (`nextTicker()` in panel-ticker.js), so this one shows only
+	 * when that one cannot, outside its hours, days, panels or items. A
+	 * paused ticker keeps nothing off the strip (#1040).
+	 *
+	 * @param array<string, mixed> $item The ticker.
+	 */
+	public static function tickerBehind( array $item ): bool {
+		foreach ( self::forLocation( (int) $item['location_id'] ) as $other ) {
+			if ( (int) $other['id'] === (int) $item['id'] ) {
+				return false;
+			}
+			if ( Kinds::LIST_TICKERS === Kinds::value( $other['kind'], 'list' ) && 0 === (int) $other['ticker_on'] && ! $other['paused'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * What an item's dates and weekdays make of a day (#1046), the one rule
+	 * the panel's manifest and the content list both read. The time window
+	 * is not part of it: an item whose window opens later still plays that
+	 * day.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d` (Category B).
+	 * @return string One of the `DAY_*` constants.
+	 */
+	public static function dayState( array $item, string $day ): string {
+		if ( null !== $item['starts_on'] && $item['starts_on'] > $day ) {
+			return self::DAY_SOON;
+		}
+		if ( null !== $item['ends_on'] && $item['ends_on'] < $day ) {
+			return self::DAY_ENDED;
+		}
+		$weekday = (int) gmdate( 'w', (int) strtotime( $day . ' 00:00:00 UTC' ) );
+		return 0 === ( (int) $item['weekdays'] & ( 1 << $weekday ) ) ? self::DAY_OFF : self::DAY_PLAYS;
 	}
 
 	/**

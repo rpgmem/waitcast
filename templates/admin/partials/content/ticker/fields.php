@@ -100,6 +100,10 @@ return static function (): void {
 		<p class="description" data-wc-ticker-items-empty hidden><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
 		<p class="description"><?php esc_html_e( 'An item deleted later leaves this list. When none is left, the ticker never shows and appears in Needs a look.', 'waitcast' ); ?></p>
 	</fieldset>
+	<div class="wc-admin-state is-warning" data-wc-ticker-behind hidden>
+		<?php echo Icons::svg( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<p><?php esc_html_e( 'An earlier ticker of this location does not take turns, so this one shows only when that one cannot. To show their headlines together, put the feeds in one ticker, or turn on Take turns with other tickers on the earlier one.', 'waitcast' ); ?></p>
+	</div>
 	<fieldset class="wc-content-choices">
 		<legend><?php esc_html_e( 'Take turns with other tickers', 'waitcast' ); ?></legend>
 		<label class="wc-toggle"><input type="checkbox" name="ticker_cycle" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'On', 'waitcast' ); ?></span></label>

@@ -5,7 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.13.0] (2026-12-29)
+### Added
+
+- **Pause and Resume a content item** (#1040). A button beside Rules stops an item on every panel without removing it. Panels skip it at once in every list, but keep its file and count it toward their storage, so it plays again as soon as it is resumed; its rules, schedule and place stay as they are.
+- **Needs a look names a panel with nothing to show today** (#1042). An active panel whose content for the day holds no screen item, because every item is paused, out of its dates or weekdays, kept to other panels or empty, shows as "Location, Panel: nothing to show today" to whoever manages content.
+- **Each content row says what holds the item today** (#1046). A badge reads Scheduled: starts on a date, Ended on a date, Not today: only some weekdays, or Today from one time to another, and a row its dates hold is dimmed. A paused item shows only Paused. The panel and the list read one date rule.
+
+### Changed
+
+- **The content list's lock works both ways** (#1041). An item with a file of its own shows its lock first, open and grey while the file is public, closed and purple while it is for panels only; the closed lock makes the file public again, into this month's uploads under its title, after a warning. The Public and Panels only labels leave the row, and the buttons line up on every row.
+- **A ticker behind an earlier one that does not take turns says so** (#1038). The panel keeps the strip on the first such ticker, so a later one shows only when that one cannot; its rules form now warns and points to one ticker with every feed, or to Take turns with other tickers.
+- **A panel keeps every item that can still play** (#1049). Besides today's and paused items, it downloads those whose start date has not come or whose weekdays leave today out, so they are there when their day comes, even offline, and plays them only on their day. An ended item is not kept, and the storage figure leaves it out.
+
+### Fixed
+
+- **A feed whose items have no title shows their descriptions** (#1035). RSS allows an item with only a description, as UOL's feed publishes; the ticker skipped every such item and showed nothing from the feed. It now takes the description, cut at a word to a headline's length.
+
+## [1.13.0] (2026-12-29) — `1fda171`
 
 ### Added
 

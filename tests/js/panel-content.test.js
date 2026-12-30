@@ -373,6 +373,14 @@ describe( 'the version of an image', () => {
 		expect( pick( entry( 1, 'image', { sources: [] } ), { width: 10, height: 10 } ).url ).toContain( '1.jpg' );
 	} );
 
+	it( 'keeps a paused item\'s file last and in the version it will play (#1040)', () => {
+		const list = files( manifest( { kept: [ entry( 6, 'image' ) ] } ) );
+		expect( list.map( ( f ) => f.entry.id ) ).toEqual( [ 1, 2, 4, 5, 6 ] );
+		const fitted = fit( manifest( { items: [], kept: [ image ] } ), { width: 800, height: 450 } );
+		expect( fitted.kept[ 0 ].url ).toBe( SOURCES[ 1 ].url );
+		expect( fit( { day: 'x' }, { width: 1, height: 1 } ).kept ).toEqual( [] );
+	} );
+
 	it( 'fits every item of a manifest and leaves the sent one untouched', () => {
 		const sent = manifest( { items: [ image, entry( 2, 'video' ) ] } );
 		const fitted = fit( sent, { width: 800, height: 450 } );
@@ -1118,6 +1126,25 @@ describe( 'the sequence', () => {
 		video.dispatchEvent( new Event( 'ended' ) );
 		await flush();
 		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'cuts an item and a track that leave the manifest at once (#1040)', async () => {
+		const page = entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 600 } );
+		const sent = [
+			manifest( { items: [ page, entry( 1, 'image' ) ] } ),
+			manifest( { items: [ entry( 1, 'image' ) ], music: [ entry( 5, 'music', { seconds: 200 } ) ], kept: [ page, entry( 4, 'music', { seconds: 180 } ) ] } ),
+		];
+		const { content, media } = setup( { request: () => answer( sent.length > 1 ? sent.shift() : sent[ 0 ], 200, '"e' + sent.length + '"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		expect( content.state().track.id ).toBe( 4 );
+		await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).toBe( null );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( content.state().track.id ).toBe( 5 );
 		content.stop();
 	} );
 

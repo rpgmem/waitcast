@@ -26,6 +26,7 @@ use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Signal;
+use DateTimeZone;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -47,7 +48,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'stream_end', 'stream_turn', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'stream_end', 'stream_turn', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show', 'ticker_source', 'ticker_feeds', 'ticker_every', 'ticker_site', 'ticker_show', 'ticker_order', 'ticker_under', 'ticker_kinds', 'ticker_items', 'ticker_on', 'ticker_off', 'paused' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -228,6 +229,15 @@ final class ContentController {
 		);
 		register_rest_route(
 			DevicesController::NAMESPACE,
+			'/content/media/(?P<id>\\d+)/release',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'release' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
 			'/panel/content',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -264,14 +274,20 @@ final class ContentController {
 
 	/**
 	 * A location's items in play order, with what each file is, and the
-	 * bytes a panel that plays them all would keep.
+	 * bytes a panel that plays them all would keep: every item but an ended
+	 * one, which no panel keeps (#1049).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function index( WP_REST_Request $request ): WP_REST_Response {
 		$items = array_map( array( self::class, 'describe' ), ContentItems::forLocation( (int) $request['location_id'] ) );
-		$bytes = array_sum( array_column( $items, 'bytes' ) );
+		$bytes = array_sum(
+			array_column(
+				array_filter( $items, static fn( array $item ): bool => ContentItems::DAY_ENDED !== $item['today']['state'] ),
+				'bytes'
+			)
+		);
 		return DevicesController::private(
 			array(
 				'items'      => $items,
@@ -561,9 +577,10 @@ final class ContentController {
 	}
 
 	/**
-	 * A panels-only file of an item the panel plays today (#255). Anything
-	 * else, an item it does not play included, is the same 404, so the route
-	 * never says which files exist.
+	 * A panels-only file of an item the panel plays today, or keeps without
+	 * playing it: paused, or due on a later day (#255, #1040, #1049). Anything else, an item it does not
+	 * play included, is the same 404, so the route never says which files
+	 * exist.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -578,7 +595,7 @@ final class ContentController {
 		}
 		$id       = (int) $request['item'];
 		$manifest = Schedule::manifest( $auth['device'], (string) wp_date( 'Y-m-d' ) );
-		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'] ), 'id' ), true );
+		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'], $manifest['kept'] ), 'id' ), true );
 		$item     = $plays ? ContentItems::find( $id ) : null;
 		$path     = null;
 		if ( null !== $item ) {
@@ -630,7 +647,28 @@ final class ContentController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function protect( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = (int) $request['id'];
+		return self::relocate( (int) $request['id'], array( PrivateMedia::class, 'move' ) );
+	}
+
+	/**
+	 * Make a panels-only file public again (#1041), under the same right as
+	 * {@see self::protect()}.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function release( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::relocate( (int) $request['id'], array( PrivateMedia::class, 'release' ) );
+	}
+
+	/**
+	 * Move an attachment's file one way or the other, for its uploader or
+	 * anyone who may edit it in the Media Library.
+	 *
+	 * @param int                            $id   Attachment id.
+	 * @param callable(int): (true|WP_Error) $move The move.
+	 */
+	private static function relocate( int $id, callable $move ): WP_REST_Response|WP_Error {
 		if ( 'attachment' !== get_post_type( $id ) ) {
 			return self::missing();
 		}
@@ -638,11 +676,64 @@ final class ContentController {
 		if ( ! $uploader && ! current_user_can( 'edit_post', $id ) ) {
 			return new WP_Error( 'waitcast_forbidden', __( 'You cannot change this file.', 'waitcast' ), array( 'status' => 403 ) );
 		}
-		$done = PrivateMedia::move( $id );
+		$done = $move( $id );
 		if ( $done instanceof WP_Error ) {
 			return $done;
 		}
 		return DevicesController::private( array( 'id' => $id ) );
+	}
+
+	/**
+	 * What holds an item on a day, as its row says it (#1046): the state
+	 * its dates and weekdays make of the day, or `hours` when it plays
+	 * within a time window, with the badge's words; an empty state when it
+	 * plays all day.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d`.
+	 * @return array{state: string, label: string}
+	 */
+	public static function today( array $item, string $day ): array {
+		$utc   = new DateTimeZone( 'UTC' );
+		$date  = static fn( string $value ): string => (string) wp_date( (string) get_option( 'date_format' ), (int) strtotime( $value . ' 00:00:00 UTC' ), $utc );
+		$time  = static fn( string $value ): string => (string) wp_date( (string) get_option( 'time_format' ), (int) strtotime( '1970-01-01 ' . $value . ' UTC' ), $utc );
+		$state = ContentItems::dayState( $item, $day );
+		$label = '';
+		if ( ContentItems::DAY_SOON === $state ) {
+			/* translators: %s: the date the item starts on. */
+			$label = sprintf( __( 'Scheduled: starts on %s', 'waitcast' ), $date( (string) $item['starts_on'] ) );
+		} elseif ( ContentItems::DAY_ENDED === $state ) {
+			/* translators: %s: the date the item ended on. */
+			$label = sprintf( __( 'Ended on %s', 'waitcast' ), $date( (string) $item['ends_on'] ) );
+		} elseif ( ContentItems::DAY_OFF === $state ) {
+			global $wp_locale;
+			$names = array();
+			for ( $weekday = 0; $weekday < 7; $weekday++ ) {
+				if ( 0 !== ( (int) $item['weekdays'] & ( 1 << $weekday ) ) ) {
+					$names[] = $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $weekday ) );
+				}
+			}
+			/* translators: %s: the weekdays the item plays on, such as "Mon, Wed and Fri". */
+			$label = sprintf( __( 'Not today: only %s', 'waitcast' ), wp_sprintf( '%l', $names ) );
+		} else {
+			$from = null === $item['time_from'] ? '' : $time( (string) $item['time_from'] );
+			$to   = null === $item['time_to'] ? '' : $time( (string) $item['time_to'] );
+			if ( '' !== $from && '' !== $to ) {
+				/* translators: 1: the time the item starts playing, 2: the time it stops. */
+				$label = sprintf( __( 'Today from %1$s to %2$s', 'waitcast' ), $from, $to );
+			} elseif ( '' !== $from ) {
+				/* translators: %s: the time the item starts playing. */
+				$label = sprintf( __( 'Today from %s', 'waitcast' ), $from );
+			} elseif ( '' !== $to ) {
+				/* translators: %s: the time the item stops playing. */
+				$label = sprintf( __( 'Today until %s', 'waitcast' ), $to );
+			}
+			$state = '' === $label ? ContentItems::DAY_PLAYS : 'hours';
+		}
+		return array(
+			'state' => $state,
+			'label' => $label,
+		);
 	}
 
 	/**
@@ -692,11 +783,16 @@ final class ContentController {
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
+			// What holds the item today, for its row's badge (#1046).
+			'today'          => self::today( $item, (string) wp_date( 'Y-m-d' ) ),
 			// Whether a web page holds a video's address (#652), saved before
 			// an online video was its own kind: the form says to move it.
 			'stream_address' => Kinds::can( $item['kind'], 'preview' ) && null !== Streams::parse( (string) $item['url'] ),
 			// What each of a ticker's feeds last did (#648).
 			'feeds_status'   => Kinds::owns( $item['kind'], Kinds::COLUMNS_TICKER ) ? TickerFeeds::status( $item ) : array(),
+			// Whether an earlier ticker that does not take turns keeps the
+			// strip from this one (#1038).
+			'ticker_behind'  => Kinds::LIST_TICKERS === Kinds::value( $item['kind'], 'list' ) && ContentItems::tickerBehind( $item ),
 		);
 	}
 

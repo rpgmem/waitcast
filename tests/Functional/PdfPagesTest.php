@@ -337,6 +337,18 @@ final class PdfPagesTest extends WP_UnitTestCase {
 		self::assertCount( 2, PdfPages::ids( $pdf ), 'The pages are still the PDF\'s.' );
 	}
 
+	public function test_the_pages_follow_their_pdf_back_to_the_media_library(): void {
+		$pdf = $this->upload( $this->pdf( 2 ), true );
+		self::assertIsInt( $this->item( $pdf ) );
+		self::assertTrue( PrivateMedia::release( $pdf ) );
+		foreach ( PdfPages::ids( $pdf ) as $page ) {
+			self::assertFalse( PrivateMedia::is( $page ), 'A page is public with its PDF (#1041).' );
+			self::assertFalse( PrivateMedia::inFolder( (string) get_attached_file( $page ) ) );
+			self::assertFileExists( (string) get_attached_file( $page ) );
+		}
+		self::assertCount( 2, PdfPages::ids( $pdf ) );
+	}
+
 	public function test_a_panels_only_pdf_is_served_page_by_page_through_the_route(): void {
 		$pdf   = $this->upload( $this->pdf( 2 ), true );
 		$item  = $this->item( $pdf );

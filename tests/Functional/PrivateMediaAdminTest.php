@@ -177,6 +177,58 @@ final class PrivateMediaAdminTest extends WP_UnitTestCase {
 		self::assertSame( 409, $again->get_status() );
 	}
 
+	public function test_make_public_moves_every_file_back_under_the_title(): void {
+		wp_set_current_user( $this->manager );
+		$id = $this->image( true );
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'post_title' => 'Spring Fair',
+			)
+		);
+		$old      = (string) get_attached_file( $id );
+		$meta     = wp_get_attachment_metadata( $id );
+		$old_size = dirname( $old ) . '/' . $meta['sizes']['medium']['file'];
+		self::assertTrue( PrivateMedia::inFolder( $old ) );
+
+		$answer = $this->call( 'POST', '/content/media/' . $id . '/release' );
+		self::assertSame( 200, $answer->get_status() );
+
+		$new = (string) get_attached_file( $id );
+		self::assertFalse( PrivateMedia::is( $id ), 'The mark goes (#1041).' );
+		self::assertFalse( PrivateMedia::inFolder( $new ) );
+		self::assertSame( wp_normalize_path( (string) wp_upload_dir()['path'] ), wp_normalize_path( dirname( $new ) ), 'Into this month\'s folder.' );
+		self::assertMatchesRegularExpression( '/^Spring-Fair(-\\d+)?\\.jpg$/', wp_basename( $new ), 'Named after the title, numbered beside a file of that name.' );
+		self::assertFileExists( $new );
+		self::assertFileDoesNotExist( $old, 'The panels-only address stops working.' );
+		self::assertFileDoesNotExist( $old_size );
+
+		$moved = wp_get_attachment_metadata( $id );
+		self::assertSame( _wp_relative_upload_path( $new ), $moved['file'] );
+		self::assertStringStartsWith( 'Spring-Fair-', $moved['sizes']['medium']['file'] );
+		self::assertFileExists( dirname( $new ) . '/' . $moved['sizes']['medium']['file'] );
+		self::assertSame( wp_upload_dir()['url'] . '/' . wp_basename( $new ), wp_get_attachment_url( $id ), 'It has a public address again.' );
+
+		self::assertSame( 409, $this->call( 'POST', '/content/media/' . $id . '/release' )->get_status(), 'Already public.' );
+		self::assertSame( 200, $this->call( 'POST', '/content/media/' . $id . '/protect' )->get_status(), 'And back again.' );
+		self::assertTrue( PrivateMedia::is( $id ) );
+	}
+
+	public function test_make_public_needs_the_right_to_edit_the_file(): void {
+		$other = $this->image( true );
+		wp_update_post(
+			array(
+				'ID'          => $other,
+				'post_author' => $this->manager,
+			)
+		);
+		wp_set_current_user( $this->author );
+		self::assertSame( 403, $this->call( 'POST', '/content/media/' . $other . '/release' )->get_status(), 'An author cannot edit another\'s file.' );
+		self::assertTrue( PrivateMedia::is( $other ) );
+		wp_set_current_user( 0 );
+		self::assertContains( $this->call( 'POST', '/content/media/' . $other . '/release' )->get_status(), array( 401, 403 ) );
+	}
+
 	public function test_make_panels_only_is_refused_while_the_folder_is_exposed(): void {
 		wp_set_current_user( $this->manager );
 		update_option(
@@ -277,7 +329,7 @@ final class PrivateMediaAdminTest extends WP_UnitTestCase {
 
 	public function test_the_content_list_template_carries_the_flag_and_the_warning(): void {
 		$template = (string) file_get_contents( dirname( __DIR__, 2 ) . '/templates/admin/content.php' );
-		foreach ( array( 'data-wc-private', 'data-wc-public', 'data-wc-protect', 'data-wc-protect-ask', 'data-wc-protect-yes', 'data-wc-protect-no', 'data-wc-string="protected"' ) as $hook ) {
+		foreach ( array( 'data-wc-protect', 'data-wc-protect-ask', 'data-wc-protect-yes', 'data-wc-protect-no', 'data-wc-string="protected"', 'data-wc-release', 'data-wc-release-ask', 'data-wc-release-yes', 'data-wc-release-no', 'data-wc-string="released"' ) as $hook ) {
 			self::assertStringContainsString( $hook, $template );
 		}
 	}

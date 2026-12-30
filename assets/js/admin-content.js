@@ -474,9 +474,26 @@
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			// A paused item stays listed, and no panel plays it (#1040).
+			var paused = !! item.paused;
+			li.classList.toggle( 'is-paused', paused );
+			li.querySelector( '[data-wc-paused]' ).hidden = ! paused;
+			li.querySelector( '[data-wc-pause]' ).hidden = paused;
+			li.querySelector( '[data-wc-resume]' ).hidden = ! paused;
+			// What holds the item today (#1046), unless a pause already says
+			// everything: a paused item shows only its own badge.
+			var day = paused || ! item.today ? '' : item.today.state;
+			li.querySelectorAll( '[data-wc-day]' ).forEach( function ( badge ) {
+				var shown = badge.getAttribute( 'data-wc-day' ) === day;
+				badge.hidden = ! shown;
+				if ( shown ) {
+					badge.querySelector( '[data-wc-day-label]' ).textContent = item.today.label;
+				}
+			} );
+			[ 'soon', 'ended', 'off' ].forEach( function ( state ) {
+				li.classList.toggle( 'is-' + state, day === state );
+			} );
 			var privacy = 'boolean' === typeof item.panels_only;
-			li.querySelector( '[data-wc-private]' ).hidden = ! ( privacy && item.panels_only );
-			li.querySelector( '[data-wc-public]' ).hidden = ! ( privacy && ! item.panels_only );
 			li.querySelector( '[data-wc-card]' ).hidden = ! item.card;
 			li.querySelector( '[data-wc-embed]' ).hidden = ! item.embed;
 			var only = li.querySelector( '[data-wc-only]' );
@@ -529,7 +546,13 @@
 			li.querySelector( '[data-wc-remove]' ).addEventListener( 'click', function () {
 				remove( item );
 			} );
-			wireProtect( item, li, privacy && ! item.panels_only );
+			li.querySelector( '[data-wc-pause]' ).addEventListener( 'click', function () {
+				pause( item, true );
+			} );
+			li.querySelector( '[data-wc-resume]' ).addEventListener( 'click', function () {
+				pause( item, false );
+			} );
+			wireLock( item, li, privacy );
 
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
@@ -541,28 +564,31 @@
 		}
 
 		/**
-		 * Wire Make panels only (#255): the button opens the warning, and
-		 * only its own button there moves the file.
+		 * Wire the file's lock (#255, #1041): open on a public file, closed on
+		 * a panels-only one, each opening its warning, and only the warning's
+		 * own button moving the file.
 		 *
 		 * @param {Object}  item  The item.
 		 * @param {Element} li    The item's row.
-		 * @param {boolean} offer Whether the file may be moved.
+		 * @param {boolean} file  Whether the item has a file of its own.
 		 */
-		function wireProtect( item, li, offer ) {
-			var button = li.querySelector( '[data-wc-protect]' );
-			var ask = li.querySelector( '[data-wc-protect-ask]' );
-			button.hidden = ! offer;
-			button.addEventListener( 'click', function () {
-				ask.hidden = ! ask.hidden;
-				button.setAttribute( 'aria-expanded', String( ! ask.hidden ) );
-			} );
-			ask.querySelector( '[data-wc-protect-no]' ).addEventListener( 'click', function () {
-				ask.hidden = true;
-				button.setAttribute( 'aria-expanded', 'false' );
-			} );
-			ask.querySelector( '[data-wc-protect-yes]' ).addEventListener( 'click', function ( event ) {
-				event.currentTarget.disabled = true;
-				protect( item );
+		function wireLock( item, li, file ) {
+			[ [ 'protect', ! item.panels_only, protect ], [ 'release', !! item.panels_only, release ] ].forEach( function ( way ) {
+				var button = li.querySelector( '[data-wc-' + way[ 0 ] + ']' );
+				var ask = li.querySelector( '[data-wc-' + way[ 0 ] + '-ask]' );
+				button.hidden = ! ( file && way[ 1 ] );
+				button.addEventListener( 'click', function () {
+					ask.hidden = ! ask.hidden;
+					button.setAttribute( 'aria-expanded', String( ! ask.hidden ) );
+				} );
+				ask.querySelector( '[data-wc-' + way[ 0 ] + '-no]' ).addEventListener( 'click', function () {
+					ask.hidden = true;
+					button.setAttribute( 'aria-expanded', 'false' );
+				} );
+				ask.querySelector( '[data-wc-' + way[ 0 ] + '-yes]' ).addEventListener( 'click', function ( event ) {
+					event.currentTarget.disabled = true;
+					way[ 2 ]( item );
+				} );
 			} );
 		}
 
@@ -1305,10 +1331,32 @@
 		 * @return {Promise<void>} Settles when drawn.
 		 */
 		function protect( item ) {
+			return relocate( item, 'protect', 'protected' );
+		}
+
+		/**
+		 * Make a panels-only file public again (#1041).
+		 *
+		 * @param {Object} item The item.
+		 * @return {Promise<void>} Settles when the list is drawn again.
+		 */
+		function release( item ) {
+			return relocate( item, 'release', 'released' );
+		}
+
+		/**
+		 * Move an item's file one way or the other, and say so.
+		 *
+		 * @param {Object} item  The item.
+		 * @param {string} route `protect` or `release`.
+		 * @param {string} done  The string said once it moved.
+		 * @return {Promise<void>} Settles when the list is drawn again.
+		 */
+		function relocate( item, route, done ) {
 			error( '' );
-			return api( 'content/media/' + item.attachment_id + '/protect', { method: 'POST', body: {} } ).then( function ( answer ) {
+			return api( 'content/media/' + item.attachment_id + '/' + route, { method: 'POST', body: {} } ).then( function ( answer ) {
 				if ( ! refused( answer, null ) ) {
-					status( text( 'protected' ) );
+					status( text( done ) );
 				}
 				return load();
 			} );
@@ -1338,6 +1386,24 @@
 				if ( q( '[data-wc-error]' ).hidden ) {
 					cancel();
 				}
+			} );
+		}
+
+		/**
+		 * Pause an item, or resume it (#1040): only `paused` is sent, so its
+		 * rules stay as they are.
+		 *
+		 * @param {Object}  item  The item.
+		 * @param {boolean} value Whether it pauses.
+		 * @return {Promise<void>} Settles when the list is drawn again.
+		 */
+		function pause( item, value ) {
+			error( '' );
+			return api( 'content/' + item.id, { method: 'POST', body: { paused: value } } ).then( function ( answer ) {
+				if ( ! refused( answer, null ) ) {
+					status( text( value ? 'paused' : 'resumed' ) );
+				}
+				return load();
 			} );
 		}
 
@@ -1618,7 +1684,9 @@
 			move: move,
 			save: save,
 			remove: remove,
+			pause: pause,
 			protect: protect,
+			release: release,
 			pick: pick,
 			picture: picture,
 			choosePicture: choosePicture,

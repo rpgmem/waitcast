@@ -38,7 +38,7 @@ use WaitCast\Model\SyncGroups;
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool, playlist: bool, turn: string}, listed?: string}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, under: array{kinds: list<string>, items: list<int>}|null, cycle: array{on: int, off: int}|null, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, kept: list<Entry>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
  * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
  */
 final class Schedule {
@@ -67,10 +67,13 @@ final class Schedule {
 		$tickers = array();
 		$bytes   = 0;
 		$sync    = SyncGroups::of( $device );
-		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		$held    = array();
+		$all     = self::items( (int) $device['location_id'], (int) $device['id'], $day );
 		if ( null !== $sync ) {
-			$items = self::common( $items, $sync['members'] );
+			$all = self::common( $all, $sync['members'] );
 		}
+		// A paused item plays nowhere and claims no post (#1040).
+		$items   = array_values( array_filter( $all, static fn( array $item ): bool => ! $item['paused'] ) );
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
 			$list = Kinds::value( $item['kind'], 'list' );
@@ -103,6 +106,28 @@ final class Schedule {
 				}
 			}
 		}
+		// What the panel keeps and does not play today (#1040, #1049): a
+		// paused item, so resuming it plays at once, and one whose start
+		// date has not come or whose weekdays leave today out, so it is on
+		// the panel when its day comes, even offline. An ended item is not
+		// kept: it never plays again unless its dates change.
+		$later = self::later( (int) $device['location_id'], (int) $device['id'], $day );
+		if ( null !== $sync ) {
+			$later = self::common( $later, $sync['members'] );
+		}
+		$kept = array_merge( array_values( array_filter( $all, static fn( array $item ): bool => $item['paused'] ) ), $later );
+		foreach ( $kept as $item ) {
+			if ( Kinds::LIST_TICKERS === Kinds::value( $item['kind'], 'list' ) ) {
+				continue;
+			}
+			$entries = Kinds::from( $item['kind'], Kinds::SOURCE_POSTS )
+				? Posts::entries( $item, self::window( $item ), null !== $item['post_id'] ? array() : self::taken( $claimed, $item ) )
+				: self::entries( $item, $day );
+			foreach ( $entries as $entry ) {
+				$bytes += $entry['bytes'];
+				$held[] = $entry;
+			}
+		}
 		$location = Locations::find( (int) $device['location_id'] );
 		return array(
 			'day'         => $day,
@@ -112,6 +137,9 @@ final class Schedule {
 			'items'       => $visual,
 			'music'       => $music,
 			'tickers'     => $tickers,
+			// What the panel keeps and does not play today (#1040, #1049):
+			// downloaded, never played.
+			'kept'        => $held,
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
@@ -399,15 +427,35 @@ final class Schedule {
 	 * @return list<Item>
 	 */
 	public static function items( int $location, int $panel, string $day ): array {
-		$weekday = (int) gmdate( 'w', (int) strtotime( $day . ' 00:00:00 UTC' ) );
 		return array_values(
 			array_filter(
 				ContentItems::forLocation( $location ),
-				static function ( array $item ) use ( $panel, $day, $weekday ): bool {
+				static function ( array $item ) use ( $panel, $day ): bool {
 					$panels = ContentItems::panelIds( $item );
-					return ( null === $item['starts_on'] || $item['starts_on'] <= $day )
-						&& ( null === $item['ends_on'] || $item['ends_on'] >= $day )
-						&& 0 !== ( $item['weekdays'] & ( 1 << $weekday ) )
+					return ContentItems::DAY_PLAYS === ContentItems::dayState( $item, $day )
+						&& ( array() === $panels || in_array( $panel, $panels, true ) );
+				}
+			)
+		);
+	}
+
+	/**
+	 * A location's items for a panel that do not play on a day and will on
+	 * a later one (#1049): their start date has not come, or the day is not
+	 * one of their weekdays. Not an ended item.
+	 *
+	 * @param int    $location Location id.
+	 * @param int    $panel    The panel's device id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return list<Item>
+	 */
+	public static function later( int $location, int $panel, string $day ): array {
+		return array_values(
+			array_filter(
+				ContentItems::forLocation( $location ),
+				static function ( array $item ) use ( $panel, $day ): bool {
+					$panels = ContentItems::panelIds( $item );
+					return in_array( ContentItems::dayState( $item, $day ), array( ContentItems::DAY_SOON, ContentItems::DAY_OFF ), true )
 						&& ( array() === $panels || in_array( $panel, $panels, true ) );
 				}
 			)

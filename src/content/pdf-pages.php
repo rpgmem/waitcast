@@ -355,15 +355,19 @@ final class PdfPages {
 	}
 
 	/**
-	 * Move a PDF's pages into the panels-only folder after it (#255). A page
-	 * that cannot move stays where it was and still plays.
+	 * Move a PDF's pages after it (#255), into the panels-only folder or
+	 * back to the Media Library (#1041). A page that cannot move stays where
+	 * it was and still plays.
 	 *
 	 * @param int $pdf The PDF's attachment id.
 	 */
 	public static function follow( int $pdf ): void {
+		$private = PrivateMedia::is( $pdf );
 		foreach ( self::ids( $pdf ) as $page ) {
-			if ( ! PrivateMedia::is( $page ) ) {
+			if ( $private && ! PrivateMedia::is( $page ) ) {
 				PrivateMedia::move( $page );
+			} elseif ( ! $private && PrivateMedia::is( $page ) ) {
+				PrivateMedia::release( $page );
 			}
 		}
 	}

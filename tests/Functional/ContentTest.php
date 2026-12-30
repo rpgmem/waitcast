@@ -14,6 +14,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Rest\ContentController;
 use WaitCast\Rest\DevicesController;
 use WP_Error;
 use WP_REST_Request;
@@ -394,6 +395,119 @@ final class ContentTest extends WP_UnitTestCase {
 			$this->item( array( 'kind' => 'music', 'attachment_id' => $big ) );
 		}
 		self::assertTrue( Schedule::manifest( $device, self::MONDAY )['over_limit'] );
+	}
+
+	public function test_a_paused_item_plays_nowhere_and_keeps_its_file(): void {
+		$music  = $this->attachment( 'audio/mpeg', 4 * Media::MB, array( 'length' => 185.2 ) );
+		$image  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$video  = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'duration' => 20 ) );
+		$track  = $this->item( array( 'kind' => 'music', 'attachment_id' => $music ) );
+		$ticker = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_TICKER,
+				'post_count'    => 3,
+				'ticker_source' => ContentItems::TICKER_POSTS,
+			)
+		);
+		$device = (array) Devices::find( $this->panel );
+		$before = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array(), $before['kept'] );
+
+		foreach ( array( $video, $track, $ticker ) as $id ) {
+			ContentItems::update( $id, array( 'paused' => 1 ) );
+		}
+		$after = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( $image ), array_column( $after['items'], 'id' ), 'A paused item leaves the screen list (#1040).' );
+		self::assertSame( array(), $after['music'], 'And the music.' );
+		self::assertSame( array(), $after['tickers'], 'And the tickers.' );
+		self::assertSame( array( $video, $track ), array_column( $after['kept'], 'id' ), 'Its files stay listed, so the panel keeps them.' );
+		self::assertSame( $before['bytes'], $after['bytes'], 'They still count toward the total.' );
+		self::assertSame( 20, ContentItems::find( $video )['duration'], 'Pausing changes no rule.' );
+	}
+
+	public function test_a_panel_keeps_what_plays_on_a_later_day_and_drops_what_ended(): void {
+		[ $second ] = $this->pair( Devices::KIND_PANEL, $this->location );
+		$today  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$soon   = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'starts_on' => '2027-03-10' ) );
+		// Tuesday only: 1 << 2.
+		$off    = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'weekdays' => 4 ) );
+		$ended  = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'ends_on' => '2026-12-01' ) );
+		$other  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'starts_on' => '2027-03-10', 'panels' => (string) $second ) );
+		$paused = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'paused' => 1 ) );
+		$device = (array) Devices::find( $this->panel );
+
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( $today ), array_column( $manifest['items'], 'id' ), 'Only today\'s items play (#1049).' );
+		self::assertSame( array( $paused, $soon, $off ), array_column( $manifest['kept'], 'id' ), 'Paused, not yet started and other weekdays are kept; not what ended, nor another panel\'s.' );
+		self::assertNotContains( $ended, array_column( $manifest['kept'], 'id' ) );
+		self::assertNotContains( $other, array_column( $manifest['kept'], 'id' ) );
+		self::assertSame( array_sum( array_column( array_merge( $manifest['items'], $manifest['kept'] ), 'bytes' ) ), $manifest['bytes'], 'What it keeps counts.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$list  = $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_data();
+		$bytes = array_sum( array_column( array_filter( $list['items'], static fn( array $item ): bool => $item['id'] !== $ended ), 'bytes' ) );
+		self::assertSame( $bytes, $list['bytes'], 'The storage figure leaves an ended item out, as panels do.' );
+	}
+
+	public function test_a_manager_pauses_and_resumes_an_item_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => 12 ) );
+
+		$paused = $this->call( 'POST', '/content/' . $id, array( 'paused' => true ) );
+		self::assertSame( 200, $paused->get_status() );
+		self::assertTrue( $paused->get_data()['paused'] );
+		self::assertSame( 12, ContentItems::find( $id )['duration'], 'Only the state changes.' );
+
+		$this->call( 'POST', '/content/' . $id, array( 'duration' => 30 ) );
+		self::assertTrue( ContentItems::find( $id )['paused'], 'Saving the rules does not resume it.' );
+
+		self::assertFalse( $this->call( 'POST', '/content/' . $id, array( 'paused' => false ) )->get_data()['paused'] );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		self::assertSame( 403, $this->call( 'POST', '/content/' . $id, array( 'paused' => true ) )->get_status(), 'Only who edits content pauses it.' );
+		self::assertFalse( ContentItems::find( $id )['paused'] );
+	}
+
+	public function test_an_items_dates_and_weekdays_say_what_holds_it_on_a_day(): void {
+		update_option( 'date_format', 'd/m/Y' );
+		update_option( 'time_format', 'H:i' );
+		$every = ContentItems::EVERY_DAY;
+		$item  = static fn( array $data ): array => array_merge(
+			array(
+				'starts_on' => null,
+				'ends_on'   => null,
+				'weekdays'  => $every,
+				'time_from' => null,
+				'time_to'   => null,
+			),
+			$data
+		);
+		$state = static fn( array $data ): array => ContentController::today( $item( $data ), self::MONDAY );
+
+		self::assertSame( array( 'state' => '', 'label' => '' ), $state( array() ), 'An item that plays all day says nothing (#1046).' );
+		self::assertSame( array( 'state' => ContentItems::DAY_SOON, 'label' => 'Scheduled: starts on 08/12/2026' ), $state( array( 'starts_on' => '2026-12-08' ) ) );
+		self::assertSame( ContentItems::DAY_PLAYS, ContentItems::dayState( $item( array( 'starts_on' => self::MONDAY ) ), self::MONDAY ), 'It plays on its start date.' );
+		self::assertSame( array( 'state' => ContentItems::DAY_ENDED, 'label' => 'Ended on 06/12/2026' ), $state( array( 'ends_on' => '2026-12-06' ) ) );
+		self::assertSame( ContentItems::DAY_PLAYS, ContentItems::dayState( $item( array( 'ends_on' => self::MONDAY ) ), self::MONDAY ), 'And on its end date.' );
+		// Tuesday, Thursday and Saturday: 1 << 2, 1 << 4, 1 << 6.
+		self::assertSame( array( 'state' => ContentItems::DAY_OFF, 'label' => 'Not today: only Tue, Thu, and Sat' ), $state( array( 'weekdays' => 84 ) ) );
+		self::assertSame( ContentItems::DAY_PLAYS, ContentItems::dayState( $item( array( 'weekdays' => 2 ) ), self::MONDAY ), 'Monday is bit 1.' );
+		self::assertSame(
+			array( 'state' => 'hours', 'label' => 'Today from 14:00 to 16:00' ),
+			$state( array( 'time_from' => '14:00:00', 'time_to' => '16:00:00' ) ),
+			'A time window is told, and the item still plays that day.'
+		);
+		self::assertSame( 'Today from 14:00', $state( array( 'time_from' => '14:00:00' ) )['label'] );
+		self::assertSame( 'Today until 16:00', $state( array( 'time_to' => '16:00:00' ) )['label'] );
+		self::assertSame( ContentItems::DAY_SOON, $state( array( 'starts_on' => '2026-12-08', 'time_from' => '14:00:00' ) )['state'], 'A date that holds it wins over its hours.' );
+
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'starts_on' => '2026-12-08' ) );
+		self::assertSame( array(), Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['items'], 'The panel reads the same rule.' );
+		self::assertCount( 1, Schedule::manifest( (array) Devices::find( $this->panel ), '2026-12-08' )['items'] );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$listed = $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_data()['items'][0];
+		self::assertArrayHasKey( 'today', $listed, 'The list carries it.' );
 	}
 
 	public function test_a_replaced_file_changes_its_version(): void {

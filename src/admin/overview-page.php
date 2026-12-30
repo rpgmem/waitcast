@@ -13,10 +13,12 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Content\PrivateMedia;
+use WaitCast\Content\Schedule;
 use WaitCast\Content\TickerFeeds;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
+use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
@@ -262,8 +264,8 @@ final class OverviewPage {
 
 	/**
 	 * What needs a look now: a location where people wait and no desk is
-	 * open, a queue whose tickets passed their wait target (#745), the devices that report a warning, and panels-only files the
-	 * internet can reach (#255). A line links to its screen only when the
+	 * open, a queue whose tickets passed their wait target (#745), the devices that report a warning, a panel with nothing to
+	 * show today (#1042), and panels-only files the internet can reach (#255). A line links to its screen only when the
 	 * user can open it.
 	 *
 	 * @param array<int, array<string, mixed>> $locations From {@see self::locations()}.
@@ -336,6 +338,24 @@ final class OverviewPage {
 					'url'  => Menu::url( Menu::CONTENT ),
 				);
 			}
+			// A panel whose manifest holds nothing to show today (#1042) sits
+			// on its idle screen: every item paused, out of its dates or
+			// weekdays, kept to other panels, or empty. The day, not the
+			// hour: an item whose time window opens later still counts.
+			$today = (string) wp_date( 'Y-m-d' );
+			foreach ( $locations as $location ) {
+				foreach ( self::idlePanels( $location['id'], $today ) as $panel ) {
+					$lines[] = array(
+						'text' => sprintf(
+							/* translators: 1: a location's name, 2: a panel's name. */
+							__( '%1$s, %2$s: nothing to show today, so the panel stays on its idle screen.', 'waitcast' ),
+							$location['name'],
+							$panel
+						),
+						'url'  => Menu::url( Menu::CONTENT ),
+					);
+				}
+			}
 			// A ticker kept to items that were all deleted (#675) never runs.
 			foreach ( ContentItems::strandedTickers() as $ticker ) {
 				$location = Locations::find( (int) $ticker['location_id'] );
@@ -350,6 +370,30 @@ final class OverviewPage {
 			}
 		}
 		return $lines;
+	}
+
+	/**
+	 * The names of a location's active panels whose manifest for a day
+	 * holds no screen entry (#1042).
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return list<string>
+	 */
+	public static function idlePanels( int $location, string $day ): array {
+		$names = array();
+		foreach ( Devices::where(
+			array(
+				'location_id' => $location,
+				'kind'        => Devices::KIND_PANEL,
+			),
+			'label'
+		) as $device ) {
+			if ( null === $device['revoked_at'] && array() === Schedule::manifest( $device, $day )['items'] ) {
+				$names[] = (string) $device['label'];
+			}
+		}
+		return $names;
 	}
 
 	/**
