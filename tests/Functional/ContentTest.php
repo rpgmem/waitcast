@@ -411,7 +411,7 @@ final class ContentTest extends WP_UnitTestCase {
 		);
 		$device = (array) Devices::find( $this->panel );
 		$before = Schedule::manifest( $device, self::MONDAY );
-		self::assertSame( array(), $before['paused'] );
+		self::assertSame( array(), $before['kept'] );
 
 		foreach ( array( $video, $track, $ticker ) as $id ) {
 			ContentItems::update( $id, array( 'paused' => 1 ) );
@@ -420,9 +420,33 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( array( $image ), array_column( $after['items'], 'id' ), 'A paused item leaves the screen list (#1040).' );
 		self::assertSame( array(), $after['music'], 'And the music.' );
 		self::assertSame( array(), $after['tickers'], 'And the tickers.' );
-		self::assertSame( array( $video, $track ), array_column( $after['paused'], 'id' ), 'Its files stay listed, so the panel keeps them.' );
+		self::assertSame( array( $video, $track ), array_column( $after['kept'], 'id' ), 'Its files stay listed, so the panel keeps them.' );
 		self::assertSame( $before['bytes'], $after['bytes'], 'They still count toward the total.' );
 		self::assertSame( 20, ContentItems::find( $video )['duration'], 'Pausing changes no rule.' );
+	}
+
+	public function test_a_panel_keeps_what_plays_on_a_later_day_and_drops_what_ended(): void {
+		[ $second ] = $this->pair( Devices::KIND_PANEL, $this->location );
+		$today  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$soon   = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'starts_on' => '2027-03-10' ) );
+		// Tuesday only: 1 << 2.
+		$off    = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'weekdays' => 4 ) );
+		$ended  = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'ends_on' => '2026-12-01' ) );
+		$other  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'starts_on' => '2027-03-10', 'panels' => (string) $second ) );
+		$paused = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'paused' => 1 ) );
+		$device = (array) Devices::find( $this->panel );
+
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( $today ), array_column( $manifest['items'], 'id' ), 'Only today\'s items play (#1049).' );
+		self::assertSame( array( $paused, $soon, $off ), array_column( $manifest['kept'], 'id' ), 'Paused, not yet started and other weekdays are kept; not what ended, nor another panel\'s.' );
+		self::assertNotContains( $ended, array_column( $manifest['kept'], 'id' ) );
+		self::assertNotContains( $other, array_column( $manifest['kept'], 'id' ) );
+		self::assertSame( array_sum( array_column( array_merge( $manifest['items'], $manifest['kept'] ), 'bytes' ) ), $manifest['bytes'], 'What it keeps counts.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$list  = $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_data();
+		$bytes = array_sum( array_column( array_filter( $list['items'], static fn( array $item ): bool => $item['id'] !== $ended ), 'bytes' ) );
+		self::assertSame( $bytes, $list['bytes'], 'The storage figure leaves an ended item out, as panels do.' );
 	}
 
 	public function test_a_manager_pauses_and_resumes_an_item_through_the_route(): void {

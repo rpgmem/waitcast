@@ -204,7 +204,7 @@ final class PrivateMediaTest extends WP_UnitTestCase {
 		ContentItems::update( $item, array( 'paused' => 1 ) );
 		$manifest = Schedule::manifest( (array) Devices::find( $this->panel ), (string) wp_date( 'Y-m-d' ) );
 		self::assertSame( array(), $manifest['items'] );
-		$entry = $manifest['paused'][0];
+		$entry = $manifest['kept'][0];
 		self::assertInstanceOf( FileResponse::class, $this->media( $item, $this->fileOf( $entry['url'] ), $this->token ), 'A paused item keeps its file on the panel (#1040).' );
 	}
 
