@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The content list's lock works both ways** (#1041). An item with a file of its own shows its lock first, open and grey while the file is public, closed and purple while it is for panels only; the closed lock makes the file public again, into this month's uploads under its title, after a warning. The Public and Panels only labels leave the row, and the buttons line up on every row.
 - **A ticker behind an earlier one that does not take turns says so** (#1038). The panel keeps the strip on the first such ticker, so a later one shows only when that one cannot; its rules form now warns and points to one ticker with every feed, or to Take turns with other tickers.
 
 ### Fixed

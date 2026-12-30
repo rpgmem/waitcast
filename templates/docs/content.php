@@ -464,13 +464,13 @@ DocMarkup::para( __( 'A file is **Public**, like any file of the Media Library, 
 DocMarkup::items(
 	array(
 		__( 'The Media Library window adds a third filter beside the type and the date: **All files**, **Public** and **Panels only**. An upload goes where it points, and the line above the drop zone says so (**Uploading to: Public library** or **Uploading to: Panels only, off the internet**).', 'waitcast' ),
-		__( 'A panels-only file carries a lock in the grid and says so in its details. In the content list each file says **Panels only**, with a lock, or **Public**.', 'waitcast' ),
+		__( 'A panels-only file carries a lock in the grid and says so in its details. In the content list the first button of an item with a file of its own is its lock: open and grey while the file is public, closed and purple while it is for panels only.', 'waitcast' ),
 		__( 'While the Overview reports the folder reachable from the internet, **Panels only** cannot be chosen.', 'waitcast' ),
 	)
 );
-DocMarkup::subheading( __( '**Make panels only**', 'waitcast' ) );
-DocMarkup::para( __( 'The lock button beside **Remove** on a public file moves it, and the versions WordPress made of it, into the protected folder, after a warning. It needs the right to edit that file in the Media Library.', 'waitcast' ) );
-DocMarkup::note( __( 'Its old address stops working everywhere it was used, posts and pages included, so move only a file used for the panels. A file inserted into a post while it is panels only shows to nobody.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Make panels only** and **Make public**', 'waitcast' ) );
+DocMarkup::para( __( 'The open lock moves a public file, and the versions WordPress made of it, into the protected folder, after a warning. The closed lock moves it back to the Media Library, into the current month\'s folder under a name taken from its title, after a warning of its own. Either needs the right to edit that file in the Media Library.', 'waitcast' ) );
+DocMarkup::note( __( 'Each move changes the file\'s address, so its old one stops working everywhere it was used, posts and pages included: move only a file used for the panels. A file inserted into a post while it is panels only shows to nobody. A PDF\'s pages move with it either way.', 'waitcast' ) );
 DocMarkup::subheading( __( 'How it is protected', 'waitcast' ) );
 DocMarkup::items(
 	array(
