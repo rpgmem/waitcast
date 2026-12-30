@@ -138,7 +138,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see PageCapture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, stream_end: string, stream_turn: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int, ticker_source: string, ticker_feeds: string, ticker_every: int, ticker_site: string, ticker_show: int, ticker_order: string, ticker_under: string, ticker_kinds: string, ticker_items: string, ticker_on: int, ticker_off: int, paused: bool}
  */
 final class ContentItems extends TableRepository {
 
@@ -611,6 +611,11 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::TICKER_PASSES[1] ),
 			'default' => 0,
 		),
+		// A paused item stays listed and downloaded, and no panel plays it (#1040).
+		'paused'           => array(
+			'type'    => 'bool',
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -773,7 +778,8 @@ final class ContentItems extends TableRepository {
 	 * Whether a ticker sits behind an earlier one that does not take turns
 	 * (#1038): the panel keeps the strip on the first such ticker in play
 	 * order (`nextTicker()` in panel-ticker.js), so this one shows only
-	 * when that one cannot, outside its hours, days, panels or items.
+	 * when that one cannot, outside its hours, days, panels or items. A
+	 * paused ticker keeps nothing off the strip (#1040).
 	 *
 	 * @param array<string, mixed> $item The ticker.
 	 */
@@ -782,7 +788,7 @@ final class ContentItems extends TableRepository {
 			if ( (int) $other['id'] === (int) $item['id'] ) {
 				return false;
 			}
-			if ( Kinds::LIST_TICKERS === Kinds::value( $other['kind'], 'list' ) && 0 === (int) $other['ticker_on'] ) {
+			if ( Kinds::LIST_TICKERS === Kinds::value( $other['kind'], 'list' ) && 0 === (int) $other['ticker_on'] && ! $other['paused'] ) {
 				return true;
 			}
 		}

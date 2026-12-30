@@ -435,6 +435,15 @@ DocMarkup::options(
 	)
 );
 DocMarkup::para( __( 'It works in order and shuffled; the music always plays in its own order. With fewer than four items every item already comes round about as often, so the rule is worth it only from four items on; when nothing else can play, the items play as normal ones.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Pause** and **Resume**', 'waitcast' ) );
+DocMarkup::para( __( 'The pause button beside **Rules** stops an item on every panel without removing it, and the play button in its place brings it back. Only the state changes: its rules, schedule and place in the list stay as they are.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A paused item says **Paused** and is dimmed in the list. A panel skips it in the screen list, the music and the tickers, and one playing it moves on at once.', 'waitcast' ),
+		__( 'Panels keep its file, so it plays again as soon as it is resumed, and it still counts toward the storage a panel keeps.', 'waitcast' ),
+		__( 'A post an item chosen by hand plays is free for the latest posts while that item is paused.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'content', 'order', 'list', $waitcast_sections['order'] );
 DocMarkup::options(

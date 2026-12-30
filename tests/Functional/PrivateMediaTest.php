@@ -198,6 +198,16 @@ final class PrivateMediaTest extends WP_UnitTestCase {
 		self::assertSame( 404, $this->media( $open, wp_basename( (string) get_attached_file( $public ) ), $this->token )->get_status(), 'A public file has its own address.' );
 	}
 
+	public function test_the_route_serves_a_paused_items_file_the_panel_keeps(): void {
+		$attachment = $this->protectedImage();
+		$item       = $this->item( $attachment );
+		ContentItems::update( $item, array( 'paused' => 1 ) );
+		$manifest = Schedule::manifest( (array) Devices::find( $this->panel ), (string) wp_date( 'Y-m-d' ) );
+		self::assertSame( array(), $manifest['items'] );
+		$entry = $manifest['paused'][0];
+		self::assertInstanceOf( FileResponse::class, $this->media( $item, $this->fileOf( $entry['url'] ), $this->token ), 'A paused item keeps its file on the panel (#1040).' );
+	}
+
 	public function test_the_route_serves_a_countdowns_own_picture(): void {
 		$picture = $this->protectedImage();
 		$item    = ContentItems::insert(

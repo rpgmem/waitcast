@@ -401,6 +401,8 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="framing_here"><?php esc_html_e( 'Saved. This site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it, so panels show its card instead. Allow framing by this site (SAMEORIGIN) there to show the page itself.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="captured"><?php esc_html_e( 'Captured. Save the rules to use it.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="capture_failed"><?php esc_html_e( 'The capture did not work. Try again, or choose an image.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="paused"><?php esc_html_e( 'Paused: panels skip it and keep its file.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="resumed"><?php esc_html_e( 'Resumed: panels play it again.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="protected"><?php esc_html_e( 'The file is now for panels only. Its old address no longer works.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="copied"><?php esc_html_e( 'Copied. The other locations\' panels pick it up on their next check.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="copy_none"><?php esc_html_e( 'Choose at least one location to copy to.', 'waitcast' ); ?></span>
@@ -456,6 +458,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<div class="wc-content-what">
 					<strong class="wc-content-title" data-wc-title></strong>
 					<span class="wc-content-meta">
+						<span class="wc-content-paused" data-wc-paused hidden>
+							<?php echo $waitcast_icon( 'pause' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<?php esc_html_e( 'Paused', 'waitcast' ); ?>
+						</span>
 						<span data-wc-seconds>
 							<?php
 							/* translators: %s: a number of seconds. */
@@ -490,6 +496,14 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<?php echo $waitcast_icon( 'advanced' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span data-wc-label="rules"><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>
 						<span data-wc-label="music" hidden><?php esc_html_e( 'Details and rules', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-pause wc-btn-icon" data-wc-pause title="<?php esc_attr_e( 'Pause', 'waitcast' ); ?>">
+						<?php echo $waitcast_icon( 'pause' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span class="screen-reader-text"><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-create wc-btn-icon" data-wc-resume hidden title="<?php esc_attr_e( 'Resume', 'waitcast' ); ?>">
+						<?php echo $waitcast_icon( 'play' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span class="screen-reader-text"><?php esc_html_e( 'Resume', 'waitcast' ); ?></span>
 					</button>
 					<button type="button" class="wc-btn wc-btn-caution wc-btn-icon" data-wc-protect hidden aria-expanded="false" title="<?php esc_attr_e( 'Make panels only', 'waitcast' ); ?>">
 						<?php echo $waitcast_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
