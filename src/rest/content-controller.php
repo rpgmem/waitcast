@@ -274,14 +274,20 @@ final class ContentController {
 
 	/**
 	 * A location's items in play order, with what each file is, and the
-	 * bytes a panel that plays them all would keep.
+	 * bytes a panel that plays them all would keep: every item but an ended
+	 * one, which no panel keeps (#1049).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function index( WP_REST_Request $request ): WP_REST_Response {
 		$items = array_map( array( self::class, 'describe' ), ContentItems::forLocation( (int) $request['location_id'] ) );
-		$bytes = array_sum( array_column( $items, 'bytes' ) );
+		$bytes = array_sum(
+			array_column(
+				array_filter( $items, static fn( array $item ): bool => ContentItems::DAY_ENDED !== $item['today']['state'] ),
+				'bytes'
+			)
+		);
 		return DevicesController::private(
 			array(
 				'items'      => $items,
@@ -571,8 +577,8 @@ final class ContentController {
 	}
 
 	/**
-	 * A panels-only file of an item the panel plays today, or keeps while
-	 * the item is paused (#255, #1040). Anything else, an item it does not
+	 * A panels-only file of an item the panel plays today, or keeps without
+	 * playing it: paused, or due on a later day (#255, #1040, #1049). Anything else, an item it does not
 	 * play included, is the same 404, so the route never says which files
 	 * exist.
 	 *
@@ -589,7 +595,7 @@ final class ContentController {
 		}
 		$id       = (int) $request['item'];
 		$manifest = Schedule::manifest( $auth['device'], (string) wp_date( 'Y-m-d' ) );
-		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'], $manifest['paused'] ), 'id' ), true );
+		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'], $manifest['kept'] ), 'id' ), true );
 		$item     = $plays ? ContentItems::find( $id ) : null;
 		$path     = null;
 		if ( null !== $item ) {

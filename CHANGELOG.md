@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The content list's lock works both ways** (#1041). An item with a file of its own shows its lock first, open and grey while the file is public, closed and purple while it is for panels only; the closed lock makes the file public again, into this month's uploads under its title, after a warning. The Public and Panels only labels leave the row, and the buttons line up on every row.
 - **A ticker behind an earlier one that does not take turns says so** (#1038). The panel keeps the strip on the first such ticker, so a later one shows only when that one cannot; its rules form now warns and points to one ticker with every feed, or to Take turns with other tickers.
+- **A panel keeps every item that can still play** (#1049). Besides today's and paused items, it downloads those whose start date has not come or whose weekdays leave today out, so they are there when their day comes, even offline, and plays them only on their day. An ended item is not kept, and the storage figure leaves it out.
 
 ### Fixed
 

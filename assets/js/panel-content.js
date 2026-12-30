@@ -240,8 +240,8 @@
 		copy.items = ( value.items || [] ).map( function ( entry ) {
 			return pick( entry, box );
 		} );
-		// A paused item's file is kept in the version it will play (#1040).
-		copy.paused = ( value.paused || [] ).map( function ( entry ) {
+		// A kept item's file (#1040, #1049) is in the version it will play.
+		copy.kept = ( value.kept || [] ).map( function ( entry ) {
 			return pick( entry, box );
 		} );
 		return copy;
@@ -380,8 +380,9 @@
 
 	/**
 	 * The downloadable entries of a manifest, in play order, each marked with
-	 * whether it fits the limit counted from the first; a paused item's come
-	 * last (#1040), kept but never played.
+	 * whether it fits the limit counted from the first; what the panel keeps
+	 * and does not play today comes last (#1040, #1049), so today's items
+	 * fit first.
 	 *
 	 * @param {Object} manifest The manifest.
 	 * @return {Array<{entry: Object, key: string, fits: boolean}>} The files.
@@ -389,7 +390,7 @@
 	function files( manifest ) {
 		var limit = Number( manifest.limit ) || 0;
 		var used = 0;
-		return ( manifest.items || [] ).concat( manifest.music || [], manifest.paused || [] ).filter( function ( entry ) {
+		return ( manifest.items || [] ).concat( manifest.music || [], manifest.kept || [] ).filter( function ( entry ) {
 			// A page shows live, and a post without an image has no file.
 			return ! kindOf( entry ).live && !! entry.url;
 		} ).map( function ( entry ) {

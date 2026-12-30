@@ -374,11 +374,11 @@ describe( 'the version of an image', () => {
 	} );
 
 	it( 'keeps a paused item\'s file last and in the version it will play (#1040)', () => {
-		const list = files( manifest( { paused: [ entry( 6, 'image' ) ] } ) );
+		const list = files( manifest( { kept: [ entry( 6, 'image' ) ] } ) );
 		expect( list.map( ( f ) => f.entry.id ) ).toEqual( [ 1, 2, 4, 5, 6 ] );
-		const fitted = fit( manifest( { items: [], paused: [ image ] } ), { width: 800, height: 450 } );
-		expect( fitted.paused[ 0 ].url ).toBe( SOURCES[ 1 ].url );
-		expect( fit( { day: 'x' }, { width: 1, height: 1 } ).paused ).toEqual( [] );
+		const fitted = fit( manifest( { items: [], kept: [ image ] } ), { width: 800, height: 450 } );
+		expect( fitted.kept[ 0 ].url ).toBe( SOURCES[ 1 ].url );
+		expect( fit( { day: 'x' }, { width: 1, height: 1 } ).kept ).toEqual( [] );
 	} );
 
 	it( 'fits every item of a manifest and leaves the sent one untouched', () => {
@@ -1133,7 +1133,7 @@ describe( 'the sequence', () => {
 		const page = entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 600 } );
 		const sent = [
 			manifest( { items: [ page, entry( 1, 'image' ) ] } ),
-			manifest( { items: [ entry( 1, 'image' ) ], music: [ entry( 5, 'music', { seconds: 200 } ) ], paused: [ page, entry( 4, 'music', { seconds: 180 } ) ] } ),
+			manifest( { items: [ entry( 1, 'image' ) ], music: [ entry( 5, 'music', { seconds: 200 } ) ], kept: [ page, entry( 4, 'music', { seconds: 180 } ) ] } ),
 		];
 		const { content, media } = setup( { request: () => answer( sent.length > 1 ? sent.shift() : sent[ 0 ], 200, '"e' + sent.length + '"' ) } );
 		await content.start();

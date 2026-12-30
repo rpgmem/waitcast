@@ -495,7 +495,7 @@ DocMarkup::items(
 	array(
 		sprintf(
 			/* translators: %s: the most a panel keeps, such as "1 GB". */
-			__( 'A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s.', 'waitcast' ),
+			__( 'A panel downloads the files and keeps them, so it goes on playing without a connection: today\'s items, paused ones, and those whose start date has not come or whose weekdays leave today out, so they are there when their day comes. An ended item is not kept. The screen shows how much a panel would keep against its limit of %s.', 'waitcast' ),
 			size_format( Schedule::LIMIT_BYTES )
 		),
 		__( 'Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
