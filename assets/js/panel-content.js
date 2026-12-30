@@ -240,6 +240,10 @@
 		copy.items = ( value.items || [] ).map( function ( entry ) {
 			return pick( entry, box );
 		} );
+		// A paused item's file is kept in the version it will play (#1040).
+		copy.paused = ( value.paused || [] ).map( function ( entry ) {
+			return pick( entry, box );
+		} );
 		return copy;
 	}
 
@@ -376,7 +380,8 @@
 
 	/**
 	 * The downloadable entries of a manifest, in play order, each marked with
-	 * whether it fits the limit counted from the first.
+	 * whether it fits the limit counted from the first; a paused item's come
+	 * last (#1040), kept but never played.
 	 *
 	 * @param {Object} manifest The manifest.
 	 * @return {Array<{entry: Object, key: string, fits: boolean}>} The files.
@@ -384,7 +389,7 @@
 	function files( manifest ) {
 		var limit = Number( manifest.limit ) || 0;
 		var used = 0;
-		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
+		return ( manifest.items || [] ).concat( manifest.music || [], manifest.paused || [] ).filter( function ( entry ) {
 			// A page shows live, and a post without an image has no file.
 			return ! kindOf( entry ).live && !! entry.url;
 		} ).map( function ( entry ) {
@@ -2879,13 +2884,30 @@
 			sent = syncSound( value );
 			manifest = fit( sent, box() );
 			tell();
-			if ( ! shown ) {
+			// An item paused or deleted while it plays is cut at once (#1040).
+			if ( ! shown || ! listed( manifest.items, shown ) ) {
 				advance();
+			}
+			if ( tunes.track() && ! listed( manifest.music, tunes.track() ) ) {
+				tunes.stop();
 			}
 			if ( ! tunes.track() ) {
 				tunes.music();
 			}
 			return sync();
+		}
+
+		/**
+		 * Whether a list holds an entry of the same item.
+		 *
+		 * @param {Array}  list  The entries.
+		 * @param {Object} entry The entry.
+		 * @return {boolean} Whether it does.
+		 */
+		function listed( list, entry ) {
+			return ( list || [] ).some( function ( other ) {
+				return other.id === entry.id;
+			} );
 		}
 
 		/**

@@ -38,7 +38,7 @@ use WaitCast\Model\SyncGroups;
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, page?: array{index: int, of: int}, auth?: bool, stream?: array{provider: string, ends: string, live: bool, playlist: bool, turn: string}, listed?: string}
  * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<array{text: string, source: string, at: int|null}>, under: array{kinds: list<string>, items: list<int>}|null, cycle: array{on: int, off: int}|null, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, paused: list<Entry>, bytes: int, limit: int, over_limit: bool, counts: array<string, string>, sync: Sync|null}
  * @phpstan-type Sync array{group: int, mode: string, index: int, count: int, sound: bool}
  */
 final class Schedule {
@@ -67,10 +67,13 @@ final class Schedule {
 		$tickers = array();
 		$bytes   = 0;
 		$sync    = SyncGroups::of( $device );
-		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		$held    = array();
+		$all     = self::items( (int) $device['location_id'], (int) $device['id'], $day );
 		if ( null !== $sync ) {
-			$items = self::common( $items, $sync['members'] );
+			$all = self::common( $all, $sync['members'] );
 		}
+		// A paused item plays nowhere and claims no post (#1040).
+		$items   = array_values( array_filter( $all, static fn( array $item ): bool => ! $item['paused'] ) );
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
 			$list = Kinds::value( $item['kind'], 'list' );
@@ -103,6 +106,19 @@ final class Schedule {
 				}
 			}
 		}
+		foreach ( $all as $item ) {
+			if ( ! $item['paused'] || Kinds::LIST_TICKERS === Kinds::value( $item['kind'], 'list' ) ) {
+				continue;
+			}
+			// Its files stay on the panel, so resuming it plays at once.
+			$entries = Kinds::from( $item['kind'], Kinds::SOURCE_POSTS )
+				? Posts::entries( $item, self::window( $item ), null !== $item['post_id'] ? array() : self::taken( $claimed, $item ) )
+				: self::entries( $item, $day );
+			foreach ( $entries as $entry ) {
+				$bytes += $entry['bytes'];
+				$held[] = $entry;
+			}
+		}
 		$location = Locations::find( (int) $device['location_id'] );
 		return array(
 			'day'         => $day,
@@ -112,6 +128,8 @@ final class Schedule {
 			'items'       => $visual,
 			'music'       => $music,
 			'tickers'     => $tickers,
+			// What paused items keep on the panel (#1040): downloaded, never played.
+			'paused'      => $held,
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,

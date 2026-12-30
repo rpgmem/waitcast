@@ -474,6 +474,12 @@
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			// A paused item stays listed, and no panel plays it (#1040).
+			var paused = !! item.paused;
+			li.classList.toggle( 'is-paused', paused );
+			li.querySelector( '[data-wc-paused]' ).hidden = ! paused;
+			li.querySelector( '[data-wc-pause]' ).hidden = paused;
+			li.querySelector( '[data-wc-resume]' ).hidden = ! paused;
 			var privacy = 'boolean' === typeof item.panels_only;
 			li.querySelector( '[data-wc-private]' ).hidden = ! ( privacy && item.panels_only );
 			li.querySelector( '[data-wc-public]' ).hidden = ! ( privacy && ! item.panels_only );
@@ -528,6 +534,12 @@
 			} );
 			li.querySelector( '[data-wc-remove]' ).addEventListener( 'click', function () {
 				remove( item );
+			} );
+			li.querySelector( '[data-wc-pause]' ).addEventListener( 'click', function () {
+				pause( item, true );
+			} );
+			li.querySelector( '[data-wc-resume]' ).addEventListener( 'click', function () {
+				pause( item, false );
 			} );
 			wireProtect( item, li, privacy && ! item.panels_only );
 
@@ -1341,6 +1353,24 @@
 			} );
 		}
 
+		/**
+		 * Pause an item, or resume it (#1040): only `paused` is sent, so its
+		 * rules stay as they are.
+		 *
+		 * @param {Object}  item  The item.
+		 * @param {boolean} value Whether it pauses.
+		 * @return {Promise<void>} Settles when the list is drawn again.
+		 */
+		function pause( item, value ) {
+			error( '' );
+			return api( 'content/' + item.id, { method: 'POST', body: { paused: value } } ).then( function ( answer ) {
+				if ( ! refused( answer, null ) ) {
+					status( text( value ? 'paused' : 'resumed' ) );
+				}
+				return load();
+			} );
+		}
+
 		function remove( item ) {
 			error( '' );
 			return api( 'content/' + item.id, { method: 'DELETE' } ).then( function ( answer ) {
@@ -1618,6 +1648,7 @@
 			move: move,
 			save: save,
 			remove: remove,
+			pause: pause,
 			protect: protect,
 			pick: pick,
 			picture: picture,

@@ -396,6 +396,53 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertTrue( Schedule::manifest( $device, self::MONDAY )['over_limit'] );
 	}
 
+	public function test_a_paused_item_plays_nowhere_and_keeps_its_file(): void {
+		$music  = $this->attachment( 'audio/mpeg', 4 * Media::MB, array( 'length' => 185.2 ) );
+		$image  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$video  = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'duration' => 20 ) );
+		$track  = $this->item( array( 'kind' => 'music', 'attachment_id' => $music ) );
+		$ticker = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_TICKER,
+				'post_count'    => 3,
+				'ticker_source' => ContentItems::TICKER_POSTS,
+			)
+		);
+		$device = (array) Devices::find( $this->panel );
+		$before = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array(), $before['paused'] );
+
+		foreach ( array( $video, $track, $ticker ) as $id ) {
+			ContentItems::update( $id, array( 'paused' => 1 ) );
+		}
+		$after = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( $image ), array_column( $after['items'], 'id' ), 'A paused item leaves the screen list (#1040).' );
+		self::assertSame( array(), $after['music'], 'And the music.' );
+		self::assertSame( array(), $after['tickers'], 'And the tickers.' );
+		self::assertSame( array( $video, $track ), array_column( $after['paused'], 'id' ), 'Its files stay listed, so the panel keeps them.' );
+		self::assertSame( $before['bytes'], $after['bytes'], 'They still count toward the total.' );
+		self::assertSame( 20, ContentItems::find( $video )['duration'], 'Pausing changes no rule.' );
+	}
+
+	public function test_a_manager_pauses_and_resumes_an_item_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => 12 ) );
+
+		$paused = $this->call( 'POST', '/content/' . $id, array( 'paused' => true ) );
+		self::assertSame( 200, $paused->get_status() );
+		self::assertTrue( $paused->get_data()['paused'] );
+		self::assertSame( 12, ContentItems::find( $id )['duration'], 'Only the state changes.' );
+
+		$this->call( 'POST', '/content/' . $id, array( 'duration' => 30 ) );
+		self::assertTrue( ContentItems::find( $id )['paused'], 'Saving the rules does not resume it.' );
+
+		self::assertFalse( $this->call( 'POST', '/content/' . $id, array( 'paused' => false ) )->get_data()['paused'] );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		self::assertSame( 403, $this->call( 'POST', '/content/' . $id, array( 'paused' => true ) )->get_status(), 'Only who edits content pauses it.' );
+		self::assertFalse( ContentItems::find( $id )['paused'] );
+	}
+
 	public function test_a_replaced_file_changes_its_version(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$device = (array) Devices::find( $this->panel );

@@ -76,6 +76,8 @@ const MARKUP = `
 	</div>
 	<span data-wc-status></span>
 	<span hidden data-wc-string="saved">Saved.</span>
+	<span hidden data-wc-string="paused">Paused.</span>
+	<span hidden data-wc-string="resumed">Resumed.</span>
 	<span hidden data-wc-string="framing">Saved, shown as a card.</span>
 	<span hidden data-wc-string="framing_here">Saved, refused here.</span>
 	<span hidden data-wc-string="embedded">Saved, embedded.</span>
@@ -133,9 +135,10 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
+		<span data-wc-paused hidden>Paused</span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
+		<button type="button" data-wc-pause>Pause</button><button type="button" data-wc-resume hidden>Resume</button>
 		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
 		<button type="button" data-wc-remove>Remove</button>
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
@@ -1229,6 +1232,39 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 404, body: { message: 'The record no longer exists.' } } ) );
 		await screen.remove( { id: 9 } );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'The record no longer exists.' );
+	} );
+} );
+
+describe( 'pause (#1040)', () => {
+	it( 'pauses and resumes an item with its state alone, and shows which it is', async () => {
+		const { screen, fetch } = setup();
+		await startAt( screen );
+		const row = rows( 'music' )[ 0 ];
+		expect( row.classList.contains( 'is-paused' ) ).toBe( false );
+		expect( row.querySelector( '[data-wc-paused]' ).hidden ).toBe( true );
+		expect( row.querySelector( '[data-wc-resume]' ).hidden ).toBe( true );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		row.querySelector( '[data-wc-pause]' ).click();
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4?_locale=user' );
+		expect( JSON.parse( fetch.mock.calls[ 1 ][ 1 ].body ) ).toEqual( { paused: true } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Paused.' );
+
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.pause( { id: 4 }, false );
+		expect( JSON.parse( fetch.mock.calls[ fetch.mock.calls.length - 2 ][ 1 ].body ) ).toEqual( { paused: false } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Resumed.' );
+	} );
+
+	it( 'draws a paused item dimmed, with Resume in place of Pause', async () => {
+		const { screen } = setup( { list: [ item( 4, 'music', { paused: true } ) ] } );
+		await startAt( screen );
+		const row = rows( 'music' )[ 0 ];
+		expect( row.classList.contains( 'is-paused' ) ).toBe( true );
+		expect( row.querySelector( '[data-wc-paused]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-pause]' ).hidden ).toBe( true );
+		expect( row.querySelector( '[data-wc-resume]' ).hidden ).toBe( false );
 	} );
 } );
 

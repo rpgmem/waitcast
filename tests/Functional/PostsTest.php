@@ -249,6 +249,16 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( array( $older, $oldest, $latest, $latest ), array_column( $this->entries(), 'post' ), 'Two items chosen by hand both play what they were told to.' );
 	}
 
+	public function test_a_paused_item_chosen_by_hand_claims_no_post(): void {
+		$latest = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$older  = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$list   = $this->item( array( 'post_count' => 2, 'post_categories' => (string) $this->news ) );
+		$hand   = $this->item( array( 'post_id' => $latest, 'position' => 1, 'paused' => 1 ) );
+		self::assertIsInt( $hand );
+		self::assertSame( array( $latest, $older ), array_column( $this->entries(), 'post' ), 'The latest posts play the post a paused item would have kept (#1040).' );
+		self::assertSame( array( $list, $list ), array_column( $this->entries(), 'id' ) );
+	}
+
 	public function test_items_kept_to_different_panels_do_not_skip_each_others_posts(): void {
 		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Other', 1, time() );
 		self::assertIsArray( $pairing );

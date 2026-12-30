@@ -337,6 +337,9 @@ final class TickerFeedsTest extends WP_UnitTestCase {
 
 		ContentItems::update( $first, array( 'ticker_on' => 0, 'ticker_off' => 0, 'position' => 3 ) );
 		self::assertSame( array( $second => false, $first => true ), $behind(), 'Play order decides which comes first.' );
+
+		ContentItems::update( $second, array( 'paused' => 1 ) );
+		self::assertSame( array( $second => false, $first => false ), $behind(), 'A paused ticker keeps nothing off the strip (#1040).' );
 	}
 
 	public function test_the_posts_and_the_feeds_mix_newest_first(): void {

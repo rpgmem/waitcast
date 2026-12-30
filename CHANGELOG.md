@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Pause and Resume a content item** (#1040). A button beside Rules stops an item on every panel without removing it. Panels skip it at once in every list, but keep its file and count it toward their storage, so it plays again as soon as it is resumed; its rules, schedule and place stay as they are.
+
 ### Changed
 
 - **A ticker behind an earlier one that does not take turns says so** (#1038). The panel keeps the strip on the first such ticker, so a later one shows only when that one cannot; its rules form now warns and points to one ticker with every feed, or to Take turns with other tickers.

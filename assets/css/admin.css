@@ -25,6 +25,9 @@
 	--wc-admin-danger: #8a2424;
 	--wc-admin-danger-bg: #fcf0f1;
 	--wc-admin-danger-border: #d63638;
+	--wc-admin-pause: #8a3b00;
+	--wc-admin-pause-bg: #fff1e6;
+	--wc-admin-pause-border: #f0a35e;
 	--wc-admin-code-bg: #f6f7f7;
 	--wc-admin-shadow: 0 1px 1px rgb(0 0 0 / 4%);
 	--wc-admin-track: #f0f0f1;
@@ -327,6 +330,18 @@
 	border-color: var(--wc-admin-success-border);
 }
 
+.waitcast-admin .wc-btn-pause,
+.waitcast-admin .wc-btn-pause:hover,
+.waitcast-admin .wc-btn-pause:focus,
+.waitcast-admin .wc-btn-pause:active {
+	background: var(--wc-admin-pause-bg);
+	color: var(--wc-admin-pause);
+}
+
+.waitcast-admin .wc-btn-pause:hover {
+	border-color: var(--wc-admin-pause-border);
+}
+
 .waitcast-admin .wc-btn-caution,
 .waitcast-admin .wc-btn-caution:hover,
 .waitcast-admin .wc-btn-caution:focus,
@@ -594,6 +609,37 @@
 
 .wc-content-item.is-only {
 	border-left: 4px solid var(--wc-admin-accent);
+}
+
+/* A paused item (#1040): dimmed, its buttons as they are. */
+.wc-content-item.is-paused {
+	border-left: 4px solid var(--wc-admin-pause-border);
+}
+
+.wc-content-item.is-paused .wc-content-kind,
+.wc-content-item.is-paused .wc-content-title,
+.wc-content-item.is-paused .wc-content-meta > :not(.wc-content-paused) {
+	opacity: 0.5;
+}
+
+.wc-content-paused {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	padding: 0 8px;
+	border-radius: 999px;
+	background: var(--wc-admin-pause-bg);
+	color: var(--wc-admin-pause);
+	font-weight: 600;
+}
+
+.wc-content-paused .waitcast-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.wc-content-paused[hidden] {
+	display: none;
 }
 
 .wc-content-tools {
@@ -3068,6 +3114,9 @@ p.wc-structure-none {
 	--wc-admin-danger: #ef9a9a;
 	--wc-admin-danger-bg: #2e1515;
 	--wc-admin-danger-border: #e88080;
+	--wc-admin-pause: #ffb380;
+	--wc-admin-pause-bg: #3a2414;
+	--wc-admin-pause-border: #e08a45;
 	--wc-admin-code-bg: #23282d;
 	--wc-admin-track: #23282d;
 	--wc-admin-halo: rgb(93 171 222 / 22%);
@@ -3513,6 +3562,7 @@ p.wc-structure-none {
 	.waitcast-admin .wc-btn-primary,
 	.waitcast-admin .wc-btn-neutral,
 	.waitcast-admin .wc-btn-create,
+	.waitcast-admin .wc-btn-pause,
 	.waitcast-admin .wc-btn-caution,
 	.waitcast-admin .wc-btn-danger {
 		border: 1px solid ButtonText;
@@ -3520,6 +3570,7 @@ p.wc-structure-none {
 
 	.wc-admin-badge.is-success,
 	.wc-admin-badge.is-warning,
+	.wc-content-paused,
 	.wc-admin-menu-badge {
 		border: 1px solid CanvasText;
 	}
