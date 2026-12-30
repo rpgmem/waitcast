@@ -26,6 +26,7 @@ use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Signal;
+use DateTimeZone;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -677,6 +678,59 @@ final class ContentController {
 	}
 
 	/**
+	 * What holds an item on a day, as its row says it (#1046): the state
+	 * its dates and weekdays make of the day, or `hours` when it plays
+	 * within a time window, with the badge's words; an empty state when it
+	 * plays all day.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d`.
+	 * @return array{state: string, label: string}
+	 */
+	public static function today( array $item, string $day ): array {
+		$utc   = new DateTimeZone( 'UTC' );
+		$date  = static fn( string $value ): string => (string) wp_date( (string) get_option( 'date_format' ), (int) strtotime( $value . ' 00:00:00 UTC' ), $utc );
+		$time  = static fn( string $value ): string => (string) wp_date( (string) get_option( 'time_format' ), (int) strtotime( '1970-01-01 ' . $value . ' UTC' ), $utc );
+		$state = ContentItems::dayState( $item, $day );
+		$label = '';
+		if ( ContentItems::DAY_SOON === $state ) {
+			/* translators: %s: the date the item starts on. */
+			$label = sprintf( __( 'Scheduled: starts on %s', 'waitcast' ), $date( (string) $item['starts_on'] ) );
+		} elseif ( ContentItems::DAY_ENDED === $state ) {
+			/* translators: %s: the date the item ended on. */
+			$label = sprintf( __( 'Ended on %s', 'waitcast' ), $date( (string) $item['ends_on'] ) );
+		} elseif ( ContentItems::DAY_OFF === $state ) {
+			global $wp_locale;
+			$names = array();
+			for ( $weekday = 0; $weekday < 7; $weekday++ ) {
+				if ( 0 !== ( (int) $item['weekdays'] & ( 1 << $weekday ) ) ) {
+					$names[] = $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $weekday ) );
+				}
+			}
+			/* translators: %s: the weekdays the item plays on, such as "Mon, Wed and Fri". */
+			$label = sprintf( __( 'Not today: only %s', 'waitcast' ), wp_sprintf( '%l', $names ) );
+		} else {
+			$from = null === $item['time_from'] ? '' : $time( (string) $item['time_from'] );
+			$to   = null === $item['time_to'] ? '' : $time( (string) $item['time_to'] );
+			if ( '' !== $from && '' !== $to ) {
+				/* translators: 1: the time the item starts playing, 2: the time it stops. */
+				$label = sprintf( __( 'Today from %1$s to %2$s', 'waitcast' ), $from, $to );
+			} elseif ( '' !== $from ) {
+				/* translators: %s: the time the item starts playing. */
+				$label = sprintf( __( 'Today from %s', 'waitcast' ), $from );
+			} elseif ( '' !== $to ) {
+				/* translators: %s: the time the item stops playing. */
+				$label = sprintf( __( 'Today until %s', 'waitcast' ), $to );
+			}
+			$state = '' === $label ? ContentItems::DAY_PLAYS : 'hours';
+		}
+		return array(
+			'state' => $state,
+			'label' => $label,
+		);
+	}
+
+	/**
 	 * An item as the manager's list shows it: its row, the file's title,
 	 * type and size, and how long it plays.
 	 *
@@ -723,6 +777,8 @@ final class ContentController {
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
+			// What holds the item today, for its row's badge (#1046).
+			'today'          => self::today( $item, (string) wp_date( 'Y-m-d' ) ),
 			// Whether a web page holds a video's address (#652), saved before
 			// an online video was its own kind: the form says to move it.
 			'stream_address' => Kinds::can( $item['kind'], 'preview' ) && null !== Streams::parse( (string) $item['url'] ),

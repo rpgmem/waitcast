@@ -417,15 +417,12 @@ final class Schedule {
 	 * @return list<Item>
 	 */
 	public static function items( int $location, int $panel, string $day ): array {
-		$weekday = (int) gmdate( 'w', (int) strtotime( $day . ' 00:00:00 UTC' ) );
 		return array_values(
 			array_filter(
 				ContentItems::forLocation( $location ),
-				static function ( array $item ) use ( $panel, $day, $weekday ): bool {
+				static function ( array $item ) use ( $panel, $day ): bool {
 					$panels = ContentItems::panelIds( $item );
-					return ( null === $item['starts_on'] || $item['starts_on'] <= $day )
-						&& ( null === $item['ends_on'] || $item['ends_on'] >= $day )
-						&& 0 !== ( $item['weekdays'] & ( 1 << $weekday ) )
+					return ContentItems::DAY_PLAYS === ContentItems::dayState( $item, $day )
 						&& ( array() === $panels || in_array( $panel, $panels, true ) );
 				}
 			)

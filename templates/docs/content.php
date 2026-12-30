@@ -445,6 +445,16 @@ DocMarkup::items(
 	)
 );
 
+DocMarkup::subheading( __( 'What holds an item today', 'waitcast' ) );
+DocMarkup::para( __( 'Each row says, first in its details, why the item does not play today, read on the site\'s clock, so the rules need not be opened to find out.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Scheduled: starts on** a date, when its start date has not come; **Ended on** a date, when its end date has passed; **Not today: only** some weekdays, when today is not one of them. The row is dimmed, with a coloured edge.', 'waitcast' ),
+		__( '**Today from** one time **to** another, when it plays today within a time window. It only informs: the item plays today and the row is not dimmed.', 'waitcast' ),
+		__( 'A paused item shows only **Paused**, whatever its dates; resumed, the badge of its dates comes back.', 'waitcast' ),
+	)
+);
+
 DocMarkup::heading( 'content', 'order', 'list', $waitcast_sections['order'] );
 DocMarkup::options(
 	array(

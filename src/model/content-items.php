@@ -144,6 +144,16 @@ final class ContentItems extends TableRepository {
 
 	protected const TABLE = Schema::CONTENT;
 
+	/**
+	 * What an item's dates and weekdays make of a day (#1046): it plays, its
+	 * start date has not come, its end date has passed, or the day is not
+	 * one of its weekdays.
+	 */
+	public const DAY_PLAYS = '';
+	public const DAY_SOON  = 'soon';
+	public const DAY_ENDED = 'ended';
+	public const DAY_OFF   = 'off';
+
 	public const KIND_IMAGE     = 'image';
 	public const KIND_VIDEO     = 'video';
 	public const KIND_PDF       = 'pdf';
@@ -793,6 +803,27 @@ final class ContentItems extends TableRepository {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * What an item's dates and weekdays make of a day (#1046), the one rule
+	 * the panel's manifest and the content list both read. The time window
+	 * is not part of it: an item whose window opens later still plays that
+	 * day.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d` (Category B).
+	 * @return string One of the `DAY_*` constants.
+	 */
+	public static function dayState( array $item, string $day ): string {
+		if ( null !== $item['starts_on'] && $item['starts_on'] > $day ) {
+			return self::DAY_SOON;
+		}
+		if ( null !== $item['ends_on'] && $item['ends_on'] < $day ) {
+			return self::DAY_ENDED;
+		}
+		$weekday = (int) gmdate( 'w', (int) strtotime( $day . ' 00:00:00 UTC' ) );
+		return 0 === ( (int) $item['weekdays'] & ( 1 << $weekday ) ) ? self::DAY_OFF : self::DAY_PLAYS;
 	}
 
 	/**

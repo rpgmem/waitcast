@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **Pause and Resume a content item** (#1040). A button beside Rules stops an item on every panel without removing it. Panels skip it at once in every list, but keep its file and count it toward their storage, so it plays again as soon as it is resumed; its rules, schedule and place stay as they are.
+- **Each content row says what holds the item today** (#1046). A badge reads Scheduled: starts on a date, Ended on a date, Not today: only some weekdays, or Today from one time to another, and a row its dates hold is dimmed. A paused item shows only Paused. The panel and the list read one date rule.
 
 ### Changed
 

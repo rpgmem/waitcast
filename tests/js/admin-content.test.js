@@ -136,7 +136,7 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-paused hidden>Paused</span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
+		<span data-wc-paused hidden>Paused</span><span data-wc-day="soon" hidden><span data-wc-day-label></span></span><span data-wc-day="ended" hidden><span data-wc-day-label></span></span><span data-wc-day="off" hidden><span data-wc-day-label></span></span><span data-wc-day="hours" hidden><span data-wc-day-label></span></span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-pause>Pause</button><button type="button" data-wc-resume hidden>Resume</button>
@@ -1286,6 +1286,40 @@ describe( 'pause (#1040)', () => {
 		expect( row.querySelector( '[data-wc-paused]' ).hidden ).toBe( false );
 		expect( row.querySelector( '[data-wc-pause]' ).hidden ).toBe( true );
 		expect( row.querySelector( '[data-wc-resume]' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'today (#1046)', () => {
+	const shown = ( row ) => Array.from( row.querySelectorAll( '[data-wc-day]' ) ).filter( ( badge ) => ! badge.hidden ).map( ( badge ) => [ badge.getAttribute( 'data-wc-day' ), badge.textContent ] );
+
+	it( 'says what holds each item today, and dims a row its dates hold', async () => {
+		const list = [
+			item( 1, 'image', { today: { state: 'soon', label: 'Scheduled: starts on 10/03' } } ),
+			item( 2, 'image', { today: { state: 'ended', label: 'Ended on 28/02' } } ),
+			item( 3, 'image', { today: { state: 'off', label: 'Not today: only Mon' } } ),
+			item( 5, 'page', { today: { state: 'hours', label: 'Today from 14:00 to 16:00' } } ),
+			item( 6, 'image', { today: { state: '', label: '' } } ),
+		];
+		const { screen } = setup( { list } );
+		await startAt( screen );
+		const [ soon, ended, off, hours, plays ] = rows( 'screen' );
+		expect( shown( soon ) ).toEqual( [ [ 'soon', 'Scheduled: starts on 10/03' ] ] );
+		expect( shown( ended ) ).toEqual( [ [ 'ended', 'Ended on 28/02' ] ] );
+		expect( shown( off ) ).toEqual( [ [ 'off', 'Not today: only Mon' ] ] );
+		expect( shown( hours ) ).toEqual( [ [ 'hours', 'Today from 14:00 to 16:00' ] ] );
+		expect( shown( plays ) ).toEqual( [] );
+		expect( [ soon, ended, off, hours, plays ].map( ( row ) => [ 'is-soon', 'is-ended', 'is-off' ].filter( ( name ) => row.classList.contains( name ) ) ) )
+			.toEqual( [ [ 'is-soon' ], [ 'is-ended' ], [ 'is-off' ], [], [] ] );
+	} );
+
+	it( 'shows only Paused on a paused item, whatever its dates', async () => {
+		const { screen } = setup( { list: [ item( 1, 'image', { paused: true, today: { state: 'soon', label: 'Scheduled: starts on 10/03' } } ), item( 2, 'image' ) ] } );
+		await startAt( screen );
+		const [ paused, plain ] = rows( 'screen' );
+		expect( shown( paused ) ).toEqual( [] );
+		expect( paused.classList.contains( 'is-soon' ) ).toBe( false );
+		expect( paused.querySelector( '[data-wc-paused]' ).hidden ).toBe( false );
+		expect( shown( plain ) ).toEqual( [], 'An item the list sends without a state shows none.' );
 	} );
 } );
 

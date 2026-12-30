@@ -463,6 +463,21 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<?php echo $waitcast_icon( 'pause' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<?php esc_html_e( 'Paused', 'waitcast' ); ?>
 						</span>
+						<?php
+						// What holds the item today (#1046); the label comes with the list.
+						$waitcast_states = array(
+							'soon'  => 'event',
+							'ended' => 'calendar-check',
+							'off'   => 'event',
+							'hours' => 'clock',
+						);
+						?>
+						<?php foreach ( $waitcast_states as $waitcast_state => $waitcast_state_icon ) : ?>
+							<span class="wc-content-day is-<?php echo esc_attr( $waitcast_state ); ?>" data-wc-day="<?php echo esc_attr( $waitcast_state ); ?>" hidden>
+								<?php echo $waitcast_icon( $waitcast_state_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span data-wc-day-label></span>
+							</span>
+						<?php endforeach; ?>
 						<span data-wc-seconds>
 							<?php
 							/* translators: %s: a number of seconds. */

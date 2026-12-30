@@ -480,6 +480,19 @@
 			li.querySelector( '[data-wc-paused]' ).hidden = ! paused;
 			li.querySelector( '[data-wc-pause]' ).hidden = paused;
 			li.querySelector( '[data-wc-resume]' ).hidden = ! paused;
+			// What holds the item today (#1046), unless a pause already says
+			// everything: a paused item shows only its own badge.
+			var day = paused || ! item.today ? '' : item.today.state;
+			li.querySelectorAll( '[data-wc-day]' ).forEach( function ( badge ) {
+				var shown = badge.getAttribute( 'data-wc-day' ) === day;
+				badge.hidden = ! shown;
+				if ( shown ) {
+					badge.querySelector( '[data-wc-day-label]' ).textContent = item.today.label;
+				}
+			} );
+			[ 'soon', 'ended', 'off' ].forEach( function ( state ) {
+				li.classList.toggle( 'is-' + state, day === state );
+			} );
 			var privacy = 'boolean' === typeof item.panels_only;
 			li.querySelector( '[data-wc-card]' ).hidden = ! item.card;
 			li.querySelector( '[data-wc-embed]' ).hidden = ! item.embed;
