@@ -228,6 +228,15 @@ final class ContentController {
 		);
 		register_rest_route(
 			DevicesController::NAMESPACE,
+			'/content/media/(?P<id>\\d+)/release',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'release' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
 			'/panel/content',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -631,7 +640,28 @@ final class ContentController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function protect( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = (int) $request['id'];
+		return self::relocate( (int) $request['id'], array( PrivateMedia::class, 'move' ) );
+	}
+
+	/**
+	 * Make a panels-only file public again (#1041), under the same right as
+	 * {@see self::protect()}.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function release( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::relocate( (int) $request['id'], array( PrivateMedia::class, 'release' ) );
+	}
+
+	/**
+	 * Move an attachment's file one way or the other, for its uploader or
+	 * anyone who may edit it in the Media Library.
+	 *
+	 * @param int                            $id   Attachment id.
+	 * @param callable(int): (true|WP_Error) $move The move.
+	 */
+	private static function relocate( int $id, callable $move ): WP_REST_Response|WP_Error {
 		if ( 'attachment' !== get_post_type( $id ) ) {
 			return self::missing();
 		}
@@ -639,7 +669,7 @@ final class ContentController {
 		if ( ! $uploader && ! current_user_can( 'edit_post', $id ) ) {
 			return new WP_Error( 'waitcast_forbidden', __( 'You cannot change this file.', 'waitcast' ), array( 'status' => 403 ) );
 		}
-		$done = PrivateMedia::move( $id );
+		$done = $move( $id );
 		if ( $done instanceof WP_Error ) {
 			return $done;
 		}

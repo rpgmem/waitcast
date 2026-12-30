@@ -77,6 +77,7 @@ const MARKUP = `
 	<span data-wc-status></span>
 	<span hidden data-wc-string="saved">Saved.</span>
 	<span hidden data-wc-string="paused">Paused.</span>
+	<span hidden data-wc-string="released">Public again.</span>
 	<span hidden data-wc-string="resumed">Resumed.</span>
 	<span hidden data-wc-string="framing">Saved, shown as a card.</span>
 	<span hidden data-wc-string="framing_here">Saved, refused here.</span>
@@ -135,13 +136,15 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-paused hidden>Paused</span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
+		<span data-wc-paused hidden>Paused</span><span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span><span data-wc-sync="On {{marked}} of {{count}} in {{group}}." hidden></span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-pause>Pause</button><button type="button" data-wc-resume hidden>Resume</button>
-		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
+		<button type="button" data-wc-protect hidden aria-expanded="false">Public: make panels only</button>
+		<button type="button" data-wc-release hidden aria-expanded="false">Panels only: make public</button>
 		<button type="button" data-wc-remove>Remove</button>
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
+		<div data-wc-release-ask hidden><button type="button" data-wc-release-yes>Make public</button><button type="button" data-wc-release-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-can="timed"><input type="number" name="duration"></label>
@@ -1181,19 +1184,15 @@ describe( 'an item', () => {
 		expect( kept.elements.namedItem( 'frequency_every' ).disabled ).toBe( true );
 	} );
 
-	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
+	it( 'shows a file\'s lock open or closed, and moves a public one after the warning', async () => {
 		const list = [ item( 1, 'image', { panels_only: true } ), item( 2, 'video', { panels_only: false } ), item( 3, 'page', { panels_only: null } ) ];
 		const { screen, fetch } = setup( { list } );
 		await startAt( screen );
 		const [ locked, open, page ] = rows( 'screen' );
-		expect( locked.querySelector( '[data-wc-private]' ).hidden ).toBe( false );
-		expect( locked.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
-		expect( locked.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
-		expect( open.querySelector( '[data-wc-public]' ).hidden ).toBe( false );
-		expect( open.querySelector( '[data-wc-protect]' ).hidden ).toBe( false );
-		expect( page.querySelector( '[data-wc-private]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
+		const shown = ( row ) => [ row.querySelector( '[data-wc-protect]' ).hidden, row.querySelector( '[data-wc-release]' ).hidden ];
+		expect( shown( locked ) ).toEqual( [ true, false ] );
+		expect( shown( open ) ).toEqual( [ false, true ] );
+		expect( shown( page ) ).toEqual( [ true, true ] );
 
 		const ask = open.querySelector( '[data-wc-protect-ask]' );
 		open.querySelector( '[data-wc-protect]' ).click();
@@ -1216,6 +1215,28 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 409, body: { message: 'Exposed.' } } ) );
 		await screen.protect( list[ 1 ] );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Exposed.' );
+	} );
+
+	it( 'makes a panels-only file public again after its own warning (#1041)', async () => {
+		const list = [ item( 1, 'image', { panels_only: true } ) ];
+		const { screen, fetch } = setup( { list } );
+		await startAt( screen );
+		const [ locked ] = rows( 'screen' );
+		const ask = locked.querySelector( '[data-wc-release-ask]' );
+		locked.querySelector( '[data-wc-release]' ).click();
+		expect( ask.hidden ).toBe( false );
+		expect( locked.querySelector( '[data-wc-protect-ask]' ).hidden ).toBe( true );
+		ask.querySelector( '[data-wc-release-no]' ).click();
+		expect( ask.hidden ).toBe( true );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+
+		locked.querySelector( '[data-wc-release]' ).click();
+		fetch.answers.push( () => ( { status: 200, body: { id: 101 } } ) );
+		ask.querySelector( '[data-wc-release-yes]' ).click();
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/101/release?_locale=user' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Public again.' );
 	} );
 
 	it( 'is removed, keeping the file, and a refusal says why', async () => {
@@ -2573,8 +2594,8 @@ describe( 'the helpers and the lists, where mutation found them unchecked (#802)
 		expect( rows( 'music' )[ 0 ].querySelector( '[data-wc-title]' ).textContent ).toBe( 'Band' );
 		const page = rows( 'screen' )[ 0 ];
 		expect( page.querySelector( '[data-wc-size]' ).textContent ).toBe( '' );
-		expect( page.querySelector( '[data-wc-private]' ).hidden ).toBe( true );
-		expect( page.querySelector( '[data-wc-public]' ).hidden ).toBe( false );
+		expect( page.querySelector( '[data-wc-protect]' ).hidden ).toBe( false );
+		expect( page.querySelector( '[data-wc-release]' ).hidden ).toBe( true );
 		expect( page.querySelector( '[data-wc-only]' ).textContent ).toBe( '' );
 		expect( rows( 'music' )[ 0 ].querySelector( '[data-wc-size]' ).hidden ).toBe( false );
 	} );

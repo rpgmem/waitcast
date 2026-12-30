@@ -387,12 +387,78 @@ final class PrivateMedia {
 		if ( self::EXPOSED === self::state() ) {
 			return new WP_Error( 'waitcast_private_exposed', __( 'The panels-only folder is reachable from the internet, so nothing is moved into it: see Needs a look on the Overview.', 'waitcast' ), array( 'status' => 409 ) );
 		}
+		$folder = self::path();
+		self::protect( $folder );
+		$done = self::relocate(
+			$attachment,
+			$folder,
+			static fn( string $from ): string => $folder . '/' . self::randomName( strtolower( (string) pathinfo( $from, PATHINFO_EXTENSION ) ) )
+		);
+		if ( true !== $done ) {
+			return $done;
+		}
+		update_post_meta( $attachment, self::META, '1' );
+		clean_post_cache( $attachment );
+		// A PDF's pages go with it (#650).
+		PdfPages::follow( $attachment );
+		return true;
+	}
+
+	/**
+	 * Move a panels-only file back to the Media Library (#1041, "Make
+	 * public"): into the uploads folder of the current month, named after
+	 * the attachment's title, each image version and the original beside it.
+	 * Its panels-only address stops working and the file is public again. A
+	 * move that fails half way puts back what it moved.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return true|WP_Error
+	 */
+	public static function release( int $attachment ): bool|WP_Error {
+		if ( $attachment < 1 || ! self::is( $attachment ) ) {
+			return new WP_Error( 'waitcast_already_public', __( 'This file is already public.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$uploads = wp_upload_dir();
+		$folder  = (string) $uploads['path'];
+		if ( '' !== (string) $uploads['error'] || ! wp_mkdir_p( $folder ) || ! wp_is_writable( $folder ) ) {
+			return new WP_Error( 'waitcast_folder', __( 'The uploads folder cannot be written.', 'waitcast' ), array( 'status' => 500 ) );
+		}
+		$base = sanitize_file_name( (string) get_the_title( $attachment ) );
+		$base = '' === $base ? 'file' : $base;
+		$done = self::relocate(
+			$attachment,
+			$folder,
+			static function ( string $from, string $suffix ) use ( $folder, $base ): string {
+				$extension = strtolower( (string) pathinfo( $from, PATHINFO_EXTENSION ) );
+				return $folder . '/' . wp_unique_filename( $folder, $base . $suffix . ( '' === $extension ? '' : '.' . $extension ) );
+			}
+		);
+		if ( true !== $done ) {
+			return $done;
+		}
+		delete_post_meta( $attachment, self::META );
+		clean_post_cache( $attachment );
+		PdfPages::follow( $attachment );
+		return true;
+	}
+
+	/**
+	 * Move an attachment's file, every image version and the original
+	 * WordPress kept into a folder, under the names `$name` gives (from the
+	 * old path and a suffix: empty for the file, `-WxH` for a version,
+	 * `-original` for the original), then its path and metadata. A move that
+	 * fails half way puts back what it moved and changes nothing.
+	 *
+	 * @param int                              $attachment Attachment id.
+	 * @param string                           $folder     The folder.
+	 * @param callable(string, string): string $name       The new path of a file.
+	 * @return true|WP_Error
+	 */
+	private static function relocate( int $attachment, string $folder, callable $name ): bool|WP_Error {
 		$main = get_attached_file( $attachment, true );
 		if ( ! is_string( $main ) || ! is_file( $main ) ) {
 			return new WP_Error( 'waitcast_no_file', __( 'The file of this item is missing.', 'waitcast' ), array( 'status' => 404 ) );
 		}
-		$folder = self::path();
-		self::protect( $folder );
 		if ( ! is_dir( $folder ) || ! wp_is_writable( $folder ) ) {
 			return new WP_Error( 'waitcast_folder', __( 'The panels-only folder cannot be written.', 'waitcast' ), array( 'status' => 500 ) );
 		}
@@ -400,8 +466,8 @@ final class PrivateMedia {
 		$meta    = wp_get_attachment_metadata( $attachment );
 		$meta    = is_array( $meta ) ? $meta : array();
 		$moved   = array();
-		$rename  = static function ( string $from ) use ( $folder, &$moved ): ?string {
-			$to = $folder . '/' . self::randomName( strtolower( (string) pathinfo( $from, PATHINFO_EXTENSION ) ) );
+		$rename  = static function ( string $from, string $suffix ) use ( $name, &$moved ): ?string {
+			$to = $name( $from, $suffix );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- a move inside uploads, which WP_Filesystem would copy and delete; a refusal is answered by the caller, never printed.
 			if ( ! @rename( $from, $to ) ) {
 				return null;
@@ -409,7 +475,7 @@ final class PrivateMedia {
 			$moved[ $to ] = $from;
 			return $to;
 		};
-		$main_to = $rename( $main );
+		$main_to = $rename( $main, '' );
 		$failed  = null === $main_to;
 		if ( ! $failed && isset( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
 			foreach ( $meta['sizes'] as $size => $data ) {
@@ -417,7 +483,7 @@ final class PrivateMedia {
 				if ( '' === $from || ! is_file( $from ) ) {
 					continue;
 				}
-				$to = $rename( $from );
+				$to = $rename( $from, '-' . (int) ( $data['width'] ?? 0 ) . 'x' . (int) ( $data['height'] ?? 0 ) );
 				if ( null === $to ) {
 					$failed = true;
 					break;
@@ -426,7 +492,7 @@ final class PrivateMedia {
 			}
 		}
 		if ( ! $failed && is_string( $meta['original_image'] ?? null ) && is_file( $source . '/' . wp_basename( $meta['original_image'] ) ) ) {
-			$to = $rename( $source . '/' . wp_basename( $meta['original_image'] ) );
+			$to = $rename( $source . '/' . wp_basename( $meta['original_image'] ), '-original' );
 			if ( null === $to ) {
 				$failed = true;
 			} else {
@@ -443,14 +509,10 @@ final class PrivateMedia {
 		update_attached_file( $attachment, (string) $main_to );
 		if ( array() !== $meta ) {
 			if ( isset( $meta['file'] ) ) {
-				$meta['file'] = self::FOLDER . '/' . wp_basename( (string) $main_to );
+				$meta['file'] = _wp_relative_upload_path( (string) $main_to );
 			}
 			wp_update_attachment_metadata( $attachment, $meta );
 		}
-		update_post_meta( $attachment, self::META, '1' );
-		clean_post_cache( $attachment );
-		// A PDF's pages go with it (#650).
-		PdfPages::follow( $attachment );
 		return true;
 	}
 
