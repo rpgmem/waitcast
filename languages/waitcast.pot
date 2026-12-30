@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.13.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-30 01:25+0000\n"
+"POT-Creation-Date: 2026-12-30 01:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1491,13 +1491,13 @@ msgstr ""
 msgid "WaitCast"
 msgstr ""
 
-#: src/admin/overview-page.php:78 src/admin/reports-page.php:88
+#: src/admin/overview-page.php:80 src/admin/reports-page.php:88
 #: src/admin/reports-page.php:126
 msgid "You do not have permission to view reports."
 msgstr ""
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:281
+#: src/admin/overview-page.php:283
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -1505,7 +1505,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a location's name, 2: a queue's name, 3: how many tickets.
-#: src/admin/overview-page.php:293
+#: src/admin/overview-page.php:295
 #, php-format
 msgid "%1$s, %2$s: %3$d ticket waits past its target."
 msgid_plural "%1$s, %2$s: %3$d tickets wait past their target."
@@ -1513,25 +1513,31 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:306
+#: src/admin/overview-page.php:308
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/overview-page.php:321
+#: src/admin/overview-page.php:323
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr ""
 
 #. translators: 1: a feed's address, 2: a time.
-#: src/admin/overview-page.php:332
+#: src/admin/overview-page.php:334
 #, php-format
 msgid "The headlines feed %1$s cannot be read since %2$s; its last headlines stay on the panels."
 msgstr ""
 
+#. translators: 1: a location's name, 2: a panel's name.
+#: src/admin/overview-page.php:351
+#, php-format
+msgid "%1$s, %2$s: nothing to show today, so the panel stays on its idle screen."
+msgstr ""
+
 #. translators: %s: a location's name.
-#: src/admin/overview-page.php:345
+#: src/admin/overview-page.php:365
 #, php-format
 msgid "%s: a headlines ticker runs under chosen items and none of them is left, so it never shows. Choose other items or let it run under every item."
 msgstr ""
@@ -13674,7 +13680,7 @@ msgid "Shows while a setup step is left: the same steps as at the top of this do
 msgstr ""
 
 #: templates/docs/overview.php:45
-msgid "A location where tickets wait and no desk is open, a queue with tickets past their wait target (it leads to the queue under **Now at**), the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look."
+msgid "A location where tickets wait and no desk is open, a queue with tickets past their wait target (it leads to the queue under **Now at**), the devices that report a warning, and, for whoever manages the content, a panel with nothing to show today and panels-only files the internet can open (see Content). A panel has nothing to show when every item it could play is paused, out of its dates or weekdays, kept to other panels or empty; an item whose time window is not open yet still counts. A device line opens Devices filtered to that location and to the devices that need a look."
 msgstr ""
 
 #: templates/docs/overview.php:46

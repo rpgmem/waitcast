@@ -13,6 +13,7 @@ use WaitCast\Database\Schema;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
@@ -148,6 +149,58 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		self::assertSame( 'Reception: 1 device needs a look.', $lines[0]['text'] );
 		self::assertSame( '', $lines[0]['url'], 'Without the devices capability the line is text.' );
 		self::assertSame( array( 'Reports' ), array_column( OverviewPage::links(), 'title' ) );
+	}
+
+	public function test_needs_a_look_names_a_panel_with_nothing_to_show_today(): void {
+		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Hall', 1, time() );
+		self::assertIsArray( $pairing );
+		self::assertIsArray( Pairing::claim( $pairing['code'], '203.0.113.7', time() ) );
+		$idle  = static fn(): array => array_values(
+			array_filter(
+				array_column( OverviewPage::attention( OverviewPage::locations( time() ) ), 'text' ),
+				static fn( string $text ): bool => str_contains( $text, 'nothing to show today' )
+			)
+		);
+		$found = array_values( array_filter( OverviewPage::attention( OverviewPage::locations( time() ) ), static fn( array $line ): bool => str_contains( $line['text'], 'nothing to show today' ) ) );
+		self::assertCount( 1, $found, 'A panel with no item sits on its idle screen (#1042).' );
+		self::assertSame( 'Reception, Hall: nothing to show today, so the panel stays on its idle screen.', $found[0]['text'] );
+		self::assertStringContainsString( 'section=' . Menu::CONTENT, $found[0]['url'] );
+
+		$item = ContentItems::insert(
+			array(
+				'location_id' => $this->location,
+				'kind'        => ContentItems::KIND_PAGE,
+				'url'         => 'https://example.org/',
+			)
+		);
+		self::assertIsInt( $item );
+		self::assertSame( array(), $idle(), 'An item that plays today clears the line.' );
+
+		self::assertTrue( ContentItems::update( $item, array( 'paused' => true ) ) );
+		self::assertCount( 1, $idle(), 'A paused item plays nowhere, so the line is back.' );
+
+		self::assertTrue(
+			ContentItems::update(
+				$item,
+				array(
+					'paused'     => false,
+					'time_from' => '00:00:00',
+					'time_to'   => '00:01:00',
+				)
+			)
+		);
+		self::assertSame( array(), $idle(), 'The day, not the hour: an item whose window is not open now still counts.' );
+
+		self::assertTrue( ContentItems::update( $item, array( 'paused' => true ) ) );
+		self::assertCount( 1, $idle() );
+		$manager = get_current_user_id();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		self::assertSame( array(), $idle(), 'Only who manages content is told.' );
+
+		wp_set_current_user( $manager );
+		$panel = Devices::where( array( 'location_id' => $this->location ) )[0];
+		self::assertTrue( Devices::update( (int) $panel['id'], array( 'revoked_at' => time() ) ) );
+		self::assertSame( array(), $idle(), 'A revoked panel shows nothing anywhere.' );
 	}
 
 	public function test_a_quiet_day_needs_nothing_and_the_setup_steps_still_show(): void {
