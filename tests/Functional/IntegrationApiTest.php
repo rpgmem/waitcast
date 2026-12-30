@@ -41,6 +41,7 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		'POST /waitcast/v1/content/order',
 		'POST /waitcast/v1/content/play-order',
 		'POST /waitcast/v1/content/media/{id}/protect',
+		'POST /waitcast/v1/content/media/{id}/release',
 		'GET /waitcast/v1/devices',
 		'POST /waitcast/v1/pairings',
 		'GET /waitcast/v1/devices/{id}/panel',
